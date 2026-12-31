@@ -192,3 +192,5 @@ allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
 "Formal.circuit_quorum" = "The modelled voting-power tally accepts only distinct votes holding more than two thirds of the power, and two such sets overlap in more than a third."
 "Formal.circuit_multisig" = "The modelled publisher check passes only if threshold distinct keys each verified a supplied signature."
 "Formal.circuit_extracted" = "The Hax extraction of check_hash_valid returns exactly when the reviewed model accepts and panics otherwise."
+"Formal.circuit_commit_chain" = "Under the stated proof-system assumption, an accepted commit-chain proof holds the summary of the latest record of a lineage of well-formed commitments from its genesis, each spending its predecessor's connector with signatures verified for a threshold of the predecessor's publisher keys."
+"Formal.circuit_commit_binding" = "Two well-formed commitment records with the same transaction agree on the validator-set hash, EVM genesis, roots, program ids and publisher script, unless SHA-256 collides."

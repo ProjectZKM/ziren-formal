@@ -14,6 +14,9 @@
 "circuits/crates/commit-chain/src/publisher.rs" = "71d3d9a01f37c12ee36922c614f7d74ad38896875c23a8a21106ea3353aa5e21"
 "circuits/crates/state-chain/src/cbft.rs" = "0ce43dff922bbe532908d188bfa91bff34798501193cd04197b7315120c6ac67"
 "circuits/crates/bitcoin-light-client-circuit/src/lib.rs" = "e0b3502b91ea407a5c99b5460b978d59bf90593c8e31e1e38b0a9c4034996e04"
+"circuits/crates/commit-chain/src/commit_chain.rs" = "ad22bf1ab27349dc69cb2cdabd4890e6b054615f17dd8376a18aa00ebf770125"
+"circuits/crates/commit-chain/src/lib.rs" = "943a5cf7a253ac1e3933c2dae01378a26b200cab7671a48977ea0fccad949440"
+"circuits/commit-chain-proof/guest/src/main.rs" = "13ee8d3d459cda76a5ac82edfec1ca5b0264d7f34fa739d5bba963c1590d26cc"
 "Cargo.lock" = "fc6ce0952cf978d5337f1cbb9b5b496d9474c56fe1054ecad11bfc08cc9ba6b6"
 
 [models.header_chain]
@@ -48,6 +51,21 @@ rust = [
   {file = "circuits/crates/state-chain/src/cbft.rs", first = 59, last = 67, sha256 = "c422ee66ffc807ac77264da043fd255d5978fc37a06c45ddfa36cb77b2f266c9", starts = "pub fn verify_sequencer_commit(light_blo"},
   {file = "circuits/crates/commit-chain/src/publisher.rs", first = 154, last = 193, sha256 = "d60e2606a224cccb3f79d18cb181eb96772f9708c2cf8de3abefcf3d2b774499", starts = "// Now implement CHECKMULTISIG matching:"},
   {file = "circuits/crates/bitcoin-light-client-circuit/src/lib.rs", first = 69, last = 85, sha256 = "7572a0e484324b243d03c0109f60ed3f8499cbc6db135862c810e6b7d3737e06", starts = "fn check_watchtower_claim_against_operat"},
+]
+
+[models.commit_chain]
+lean = "Projects/BitVMNode/Circuits/CommitModel.lean"
+sha256 = "2e6b27225de9bc2c9f17a6d29363ea42365a5c3a2bb7a8fc8394407bc986b4b8"
+rust = [
+  {file = "circuits/crates/commit-chain/src/lib.rs", first = 6, last = 35, sha256 = "c5c37c6bb118eab3585997ce97dd777639e249d78ca6ffb903045e3423e7cc5c", starts = "pub fn commit_chain_circuit(input: Commi"},
+  {file = "circuits/crates/commit-chain/src/commit_chain.rs", first = 16, last = 32, sha256 = "78c2d7040f47f0ac60ae448399c9de84a9789fc9a0aa84be133c4b66529dcafe", starts = "#[derive(Serialize, Deserialize, Debug, "},
+  {file = "circuits/crates/commit-chain/src/commit_chain.rs", first = 58, last = 74, sha256 = "d6da7e64750714b9622dffb15ff2670b302270001ddee771f87bee8ca4e6edd4", starts = "#[derive(Serialize, Deserialize, Partial"},
+  {file = "circuits/crates/commit-chain/src/commit_chain.rs", first = 120, last = 141, sha256 = "5d8b1fd283815c35e250505a5dfab245e3bf72d5143cf0902d14b8275ffd027b", starts = "/// The latest seqeuncer set"},
+  {file = "circuits/crates/commit-chain/src/commit_chain.rs", first = 190, last = 244, sha256 = "522858fbf7b7f2ee60d4556d417305212dd83ada77d714e19b79ef8d4a5f49ef", starts = "/// Hashes the Publisher commitment, pro"},
+  {file = "circuits/crates/commit-chain/src/commit_chain.rs", first = 252, last = 358, sha256 = "adc4ac90f39784d2772c8d27d5ded43b27286eb03618edf0ebfc715c7e975980", starts = "impl CommitChainState {"},
+  {file = "circuits/crates/commit-chain/src/publisher.rs", first = 11, last = 41, sha256 = "1129c48cbdf538e25f3f7eb734d1d10229238065b5faa8b977263f7f7b729874", starts = "/// Validates a Publisher key set before"},
+  {file = "circuits/crates/commit-chain/src/publisher.rs", first = 95, last = 192, sha256 = "b02f48db929e7c8e0aba1b1e4cad4268e8c705c465755820b8df2eaa543fec84", starts = "pub fn verify_p2wsh_multisig_witness("},
+  {file = "circuits/commit-chain-proof/guest/src/main.rs", first = 5, last = 9, sha256 = "ad8ad53cad0615b78886fa671ee2a8ce4095b0f84468e851943c6b0e9ade0b2f", starts = "pub fn main() {"},
 ]
 
 [slice]

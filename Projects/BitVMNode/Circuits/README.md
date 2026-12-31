@@ -30,8 +30,10 @@ SPV ("must pass SPV"). None models the header rules, Merkle trees or the MMR.
 2. Merkle inclusion, the MMR and SPV. Done.
 3. The header-chain guest and its recursion. Done.
 4. Consensus and publisher thresholds, and the comparison of a watchtower claim
-   with the operator's chain. Done as stated below. The rest of commit-chain,
-   state-chain, watchtower and operator is not verified.
+   with the operator's chain. Done.
+5. The commit-chain guest and its recursion. Done.
+
+The state-chain, watchtower and operator guests are not verified.
 
 ## What is proved
 
@@ -104,6 +106,51 @@ an explicit collision.
 - `Thresholds.claim_check`: the operator proof fails exactly when a claim from
   the same genesis has more work or a higher commit height.
 
+### Commit chain (`CommitModel.lean`, `CommitChain.lean`)
+
+`CommitChain.lean` states the protocol on transactions, without the state
+machine of the code. A commitment record is well formed when its transaction
+has two outputs: the update connector, paying to the BIP141 script hash of the
+BIP11 multisignature of the record's publisher set, and a zero-value
+`OP_RETURN` with the SHA-256 commitment to the validator-set hash, the EVM
+genesis hash, the program history root, the proof checkpoint root and the four
+authorized program ids. The roots and ids are non-zero, and the publisher set
+has one to twenty distinct keys with a threshold among them. A record succeeds
+another when its first input spends output 0 of the other and a threshold of
+distinct publisher keys of the other verified a signature over it. A lineage
+is a list of such records that starts at the genesis commitment.
+
+- `CommitChain.step_sound`, `apply_sound`: every accepted commit extends the
+  lineage, and the state is the summary of its latest record: the transaction
+  without witnesses, the genesis id, the sequencers, the publisher set, the
+  checkpoint root and the program ids.
+- `CommitChain.proof_sound`, `certified_lineage`: under the stated zkVM
+  assumption an accepted proof whose output names its own program holds such a
+  summary. The commit-chain program does not change along a chain.
+- `CommitChain.commitment_inj`, `record_determined`: the transaction fixes the
+  committed fields and the publisher script, unless SHA-256 collides.
+- `CommitChain.example_accepted`, `example_rejected`: a genesis commitment and
+  a signed successor pass. A foreign signer, another outpoint, another genesis
+  and a changed sequencer list fail.
+
+Limits of these statements:
+
+- Transaction ids, the validator-set hash, the BIP143 signature hash, DER
+  parsing and ECDSA verification are parameters. The theorems use one law, that
+  a transaction id does not cover witnesses.
+- A signature counts when verification accepts it for the signature hash under
+  the sighash byte the signature carries, as `OP_CHECKMULTISIG` does. That a
+  key holder made it is the unforgeability of ECDSA, which is neither assumed
+  nor used. A signature whose sighash type leaves outputs out does not cover
+  the commitment output.
+- The program does not check that a commitment is in the Bitcoin chain. The
+  watchtower and operator programs check the latest one.
+- The stored `block_height` is copied from the input and no theorem refers to
+  it. The other programs use the height of the inclusion proof.
+- Equal publisher scripts give equal publisher sets by the script layout, and
+  equal validator-set hashes give equal sequencer lists by collision
+  resistance of that hash. Neither step is proved.
+
 ## Stated deviations from Bitcoin Core
 
 None of these lets a chain with less work pass as one with more. Each is
@@ -142,7 +189,7 @@ slice of the crate built by `pinned.py`: the function verbatim, made public.
 when the model accepts and panics otherwise.
 
 Everything else is a reviewed model, with the digest of the model and of the
-Rust lines in `modules.toml`: `Model.lean`, `Guest.lean` and `Thresholds.lean`.
+Rust lines in `modules.toml`: `Model.lean`, `Guest.lean`, `Thresholds.lean` and `CommitModel.lean`.
 Hax also translates `get_root`, `position`, `MMRGuest::append`, `verify_proof`,
 `median` and `validate_timestamp`, but leaves `sha2`, `sort_unstable` and
 `checked_shr` as axioms, which this repository does not admit. Aeneas fails on

@@ -14,9 +14,10 @@ import pinned
 from pinned import HERE, REGISTRY, ROOT, WORK, check_models, check_sources, require, unpack_bitvm
 
 MODULE = HERE.relative_to(ROOT)
-EXPECTED = 30
+EXPECTED = 40
 
-# A change of the Rust text must be caught by the registry.
+# A change of the Rust text must be caught by the registry. A bare name is a file of the
+# header-chain crate, a path is relative to the repository.
 SOURCE_MUTATIONS = [
     ("header_chain.rs", "    block_time > median_time\n", "    block_time >= median_time\n"),
     ("header_chain.rs", "        if hash[31 - i] < target_bytes[i] {", "        if hash[31 - i] <= target_bytes[i] {"),
@@ -27,10 +28,20 @@ SOURCE_MUTATIONS = [
     ("mmr.rs", "if self.inclusion_proof.len() != expected_path_len {", "if false {"),
     ("merkle_tree.rs", "if index.is_multiple_of(2) {", "if !index.is_multiple_of(2) {"),
     ("lib.rs", "assert_eq!(output.self_program_id, previous_program_id);", ""),
+    ("circuits/crates/commit-chain/src/commit_chain.rs",
+     "                assert_eq!(update_connector.previous_output.vout, 0);\n",
+     ""),
+    ("circuits/crates/commit-chain/src/commit_chain.rs",
+     "            assert_eq!(commit.genesis_txid, self.genesis_txid);\n",
+     ""),
+    ("circuits/crates/commit-chain/src/publisher.rs",
+     "    if last != redeem_script.as_bytes() {",
+     "    if false {"),
 ]
 
 # A change of a model must break the named theorem. `rebuild` lists the modules
-# between the model and the proof file.
+# between the model and the proof file. The last entry names the model file when it
+# is not `Model`.
 MODEL_MUTATIONS = [
     ("  | h :: hs, t :: ts => if h < t then true else if t < h then false else lexLe hs ts",
      "  | h :: hs, t :: ts => if h < t then true else if t < h then false else true",
@@ -58,6 +69,18 @@ MODEL_MUTATIONS = [
     ("    if path.length ≠ len then none else some (subroot, climb leaf internal path)",
      "    some (subroot, climb leaf internal path)",
      ["Target", "Merkle", "HeaderChain"], "Mmr", "verifyProof_sound"),
+    ("    m.tx.inputs.head?.map (fun i => (i.prevTxid, i.vout)) = some (c.txid s.tx, 0) ∧",
+     "    m.tx.inputs.head?.map (fun i => (i.prevTxid, i.vout)) = some (c.txid s.tx, 1) ∧",
+     [], "CommitChain", "step_sound", "CommitModel"),
+    ("  (s.tx.outputs = [] → c.txid m.tx = s.genesis) ∧",
+     "  (s.tx.outputs = [] → True) ∧",
+     [], "CommitChain", "step_sound", "CommitModel"),
+    ("      else some (decide (threshold ≤ matched",
+     "      else some (decide (threshold ≤ 1 + matched",
+     [], "CommitChain", "witness_true", "CommitModel"),
+    ("  | [_, ⟨0, 106 :: 32 :: d⟩] => if d.length = 32 then some d else none",
+     "  | [_, ⟨_, 106 :: 32 :: d⟩] => if d.length = 32 then some d else none",
+     [], "CommitChain", "extract_some", "CommitModel"),
 ]
 
 
@@ -77,7 +100,7 @@ def digests():
             require(sha256(body.encode()).hexdigest() == digest, f"Generated file {rel} changed")
             require(not re.search(r"\b(sorry|admit|axiom|opaque)\b", body), f"Hole in {rel}")
         for file, before, after in SOURCE_MUTATIONS:
-            path = repo / pinned.CRATE / file
+            path = repo / (file if "/" in file else f"{pinned.CRATE}/{file}")
             text = path.read_text()
             require(text.count(before) == 1, f"Ambiguous source mutation in {file}: {before}")
             path.write_text(text.replace(before, after))
@@ -124,9 +147,9 @@ def audit():
     print(f"PASS {EXPECTED} circuit theorems use only the allowed axioms")
 
 
-def reject(before, after, rebuild, proof, theorem):
+def reject(before, after, rebuild, proof, theorem, model="Model"):
     """Compile the mutated model and its dependents in a shadow directory."""
-    source = (HERE / "Model.lean").read_text()
+    source = (HERE / f"{model}.lean").read_text()
     require(source.count(before) == 1, f"Ambiguous model mutation {before}")
     library = ROOT / ".lake/build/lib/lean"
     with TemporaryDirectory(dir=WORK) as directory:
@@ -135,11 +158,11 @@ def reject(before, after, rebuild, proof, theorem):
             target = stage / olean.relative_to(library)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(olean, target)
-        (stage / MODULE / "Model.lean").write_text(source.replace(before, after))
+        (stage / MODULE / f"{model}.lean").write_text(source.replace(before, after))
         for name in rebuild + [proof]:
             shutil.copyfile(HERE / f"{name}.lean", stage / MODULE / f"{name}.lean")
         env = dict(os.environ, LEAN_PATH=os.pathsep.join([str(stage), os.environ["LEAN_PATH"]]))
-        for name in ["Model"] + rebuild:
+        for name in [model] + rebuild:
             done = subprocess.run(["lean", "-R", ".", "-o", MODULE / f"{name}.olean",
                                    MODULE / f"{name}.lean"], cwd=stage, env=env, text=True,
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

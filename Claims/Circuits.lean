@@ -1,10 +1,12 @@
 import Projects.BitVMNode.Circuits.Guest
 import Projects.BitVMNode.Circuits.Thresholds
 import Projects.BitVMNode.Circuits.Extracted
+import Projects.BitVMNode.Circuits.CommitChain
 
-/-! The bitvm-node header-chain circuit: Bitcoin header rules, inclusion proofs,
-the recursive guest and the thresholds the other circuits rely on. The models
-and their limits are in `Projects/BitVMNode/Circuits/README.md`. -/
+/-! The bitvm-node guest programs: header-chain and commit-chain.
+Bitcoin header rules, inclusion proofs, recursion, thresholds, and what an
+accepted proof of each program attests. The models and their limits are in
+`Projects/BitVMNode/Circuits/README.md`. -/
 open BitVM.Circuits BitVM.Circuits.Sha256 BitVM.Circuits.Consensus BitVM.Circuits.Model
 open BitVM.Circuits.Target BitVM.Circuits.HeaderChain BitVM.Circuits.Merkle
 
@@ -132,5 +134,35 @@ theorem circuit_extracted (hash target : Extracted.Hash) :
       if checkHashValid (Extracted.bytes hash) (Extracted.bytes target) then .ok ()
       else .fail .panic :=
   Extracted.check_hash_valid_eq hash target
+
+/-- Under the stated proof-system assumption for program `P`, an accepted
+commit-chain proof whose output names `P` holds the summary of the latest
+record of a lineage: commitments from the genesis transaction its state names,
+each well formed, each spending the update connector of its predecessor with
+signatures that verified for a threshold of the predecessor's publisher keys. -/
+theorem circuit_commit_chain {PV Seq : Type} [DecidableEq Seq] {c : CommitModel.Crypto Seq}
+    {env : CommitModel.Env PV Seq} {P : Guest.ProgramId} (zk : CommitChain.ZkSound c env P)
+    (strip : ∀ t, c.txid t.strip = c.txid t) (p : Bytes) (pv : PV) (vk ver : Bytes)
+    (out : CommitModel.Output Seq) (hv : env.verify p pv vk ver = some P)
+    (hd : env.decode pv = some out) (hself : out.selfId = P) :
+    ∃ r rs, CommitChain.Lineage c out.state.genesis (r :: rs) ∧
+      CommitChain.Summarizes out.state out.state.genesis r :=
+  CommitChain.certified_lineage strip (CommitChain.proof_sound zk _ p pv vk ver out rfl hv hd hself)
+
+/-- Two well-formed commitment records with the same transaction agree on the
+validator-set hash, the EVM genesis, both roots, the program ids and the
+publisher script, unless SHA-256 collides. -/
+theorem circuit_commit_binding {Seq : Type} {c : CommitModel.Crypto Seq}
+    {a b : CommitChain.Record Seq} (wa : CommitChain.WellFormed c a)
+    (wb : CommitChain.WellFormed c b) (same : a.tx = b.tx)
+    (lens : ∀ r : CommitChain.Record Seq, r = a ∨ r = b →
+      (∀ sh, c.seqHash r.sequencers = some sh → sh.length = 32) ∧ r.evmGenesis.length = 32 ∧
+      r.historyRoot.length = 32 ∧ r.checkpointRoot.length = 32 ∧ r.ids.header.length = 32 ∧
+      r.ids.state.length = 32 ∧ r.ids.commit.length = 32 ∧ r.ids.watchtower.length = 32) :
+    Collision sha256 ∨ (c.seqHash a.sequencers = c.seqHash b.sequencers ∧
+      a.evmGenesis = b.evmGenesis ∧ a.historyRoot = b.historyRoot ∧
+      a.checkpointRoot = b.checkpointRoot ∧ a.ids = b.ids ∧
+      CommitChain.multisig a.keys a.threshold = CommitChain.multisig b.keys b.threshold) :=
+  CommitChain.record_determined wa wb same lens
 
 end Formal
