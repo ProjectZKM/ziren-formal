@@ -1,4 +1,4 @@
-"""Run upstream's pinned Hax frontend, check project output and compare scoped P3 definitions."""
+"""Reproduce the Hax and recursion-builder models and compare scoped Plonky3 definitions."""
 import argparse
 import difflib
 import os
@@ -9,7 +9,9 @@ import subprocess
 import tempfile
 import tomllib
 
-from sources import AGG, CRATES, PROVER, P3, PINS, ROOT, WORK, project, require, unpack
+from complete import extract_complete
+from sources import (AGG, COMPLETE_MODULE, HAX_CRATES, PROVER, P3, PINS, ROOT,
+                     WORK, project, require, unpack)
 
 
 def run(cmd, cwd):
@@ -61,8 +63,8 @@ def generated_modules(crate, output):
 
 
 def check_projects(tmp, write):
-    outputs = {}
-    for crate in CRATES:
+    outputs = {COMPLETE_MODULE: extract_complete(tmp)}
+    for crate in HAX_CRATES:
         for path, body in generated_modules(crate, tmp / crate.package):
             require(path not in outputs, f"Duplicate output {path}")
             outputs[path] = body
@@ -81,7 +83,7 @@ def check_projects(tmp, write):
                                             fromfile=str(rel), tofile="fresh/" + str(rel))
                 raise SystemExit("Stale extraction. Review these changes.\n" + "".join(diff))
     action = "wrote" if write else "matched"
-    print(f"PASS {len(CRATES)} crates {action} {len(outputs)} Lean modules", flush=True)
+    print(f"PASS {len(HAX_CRATES)} Hax crates and the recursion builder {action} {len(outputs)} Lean modules", flush=True)
 
 
 def declarations(path):

@@ -22,3 +22,4 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.range_correct`|The Metis projection writes exactly the four specified big-endian u64 fields in order.|propext, Classical.choice, Quot.sound|
 |`Formal.key_agrees`|For any eight u32 words, the Ziren loop and specialized Metis copy sequence succeed and produce the same big-endian bytes.|propext, Classical.choice, Quot.sound|
 |`Formal.canonical_agreement`|On canonical u32 inputs the widened tape operation and P3 construction, operation and decoding return the same integer below the prime.|propext, Classical.choice, Quot.sound|
+|`Formal.assert_complete_iff`|The extracted KoalaBear assertions hold exactly when the flag is zero or the flag is one and all completion boundary conditions hold.|propext, Classical.choice, Quot.sound|

@@ -6,7 +6,7 @@ Ziren Formal uses Lean 4 and [Plonky3-lean](https://github.com/Plonky3/Plonky3-l
 
 ## Verification architecture
 
-Hax translates selected Rust definitions into Lean through Charon and Aeneas. Each project proves that its implementation satisfies a shared specification. Cross-project claims combine these proofs.
+Hax translates Rust functions into Lean through Charon and Aeneas. For recursion programs, a separate extractor runs the Ziren builder and records its field operations and assertions. Lean checks both kinds of models against explicit specifications.
 
 Solid arrows show current dependencies. Dashed arrows show planned extensions.
 
@@ -17,8 +17,11 @@ flowchart TD
     S["Specifications"] --> P
     L["Shared lemmas"] --> P
     P --> C["Audited claims"]
-    R -.-> B["AIR and recursion builders"]
+    R --> B["Recursion builder"]
+    B --> D["Field assertions"]
+    D --> P
     B -.-> T["Trace and program semantics"]
+    R -.-> T
     S -.-> T
     P -.-> T
     T -.-> V["Execution and composition theorems"]
@@ -30,17 +33,18 @@ flowchart TD
 
 | Module | Current implementation | Next milestone |
 |---|---|---|
-| [Extraction](Extraction) | Generate Lean models from pinned Rust crates and preserve their dependencies. | Extract the constraints and instructions emitted by Ziren builders. |
-| [Spec](Spec) | Define [field operations](Spec/Arithmetic.lean) and [byte encodings](Spec/Encoding.lean) independently of the projects. | Specify VM state transitions, execution segments and recursion public values. |
-| [Lib](Lib) | Share [array and slice lemmas](Lib/ByteWrites.lean) across encoders. | Prove that the original Metis iterator and its eight fixed writes are equivalent. |
-| [Proofs](Proofs) | Prove each implementation correct against its specification. | Verify the Ziren add/subtract constraints, recursion boundary checks and Bitcoin tape operand bounds. |
-| [Claims](Claims.lean) | Compose [arithmetic](Claims/Arithmetic.lean) and [encoding](Claims/Encoding.lean) results and audit their axioms. | Compose segment proofs into an execution theorem under explicit protocol assumptions. |
+| [Extraction](Extraction) | Translate Rust functions and the assertions emitted by `assert_complete`. | Extract adjacent segment checks and AIR constraints. |
+| [Spec](Spec) | Specify [field operations](Spec/Arithmetic.lean), [encodings](Spec/Encoding.lean) and [completion conditions](Spec/Ziren/Complete.lean). | Specify VM transitions and execution segments. |
+| [Lib](Lib) | Provide [byte lemmas](Lib/ByteWrites.lean) and [field assertion semantics](Lib/FeltAssertion.lean). | Prove that the original Metis iterator and its eight fixed writes are equivalent. |
+| [Proofs](Proofs) | Prove each implementation correct against its specification. | Verify Ziren add/subtract constraints, segment continuity and Bitcoin tape operand bounds. |
+| [Claims](Claims.lean) | Audit [arithmetic](Claims/Arithmetic.lean), [encoding](Claims/Encoding.lean) and [recursion](Claims/Recursion.lean) results. | Compose segment proofs into an execution theorem under explicit protocol assumptions. |
 
 ### Projects and crates
 
 | Pinned source | Lean model | Verification scope |
 |---|---|---|
 | Ziren [`zkm-prover`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/prover/src/utils.rs#L170-L177) | [Ziren.ZkmProver](Extraction/Ziren/ZkmProver.lean) | [`words_to_bytes_be`](Proofs/Ziren/ZkmProver.lean) writes eight 32-bit words in big-endian order. |
+| Ziren [`zkm-recursion-circuit`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/complete.rs#L19-L73) | [Ziren.ZkmRecursionCircuit](Extraction/Ziren/ZkmRecursionCircuit/AssertComplete.lean) | [`assert_complete`](Proofs/Ziren/ZkmRecursionCircuit/AssertComplete.lean) enforces the specified boundary conditions when the completion flag is set. |
 | Metis [`metis-da`](https://github.com/ProjectZKM/ziren-metis/blob/c81d3a277b15b63262e8b3759a43791074123791/crates/da/src/lib.rs#L85-L119) | [ZirenMetis.MetisDa](Extraction/ZirenMetis/MetisDa.lean) | The projected `DaPublicValues` supplies the four 64-bit fields read by the range encoder. |
 | Metis [`metis-aggregation`](https://github.com/ProjectZKM/ziren-metis/blob/c81d3a277b15b63262e8b3759a43791074123791/crates/aggregation/src/lib.rs#L300-L323) | [ZirenMetis.MetisAggregation](Extraction/ZirenMetis/MetisAggregation.lean) | [`range_word` and `vkey_commitment`](Proofs/ZirenMetis/MetisAggregation.lean) implement the specified field order and key encoding in the adapted model. |
 | Bitcoin STARK verifier [`whir-gc`](https://github.com/GOATNetwork/bitcoin-stark-verifier/blob/82a7b505b668038704ef90ddca1bed2191863d14/whir-gc/src/binary_tape.rs#L84-L103) | [BitcoinStarkVerifier.WhirGc](Extraction/BitcoinStarkVerifier/WhirGc.lean) | [`KbOp::apply`](Proofs/BitcoinStarkVerifier/WhirGc.lean) agrees with [Plonky3 Montgomery arithmetic](Proofs/Plonky3/P3Monty31.lean) on canonical KoalaBear inputs. |
@@ -77,6 +81,15 @@ For [`AddSubChip::eval`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a
 
 ### Recursive compression
 
+[`assert_complete_iff`](Claims/Recursion.lean) characterizes the 43 assertions emitted by Ziren's compression builder. Let $c$ be the completion flag and $p$ the public values read by the function.
+
+```math
+\mathrm{AllHold}(\mathrm{assert\_complete}(p,c))
+\iff c = 0 \lor (c = 1 \land \mathrm{Complete}(p)).
+```
+
+[`Complete`](Spec/Ziren/Complete.lean) specifies the terminal program counter, shard boundaries, deferred digests, global chain and zero global sum. A nonzero proof-of-work witness also requires the chain digest to equal the global challenge digest.
+
 For a fixed program $P$, let $V_P(s)$ mean that a valid execution segment has public summary $s$. Let $J_P(\vec{s},t)$ describe the checks relating ordered child summaries to a parent summary. The target composition theorem is
 
 ```math
@@ -84,7 +97,7 @@ For a fixed program $P$, let $V_P(s)$ mean that a valid execution segment has pu
 \Longrightarrow V_P(t).
 ```
 
-The VM and normalization proofs supply the base case. The inductive step requires [`build_compose_program`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/programs.rs#L110-L140) to enforce compatible segment boundaries and compilation to preserve those checks. At the root, [`assert_complete`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/complete.rs#L19-L60) must apply to the [committed public values](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/compress_jagged.rs#L665-L695) with completion required.
+The base case requires VM and normalization proofs. The inductive step requires [`build_compose_program`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/programs.rs#L110-L140) to enforce compatible segment boundaries and compilation to preserve those checks. The caller must require completion at the root and bind the checked values to the [committed public values](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/compress_jagged.rs#L665-L695).
 
 Relating acceptance to a satisfying witness additionally requires a protocol soundness argument with explicit assumptions and an error bound.
 
@@ -101,7 +114,7 @@ make proof
 
 ### Source and model checks
 
-On Linux, install curl, rustup and the Cargo build prerequisites. The tool versions follow the pinned [Plonky3-lean configuration](https://github.com/Plonky3/Plonky3-lean/blob/9ca9e91f2ec518fe9f6b02a6e829d028196a1065/toolchain.toml).
+On Linux, install curl, rustup and the native build prerequisites for Ziren, including a C++20 compiler. The tool versions follow the pinned [Plonky3-lean configuration](https://github.com/Plonky3/Plonky3-lean/blob/9ca9e91f2ec518fe9f6b02a6e829d028196a1065/toolchain.toml).
 
 ```sh
 rustup toolchain install nightly-2026-09-17 --profile minimal \
@@ -118,7 +131,8 @@ make negative
 ```
 
 - `make proof` builds the Lean libraries and checks the [claim registry](claims.toml), [axioms](tests/Audit.lean) and [status report](STATUS.md).
-- `make check` also verifies [source pins](sources.json), runs [native tests](tests/native.rs), reproduces the 16 Lean modules and compares 18 scalar declarations across three Plonky3 revisions.
+- `make check-complete` builds the recursion claim, runs the [native assertion tests](tests/assert_complete.rs) and reproduces the model from the pinned Ziren source. It requires the pinned Rust toolchain and no Hax installation.
+- `make check` also verifies [source pins](sources.json), runs [native tests](tests/native.rs), reproduces all 17 generated Lean modules and compares 18 scalar declarations across three Plonky3 revisions.
 - `make negative` checks that each project's proof rejects a deliberate change in its extracted model.
 
 After a reviewed source update, run `python3 scripts/extract.py --write-projects` to regenerate project modules. Inspect the diff and rerun `make check negative`. Run `make status` when the claim registry or source revisions change.

@@ -5,21 +5,30 @@ import shutil
 import subprocess
 import tempfile
 
-from sources import AGG, PROVER, ROOT, WHIR, WORK, require
+from sources import AGG, CIRCUIT, COMPLETE_MODULE, PROVER, ROOT, WHIR, WORK, require
 
 
 # Each target belongs to a distinct Lean module and is built independently.
 CASES = [
+    (CIRCUIT, "active", ".ne (", ".eq ("),
     (PROVER, "words_correct", "«end» := 8#usize } words", "«end» := 7#usize } words"),
     (AGG, "range_correct", "first.startHeight", "first.endHeight"),
     (WHIR, "tape_correct", "KbOp.Mul => let i ← a * b", "KbOp.Mul => let i ← a + b"),
 ]
 
 
+def paths(crate):
+    if crate == CIRCUIT:
+        return COMPLETE_MODULE, Path("Proofs", *COMPLETE_MODULE.parts[1:])
+    return (Path("Extraction", crate.project, crate.module, "Funs.lean"),
+            Path("Proofs", crate.project, crate.module + ".lean"))
+
+
 def check_failure(root, crate, theorem, output):
-    path = Path("Proofs", crate.project, crate.module + ".lean")
+    _, path = paths(crate)
     errors = re.findall(rf"error: {re.escape(str(path))}:(\d+):", output)
-    lines = (root / path).read_text().splitlines()
+    lines = [line.removeprefix("private ").removeprefix("public ")
+             for line in (root / path).read_text().splitlines()]
     start = next(i for i, s in enumerate(lines, 1) if s.startswith(f"theorem {theorem} "))
     stop = next(i for i, s in enumerate(lines, 1) if i > start and s.startswith(("theorem ", "end")))
     require(any(start <= int(n) < stop for n in errors),
@@ -38,11 +47,12 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
     targets = []
     for crate, _, original, mutation in CASES:
-        path = root / "Extraction" / crate.project / crate.module / "Funs.lean"
+        extracted, proof = paths(crate)
+        path = root / extracted
         model = path.read_text()
         require(model.count(original) == 1, f"Cannot identify mutation site in {path}")
         path.write_text(model.replace(original, mutation))
-        targets.append(f"+Proofs.{crate.project}.{crate.module}")
+        targets.append("+" + ".".join(proof.with_suffix("").parts))
 
     proc = subprocess.run(["lake", "build", *targets], cwd=root,
                           text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

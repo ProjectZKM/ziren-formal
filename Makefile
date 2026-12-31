@@ -1,8 +1,12 @@
-.PHONY: check proof status negative
+.PHONY: check check-complete proof status negative
 
 check: proof
 	python3 scripts/native.py
 	python3 scripts/extract.py
+
+check-complete:
+	lake build +Claims.Recursion
+	python3 scripts/complete.py
 
 proof:
 	lake build

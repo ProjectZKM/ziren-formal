@@ -4,7 +4,7 @@ import shutil
 import subprocess
 import tomllib
 
-from sources import AGG, CRATES, DA, P3, PINS, ROOT, WORK, project, unpack
+from sources import AGG, HAX_CRATES, DA, P3, PINS, ROOT, WORK, project, unpack
 
 toolchain = tomllib.loads((P3 / "toolchain.toml").read_text())["extractor"]
 os.environ["RUSTUP_TOOLCHAIN"] = toolchain["rust_toolchain"]
@@ -16,7 +16,7 @@ for tag in PINS["p3"]:
     test = WORK / f"check-{tag}"
     test.mkdir(exist_ok=True)
     dependencies = [
-        f'{c.package} = {{path = "../{c.path().relative_to(WORK)}"}}' for c in CRATES
+        f'{c.package} = {{path = "../{c.path().relative_to(WORK)}"}}' for c in HAX_CRATES
     ] + [
         f'original-{c.package} = {{package = "{c.package}", path = "../{c.path(True).relative_to(WORK)}"}}'
         for c in (DA, AGG)
