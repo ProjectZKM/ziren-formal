@@ -1,5 +1,5 @@
 import Projects.BitcoinStarkVerifier.WhirGc.Generated.Tower
-import Projects.BitcoinStarkVerifier.WhirGc.Model.Tower
+import Projects.BitcoinStarkVerifier.WhirGc.Spec.Tower
 import Projects.BitcoinStarkVerifier.WhirGc.Proofs.Gates
 
 /-! The recorded tower gadgets multiply and square in GF(2^128). The readers

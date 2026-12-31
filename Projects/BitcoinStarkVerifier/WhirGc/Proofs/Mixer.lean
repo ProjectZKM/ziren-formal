@@ -1,5 +1,5 @@
 import Projects.BitcoinStarkVerifier.WhirGc.Generated.Mixer
-import Projects.BitcoinStarkVerifier.WhirGc.Model.Blake3
+import Projects.BitcoinStarkVerifier.WhirGc.Spec.Blake3
 import Projects.BitcoinStarkVerifier.WhirGc.Proofs.Tower
 import Projects.BitcoinStarkVerifier.WhirGc.Proofs.Gadgets
 

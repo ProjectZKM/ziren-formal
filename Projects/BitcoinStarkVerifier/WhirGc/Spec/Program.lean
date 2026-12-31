@@ -1,5 +1,6 @@
-import Projects.BitcoinStarkVerifier.WhirGc.Model.Library
-import Projects.BitcoinStarkVerifier.WhirGc.Model.Tower
+import Projects.BitcoinStarkVerifier.WhirGc.Generated
+import Projects.BitcoinStarkVerifier.WhirGc.Spec.Blake3
+import Projects.BitcoinStarkVerifier.WhirGc.Spec.Tower
 import Plonky3Lean.Spec.KoalaBear
 
 /-! The operations of the tape and their meaning. An operation takes the values

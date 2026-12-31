@@ -1,35 +1,13 @@
 """Separate reviewed recursion models from reproducible Lean outputs."""
-from hashlib import sha256
-import tomllib
-
+import inventory
 from probe import RUST
 from sources import COMPLETE_MODULE, ROOT, require
 
-
-def registry():
-    manifest = tomllib.loads((RUST.parents[1] / "modules.toml").read_text())
-    require(manifest.keys() == {"reviewed", "generated"}, "Unexpected recursion inventory")
-
-    def modules(kind):
-        layer = "Generated" if kind == "generated" else "Model"
-        return {COMPLETE_MODULE.parent.parent / layer / f"{name}.lean": entry
-                for name, entry in manifest[kind].items()}
-
-    reviewed, generated = modules("reviewed"), modules("generated")
-    require(reviewed.keys().isdisjoint(generated), "A reviewed model cannot be a generator target")
-    return reviewed, generated
-
-
-REVIEWED, GENERATED = registry()
+REVIEWED, GENERATED = inventory.registry(COMPLETE_MODULE.parent.parent, "recursion")
 
 
 def check_models(root=ROOT):
-    """Check independent review digests. Model bytes never enter generator output."""
-    for module, review in REVIEWED.items():
-        path = root / module
-        require(path.is_file(), f"Missing reviewed model {module}")
-        require(sha256(path.read_bytes()).hexdigest() == review["sha256"],
-                f"Reviewed model changed at {module}. Review its correspondence before updating the digest.")
+    inventory.check_models(REVIEWED, root)
 
 
 def check_inventory(outputs, root=ROOT, templates=RUST):

@@ -1,6 +1,7 @@
 import Projects.BitcoinStarkVerifier.WhirGc.Generated.Mixer
 import Projects.BitcoinStarkVerifier.WhirGc.Generated.Tower
-import Projects.BitcoinStarkVerifier.WhirGc.Model.Blake3
+import Projects.BitcoinStarkVerifier.WhirGc.Model.Gadgets
+import Projects.BitcoinStarkVerifier.WhirGc.Model.Hasher
 import Projects.BitcoinStarkVerifier.WhirGc.Netlist
 
 /-! The large gadgets behind the tape translator, assembled from the recorded

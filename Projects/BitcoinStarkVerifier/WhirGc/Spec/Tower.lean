@@ -1,6 +1,5 @@
 import Mathlib.Algebra.QuadraticAlgebra.Basic
 import Mathlib.FieldTheory.Finite.Basic
-import Projects.BitcoinStarkVerifier.WhirGc.Model.Gadgets
 
 /-! The Wiedemann tower GF(2) ⊂ GF(4) ⊂ … ⊂ GF(2^128). Level zero is GF(2).
 The next level adjoins a root `X` of `X² + αX + 1`, where `α` is the root adjoined

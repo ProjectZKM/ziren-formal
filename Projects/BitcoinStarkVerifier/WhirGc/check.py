@@ -9,12 +9,12 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "extractor"))
-import bitcoin
-import builder
 import gates
+import inventory
 import library
-import translate
 from sources import ROOT, WORK, require
+import tape_models
+import translate
 
 COMPONENT = HERE.relative_to(ROOT)
 PROOF = COMPONENT / "Proofs/Gates.lean"
@@ -108,10 +108,6 @@ def alter(files, name, before, after):
 
 
 def check_library(tmp):
-    texts = library.extract_library(tmp)
-    for module, text in texts.items():
-        require((ROOT / module).read_text() == text, f"Stale {module.name}")
-    print("PASS tower, inversion and Blake3 gadgets match the Rust source", flush=True)
     proofs = {name: COMPONENT / "Proofs" / f"{name}.lean" for name in ("Tower", "Mixer")}
     stage = tmp / "library-stage"
     env = stage_modules(stage, [(library.TOWER, proofs["Tower"]), (library.BLAKE, proofs["Mixer"])])
@@ -129,10 +125,7 @@ def check_library(tmp):
 
 
 def check_translator(tmp):
-    text, probe = translate.extract_cases(tmp)
-    require((ROOT / translate.MODULE).read_text() == text, "Stale translator cases")
-    print(f"PASS {translate.CHOSEN} recorded translations match the Rust source", flush=True)
-    translate.compare(tmp, probe)
+    text = (ROOT / translate.MODULE).read_text()
     files = translate.slices()
     first = None
     for i, (name, before, after) in enumerate(TRANSLATOR_MUTATIONS):
@@ -159,12 +152,14 @@ def main():
     WORK.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=WORK) as tmp:
         tmp = Path(tmp)
-        require((ROOT / bitcoin.MODULE).read_text() == bitcoin.extract_tape(tmp), "Stale tape extraction")
-        require((ROOT / builder.MODULE).read_text() == builder.extract_rules(tmp), "Stale folding rules")
-        text = gates.extract_gates(tmp)
-        require((ROOT / gates.MODULE).read_text() == text, "Stale gate extraction")
-        print(f"PASS 48 tape rules, 30 folding rules and {len(gates.NAMES)} recorded gadgets match the Rust source",
-              flush=True)
+        outputs = tape_models.extract_recordings(tmp)
+        for module, text in outputs.items():
+            require((ROOT / module).read_text() == text, f"Stale recorded module {module}")
+        print(f"PASS {len(outputs)} recorded modules match the Rust source", flush=True)
+        inventory.check_models(tape_models.REVIEWED)
+        tape_models.check_sources()
+        tape_models.check_evidence(tmp, [translate.check_stand_ins, translate.check_circuits])
+        text = outputs[gates.MODULE]
 
         stage = tmp / "stage"
         env = stage_modules(stage, [(gates.MODULE, PROOF)])

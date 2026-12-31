@@ -42,6 +42,8 @@ and [Claims](Claims.lean) exports the audited statements.
 The [recursion inventory](Projects/Ziren/ZkmRecursionCircuit/modules.toml) distinguishes
 ten regenerated modules from eighteen reviewed models. Each reviewed model has a
 source check and a digest. Regeneration cannot overwrite it.
+The [Bitcoin tape inventory](Projects/BitcoinStarkVerifier/WhirGc/modules.toml) lists eight
+generated modules and five reviewed models, and also fixes the Rust ranges of each model.
 
 | Module | Current implementation | Next milestone |
 |---|---|---|

@@ -1,4 +1,5 @@
 import Projects.BitcoinStarkVerifier.WhirGc.Model.Builder
+import Projects.BitcoinStarkVerifier.WhirGc.Spec.Bits
 
 /-! The small gadgets of binary_tape.rs and the conjunction of its checks. -/
 namespace BitcoinTape
@@ -53,17 +54,6 @@ def conjoin (ok : Nat) : List Nat → M Nat
   | c :: cs => do
     let w ← request .and ok c
     conjoin w cs
-
-/-- The bits of a word, lowest first. -/
-def bitsOf {n : Nat} (x : BitVec n) : List Bool := List.ofFn fun i : Fin n => x.getLsbD i
-
-/-- The number with the given binary digits, lowest first. -/
-def digits : List Bool → Nat
-  | [] => 0
-  | b :: bs => b.toNat + 2 * digits bs
-
-/-- The word with the given bits. Missing bits are zero. -/
-def ofBits (n : Nat) (bs : List Bool) : BitVec n := BitVec.ofNat n (digits bs)
 
 /-- A literal operand. -/
 def constant {n : Nat} (x : BitVec n) : List Nat := (bitsOf x).map Bool.toNat

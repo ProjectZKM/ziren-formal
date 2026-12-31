@@ -4,7 +4,7 @@ The Bitcoin STARK verifier records its checks as a tape of operations and [trans
 
 ## Complete tapes
 
-A [tape](../Projects/BitcoinStarkVerifier/WhirGc/Model/Program.lean) is a list of operations. Each one reads earlier variables or literals and either fails or defines new 128-bit values. `Accepts` states that no operation fails. The [translator](../Projects/BitcoinStarkVerifier/WhirGc/Model/Translate.lean) follows the Rust function, including liveness, input widths, the omission of trivial checks and the order of the gates.
+A [tape](../Projects/BitcoinStarkVerifier/WhirGc/Spec/Program.lean) is a list of operations. Each one reads earlier variables or literals and either fails or defines new 128-bit values. `Accepts` states that no operation fails. The [translator](../Projects/BitcoinStarkVerifier/WhirGc/Model/Translate.lean) follows the Rust function, including liveness, input widths, the omission of trivial checks and the order of the gates.
 
 For every well-formed tape $T$, every input assignment $x$ and every assignment $v$ of the wires that satisfies the circuit,
 
@@ -38,9 +38,9 @@ The pinned [circuit builders](https://github.com/GOATNetwork/bitvm-gc/blob/10083
 | `MerkleNode` | Digest of two pairs in the order given by a bit | As above, with a multiplexer |
 | `Kb` | KoalaBear Add, Sub and Mul on canonical operands | Recorded gates, see below |
 
-The field is the [Wiedemann tower](../Projects/BitcoinStarkVerifier/WhirGc/Model/Tower.lean) that Plonky3 uses. Level $k+1$ adjoins a root of $X^2+\alpha_kX+1$, where $\alpha_k$ is the root adjoined before. Lean proves that each polynomial is irreducible, so the top level is a field with $2^{128}$ elements. The operations therefore need no assumption about the field.
+The field is the [Wiedemann tower](../Projects/BitcoinStarkVerifier/WhirGc/Spec/Tower.lean) that Plonky3 uses. Level $k+1$ adjoins a root of $X^2+\alpha_kX+1$, where $\alpha_k$ is the root adjoined before. Lean proves that each polynomial is irreducible, so the top level is a field with $2^{128}$ elements. The operations therefore need no assumption about the field.
 
-The [hash specification](../Projects/BitcoinStarkVerifier/WhirGc/Model/Blake3.lean) follows the Blake3 paper with its compression function, chunk chain and binary tree. `Formal.blake3_circuit` holds for messages of every length. It includes a proof that the chaining-value stack of the reference implementation evaluates the tree. `Formal.blake3_vectors` checks three published test vectors in the Lean kernel. The circuit result concerns the function computed. It makes no statement about collision resistance.
+The [hash specification](../Projects/BitcoinStarkVerifier/WhirGc/Spec/Blake3.lean) follows the Blake3 paper with its compression function, chunk chain and binary tree. `Formal.blake3_circuit` holds for messages of every length. It includes a proof that the chaining-value stack of the reference implementation evaluates the tree. `Formal.blake3_vectors` checks three published test vectors in the Lean kernel. The circuit result concerns the function computed. It makes no statement about collision resistance.
 
 ### Liveness and widths
 
@@ -54,6 +54,8 @@ The theorems concern the Lean translator with recorded gadgets. Two comparisons 
 
 * The [recorder](../Projects/BitcoinStarkVerifier/WhirGc/extractor/translate.rs) compiles the pinned `translate` with its analyses and the pinned builder. Stand-ins replace the large gadgets and log each argument and result wire. For 32 tapes `Formal.translator_cases` proves that the Lean translator emits the same number of rows, the same fingerprint and the same output wire. The tapes cover every operation, operand source and inference rule. A fingerprint consists of two polynomial hashes of all rows.
 * `make check-bitcoin` evaluates the Lean translator on 200 pseudorandom tapes and 14 hash lengths up to 7000 bytes. It also compares the 32 circuits with all original gadgets, 958848 rows in total. These are tests in the Lean interpreter.
+
+The [inventory](../Projects/BitcoinStarkVerifier/WhirGc/modules.toml) registers each file of the component's `Generated` and `Model` directories. Recorders reproduce the generated modules byte for byte. The five hand-written [models](../Projects/BitcoinStarkVerifier/WhirGc/Model) of Rust code are the builder, the small gadgets, the hasher, the assembled library and the translator. Each has a digest of the reviewed text, a digest of the Rust ranges it follows and one of the two comparisons above in its interpreter form. The [specifications](../Projects/BitcoinStarkVerifier/WhirGc/Spec) of the tower, Blake3 and the tape operations are independent of the circuit.
 
 Agreement on all other tapes rests on these tests and on inspection. The same holds for the uniformity of the recorded gadgets over all wirings.
 
@@ -124,6 +126,7 @@ python3 Projects/BitcoinStarkVerifier/WhirGc/extractor/gates.py
 python3 Projects/BitcoinStarkVerifier/WhirGc/extractor/builder.py
 python3 Projects/BitcoinStarkVerifier/WhirGc/extractor/library.py
 python3 Projects/BitcoinStarkVerifier/WhirGc/extractor/translate.py
+python3 Projects/BitcoinStarkVerifier/WhirGc/extractor/test_tape_models.py
 make check-bitcoin
 make proof
 ```

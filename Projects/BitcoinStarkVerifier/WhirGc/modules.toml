@@ -1,0 +1,43 @@
+# Each generated module names its recorder in extractor/. Hax produces Funs and Types.
+[generated]
+Builder = "builder"
+Cases = "translate"
+Funs = "hax"
+Gates = "gates"
+Mixer = "library"
+Tape = "bitcoin"
+Tower = "library"
+Types = "hax"
+
+# Hand-written translations of Rust code. `source` lists the ranges they follow in the
+# pinned files, and `check` compares the model with the compiled source. A change to
+# the model or to one of the ranges requires a review before its digest is updated.
+[reviewed.Builder]
+check = "check_circuits"
+source = ["builder.rs:129-145", "builder.rs:398-403", "builder.rs:414-496"]
+sha256 = "3278da2d6f892585b97383836bd09c891bf9ad53af0bc80408fa1257ac14bcb6"
+source_sha256 = "369d27bb6f1f19447401dfcd12ec930503b3a0ff2a92465f709bb2d1ae6c9b84"
+
+[reviewed.Gadgets]
+check = "check_stand_ins"
+source = ["binary_tape.rs:449-472", "binary_tape.rs:826-828", "koala.rs:198-207", "tower.rs:27-31", "tower.rs:83-88"]
+sha256 = "a817fe64d246102243b181a0fd682514ffe68519dbcd77b6fdbf8f821e0fef28"
+source_sha256 = "dd65d569c5da19006546dbc48210a5e6c1815e265e3a23aafc49a00323c73bd8"
+
+[reviewed.Hasher]
+check = "check_stand_ins"
+source = ["blake3_ckt.rs:205-462"]
+sha256 = "9e285ccac6953e344e061b1ce394619ecf23073e63e8b6512a4788d07813a3eb"
+source_sha256 = "33bbb395d1436c025c430e8c8939ca43fd7867b1a600fbd7a1d6a92b92e928cd"
+
+[reviewed.Library]
+check = "check_circuits"
+source = ["binary_tape.rs:474-500", "blake3_ckt.rs:26-203", "koala.rs:280-358", "tower.rs:33-81"]
+sha256 = "d646249a3e1a83d7859c1fdad72dd61c4aca8d09a16ed5acba1c097ebfe1c9e7"
+source_sha256 = "241f56d20cd8f21d9d246c3b14b296770826c49d5322e90c6f860068fb418131"
+
+[reviewed.Translate]
+check = "check_stand_ins"
+source = ["binary_tape.rs:259-444", "binary_tape.rs:502-509", "binary_tape.rs:559-846"]
+sha256 = "1539e4016715b8fa74cc8c3b196be37dcd76140b5988efcacc1be7ae5d4e21c5"
+source_sha256 = "d65431d13d6d7fdaf7b26da9b0c330294f4c9c897b214b05d7a04b24b9ed692e"

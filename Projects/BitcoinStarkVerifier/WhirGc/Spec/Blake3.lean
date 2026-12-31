@@ -1,4 +1,4 @@
-import Projects.BitcoinStarkVerifier.WhirGc.Model.Gadgets
+import Projects.BitcoinStarkVerifier.WhirGc.Spec.Bits
 import Mathlib.Data.Nat.Log
 
 /-! The Blake3 hash function, unkeyed with a 32-byte output. The definitions
@@ -112,39 +112,6 @@ def chunkNode (counter : Nat) (cv : List W) (start : Nat) : List (List W × Nat)
 
 def parent (left right : List W) : Node W := ⟨key, left ++ right, 0, 64, 4⟩
 
-/-! ### Incremental evaluation
-
-The reference implementation keeps a stack of chaining values of complete
-subtrees. The circuit uses the same order. -/
-
-/-- Add a chaining value and merge equal subtrees. `total` counts the chunks in
-units of the subtree just completed. -/
-def push : Nat → Nat → List (List W) → List W → m (List (List W))
-  | fuel+1, total, left :: stack, cv =>
-    if total % 2 = 0 then do
-      let up ← (parent key left cv).chain compress
-      push fuel (total / 2) stack up
-    else pure (cv :: left :: stack)
-  | _, _, stack, cv => pure (cv :: stack)
-
-def finish : List (List W) → Node W → m (Node W)
-  | [], n => pure n
-  | left :: stack, n => do
-    let right ← n.chain compress
-    finish stack (parent key left right)
-
-def hashFrom (i : Nat) (stack : List (List W)) : List (List (List W × Nat)) → m (List W)
-  | [] => pure []
-  | [c] => do
-    let n ← chunkNode compress i key 1 c
-    let n ← finish compress key stack n
-    n.root compress
-  | c :: rest => do
-    let n ← chunkNode compress i key 1 c
-    let cv ← n.chain compress
-    let stack ← push compress key (i+1) (i+1) stack cv
-    hashFrom (i+1) stack rest
-
 end
 
 /-- The tree over consecutive chunks. The left subtree has the largest power of
@@ -167,9 +134,5 @@ def tree (i : Nat) (chunks : List (List (List Word × Nat))) : Node Word :=
 /-- The 32-byte digest as eight words. -/
 def hash (msg : List Byte) : List Word :=
   Id.run ((tree 0 (chunksOf msg)).root (m := Id) fun a b c d e => compress a b c d e)
-
-/-- The digest computed with the stack of the reference implementation. -/
-def reference (msg : List Byte) : List Word :=
-  Id.run (hashFrom (m := Id) (fun a b c d e => compress a b c d e) iv 0 [] (chunksOf msg))
 
 end BitcoinTape.Blake3

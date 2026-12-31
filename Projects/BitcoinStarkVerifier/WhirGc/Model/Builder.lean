@@ -38,6 +38,18 @@ def fresh (b : Bool) : M Nat := fun s => (s.next, ⟨s.next + 1, .input s.next b
 def emitGate (op : Op) (x y : Nat) : M Nat := fun s =>
   (s.next, ⟨s.next + 1, .gate ⟨op, x, y, s.next⟩ :: s.items⟩)
 
+/-- The outcome of the comparisons with wires 0 and 1 and between the operands. -/
+def Pair.of : Nat → Nat → Pair
+  | 0, 0 => .zeroZero
+  | 0, 1 => .zeroOne
+  | 0, _+2 => .zeroWire
+  | 1, 0 => .oneZero
+  | 1, 1 => .oneOne
+  | 1, _+2 => .oneWire
+  | _+2, 0 => .wireZero
+  | _+2, 1 => .wireOne
+  | x+2, y+2 => if x = y then .same else .distinct
+
 /-- Request a gate and return the wire that carries its value. -/
 def request (op : Op) (x y : Nat) : M Nat :=
   match fold op (Pair.of x y) with

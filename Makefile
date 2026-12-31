@@ -152,6 +152,7 @@ check-contracts:
 check-coverage:
 	python3 tools/check_targets.py
 	python3 tools/test_sources.py
+	python3 Projects/BitcoinStarkVerifier/WhirGc/extractor/test_tape_models.py
 
 check-vm-gate:
 	python3 Projects/Ziren/ZkmCoreMachine/test_vm_gate.py

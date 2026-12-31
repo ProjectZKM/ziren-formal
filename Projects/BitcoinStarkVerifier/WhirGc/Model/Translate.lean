@@ -1,4 +1,5 @@
-import Projects.BitcoinStarkVerifier.WhirGc.Model.Program
+import Projects.BitcoinStarkVerifier.WhirGc.Model.Library
+import Projects.BitcoinStarkVerifier.WhirGc.Spec.Program
 
 /-! The translation of a tape into a circuit. The definitions follow
 binary_tape.rs and issue the same gates in the same order. -/

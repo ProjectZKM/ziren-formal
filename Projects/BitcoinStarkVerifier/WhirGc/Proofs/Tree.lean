@@ -1,4 +1,4 @@
-import Projects.BitcoinStarkVerifier.WhirGc.Model.Blake3
+import Projects.BitcoinStarkVerifier.WhirGc.Model.Hasher
 import Mathlib.Tactic.Ring
 import Mathlib.Algebra.Order.Ring.Nat
 import Mathlib.Data.Nat.Prime.Basic

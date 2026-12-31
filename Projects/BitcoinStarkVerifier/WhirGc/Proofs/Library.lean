@@ -1,4 +1,4 @@
-import Projects.BitcoinStarkVerifier.WhirGc.Model.Program
+import Projects.BitcoinStarkVerifier.WhirGc.Spec.Program
 import Projects.BitcoinStarkVerifier.WhirGc.Proofs.Hash
 
 /-! The recorded library implements field arithmetic, KoalaBear arithmetic and

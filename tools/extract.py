@@ -13,12 +13,15 @@ import sys
 BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "Projects/BitcoinStarkVerifier/WhirGc/extractor"))
 sys.path.insert(0, str(BASE / "Projects/Ziren/ZkmRecursionCircuit/extractor"))
-from bitcoin import MODULE as TAPE_MODULE, extract_tape
 from complete import extract_complete
-from gates import MODULE as GATES_MODULE, extract_gates
-from recursion_models import REVIEWED, check_models
+from inventory import check_models
+import recursion_models
 from sources import (AGG, CIRCUIT, HAX_CRATES, PROVER, P3, PINS, ROOT,
                      WORK, project, require, unpack)
+import tape_models
+
+# Every hand-written model in a Generated or Model layer is registered with its component.
+REVIEWED = {**recursion_models.REVIEWED, **tape_models.REVIEWED}
 
 
 def run(cmd, cwd):
@@ -35,16 +38,26 @@ def hax(crate, out, args):
         subprocess.run(cmd, cwd=crate, env=env, stdout=stream, stderr=subprocess.STDOUT, check=True)
 
 
+def hax_layout(crate):
+    """Modules that Hax writes for a crate, with their places in the repository."""
+    prefix = Path("Projects", crate.project, crate.module, "Generated")
+    layout = {Path("Extraction.lean"): prefix.with_suffix(".lean"),
+              Path("Extraction/Types.lean"): prefix / "Types.lean",
+              Path("Extraction/Funs.lean"): prefix / "Funs.lean"}
+    if crate in (PROVER, AGG):
+        layout[Path("Assumptions/FunsExternal.lean")] = prefix / "Assumptions/FunsExternal.lean"
+        layout[Path("Extraction/FunsExternal.lean")] = prefix / "FunsExternal.lean"
+    return layout
+
+
 def generated_modules(crate, output):
     """Keep Hax definitions unchanged, adapting only imports and the module paths."""
     hax(crate.path(), output, TARGET)
     base = output / crate.module
     files = {p.relative_to(base) for p in base.rglob("*.lean")
              if "Verification" not in p.parts and not p.name.endswith("_Template.lean")}
-    expected = {"Extraction.lean", "Extraction/Types.lean", "Extraction/Funs.lean"}
-    if crate in (PROVER, AGG):
-        expected |= {"Assumptions/FunsExternal.lean", "Extraction/FunsExternal.lean"}
-    require({str(p) for p in files} == expected, f"Unexpected Hax output for {crate.package}: {files}")
+    layout = hax_layout(crate)
+    require(files == layout.keys(), f"Unexpected Hax output for {crate.package}: {files}")
 
     prefix = Path("Projects", crate.project, crate.module, "Generated")
     namespace = ".".join(prefix.parts)
@@ -60,35 +73,30 @@ def generated_modules(crate, output):
             require("metis_da.DaPublicValues" in body, "Unexpected DA reference")
             body = body.replace("public import CoreModels\n",
                                 "public import CoreModels\npublic import Projects.ZirenMetis.MetisDa.Generated\n")
-        if path == Path("Extraction.lean"):
-            target = prefix.with_suffix(".lean")
-        elif path.parent.name == "Extraction":
-            target = prefix / path.name
-        else:
-            target = prefix / path
-        yield target, body
+        yield layout[path], body
 
 
 def check_projects(tmp, write):
     outputs = extract_complete(tmp)
-    require(TAPE_MODULE not in outputs, f"Duplicate output {TAPE_MODULE}")
-    outputs[TAPE_MODULE] = extract_tape(tmp)
-    require(GATES_MODULE not in outputs, f"Duplicate output {GATES_MODULE}")
-    outputs[GATES_MODULE] = extract_gates(tmp)
+    tape_models.check_sources()
+    for path, body in tape_models.extract_recordings(tmp).items():
+        require(path not in outputs, f"Duplicate output {path}")
+        outputs[path] = body
     for crate in HAX_CRATES:
         for path, body in generated_modules(crate, tmp / crate.package):
             require(path not in outputs, f"Duplicate output {path}")
             outputs[path] = body
+    tape_models.check_inventory(outputs)
     sync_outputs(outputs, write)
     action = "wrote" if write else "matched"
-    print(f"PASS {len(HAX_CRATES)} Hax crates, recursion builder, Bitcoin tape and gates "
+    print(f"PASS {len(HAX_CRATES)} Hax crates, recursion builder and Bitcoin tape "
           f"{action} {len(outputs)} generated modules. Checked {len(REVIEWED)} reviewed models.",
           flush=True)
 
 
 def sync_outputs(outputs, write, root=ROOT):
     require(outputs.keys().isdisjoint(REVIEWED), "Generator target overlaps a reviewed model")
-    check_models(root)
+    check_models(REVIEWED, root)
     stored = set()
     for crate in (*HAX_CRATES, CIRCUIT):
         component = root / "Projects" / crate.project / crate.module
