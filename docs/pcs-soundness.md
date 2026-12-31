@@ -96,7 +96,7 @@ ACFY24 bound does not.
 ## 7. Jagged and stacked layers
 
 ArkLib's tree has no jagged PCS and no stacked PCS. A search for `jagged|stacked` finds nothing
-relevant. The stacked layer is `Stacked` (`Projects/Ziren/ZkmRecursionCircuit/Spec/Stack.lean:20-30`).
+relevant. The stacked layer is `Stacked` (`Projects/Ziren/ZkmRecursionCircuit/Spec/Stack.lean:22-30`).
 Its checker proof is `Projects/Ziren/ZkmRecursionCircuit/Proofs/Stack.lean`. The jagged
 reduction is specified in `Projects/Ziren/ZkmRecursionCircuit/Spec/Reduction.lean` and composed
 over the recursion tree in `Composition/Ziren/Jagged.lean` (`jagged_tree`). These files prove
