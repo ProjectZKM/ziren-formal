@@ -71,3 +71,7 @@ check-fleet-native:
 
 check-fleet-recovery:
 	python3 Fleet/upstream.py recovery
+
+.PHONY: check-vm-cpu
+check-vm-cpu:
+	lake env python3 VM/Ziren/ZkmCoreMachine/CPU/check.py
