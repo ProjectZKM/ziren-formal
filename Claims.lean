@@ -7,3 +7,4 @@ import Claims.Shard
 import Claims.Composition
 import Claims.BitVM
 import Claims.Fleet
+import Claims.Placement

@@ -99,3 +99,7 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.fleet_allocation`|A successful fresh or replacement claim has the requested share and distinct eligible devices in capacity order.|propext, Quot.sound|
 |`Formal.fleet_exclusive`|Serialized claim requests preserve ledger validity and exclusive GPU ownership.|propext, Quot.sound|
 |`Formal.fleet_confirmation`|Within a lease, releasing a device or quota requires confirmation for that resource in the trace.|propext, Classical.choice, Quot.sound|
+|`Formal.fleet_launch`|A fresh batch launch requires storage and satisfaction of the namespace and tag budgets in the observed iteration order.|propext, Classical.choice, Quot.sound|
+|`Formal.fleet_report`|Matching the effective job state and held bit relates the lease release guard to quota reconciliation.|propext, Classical.choice, Quot.sound|
+|`Formal.fleet_preemption`|A prefix of any reordering of the eligible pool selects only qualifying same-node candidates.|propext, Classical.choice, Quot.sound|
+|`Formal.fleet_retry`|The retry decision consumes one eligible budget and preserves the other under the projected attempt and state.|propext, Classical.choice, Quot.sound|
