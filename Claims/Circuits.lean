@@ -3,8 +3,9 @@ import Projects.BitVMNode.Circuits.Thresholds
 import Projects.BitVMNode.Circuits.Extracted
 import Projects.BitVMNode.Circuits.CommitChain
 import Projects.BitVMNode.Circuits.StateChain
+import Projects.BitVMNode.Circuits.Watchtower
 
-/-! The bitvm-node guest programs: header-chain, commit-chain and state-chain.
+/-! The bitvm-node guest programs: header-chain, commit-chain, state-chain and watchtower.
 Bitcoin header rules, inclusion proofs, recursion, thresholds, and what an
 accepted proof of each program attests. The models and their limits are in
 `Projects/BitVMNode/Circuits/README.md`. -/
@@ -200,5 +201,80 @@ theorem circuit_withdrawal {B L : Type} {env : StateModel.Env B L} {sem : StateC
   · exact .inl hc
   · obtain ⟨hvalid, hproc⟩ := StateChain.history_steps hist st hst
     exact .inr ⟨st, hst, hvalid, hproc _ hw⟩
+
+/-- Under the proof-system assumption for the pinned commit-chain program, an
+accepted watchtower run commits the work of the header-chain output it read,
+the inclusion height of the latest commitment and the genesis it was given,
+and that claim is attested: the commitment is the latest record of a lineage
+from the genesis, passed the inclusion check, authorizes the programs of the
+header and state proofs, and its sequencer-set hash is that of the consensus
+block of the state tip, which passed the commit check. -/
+theorem circuit_watchtower {PV Seq L : Type} [DecidableEq Seq] {env : LightModel.Env PV Seq L}
+    {encode : CommitModel.Output Seq → PV}
+    (zk : CommitChain.ZkSound env.crypto ⟨env.verify, env.decodeCommit, encode⟩
+      LightModel.rootCommitProgramId)
+    (strip : ∀ t, env.crypto.txid t.strip = env.crypto.txid t) {genesis : Bytes}
+    {hp cp sp : LightModel.Proof PV} {spv : LightModel.Spv} {out : LightModel.WatchOutput}
+    (h : LightModel.watch env genesis hp cp sp spv = some out) :
+    ∃ b r light, Watchtower.Attested env genesis spv b r light ∧
+      out = ⟨b.header.state.totalWork, b.height, genesis⟩ :=
+  Watchtower.watch_sound zk strip h
+
+/-- The header chain behind an attested claim, for the authorized header
+program with the initial history: the state was reached from the genesis
+header, and the commitment verified against the Merkle root of the block at
+the claimed height, unless a hash collides. -/
+theorem circuit_claim_header {PV Seq L : Type} {env : LightModel.Env PV Seq L} {genesis : Bytes}
+    {spv : LightModel.Spv} {b : LightModel.Base Seq} {r : CommitChain.Record Seq} {light : L}
+    (att : Watchtower.Attested env genesis spv b r light) {n : Network} (pl : Plain n)
+    {hEnv : Guest.Env PV} (hv : hEnv.verify = env.verify) (hd : hEnv.decode = env.decodeHeader)
+    (zk : Guest.ZkSound hEnv n r.ids.header) (hist : b.header.history = Guest.initialHistory)
+    (hroot : spv.header.root.length = 32) (hmp : ∀ t ∈ spv.mmrPath, t.length = 32) :
+    Collision sha256 ∨ Collision doubleSha ∨ ∃ chain, Reach n b.header.state chain ∧
+      chain.head? = some hEnv.genesis ∧ ((∀ x ∈ chain, x.root.length = 32) →
+        ∃ blk, chain[b.height]? = some blk ∧
+          verifyMerkleProof (env.crypto.txid r.tx) spv.index spv.path blk.root = true) :=
+  Watchtower.attested_header att pl hv hd zk hist hroot hmp
+
+/-- The EVM history behind an attested claim, for the authorized state
+program with the initial history. -/
+theorem circuit_claim_state {PV Seq L B L' : Type} {env : LightModel.Env PV Seq L}
+    {genesis : Bytes} {spv : LightModel.Spv} {b : LightModel.Base Seq}
+    {r : CommitChain.Record Seq} {light : L} (att : Watchtower.Attested env genesis spv b r light)
+    {sEnv : StateModel.Env B L'} {sem : StateChain.Semantics B} (f : StateChain.Faithful sEnv sem)
+    {pr : StateModel.Proofs PV} (hv : pr.verify = env.verify) (hd : pr.decode = env.decodeState)
+    (zk : StateChain.ZkSound sEnv pr r.ids.state)
+    (hist : b.state.history = StateModel.initialHistory) :
+    Collision sha256 ∨ StateChain.Clash sEnv.hash ∨ ∃ G n0 steps,
+      StateChain.History sEnv sem G n0 steps ∧
+      StateChain.Summarizes sEnv b.state.state G n0 steps :=
+  Watchtower.attested_state att f hv hd zk hist
+
+/-- The commitment of an attested claim binds the EVM genesis of the state
+proof and the program histories of both proofs, unless SHA-256 collides. -/
+theorem circuit_claim_bound {PV Seq L : Type} {env : LightModel.Env PV Seq L} {genesis : Bytes}
+    {spv : LightModel.Spv} {b : LightModel.Base Seq} {r : CommitChain.Record Seq} {light : L}
+    (att : Watchtower.Attested env genesis spv b r light)
+    (lens : (∀ sh, env.validatorsHash light = some sh → sh.length = 32) ∧
+      r.evmGenesis.length = 32 ∧ r.historyRoot.length = 32 ∧ r.checkpointRoot.length = 32 ∧
+      r.ids.header.length = 32 ∧ r.ids.state.length = 32 ∧ r.ids.commit.length = 32 ∧
+      r.ids.watchtower.length = 32 ∧ b.state.state.genesisHash.length = 32) :
+    Collision sha256 ∨ (r.evmGenesis = b.state.state.genesisHash ∧
+      r.historyRoot = LightModel.programHistoryRoot
+        (LightModel.finalizeHistory 1 b.header.history r.ids.header)
+        (LightModel.finalizeHistory 2 b.state.history r.ids.state)) :=
+  Watchtower.attested_bound att lens
+
+/-- Under the stated reading of the tendermint check, validators with more
+than two thirds of the power of a set with the hash of the committed
+sequencer set cast distinct valid votes for the consensus block of the tip. -/
+theorem circuit_claim_quorum {PV Seq L : Type} {env : LightModel.Env PV Seq L} {genesis : Bytes}
+    {spv : LightModel.Spv} {b : LightModel.Base Seq} {r : CommitChain.Record Seq} {light : L}
+    (att : Watchtower.Attested env genesis spv b r light) (tm : Watchtower.Tendermint env) :
+    env.crypto.seqHash (tm.validators light) = env.crypto.seqHash r.sequencers ∧
+    ∃ counted : List Seq, counted.Sublist (tm.validators light) ∧
+      (∀ v ∈ counted, (tm.vote light v).isSome) ∧ (counted.map (tm.vote light)).Nodup ∧
+      Thresholds.Enough (counted.map tm.power).sum ((tm.validators light).map tm.power).sum :=
+  Watchtower.attested_quorum att tm
 
 end Formal

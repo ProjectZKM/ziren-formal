@@ -3,6 +3,7 @@ import Projects.BitVMNode.Circuits.Thresholds
 import Projects.BitVMNode.Circuits.Extracted
 import Projects.BitVMNode.Circuits.CommitChain
 import Projects.BitVMNode.Circuits.StateChain
+import Projects.BitVMNode.Circuits.Watchtower
 open BitVM.Circuits
 #print axioms Consensus.valid_genesis
 #print axioms Target.checkHashValid_iff
@@ -54,3 +55,11 @@ open BitVM.Circuits
 #print axioms StateChain.toy_faithful
 #print axioms StateChain.example_accepted
 #print axioms StateChain.example_rejected
+#print axioms Watchtower.base_sound
+#print axioms Watchtower.watch_sound
+#print axioms Watchtower.attested_bound
+#print axioms Watchtower.attested_header
+#print axioms Watchtower.attested_state
+#print axioms Watchtower.attested_quorum
+#print axioms Watchtower.Toy.example_accepted
+#print axioms Watchtower.Toy.example_rejected

@@ -34,8 +34,9 @@ SPV ("must pass SPV"). None models the header rules, Merkle trees or the MMR.
 5. The commit-chain guest and its recursion. Done.
 6. The state-chain guest and its recursion, with the EVM executor as a
    parameter. Done.
+7. The watchtower guest. Done.
 
-The watchtower and operator guests are not verified.
+The operator guest is not verified.
 
 ## What is proved
 
@@ -195,6 +196,43 @@ Limits of these statements:
 - An output with another program history has passed through another program
   id. Its trust rests on the history root that the publishers commit.
 
+### Watchtower (`LightModel.lean`, `Watchtower.lean`)
+
+`Watchtower.Attested` specifies what a chain claim for a genesis commitment
+says. The latest record of a lineage from that genesis passed the inclusion
+check against the header-chain output. The commit-chain proof is of the pinned
+program, and the header and state outputs come from accepted proofs of the
+programs the record authorizes. The record commits to the EVM genesis of the
+state output, to the program histories of both outputs and to their upgrade
+checkpoints. The consensus block of the state tip passed the tendermint commit
+check, and its validator-set hash is the hash of the committed sequencers.
+
+- `Watchtower.base_sound`, `watch_sound`: an accepted run commits the work of
+  the header output, the inclusion height of the commitment and the genesis it
+  was given, and that claim is attested.
+- `Watchtower.attested_header`: for the authorized header program with the
+  initial history, the header state was reached from the genesis header and
+  the commitment verified against the Merkle root of the block at the claimed
+  height.
+- `Watchtower.attested_state`: for the authorized state program with the
+  initial history, the state output summarizes an EVM history.
+- `Watchtower.attested_bound`: the EVM genesis and history root of the record
+  are those of the two proofs, unless SHA-256 collides.
+- `Watchtower.attested_quorum`: under `Tendermint`, the stated reading of
+  `verify_sequencer_commit`, distinct valid votes of more than two thirds of
+  the power of a set with the committed hash cover the tip block.
+- `Watchtower.Toy.example_accepted`, `example_rejected`.
+
+Limits of these statements:
+
+- Groth16 verification, the decoders, the tendermint checks and the hash of a
+  validator set are parameters. `ZkSound` is assumed for the pinned
+  commit-chain program, and for the header and state programs where a theorem
+  names them. The Merkle step keeps the limits of `Merkle.verify_sound`.
+- The claim does not name a graph or a watchtower. The operator program reads
+  the graph id next to the proof in the challenge transaction.
+- The work is the wrapping sum of the header chain, as stated above.
+
 ## Stated deviations from Bitcoin Core
 
 None of these lets a chain with less work pass as one with more. Each is
@@ -233,7 +271,7 @@ slice of the crate built by `pinned.py`: the function verbatim, made public.
 when the model accepts and panics otherwise.
 
 Everything else is a reviewed model, with the digest of the model and of the
-Rust lines in `modules.toml`: `Model.lean`, `Guest.lean`, `Thresholds.lean`, `CommitModel.lean` and `StateModel.lean`.
+Rust lines in `modules.toml`: `Model.lean`, `Guest.lean`, `Thresholds.lean`, `CommitModel.lean`, `StateModel.lean` and `LightModel.lean`.
 Hax also translates `get_root`, `position`, `MMRGuest::append`, `verify_proof`,
 `median` and `validate_timestamp`, but leaves `sha2`, `sort_unstable` and
 `checked_shr` as axioms, which this repository does not admit. Aeneas fails on

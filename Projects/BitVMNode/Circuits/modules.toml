@@ -20,6 +20,7 @@
 "circuits/crates/state-chain/src/state_chain.rs" = "73a1d21cf615bd71869066fd45c759d442468b7ad001948dab061e619715fe2d"
 "circuits/crates/state-chain/src/lib.rs" = "e6f48ddaa7933ea29fdaeda10d9e25fde5a55028cdb439c9d415df9fdc6cff0a"
 "circuits/state-chain-proof/guest/src/main.rs" = "6fa628a9269f8ae4037cadd9558065f6596689a83188f8760ac5f5bb284a9cfa"
+"circuits/watchtower-proof/guest/src/main.rs" = "34cfb96f7e3f74239718686f1f3616940605af554dfcf2b1cf8b299b3fd16dc3"
 "Cargo.lock" = "fc6ce0952cf978d5337f1cbb9b5b496d9474c56fe1054ecad11bfc08cc9ba6b6"
 
 [models.header_chain]
@@ -84,6 +85,19 @@ rust = [
   {file = "circuits/crates/state-chain/src/cbft.rs", first = 99, last = 133, sha256 = "b94f3c13648a7406574ee827107fafdb42a744c40e0ed5be6016d92241bdbf72", starts = "// we can not move it to cbft-rpc since "},
   {file = "circuits/crates/verifier/src/lib.rs", first = 38, last = 92, sha256 = "e86a2025dc0f3bcc0b1f279a491092ab047e260124360ed79dcf2b9249b1fada", starts = "pub fn initial_history(program_type: Pro"},
   {file = "circuits/state-chain-proof/guest/src/main.rs", first = 6, last = 10, sha256 = "9081168450123a9bdf3e26831286eea8054262939f35d6507ad5c5dc1c5b14b2", starts = "pub fn main() {"},
+]
+
+[models.watchtower]
+lean = "Projects/BitVMNode/Circuits/LightModel.lean"
+sha256 = "45658367b509f5e5e52604082c4fc63422106988c33795822b6ab3517b88d88c"
+rust = [
+  {file = "circuits/crates/bitcoin-light-client-circuit/src/lib.rs", first = 29, last = 49, sha256 = "93100eb5c4dbe1c80b790a69746fdaf8d13c41bafd516a4f228e62784247b27c", starts = "pub const GRAPH_ID_SIZE: usize = 16;"},
+  {file = "circuits/crates/bitcoin-light-client-circuit/src/lib.rs", first = 127, last = 209, sha256 = "76d27c18bd6c9d50928cebe8d57af2d7fa04de7db604fe3492f162397a60317c", starts = "/// Verifies that a proof identity match"},
+  {file = "circuits/crates/bitcoin-light-client-circuit/src/lib.rs", first = 224, last = 310, sha256 = "4598d3a24b18f91460064221b134dade9a84cc59f3662c1440785817c57d82f2", starts = "pub fn watch_longest_chain("},
+  {file = "circuits/crates/verifier/src/lib.rs", first = 58, last = 71, sha256 = "d5d2b4e8861dc668d149ded65915776aae233804ba65b57d22a177ba800809c6", starts = "pub fn finalize_history("},
+  {file = "circuits/crates/verifier/src/lib.rs", first = 94, last = 97, sha256 = "0c2a6f4355be0f3102d055bbfa9d50b43f27d9ab9e32064e84180b23838627ae", starts = "/// Combines the Header and State upgrad"},
+  {file = "circuits/crates/state-chain/src/cbft.rs", first = 59, last = 67, sha256 = "c422ee66ffc807ac77264da043fd255d5978fc37a06c45ddfa36cb77b2f266c9", starts = "pub fn verify_sequencer_commit(light_blo"},
+  {file = "circuits/watchtower-proof/guest/src/main.rs", first = 9, last = 26, sha256 = "1201b95a81b323a093412b47643cbd3275e4e1c21bf5366d40a926e6a8a0ca05", starts = "pub fn main() {"},
 ]
 
 [slice]

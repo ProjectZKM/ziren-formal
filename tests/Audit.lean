@@ -186,3 +186,8 @@ import Claims
 #print axioms Formal.circuit_commit_binding
 #print axioms Formal.circuit_state_chain
 #print axioms Formal.circuit_withdrawal
+#print axioms Formal.circuit_watchtower
+#print axioms Formal.circuit_claim_header
+#print axioms Formal.circuit_claim_state
+#print axioms Formal.circuit_claim_bound
+#print axioms Formal.circuit_claim_quorum

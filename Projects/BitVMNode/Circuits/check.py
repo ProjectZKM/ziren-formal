@@ -14,7 +14,7 @@ import pinned
 from pinned import HERE, REGISTRY, ROOT, WORK, check_models, check_sources, require, unpack_bitvm
 
 MODULE = HERE.relative_to(ROOT)
-EXPECTED = 50
+EXPECTED = 58
 
 # A change of the Rust text must be caught by the registry. A bare name is a file of the
 # header-chain crate, a path is relative to the repository.
@@ -46,6 +46,12 @@ SOURCE_MUTATIONS = [
     ("circuits/crates/state-chain/src/cbft.rs",
      "    assert_eq!(payload.block_hash, el_block_hash);\n",
      ""),
+    ("circuits/crates/bitcoin-light-client-circuit/src/lib.rs",
+     "    assert_eq!(genesis_sequencer_commit_txid, commit_chain_output.chain_state.genesis_txid);\n",
+     ""),
+    ("circuits/crates/bitcoin-light-client-circuit/src/lib.rs",
+     "        checkpoint_root, commit_chain_output.chain_state.proof_checkpoint_root,\n",
+     "        checkpoint_root, checkpoint_root,\n"),
 ]
 
 # A change of a model must break the named theorem. `rebuild` lists the modules
@@ -99,6 +105,15 @@ MODEL_MUTATIONS = [
     ("      if hdr.number ≠ env.number b.evm ∨ hdr.number ≠ s.height then none",
      "      if hdr.number ≠ env.number b.evm then none",
      [], "StateChain", "applyBlock_some", "StateModel"),
+    ("  check (genesis = commit.state.genesis)\n",
+     "",
+     [], "Watchtower", "base_sound", "LightModel"),
+    ("  commitId = rootCommitProgramId ∧ commit.state.ids.Valid ∧",
+     "  commit.state.ids.Valid ∧",
+     [], "Watchtower", "base_sound", "LightModel"),
+    ("  check (env.crypto.seqHash commit.state.sequencers = some seqHash)\n",
+     "",
+     [], "Watchtower", "base_sound", "LightModel"),
 ]
 
 
