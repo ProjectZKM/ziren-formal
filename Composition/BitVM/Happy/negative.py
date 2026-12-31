@@ -40,6 +40,7 @@ def asts(path, out, change=lambda text: text):
     check(not [e for e in result.get("errors", []) if e["severity"] == "error"],
           f"The changed Gateway does not compile {result.get('errors')}")
     for source, contract, file in [("Gateway", "GatewayUpgradeable", GATEWAY),
+                                   ("IGateway", "IGateway", "src/interfaces/IGateway.sol"),
                                    ("BitvmTxParser", "BitvmTxParser", "src/libraries/BitvmTxParser.sol")]:
         target = out / f"{source}.sol/{contract}.json"
         target.parent.mkdir(parents=True, exist_ok=True)

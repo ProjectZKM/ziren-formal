@@ -131,6 +131,8 @@ def project(out, bindings):
     data = {"part": {}, "field": {}, "txid": {}}
     for line in bindings.splitlines():
         group, key, value = line.split()
+        if group in ("array", "row"):  # used by entries.py
+            continue
         require(key not in data[group], "duplicate Rust field")
         data[group][key] = value
     roles = {k: data["txid"][v] for k, v in data["field"].items() if v in data["txid"]}

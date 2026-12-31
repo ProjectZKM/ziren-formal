@@ -23,12 +23,13 @@ check-composition: build
 
 .PHONY: check-settlement check-settlement-native
 check-settlement: build
-	lake build +Claims.Settlement +Claims.HappySettlement
+	lake build +Claims.Settlement +Claims.HappySettlement +Claims.DisproveSettlement +Claims.Gateway
 	lake env python3 Composition/BitVM/check.py
 	lake env python3 Composition/BitVM/Happy/negative.py
+	lake env python3 Composition/BitVM/Machine/negative.py
 
 check-settlement-native: build
-	lake build +Claims.Settlement +Claims.HappySettlement
+	lake build +Claims.Settlement +Claims.HappySettlement +Claims.DisproveSettlement +Claims.Gateway
 	lake env python3 Composition/BitVM/check.py --native
 
 .PHONY: check-vm check-vm-addsub check-vm-alu check-vm-cpu check-vm-memory check-vm-lookup

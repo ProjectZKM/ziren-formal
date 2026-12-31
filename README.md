@@ -48,8 +48,8 @@ source check and a digest. Regeneration cannot overwrite it.
 | [Generated](Projects/Ziren/ZkmRecursionCircuit/Generated) | Translate Rust functions, the [Compose fold](Projects/Ziren/ZkmRecursionCircuit/Generated/Compose.lean) and [Shrink checks](Projects/Ziren/ZkmRecursionCircuit/Generated/Shrink.lean). | Extract the remaining child verifier instructions. |
 | [Spec](Projects/Ziren/ZkmRecursionCircuit/Spec) | Specify [field operations](Lib/Arithmetic.lean), [encodings](Lib/Encoding.lean) and [segment composition](Projects/Ziren/ZkmRecursionCircuit/Spec/Compose.lean). | Specify VM transitions and shard verification. |
 | [Lib](Lib) | Provide [byte lemmas](Lib/ByteWrites.lean) and [field assertion semantics](Lib/FeltAssertion.lean). | Prove that the original Metis iterator and its eight fixed writes are equivalent. |
-| [Proofs](Projects/Ziren/ZkmRecursionCircuit/Proofs) | Prove each implementation correct against its specification. | Verify Ziren shard checks and add/subtract constraints. |
-| [Composition](Composition/README.md) | Connect ordered Compress trees to Shrink and [Take1 and Take2](Composition/BitVM/README.md) to Gateway settlement. | Refine Core and Normalize, posting authorization and chain inclusion. |
+| [Proofs](Projects/Ziren/ZkmRecursionCircuit/Proofs) | Prove each implementation correct against its specification. | Verify Ziren shard checks, add/subtract constraints and Bitcoin Boolean arithmetic gadgets. |
+| [Composition](Composition/README.md) | Connect ordered Compress trees to Shrink and [Take1, Take2 and disputes](Composition/BitVM/README.md) to Gateway settlement. | Refine Core and Normalize, posting authorization and chain inclusion. |
 | [Claims](Claims.lean) | Audit [arithmetic](Claims/Arithmetic.lean), [encoding](Claims/Encoding.lean), [recursion](Claims/Recursion.lean) and [program](Claims/Programs.lean) results. | Compose segment proofs into an execution theorem under explicit protocol assumptions. |
 
 ### Projects and crates
