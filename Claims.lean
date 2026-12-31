@@ -23,3 +23,4 @@ import Claims.Stream
 import Claims.Pcs
 import Claims.Soundness
 import Claims.Machine
+import Claims.Lowering

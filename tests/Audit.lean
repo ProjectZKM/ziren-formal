@@ -200,3 +200,13 @@ import Claims
 #print axioms Formal.machine_prefix
 #print axioms Formal.machine_hash
 #print axioms Formal.machine_hash_sample
+#print axioms Formal.lowering_operations
+#print axioms Formal.lowering_counts
+#print axioms Formal.lowering_memory
+#print axioms Formal.lowering_exact
+#print axioms Formal.lowering_live
+#print axioms Formal.lowering_samples
+#print axioms Formal.lowering_example
+#print axioms Formal.lowering_scalar
+#print axioms Formal.lowering_completion_shape
+#print axioms Formal.lowering_completion

@@ -204,8 +204,8 @@ check-arklib:
 
 .PHONY: check-recursion-machine check-recursion-machine-negative
 check: check-recursion-machine
-check-recursion-machine:
-	lake build +Claims.Machine
+check-recursion-machine: build
+	lake build +Claims.Machine +Claims.Lowering
 	python3 Projects/Ziren/ZkmRecursionCore/check.py
 
 check-all: check-recursion-machine-negative

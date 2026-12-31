@@ -1,0 +1,100 @@
+module
+
+public import Projects.Ziren.ZkmRecursionCore.Proofs.Sample
+
+/-! Claims about the compiler from builder operations to recursion instructions. -/
+open Spec.Ziren Spec.Ziren.Machine zkm_recursion_core zkm_recursion_core.compiler
+open Proofs.Ziren.ZkmRecursionCore BuilderIR zkm_recursion_circuit.machine
+
+namespace Formal
+
+variable {prog : List Ir} {out : Output}
+
+/-- On every memory on which the compiled instructions hold, each builder
+operation holds for the blocks stored at the addresses of its registers. -/
+public theorem lowering_operations {perm : (Fin 16 → Base) → Fin 16 → Base} {pv : Fin 8 → Base}
+    {mem : Base → Block Base} (h : compile prog = some out)
+    (holds : ∀ op ∈ out.program, op.holds perm pv mem) :
+    ∀ ir ∈ prog, ir.holds perm pv (out.values mem) out.live :=
+  compile_sound h holds
+
+/-- The compiled read counts are exact, every address has one writer and the
+instructions read as often as the compiler counted. -/
+public theorem lowering_counts (h : compile prog = some out) :
+    Counted out.program ∧ (out.program.flatMap Op.outputs).Nodup ∧
+      (out.program.map Op.demand).sum ≤ out.state.log.length :=
+  ⟨compile_counted h, compile_once h, compile_demand h⟩
+
+/-- Satisfying rows with a balanced memory argument that carry a compiled
+program execute every builder operation on the register values. -/
+public theorem lowering_memory (h : compile prog = some out)
+    (few : out.state.log.length < KoalaBear.fieldSize) (v : Nat → Base) (rows : List Row)
+    (valid : ∀ r ∈ rows, r.Valid v) (balanced : Balanced rows)
+    (same : (program rows).Perm out.program) :
+    ∃ mem : Base → Block Base, (∀ op ∈ out.program, op.holds hash (digest v) mem) ∧
+      ∀ ir ∈ prog, ir.holds hash (digest v) (out.values mem) out.live :=
+  lowering_sound h few v rows valid balanced same
+
+/-- For a compiled program in fitting rows, satisfying balanced rows exist if
+and only if the instructions hold on some memory. -/
+public theorem lowering_exact (h : compile prog = some out)
+    (few : out.state.log.length < KoalaBear.fieldSize) (v : Nat → Base) (frames : List Frame)
+    (fits : ∀ f ∈ frames, f.Fits) (same : (instructions frames).Perm out.program) :
+    (∃ rows : List Row, rows.map (fun r => (r.chip, r.ops)) = frames ∧
+      (∀ r ∈ rows, r.Valid v) ∧ Balanced rows) ↔
+    ∃ mem : Base → Block Base, ∀ op ∈ out.program, op.holds hash (digest v) mem :=
+  Proofs.Ziren.ZkmRecursionCore.lowering_exact h few v frames fits same
+
+/-- A destination is live exactly if a compiled instruction reads its address. -/
+public theorem lowering_live (few : out.state.log.length < KoalaBear.fieldSize) (x : Arg) :
+    out.live x ↔ out.state.res x ∈ out.state.log :=
+  live_iff few x
+
+/-- The model returns the instructions, addresses and read counts of the pinned
+compiler on a program with every accepted operation and on the completion checks. -/
+public theorem lowering_samples :
+    (∃ out, compile compiled.coverageIr = some out ∧ out.ops = compiled.coverageOps ∧
+      out.state.log.length < 2 ^ 30) ∧
+    ∃ out, compile compiled.completionIr = some out ∧ out.ops = compiled.completionOps ∧
+      out.state.log.length < 2 ^ 30 :=
+  ⟨reproduces_spec coverage_eq, reproduces_spec completion_eq⟩
+
+/-- A compiled program has satisfying, balanced rows. -/
+public theorem lowering_example : ∃ out, compile Sample.prog = some out ∧
+    out.state.log.length < KoalaBear.fieldSize ∧
+    ∃ rows : List Row, (∀ r ∈ rows, r.Valid fun _ => 0) ∧ Balanced rows ∧
+      (program rows).Perm out.program :=
+  Sample.rows_exist
+
+/-- Register values that satisfy the compiled form of every scalar instruction
+are a fixed point of the scalar run, and all its checks hold. -/
+public theorem lowering_scalar {perm : (Fin 16 → Base) → Fin 16 → Base} {pv : Fin 8 → Base}
+    (bits : Nat → Base → Prop) (ρ : Nat → Block Base) (live : Arg → Prop) (code : List Instr)
+    (holds : ∀ i ∈ code, ∃ ir, toIr i = some ir ∧ ir.holds perm pv ρ live) :
+    (BuilderIR.run (fun j => ρ j 0) code).1 = (fun j => ρ j 0) ∧
+      ∀ g ∈ (BuilderIR.run (fun j => ρ j 0) code).2, g.holds bits :=
+  run_fixed bits _ code fun i hi => by
+    obtain ⟨ir, e, h⟩ := holds i hi
+    exact scalar_sat bits e h
+
+/-- The compiled completion program is a hint for the public values and the
+flag, the scalar instructions of the trace, and the commitment of the digest. -/
+public theorem lowering_completion_shape : compiled.completionIr =
+    .CircuitV2HintFelts (List.range' 1 249) ::
+      (completeCode.filterMap toIr ++ [.CircuitV2CommitPublicValues (List.range' 1 248)]) ∧
+    completeCode.all (fun i => (toIr i).isSome) = true :=
+  ⟨completion_shape, completion_scalar⟩
+
+/-- Satisfying rows with a balanced memory argument that carry the completion
+instructions of the pinned compiler fix public values with the digest of the
+proof that pass the completion checks. -/
+public theorem lowering_completion (v : Nat → Base) (rows : List Row)
+    (valid : ∀ r ∈ rows, r.Valid v) (balanced : Balanced rows)
+    (same : (program rows).Perm (compiled.completionOps.map lift)) :
+    ∃ (p : Row Base) (flag : Base),
+      (∀ i : Fin 8, p ⟨240 + i.val, by omega⟩ = digest v i) ∧
+      FeltAssertion.AllHold (assert_complete (boundary p) flag) ∧
+      (flag = 0 ∨ (flag = 1 ∧ Complete (boundary p))) :=
+  completion_lowered v rows valid balanced same
+
+end Formal
