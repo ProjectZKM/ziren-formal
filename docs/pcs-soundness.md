@@ -168,3 +168,25 @@ functions. They say nothing about Fiat–Shamir with Poseidon2, Merkle binding, 
 | Jagged outer sum-check | **open**. `Formal.sumcheck_sound` applies once the branching-program evaluation provides honest round messages and the final value. That correspondence is not proved | none | none |
 | Event order, weights, domains | **no new proof**. Sections 1-3 and 9 are unchanged | | |
 | Sponge, Merkle, grinding | **open**. See section 11 | | |
+
+## 11. Comparison with leanPCS's formal proof
+
+leanEthereum/leanPCS at `1028715` (Lean v4.36.0, MIT/Apache-2.0) proves a WHIR-based PCS end to
+end in `formal/`. Nothing was copied from it. It is used here as the model for the open items:
+sponge, Merkle and grinding.
+
+| | leanPCS | this repo |
+|---|---|---|
+| Model | Keccak-f[1600] as a random permutation `π`, `π⁻¹` (`formal/Security/Rpm.lean`). Every bound is at an adversary of `Q` calls | Interactive protocol with uniform challenges. No hash model |
+| Statement | `Extraction extractor` (`formal/Security/LeanPcs.lean:118`): an accepted opening whose claim fails on the words a straight-line extractor reads from the call log has probability ≤ `extractionBound Q = (Q+2^15)/2^160 + (Q+2^15)^2/2^319` (line 111) | Separate counting bounds per layer (section 10). No composed statement |
+| Fiat–Shamir | Over the sponge, as a chain of transcript states (`formal/Proofs/pcs/PcsUse/Chain.lean`) | Open. Duplex agreement with the host only (`Formal.duplex_agrees`) |
+| Merkle | Collisions and root hits charged inside the same game (`formal/Proofs/leanpcs/LeanPcs/Sound/RootHit.lean`) | Open. Leaf authentication only (`Formal.whir_leaf`) |
+| Grinding | Fold grinding charged in the bound (`Sound/FoldGrind.lean`) | Open |
+| Stacking | Stack claim (`Sound/StackClaim.lean`) | Randomized step proved (`Formal.stacked_sound`) |
+| Field | Binary field | KoalaBear quintic extension |
+
+What closing items 4–6 would take, after leanPCS: fix one idealized permutation model for
+Poseidon2. Restate the round-by-round bounds of section 10 as errors of challenge nodes. Then
+prove a chain lemma: each squeezed challenge is uniform given the transcript unless a capacity
+collision occurs. Merkle root hits and collisions are charged in the same game, and each grinding
+node takes `2^-bits` per call. This is several thousand lines in leanPCS. It is not attempted here.

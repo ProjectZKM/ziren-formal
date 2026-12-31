@@ -119,7 +119,7 @@ WHIR soundness is **not proved here**. [`docs/pcs-soundness.md`](docs/pcs-soundn
 - list-size certificates and numeric bounds;
 - the jagged and stacked layers.
 
-The native bounds in `Composition/Ziren/Soundness/` (section 10 of the analysis) count accepting challenge vectors in the interactive protocol with uniform challenges. They are not Fiat–Shamir bounds: they assume nothing about Poseidon2 and do not cover Merkle binding or grinding. The sum-check bound takes the honest round messages as a hypothesis. It does not derive them from a polynomial.
+The native bounds in `Composition/Ziren/Soundness/` (section 10 of the analysis) count accepting challenge vectors in the interactive protocol with uniform challenges. They are not Fiat–Shamir bounds: they assume nothing about Poseidon2 and do not cover Merkle binding or grinding. The sum-check bound takes the honest round messages as a hypothesis. It does not derive them from a polynomial. The stacked bound takes as a hypothesis the identity a correct batch opening satisfies. The OOD bound takes the candidate list as given. The lambda bound covers only the algebraic step. It does not cover the proximity gap for committed words. The jagged outer sum-check, Fiat–Shamir, Merkle and grinding have no soundness proof.
 
 ### WHIR transcript
 
