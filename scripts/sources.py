@@ -111,6 +111,7 @@ SHRINK_MODULE = COMPLETE_MODULE.with_name("Shrink.lean")
 FOLD_MODULE = COMPLETE_MODULE.with_name("Compose.lean")
 KEY_MODULE = COMPLETE_MODULE.with_name("KeyPaths.lean")
 PROGRAM_MODULE = COMPLETE_MODULE.with_name("Programs.lean")
+BOUNDS_MODULE = COMPLETE_MODULE.with_name("Bounds.lean")
 
 
 def metis():

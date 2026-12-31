@@ -23,3 +23,6 @@ allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
 "Formal.shrink_program_iff" = "Native Shrink, compact Shrink and ZK compression implement their respective output modes given the child verifier interface."
 "Formal.zk_shrink_iff" = "The fixed-key ZK Shrink path checks the expected digest, invokes its verifier and uses the root digest mode."
 "Formal.linked_programs" = "For aligned batches with key comparison enabled, digest transport and binding link Compress and Shrink through the same complete row and preserve the statement and output digest."
+"Formal.shard_iff" = "A 31-bit decomposition with the 15 high bits constrained to zero exists exactly for field values with a 16-bit representation."
+"Formal.slack_iff" = "The lookup slack decomposition admits a witness exactly for field values with a 21-bit representation."
+"Formal.compose_units" = "If each child count is at most 2,080,768, an accepted Compose fold has the exact natural sum of the counts and respects the same bound."

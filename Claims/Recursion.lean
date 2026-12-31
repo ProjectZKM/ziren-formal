@@ -1,7 +1,7 @@
 module
 
 public import CompPoly.Fields.KoalaBear.Basic
-public import Proofs.Ziren.ZkmRecursionCircuit.Compose
+public import Proofs.Ziren.ZkmRecursionCircuit.Bounds
 public import Proofs.Ziren.ZkmRecursionCircuit.KeyPaths
 
 open Spec.Ziren zkm_recursion_circuit.machine
@@ -97,5 +97,21 @@ public theorem keys_open (hv : paths.length = values.length) (hk : paths.length 
     (ok : keyChecks C true root paths values keys) :
     List.Forall₂ (fun path key => keyRootOf C path key = root) paths keys :=
   Proofs.Ziren.ZkmRecursionCircuit.keys_open C root paths values keys hv hk ok
+
+/-- The decomposition constraints admit exactly the 16-bit shard numbers. -/
+public theorem shard_iff (x : KoalaBear.Field) : shardChecks x ↔ bits 16 x :=
+  Proofs.Ziren.ZkmRecursionCircuit.shard_iff x
+
+/-- The lookup slack has a witness exactly when it has a 21-bit representation. -/
+public theorem slack_iff (x : KoalaBear.Field) : slackChecks x ↔ bits 21 x :=
+  Proofs.Ziren.ZkmRecursionCircuit.slack_iff x
+
+/-- Given bounded child counts, the accepted parent count is the natural sum. -/
+public theorem compose_units (out : Summary KoalaBear.Field) (xs : List (Row KoalaBear.Field))
+    (bounded : ∀ p ∈ xs, (summary p).units.val ≤ 2080768)
+    (ok : composeFold H k flag out xs) :
+    out.units.val = (xs.map fun p => (summary p).units.val).sum ∧
+    out.units.val ≤ 2080768 :=
+  Proofs.Ziren.ZkmRecursionCircuit.compose_units H k flag out xs bounded ok
 
 end Formal

@@ -36,9 +36,15 @@ The driver recognizes an initially zero 16-lane sponge with up to eight input la
 
 The [driver](scripts/recursion/fold.rs) runs the pinned initialization and [fold](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/compress_jagged.rs#L394-L672) with three fresh child rows at the interface after shard verification. It snapshots the accumulator using the original output assignments. The first iteration initializes the state. The next two iterations must yield identical symbolic transitions after renaming registers. The [translator](scripts/fold.py) groups vector and Cartesian checks only after comparing every instance. Source correspondence relies on the field layout, expression translation and the pinned loop branching on the first iteration alone.
 
-The trace recognizes bit decompositions by replaying the pinned builder and comparing instruction operands. The model interprets each gadget as a bounded natural representation in the field. The arithmetic on lookup counts is field arithmetic. Deriving an integer bound requires bounds on child counts and a separate argument ruling out wraparound. The [inductive proof](Proofs/Ziren/ZkmRecursionCircuit/Compose.lean) covers arbitrary list length in the resulting model. Negative controls change the program counter comparison, global sum and first execution flag.
+The trace recognizes bit decompositions by replaying the pinned builder and comparing instruction operands. The [range proofs](Proofs/Ziren/ZkmRecursionCircuit/Bounds.lean) justify interpreting the two gadgets as bounded natural representations. The [inductive proof](Proofs/Ziren/ZkmRecursionCircuit/Compose.lean) covers arbitrary list length in the resulting model. Negative controls change the program counter comparison, global sum and first execution flag.
 
 `compress_shrink` starts from the child public rows and the successful fold. It derives the emitted reduce digest and original completion flag, using the same transport and binding premises as `compose_shrink`. Interpreting a row as a valid VM segment still requires child proof verification and the base case.
+
+### Shard numbers and lookup counts
+
+The [driver](scripts/recursion/bounds.rs) records every arithmetic comparison emitted by the pinned decomposition builder. The [translator](scripts/bounds.py) recognizes the 21-bit slack check and the 31-bit decomposition with 15 high bits fixed to zero. It checks each coefficient and comparison, including the product of the seven highest bits. The model groups Boolean constraints, represents the sum by a running weight and removes neutral elements. This grouping is trusted. The Lean proof constructs witnesses in one direction and decodes every satisfying witness in the other.
+
+`compose_units` uses the KoalaBear modulus to prove that the parent count is the natural sum of all child counts and is at most 2,080,768. It assumes this bound for each child. Establishing the bound at the leaves and connecting the count to lookup multiplicities require separate proofs.
 
 ### Verification key paths
 

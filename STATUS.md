@@ -38,3 +38,6 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.shrink_program_iff`|Native Shrink, compact Shrink and ZK compression implement their respective output modes given the child verifier interface.|propext, Classical.choice, Quot.sound|
 |`Formal.zk_shrink_iff`|The fixed-key ZK Shrink path checks the expected digest, invokes its verifier and uses the root digest mode.|propext, Classical.choice, Quot.sound|
 |`Formal.linked_programs`|For aligned batches with key comparison enabled, digest transport and binding link Compress and Shrink through the same complete row and preserve the statement and output digest.|propext, Classical.choice, Quot.sound|
+|`Formal.shard_iff`|A 31-bit decomposition with the 15 high bits constrained to zero exists exactly for field values with a 16-bit representation.|propext, Classical.choice, Quot.sound|
+|`Formal.slack_iff`|The lookup slack decomposition admits a witness exactly for field values with a 21-bit representation.|propext, Classical.choice, Quot.sound|
+|`Formal.compose_units`|If each child count is at most 2,080,768, an accepted Compose fold has the exact natural sum of the counts and respects the same bound.|propext, Classical.choice, Quot.sound|

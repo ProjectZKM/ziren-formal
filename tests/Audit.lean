@@ -21,3 +21,6 @@ import Claims
 #print axioms Formal.shrink_program_iff
 #print axioms Formal.zk_shrink_iff
 #print axioms Formal.linked_programs
+#print axioms Formal.shard_iff
+#print axioms Formal.slack_iff
+#print axioms Formal.compose_units

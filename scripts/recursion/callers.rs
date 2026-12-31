@@ -20,6 +20,7 @@ use zkm_recursion_core::air::{
     RecursionPublicValues, RECURSION_PUBLIC_VALUES_COL_MAP as COL, RECURSIVE_PROOF_NUM_PV_ELTS as N,
 };
 
+mod bounds;
 mod fold;
 mod keys;
 mod programs;
@@ -235,6 +236,7 @@ pub fn run() {
     fold::run();
     keys::run();
     programs::run();
+    bounds::run();
 }
 
 pub(crate) fn observe(id: u32) {
