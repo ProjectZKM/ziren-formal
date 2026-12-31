@@ -24,6 +24,12 @@ class TransferTests(unittest.TestCase):
         self.assertEqual(self.status(self.valid + "\n" + self.valid), "audit_missing")
         self.assertEqual(self.status(self.valid.replace("propext", "sorryAx")), "sorryAx")
         self.assertEqual(self.status(self.valid.replace("propext", "custom")), "unexpected_axiom")
+        negative = self.valid.replace("propext", "sorryAx")
+        self.assertEqual(self.status(negative, matches=False), "statement_changed")
+        self.assertEqual(self.status(negative, code=None), "timeout")
+        self.assertEqual(self.status(negative, code=1), "lean_error")
+        self.assertEqual(self.status(negative + "\n" + self.valid), "audit_missing")
+        self.assertEqual(self.status(negative.replace("Quot.sound", "other")), "unexpected_axiom")
         self.assertEqual(self.status(self.valid.replace("AddSub", "DivRem")), "audit_missing")
         self.assertEqual(self.status("W.mk has too many fields\n" + self.valid, 1), "compiler_limit")
 
@@ -57,9 +63,9 @@ class TransferTests(unittest.TestCase):
         self.assertEqual(sum("remapped" in row for row in rows.values()), 8)
         self.assertEqual({c for c, row in rows.items() if "regenerated" in row}, transfer.REPROVE)
         self.assertEqual(report["totals"],
-                         {"direct": 10, "remapped": 4, "relocated": 1, "regenerated": 8})
+                         {"direct": 10, "remapped": 6, "relocated": 1, "regenerated": 6})
         for chip, row in rows.items():
-            transfer.validate_row(chip, row, False)
+            transfer.validate_row(chip, row)
             self.assertEqual(row["direct"]["statement_matches"], "remapped" not in row)
             for key in ("archived_source", "current_source"):
                 source = row[key]
@@ -67,35 +73,35 @@ class TransferTests(unittest.TestCase):
                 self.assertLess(source["top_line"], source["theorem_line"])
         self.assertEqual(transfer.summarize(rows), report)
 
-    def test_retry(self):
-        report = json.loads((Path(__file__).parent / "transfer.json").read_text())
-        retries = json.loads((Path(__file__).parent / "retry.json").read_text())
-        self.assertEqual(set(retries), transfer.SLOW)
-        for chip, retry in retries.items():
-            row = report["selectors"][chip]
-            method, attempt = retry["method"], retry["audit"]
-            self.assertEqual(row["name"], retry["name"])
-            self.assertEqual(row[method]["status"], "deferred")
-            self.assertEqual(row[method]["source_sha256"], attempt["source_sha256"])
-            row[method] = attempt
-            if attempt["status"] == "accepted":
-                row["accepted"] = method
-            transfer.validate_row(chip, row, True)
+    def test_required_archived_rejections(self):
+        rows = json.loads((Path(__file__).parent / "transfer.json").read_text())["selectors"]
+        expected = {"Bitwise", "BitwiseImm", "ShiftRight", "ShiftRightImm", "StoreNarrow", "StoreWord"}
+        self.assertEqual({chip for chip, row in rows.items() if not row["accepted"]}, expected)
+        for chip in sorted(expected):
+            method = "remapped" if "remapped" in rows[chip] else "direct"
+            for field, value in (("exit_code", 1), ("exit_code", None), ("statement_matches", False),
+                                 ("axioms", []), ("axioms", ["other"]), ("axioms", ["sorryAx", "other"]),
+                                 ("status", "timeout"), ("status", "compiler_limit"),
+                                 ("status", "audit_missing"), ("status", "accepted")):
+                row = deepcopy(rows[chip])
+                row[method][field] = value
+                with self.subTest(chip=chip, field=field, value=value), self.assertRaises(SystemExit):
+                    transfer.validate_row(chip, row)
 
     def test_tainted_evidence(self):
         rows = json.loads((Path(__file__).parent / "transfer.json").read_text())["selectors"]
-        for chip, key in (("AddSub", "direct"), ("Branch", "regenerated"),
+        for chip, key in (("AddSub", "direct"), ("Branch", "remapped"),
                           ("BitwiseImm", "regenerated"), ("MiscInstrs", "remapped")):
             for field, value in (("exit_code", 1), ("statement_matches", False),
                                  ("axioms", ["sorryAx"]), ("status", "timeout")):
                 row = deepcopy(rows[chip])
                 row[key][field] = value
                 with self.assertRaises(SystemExit):
-                    transfer.validate_row(chip, row, False)
+                    transfer.validate_row(chip, row)
         row = deepcopy(rows["MiscInstrs"])
         row["remapped"]["reimport"]["status"] = "lean_error"
         with self.assertRaises(SystemExit):
-            transfer.validate_row("MiscInstrs", row, False)
+            transfer.validate_row("MiscInstrs", row)
 
 
 if __name__ == "__main__":
