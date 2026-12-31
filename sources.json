@@ -70,6 +70,10 @@
     },
     "archive_sha256": "4d167560816f9091d3a79ce4f2399371f217b4f55e3a69a5e3100b71fd198db6"
   },
+  "GOATNetwork/bitvm-L2-contracts": {
+    "rev": "3fff0bc2aa2bf791a91fca0a3c4f0a695eee0a24",
+    "archive_sha256": "f488999e148fe8098d3ac35bfbd77a8685eb808e8bcd39a2d7bbdd374b6be101"
+  },
   "p3": {
     "upstream": [
       "Plonky3/Plonky3",

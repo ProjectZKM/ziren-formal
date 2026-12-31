@@ -11,7 +11,9 @@ import tomllib
 ROOT = Path(__file__).resolve().parent
 WORK = ROOT.parent / ".work/solidity"
 CACHE = WORK / "downloads"
-REV = "3fff0bc2aa2bf791a91fca0a3c4f0a695eee0a24"
+CONTRACT = "GOATNetwork/bitvm-L2-contracts"
+PIN = json.loads((ROOT.parent / "sources.json").read_text())[CONTRACT]
+REV = PIN["rev"]
 SOLC = "solc-linux-amd64-v0.8.28+commit.7893614a"
 FORGE = "1c57854462289b2e71ee7654cd6666217ed86ffd"
 # The first two dependencies are in foundry.lock. The nested dependency is
@@ -64,8 +66,7 @@ def stage(directory, *, full=False):
     solc = fetch(f"https://raw.githubusercontent.com/ethereum/solc-bin/gh-pages/linux-amd64/{SOLC}",
                  SOLC, "9a0fb7e0db2c0641dbae1c5cc645dc686820c83af516226abb1c0a2f76636f25")
     solc.chmod(0o755)
-    repo = archive(directory, "GOATNetwork/bitvm-L2-contracts", REV,
-                   "f488999e148fe8098d3ac35bfbd77a8685eb808e8bcd39a2d7bbdd374b6be101")
+    repo = archive(directory, CONTRACT, REV, PIN["archive_sha256"])
     lock = json.loads((repo / "foundry.lock").read_text())
     check({k: v["rev"] for k, v in lock.items()} == {k: DEPS[k][1] for k in ("lib/forge-std", OZ)},
           "Unexpected foundry.lock")
