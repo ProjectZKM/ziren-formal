@@ -42,3 +42,6 @@ allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
 "Formal.skip_cardinal" = "If 16 is nonzero, the polynomial weights on the sixteen subgroup nodes form the identity matrix."
 "Formal.skip_sharp" = "The low-coordinate equality calculation is the dense multilinear evaluation in least-significant-bit-first order."
 "Formal.skip_boundary" = "The low Boolean digit selects the exact suffix weight in the padding correction at the boundary block."
+"Formal.zerocheck_shape" = "The ordinary chip checks enforce both local widths, the degree length, Boolean bits and zero lower bits when the high bit is set."
+"Formal.opening_batch" = "The opening accumulator computes the coefficient expansion starting at the first power of the batching challenge."
+"Formal.ordinary_zerocheck" = "For supplied AIR evaluations, openings, challenges and optional binding, ordinary zerocheck implements the skipped sumcheck and both batched equations."

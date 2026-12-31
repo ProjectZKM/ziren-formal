@@ -40,3 +40,6 @@ import Claims
 #print axioms Formal.skip_cardinal
 #print axioms Formal.skip_sharp
 #print axioms Formal.skip_boundary
+#print axioms Formal.zerocheck_shape
+#print axioms Formal.opening_batch
+#print axioms Formal.ordinary_zerocheck

@@ -6,6 +6,7 @@ public import Proofs.Ziren.ZkmRecursionCircuit.Logup
 public import Proofs.Ziren.ZkmRecursionCircuit.Table
 public import Proofs.Ziren.ZkmRecursionCircuit.Leaves
 public import Proofs.Ziren.ZkmRecursionCircuit.Skip
+public import Proofs.Ziren.ZkmRecursionCircuit.Zerocheck
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal
@@ -108,5 +109,24 @@ public theorem skip_boundary (ws hs xs : List E) (lo : List Bool)
     (h : hs.length = xs.length) :
     skipGeq ws hs xs (bits E lo.reverse) = boundary ws hs xs lo :=
   boundary_eq ws hs xs lo h
+
+open Spec.Ziren.Zero zkm_recursion_circuit.zerocheck
+
+/-- Each degree is Boolean and the high bit excludes every lower bit. -/
+public theorem zerocheck_shape (height : Nat) (c : Chip E) :
+    checkChip height c ↔ Shape height c :=
+  chip_iff height c
+
+/-- Local and GKR openings are batched starting at the first power. -/
+public theorem opening_batch (b : E) (xs : List E) : batch b b xs = powers b 1 xs :=
+  batch_eq b xs
+
+/-- Ordinary zerocheck, conditional on supplied AIR evaluations, challenges and any
+additional layer binding. The same row point is used by the preceding LogUp step. -/
+public theorem ordinary_zerocheck (ω : E) (root : IsPrimitiveRoot ω 16)
+    (height : Nat) (row : List E) (cs : List (Chip E)) (p : Proof E) :
+    verifyZero ω height (capacity cs) row cs p ↔
+      Spec.Ziren.Zero.Ordinary ω height (capacity cs) row cs p :=
+  zero_iff ω root height (capacity cs) row cs p rfl
 
 end Formal

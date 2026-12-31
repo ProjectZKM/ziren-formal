@@ -7,7 +7,7 @@ import tempfile
 
 from sources import (AGG, BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE,
                      KEY_MODULE, LEAVES_MODULE, LOGUP_MODULE, PROGRAM_MODULE, PROVER, ROOT, SHRINK_MODULE, SKIP_MODULE,
-                     SUMCHECK_MODULE, TABLE_MODULE, WHIR, WORK, require)
+                     SUMCHECK_MODULE, TABLE_MODULE, WHIR, WORK, ZERO_MODULE, require)
 
 
 # Each target belongs to a distinct Lean module and is built independently.
@@ -70,6 +70,9 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     (root / ".lake").mkdir()
     (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
     # Test dependents before mutating their imports.
+    check_cases(root, [(ZERO_MODULE, "chip_iff", "x * (x - 1)", "x * (x + 1)")])
+    check_cases(root, [(ZERO_MODULE, "term_eq", "c.main ++ c.prep", "c.prep ++ c.main")])
+    check_cases(root, [(ZERO_MODULE, "zero_iff", "p.point.getLast?", "p.point.head?")])
     check_cases(root, [(SKIP_MODULE, "lagrange_eq", "z - ω ^ j", "z + ω ^ j")])
     check_cases(root, [(SKIP_MODULE, "select_eq", "f (2*i+1)", "f (2*i+2)")])
     check_cases(root, [(SKIP_MODULE, "boundary_eq", "lo.reverse 0", "lo 0")])

@@ -57,3 +57,6 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.skip_cardinal`|If 16 is nonzero, the polynomial weights on the sixteen subgroup nodes form the identity matrix.|propext, Classical.choice, Quot.sound|
 |`Formal.skip_sharp`|The low-coordinate equality calculation is the dense multilinear evaluation in least-significant-bit-first order.|propext, Quot.sound|
 |`Formal.skip_boundary`|The low Boolean digit selects the exact suffix weight in the padding correction at the boundary block.|propext, Classical.choice, Quot.sound|
+|`Formal.zerocheck_shape`|The ordinary chip checks enforce both local widths, the degree length, Boolean bits and zero lower bits when the high bit is set.|propext, Classical.choice, Quot.sound|
+|`Formal.opening_batch`|The opening accumulator computes the coefficient expansion starting at the first power of the batching challenge.|propext, Quot.sound|
+|`Formal.ordinary_zerocheck`|For supplied AIR evaluations, openings, challenges and optional binding, ordinary zerocheck implements the skipped sumcheck and both batched equations.|propext, Classical.choice, Quot.sound|

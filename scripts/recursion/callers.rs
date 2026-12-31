@@ -31,6 +31,7 @@ mod shrink;
 mod skip;
 mod sumcheck;
 mod top;
+mod zero;
 
 type Reg = Felt<KoalaBear>;
 type Row = RecursionPublicValues<Reg>;
@@ -249,6 +250,7 @@ pub fn run() {
     top::run();
     leaves::run();
     skip::run();
+    zero::run();
 }
 
 pub(crate) fn observe(id: u32) {

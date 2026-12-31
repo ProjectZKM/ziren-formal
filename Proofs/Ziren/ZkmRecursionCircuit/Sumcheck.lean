@@ -18,7 +18,7 @@ private theorem expand (x : E) (d : Nat) (cs : List E) :
     rw [cons, pow_succ]
     ring
 
-private theorem eval_eq (x : E) (cs : List E) : horner x cs = powers x 0 cs := by
+public theorem eval_eq (x : E) (cs : List E) : horner x cs = powers x 0 cs := by
   rw [expand]
   simp
 

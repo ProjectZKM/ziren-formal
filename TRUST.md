@@ -84,6 +84,12 @@ The [driver](scripts/recursion/logup.rs) runs the [pinned loop](https://github.c
 
 The [proof](Proofs/Ziren/ZkmRecursionCircuit/Logup.lean) uses the partial sumcheck theorem and induction on layers. It includes the empty stack, the equality polynomial and coordinate insertion. Challenges and the initial evaluations are inputs. The ordinary leaf theorem connects these equations to interaction evaluations. Transcript binding remains open.
 
+### Ordinary zerocheck
+
+The [driver](scripts/recursion/zero.rs) executes the pinned [chip aggregation](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/zerocheck.rs#L444-L632) with three symbolic chips, with and without an additional claim. The [checker](scripts/zerocheck.py) verifies the powers, opening order, padding term and both folds for Compress and Shrink. The translation normalizes the two folds by field commutativity.
+
+The [proof](Proofs/Ziren/ZkmRecursionCircuit/Zerocheck.lean) composes the partial sumcheck, interpolation and boundary results. It infers the low bits from the raw degree constraints and derives the local width bound from the maximum chip width. The full GKR opening batch retains the source zip limit. Inputs are aligned per chip, with the shard height fixed by the shared row, the AIR and padding evaluations, challenges and optional binding pair supplied externally. Chip dispatch, the computation of the optional binding, the masked path and transcript generation are separate obligations.
+
 ### Zerocheck skip interpolation
 
 The [probe](scripts/recursion/skip.rs) checks the [domain guard](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/univariate_skip.rs#L12-L103) symbolically in both programs, verifies the order of the concrete root and compares three off-domain evaluations with the host. It exercises all sixteen digits below, on and above the boundary block. The [translation](scripts/recursion/Skip.lean.in) models the adjacent-pair reduction by indexing the table at twice the index and its successor. The implementation uses a table of size sixteen and four Boolean low bits.

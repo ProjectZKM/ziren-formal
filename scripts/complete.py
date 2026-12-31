@@ -13,9 +13,10 @@ from bounds import render_bounds
 from fold import render_fold
 from logup import render_leaves, render_logup, render_table
 from sumcheck import render_sumcheck
+from zerocheck import render_zero
 from sources import (BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, KEY_MODULE,
                      LEAVES_MODULE, LOGUP_MODULE, P3, PINS, PROGRAM_MODULE, ROOT, SHRINK_MODULE, SKIP_MODULE,
-                     SOURCES, SUMCHECK_MODULE, TABLE_MODULE, WORK, download, require, unpack)
+                     SOURCES, SUMCHECK_MODULE, TABLE_MODULE, WORK, ZERO_MODULE, download, require, unpack)
 
 
 def extract_complete(tmp):
@@ -50,10 +51,12 @@ def extract_complete(tmp):
     events, layers = events.split("-- LOGUP MODULE\n")
     layers, table = layers.split("-- TOP MODULE\n")
     table, leaves = table.split("-- LEAF MODULE\n")
+    leaves, zero = leaves.split("-- ZERO MODULE\n")
     return {COMPLETE_MODULE: assertions, CALLER_MODULE: callers, SHRINK_MODULE: shrink,
             FOLD_MODULE: render_fold(fold), KEY_MODULE: render_keys(repo, keys),
             PROGRAM_MODULE: render_programs(repo), BOUNDS_MODULE: render_bounds(bounds),
             SUMCHECK_MODULE: render_sumcheck(repo, events),
+            ZERO_MODULE: render_zero(repo, zero),
             SKIP_MODULE: render_skip(repo),
             LEAVES_MODULE: render_leaves(repo, leaves),
             TABLE_MODULE: render_table(repo, table),
@@ -222,6 +225,12 @@ def instrument_callers(src):
     require("let numerator_eval_i" in lines[424], "Unexpected LogUp leaf correction")
     (machine / "formal_callers/leaves.rs").write_text(
         leaves.replace("    // @update", "\n".join(lines[424:430])))
+    zero = (ROOT / "scripts/recursion/zero.rs").read_text()
+    lines = (src / "zerocheck.rs").read_text().splitlines()
+    for name, first, last in [("powers", 449, 457), ("term", 513, 535), ("plain", 561, 561),
+                              ("modification", 600, 609), ("values", 566, 575), ("claims", 613, 622)]:
+        zero = zero.replace(f"// @{name}", "\n".join(lines[first - 1:last]))
+    (machine / "formal_callers/zero.rs").write_text(zero)
     driver = (ROOT / "scripts/recursion/programs.rs").read_text()
     for name, file, start, end in [
         ("compose", "compress_jagged.rs", 343, 350), ("shrink", "wrap.rs", 438, 445)
