@@ -89,6 +89,9 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.whir_batch`|The iterative WHIR batch accumulator evaluates a coefficient expansion at successive powers from the indicated exponent.|propext, Quot.sound|
 |`Formal.whir_messages`|Every WHIR folding step checks the sum at zero and one and updates the claim at its supplied challenge.|propext, Quot.sound|
 |`Formal.whir_terminal`|The closing equality sums the Lagrange and monomial contributions with the specified slice of the folding challenges.|propext, Quot.sound|
+|`Formal.ordered_tree`|Given Core and Normalize refinement, a certified Compress tree of any bounded depth preserves the ordered walk of its fragments.|propext, Classical.choice, Quot.sound|
+|`Formal.linked_tree`|Linking such a tree to Shrink with digest binding preserves root words, establishes completion and satisfies the replay checks.|propext, Classical.choice, Quot.sound|
+|`Formal.jagged_tree`|The linked tree statement holds with ordinary shard and opening checks under the stated interfaces.|propext, Classical.choice, Quot.sound|
 |`Formal.bitvm_competitors`|Take1 and Take2 have exactly the specified direct rivals in the extracted graph. Single-spend histories exclude co-confirmation with each rival.|propext, Classical.choice, Quot.sound|
 |`Formal.bitvm_delays`|Every accepted BitVM configuration satisfies the window policy and all eight CSV delays lie in the block range 1 through 65535.|propext, Classical.choice, Quot.sound|
 |`Formal.bitvm_take2`|Given a confirmed spend of connector D within either response budget, single-spend and CSV enforcement preclude Take2 in the same history.|propext, Classical.choice, Quot.sound|

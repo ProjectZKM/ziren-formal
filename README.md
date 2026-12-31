@@ -17,6 +17,8 @@ flowchart TD
     S["Specifications"] --> P
     L["Shared lemmas"] --> P
     P --> C["Audited claims"]
+    P --> M["Composition"]
+    M --> C
     R --> B["Recursion builder"]
     B --> D["Field assertions"]
     D --> P
@@ -24,7 +26,7 @@ flowchart TD
     R -.-> T
     S -.-> T
     P -.-> T
-    T -.-> V["Execution and composition theorems"]
+    T -.-> V["End-to-end execution theorem"]
     A["Proof-system assumptions"] -.-> V
     V -.-> C
 ```
@@ -37,6 +39,7 @@ flowchart TD
 | [Spec](Spec) | Specify [field operations](Spec/Arithmetic.lean), [encodings](Spec/Encoding.lean) and [segment composition](Spec/Ziren/Compose.lean). | Specify VM transitions and shard verification. |
 | [Lib](Lib) | Provide [byte lemmas](Lib/ByteWrites.lean) and [field assertion semantics](Lib/FeltAssertion.lean). | Prove that the original Metis iterator and its eight fixed writes are equivalent. |
 | [Proofs](Proofs) | Prove each implementation correct against its specification. | Verify Ziren shard checks, add/subtract constraints and Bitcoin Boolean arithmetic gadgets. |
+| [Composition](Composition/README.md) | Connect ordered Compress trees to Shrink and completion checks. | Refine Core and Normalize, then connect BitVM Take2 to Gateway settlement. |
 | [Claims](Claims.lean) | Audit [arithmetic](Claims/Arithmetic.lean), [encoding](Claims/Encoding.lean), [recursion](Claims/Recursion.lean) and [program](Claims/Programs.lean) results. | Compose segment proofs into an execution theorem under explicit protocol assumptions. |
 
 ### Projects and crates
@@ -107,6 +110,8 @@ The [shard theorems](Claims/Shard.lean) cover the following components.
 
 [`linked_programs`](Proofs/Ziren/ZkmRecursionCircuit/Programs.lean) relates a [Compose output](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/compress_jagged.rs#L657-L695) to a [Shrink input](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/wrap.rs#L521-L576). With aligned batches, key comparisons enabled, digest transport and binding of the two reduce encodings, it derives equality of the rows, completion of the segment and preservation of the statement. A root digest alone covers only 49 fields.
 
+[Composition](Composition/Ziren/Tree.lean) proves that a certified tree of any finite depth preserves the ordered walk of its normalized fragments. The [root theorem](Composition/Ziren/Root.lean) carries the walk to the final public statement under the stated frontend and digest assumptions.
+
 For a fixed program $P$, let $V_P(s)$ mean that a valid execution segment has public summary $s$. Let $J_P(\vec{s},t)$ describe the checks relating ordered child summaries to a parent summary. The target composition theorem is
 
 ```math
@@ -148,6 +153,7 @@ make negative
 ```
 
 - `make proof` builds the Lean libraries and checks the [claim registry](claims.toml), [axioms](tests/Audit.lean) and [status report](STATUS.md).
+- `make check-composition` builds the [composition theorems](Claims/Composition.lean) and checks changes to child order and the final digest mode.
 - `make check-ir` reproduces completion, Compose, the caller projections and the Shrink tail from [Builder traces](docs/recursion-ir.md). It tests five changes to the pinned Rust source.
 - `make check-complete` builds the recursion claims, runs the [native assertion tests](tests/assert_complete.rs) and reproduces the recursion models from the pinned Ziren source. It requires the pinned Rust toolchain and no Hax installation.
 - `make check` also verifies [source pins](sources.json), runs [native tests](tests/native.rs), reproduces the two [BitVM projections](BitVM/README.md) and 42 other generated Lean modules and compares 18 scalar declarations across three Plonky3 revisions.

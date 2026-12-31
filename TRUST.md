@@ -170,6 +170,10 @@ The [translator](scripts/sumcheck.py) checks the full equations for one round, t
 
 The statements concern the partial verifier's equalities at supplied sample values. They do not derive Fiat–Shamir challenges, enforce a general degree bound, connect the last evaluation to an opening proof or establish protocol soundness.
 
+## Composition
+
+The [tree theorem](Composition/README.md) assumes the Core and Normalize rows refine an execution step and takes a certificate for each child in the given order. It connects the unconditional coordinates of adjacent summaries. The root result needs the equality of stored digests and a binding implication for the particular pair of rows. The proof checks root words, digest mode and the completion guard. Deriving certificates from verifier acceptance requires the trusted key policy, backend refinement and protocol soundness.
+
 ## Hax extraction
 
 [The source builder](scripts/sources.py) checks SHA-256 digests, then selects pinned line ranges into four isolated `no_std` crate slices. Package names and Rust editions come from the checked Cargo manifests. The Metis aggregation slice depends on the DA slice. Ziren and Bitcoin retain their original `utils` and `binary_tape` module paths. It checks the three projects' `p3-field`, `p3-monty-31` and `p3-koala-bear` git sources and commits in their Cargo lockfiles. The [input manifest](sources.json) is the trust anchor. Changes to it require review of the new source, dependency revisions, line ranges and any adaptations.
