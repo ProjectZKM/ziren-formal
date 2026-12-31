@@ -17,6 +17,9 @@
 "circuits/crates/commit-chain/src/commit_chain.rs" = "ad22bf1ab27349dc69cb2cdabd4890e6b054615f17dd8376a18aa00ebf770125"
 "circuits/crates/commit-chain/src/lib.rs" = "943a5cf7a253ac1e3933c2dae01378a26b200cab7671a48977ea0fccad949440"
 "circuits/commit-chain-proof/guest/src/main.rs" = "13ee8d3d459cda76a5ac82edfec1ca5b0264d7f34fa739d5bba963c1590d26cc"
+"circuits/crates/state-chain/src/state_chain.rs" = "73a1d21cf615bd71869066fd45c759d442468b7ad001948dab061e619715fe2d"
+"circuits/crates/state-chain/src/lib.rs" = "e6f48ddaa7933ea29fdaeda10d9e25fde5a55028cdb439c9d415df9fdc6cff0a"
+"circuits/state-chain-proof/guest/src/main.rs" = "6fa628a9269f8ae4037cadd9558065f6596689a83188f8760ac5f5bb284a9cfa"
 "Cargo.lock" = "fc6ce0952cf978d5337f1cbb9b5b496d9474c56fe1054ecad11bfc08cc9ba6b6"
 
 [models.header_chain]
@@ -66,6 +69,21 @@ rust = [
   {file = "circuits/crates/commit-chain/src/publisher.rs", first = 11, last = 41, sha256 = "1129c48cbdf538e25f3f7eb734d1d10229238065b5faa8b977263f7f7b729874", starts = "/// Validates a Publisher key set before"},
   {file = "circuits/crates/commit-chain/src/publisher.rs", first = 95, last = 192, sha256 = "b02f48db929e7c8e0aba1b1e4cad4268e8c705c465755820b8df2eaa543fec84", starts = "pub fn verify_p2wsh_multisig_witness("},
   {file = "circuits/commit-chain-proof/guest/src/main.rs", first = 5, last = 9, sha256 = "ad8ad53cad0615b78886fa671ee2a8ce4095b0f84468e851943c6b0e9ade0b2f", starts = "pub fn main() {"},
+]
+
+[models.state_chain]
+lean = "Projects/BitVMNode/Circuits/StateModel.lean"
+sha256 = "facb8fafbcde19cd089c8f28acaf8cdf8cff39ed77c3fd01d16e99472f4db5f4"
+rust = [
+  {file = "circuits/crates/state-chain/src/lib.rs", first = 7, last = 62, sha256 = "576da4bd211fed3e37d54e17286c16dcdfbdaf27127354fda6cd6affbecdf74b", starts = "pub fn state_chain_circuit(input: StateC"},
+  {file = "circuits/crates/state-chain/src/state_chain.rs", first = 14, last = 33, sha256 = "505285acee2f66fdc17a59b61006df4a7edc0cf7abbbb42e17d9d416b4724a8f", starts = "// Contract address, base slot and key, "},
+  {file = "circuits/crates/state-chain/src/state_chain.rs", first = 49, last = 63, sha256 = "becef1a6d44b4f21c3e6f0f197e2b83c58843d93a6f1c389fb4b0f27b9e7cbf6", starts = "/// The withdrawals of `block` in the or"},
+  {file = "circuits/crates/state-chain/src/state_chain.rs", first = 73, last = 100, sha256 = "b003fd954112a7f720c0f13f1645bd6147bf244fd26095851a8910e632ce5193", starts = "#[derive(Serialize, Deserialize, Partial"},
+  {file = "circuits/crates/state-chain/src/state_chain.rs", first = 137, last = 227, sha256 = "61416add605cbfdae3bdf05fc54674f70efe281bf82ff4143fdee3b97cfe9b34", starts = "impl StateChainState {"},
+  {file = "circuits/crates/state-chain/src/cbft.rs", first = 18, last = 57, sha256 = "1bcfdfd46528a01c2ab111ca2807ed96f111ec095973f682a31f9a9391534298", starts = "fn merkle_leaf_hash(leaf: &[u8]) -> [u8;"},
+  {file = "circuits/crates/state-chain/src/cbft.rs", first = 99, last = 133, sha256 = "b94f3c13648a7406574ee827107fafdb42a744c40e0ed5be6016d92241bdbf72", starts = "// we can not move it to cbft-rpc since "},
+  {file = "circuits/crates/verifier/src/lib.rs", first = 38, last = 92, sha256 = "e86a2025dc0f3bcc0b1f279a491092ab047e260124360ed79dcf2b9249b1fada", starts = "pub fn initial_history(program_type: Pro"},
+  {file = "circuits/state-chain-proof/guest/src/main.rs", first = 6, last = 10, sha256 = "9081168450123a9bdf3e26831286eea8054262939f35d6507ad5c5dc1c5b14b2", starts = "pub fn main() {"},
 ]
 
 [slice]

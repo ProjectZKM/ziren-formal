@@ -14,7 +14,7 @@ import pinned
 from pinned import HERE, REGISTRY, ROOT, WORK, check_models, check_sources, require, unpack_bitvm
 
 MODULE = HERE.relative_to(ROOT)
-EXPECTED = 40
+EXPECTED = 50
 
 # A change of the Rust text must be caught by the registry. A bare name is a file of the
 # header-chain crate, a path is relative to the repository.
@@ -37,6 +37,15 @@ SOURCE_MUTATIONS = [
     ("circuits/crates/commit-chain/src/publisher.rs",
      "    if last != redeem_script.as_bytes() {",
      "    if false {"),
+    ("circuits/crates/state-chain/src/state_chain.rs",
+     "            storage_info.push((withdrawal.0, slot_id.into(), U256::ONE));",
+     "            storage_info.push((withdrawal.0, slot_id.into(), U256::ZERO));"),
+    ("circuits/crates/state-chain/src/state_chain.rs",
+     "            assert_eq!(evm_header.number, self.evm_block_height);\n",
+     ""),
+    ("circuits/crates/state-chain/src/cbft.rs",
+     "    assert_eq!(payload.block_hash, el_block_hash);\n",
+     ""),
 ]
 
 # A change of a model must break the named theorem. `rebuild` lists the modules
@@ -81,6 +90,15 @@ MODEL_MUTATIONS = [
     ("  | [_, ⟨0, 106 :: 32 :: d⟩] => if d.length = 32 then some d else none",
      "  | [_, ⟨_, 106 :: 32 :: d⟩] => if d.length = 32 then some d else none",
      [], "CommitChain", "extract_some", "CommitModel"),
+    ("          if hdr.parentHash ≠ s.latestHash ∨ pl.number ≠ env.number b.evm ∨",
+     "          if pl.number ≠ env.number b.evm ∨",
+     [], "StateChain", "applyBlock_some", "StateModel"),
+    ("  ws.flatMap fun w => w.graphs.map fun g => (w.gateway, env.keccak (slotPreimage g w.base), 1)",
+     "  ws.flatMap fun w => w.graphs.map fun g => (w.gateway, env.keccak (slotPreimage g w.base), 0)",
+     [], "StateChain", "step_sound", "StateModel"),
+    ("      if hdr.number ≠ env.number b.evm ∨ hdr.number ≠ s.height then none",
+     "      if hdr.number ≠ env.number b.evm then none",
+     [], "StateChain", "applyBlock_some", "StateModel"),
 ]
 
 

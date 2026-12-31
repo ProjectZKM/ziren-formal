@@ -2,8 +2,9 @@ import Projects.BitVMNode.Circuits.Guest
 import Projects.BitVMNode.Circuits.Thresholds
 import Projects.BitVMNode.Circuits.Extracted
 import Projects.BitVMNode.Circuits.CommitChain
+import Projects.BitVMNode.Circuits.StateChain
 
-/-! The bitvm-node guest programs: header-chain and commit-chain.
+/-! The bitvm-node guest programs: header-chain, commit-chain and state-chain.
 Bitcoin header rules, inclusion proofs, recursion, thresholds, and what an
 accepted proof of each program attests. The models and their limits are in
 `Projects/BitVMNode/Circuits/README.md`. -/
@@ -164,5 +165,40 @@ theorem circuit_commit_binding {Seq : Type} {c : CommitModel.Crypto Seq}
       a.checkpointRoot = b.checkpointRoot ∧ a.ids = b.ids ∧
       CommitChain.multisig a.keys a.threshold = CommitChain.multisig b.keys b.threshold) :=
   CommitChain.record_determined wa wb same lens
+
+/-- Under the stated assumptions on the proof system and the executor, an
+accepted state-chain proof for `P` with the initial program history holds the
+summary of a history of EVM blocks from a genesis block: valid executions
+linked by parent hash, each announced by its consensus block, unless SHA-256
+collides or two headers share a hash. -/
+theorem circuit_state_chain {PV B L : Type} {env : StateModel.Env B L}
+    {sem : StateChain.Semantics B} (f : StateChain.Faithful env sem) {pr : StateModel.Proofs PV}
+    {P : Guest.ProgramId} (zk : StateChain.ZkSound env pr P) (p : Bytes) (pv : PV) (vk ver : Bytes)
+    (out : StateModel.Output) (hv : pr.verify p pv vk ver = some P) (hd : pr.decode pv = some out)
+    (hself : out.selfId = P) (hhist : out.history = StateModel.initialHistory) :
+    Collision sha256 ∨ StateChain.Clash env.hash ∨ ∃ G n0 steps,
+      StateChain.History env sem G n0 steps ∧ StateChain.Summarizes env out.state G n0 steps := by
+  rcases StateChain.proof_sound zk _ p pv vk ver out rfl hv hd hself hhist with hc | cert
+  · exact .inl hc
+  · exact .inr (StateChain.certified_history f cert)
+
+/-- A leaf for a Gateway and a graph id that verifies against the accumulator
+of a summarized history belongs to a block of the history that is a valid
+execution and in whose post-state the Gateway's status slot for the graph
+holds `Processing`, unless SHA-256 collides. -/
+theorem circuit_withdrawal {B L : Type} {env : StateModel.Env B L} {sem : StateChain.Semantics B}
+    {s : StateModel.State} {G : Bytes} {n0 : Nat} {steps : List (StateChain.Step B)}
+    (hist : StateChain.History env sem G n0 steps) (sum : StateChain.Summarizes env s G n0 steps)
+    (sizes : ∀ st ∈ steps, ∀ w ∈ st.withdrawals, w.gateway.length = 20 ∧ w.graph.length = 16)
+    (gateway graph : Bytes) (hg : gateway.length = 20) (hgr : graph.length = 16) (idx : Nat)
+    (path : List Bytes) (hp : ∀ t ∈ path, t.length = 32)
+    (hv : s.withdrawals.verifyProof (StateModel.withdrawalLeaf gateway graph) idx path = true) :
+    Collision sha256 ∨ ∃ st ∈ steps, sem.Valid st.block st.header ∧
+      StateChain.Processing env sem st.block ⟨gateway, graph⟩ := by
+  rcases StateChain.withdrawal_sound sum sizes gateway graph hg hgr idx path hp hv
+    with hc | ⟨st, hst, hw⟩
+  · exact .inl hc
+  · obtain ⟨hvalid, hproc⟩ := StateChain.history_steps hist st hst
+    exact .inr ⟨st, hst, hvalid, hproc _ hw⟩
 
 end Formal

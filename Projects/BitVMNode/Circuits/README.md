@@ -32,8 +32,10 @@ SPV ("must pass SPV"). None models the header rules, Merkle trees or the MMR.
 4. Consensus and publisher thresholds, and the comparison of a watchtower claim
    with the operator's chain. Done.
 5. The commit-chain guest and its recursion. Done.
+6. The state-chain guest and its recursion, with the EVM executor as a
+   parameter. Done.
 
-The state-chain, watchtower and operator guests are not verified.
+The watchtower and operator guests are not verified.
 
 ## What is proved
 
@@ -151,6 +153,48 @@ Limits of these statements:
   equal validator-set hashes give equal sequencer lists by collision
   resistance of that hash. Neither step is proved.
 
+### State chain (`StateModel.lean`, `StateChain.lean`)
+
+`StateChain.lean` specifies a history of EVM blocks: a genesis block, then
+blocks that are valid executions, carry consecutive numbers, name the hash of
+their parent, and are announced by a consensus block whose data hash is the
+RFC 6962 root of a transaction list whose first transaction carries the
+number, hash and parent hash of the block. A withdrawal of a block is a
+Gateway and a graph id for which the first storage slot of
+`withdrawDataMap[graph]` holds 1 in the post-state of that block. The map is at
+slot 16 of the pinned Gateway layout and 1 is `WithdrawStatus.Processing`.
+
+- `StateChain.step_sound`, `apply_sound`, `start_sound`: accepted blocks
+  extend the history, and the state is its summary: the genesis hash, the next
+  block number, the tip hash, the consensus block of the tip and the
+  accumulator of all withdrawal leaves in block order.
+- `StateChain.proof_sound`, `certified_history`: under the stated zkVM
+  assumption an accepted proof with the initial program history holds such a
+  summary, unless SHA-256 collides or two headers share a hash.
+- `StateChain.withdrawal_sound`, `history_steps`: a leaf that verifies against
+  the accumulator is a withdrawal of a block of the history.
+- `StateChain.example_accepted`, `example_rejected`: a genesis block and a
+  block with a processed withdrawal pass, and the leaf verifies. An unset
+  slot, a slot outside the map and a block that is not a child fail.
+
+Limits of these statements:
+
+- The EVM executor of `reth-processor` is a parameter. `Faithful` is the
+  assumption about it: it returns only valid executions, checks each listed
+  slot against the post-state, and derives a header with the hash of the input
+  block. Keccak, the header hash, JSON and protobuf decoding are parameters.
+- The expected slot value is the constant 1 of the source. A leaf records that
+  the status was `Processing` after one block, not what it is later.
+- The program compares the data hash and the payload of each consensus block
+  and verifies no signature. The watchtower and operator programs verify the
+  commit of the tip block. Earlier blocks are tied to the tip by parent
+  hashes.
+- The consensus block stored with a state that holds only the genesis block
+  is not related to that block.
+- That the data-hash root determines the transaction list is not proved.
+- An output with another program history has passed through another program
+  id. Its trust rests on the history root that the publishers commit.
+
 ## Stated deviations from Bitcoin Core
 
 None of these lets a chain with less work pass as one with more. Each is
@@ -189,7 +233,7 @@ slice of the crate built by `pinned.py`: the function verbatim, made public.
 when the model accepts and panics otherwise.
 
 Everything else is a reviewed model, with the digest of the model and of the
-Rust lines in `modules.toml`: `Model.lean`, `Guest.lean`, `Thresholds.lean` and `CommitModel.lean`.
+Rust lines in `modules.toml`: `Model.lean`, `Guest.lean`, `Thresholds.lean`, `CommitModel.lean` and `StateModel.lean`.
 Hax also translates `get_root`, `position`, `MMRGuest::append`, `verify_proof`,
 `median` and `validate_timestamp`, but leaves `sha2`, `sort_unstable` and
 `checked_shr` as axioms, which this repository does not admit. Aeneas fails on

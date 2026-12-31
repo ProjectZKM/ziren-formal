@@ -184,3 +184,5 @@ import Claims
 #print axioms Formal.circuit_extracted
 #print axioms Formal.circuit_commit_chain
 #print axioms Formal.circuit_commit_binding
+#print axioms Formal.circuit_state_chain
+#print axioms Formal.circuit_withdrawal

@@ -2,6 +2,7 @@ import Projects.BitVMNode.Circuits.Guest
 import Projects.BitVMNode.Circuits.Thresholds
 import Projects.BitVMNode.Circuits.Extracted
 import Projects.BitVMNode.Circuits.CommitChain
+import Projects.BitVMNode.Circuits.StateChain
 open BitVM.Circuits
 #print axioms Consensus.valid_genesis
 #print axioms Target.checkHashValid_iff
@@ -43,3 +44,13 @@ open BitVM.Circuits
 #print axioms CommitChain.toy_strip
 #print axioms CommitChain.example_accepted
 #print axioms CommitChain.example_rejected
+#print axioms StateChain.history_steps
+#print axioms StateChain.step_sound
+#print axioms StateChain.apply_sound
+#print axioms StateChain.start_sound
+#print axioms StateChain.proof_sound
+#print axioms StateChain.certified_history
+#print axioms StateChain.withdrawal_sound
+#print axioms StateChain.toy_faithful
+#print axioms StateChain.example_accepted
+#print axioms StateChain.example_rejected
