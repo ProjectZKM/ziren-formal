@@ -205,3 +205,7 @@ The [graph extractor](BitVM/Graph/src/main.rs) resolves transaction roles and in
 * **Bitcoin** — the [live KoalaBear fragment](docs/bitcoin-tape.md) assumes valid wire origins, numerical semantics for the two guard gadgets and arithmetic correctness on canonical inputs. Gate equivalence, input-width inference, liveness, other instructions and the full verifier remain open.
 
 The cross-project result supports reuse of the selected field lemmas and the Rust extraction workflow. It provides no end-to-end proof of any of the systems.
+
+## Fleet
+
+[Resource traces](Fleet/README.md) assume serialized ledger updates, stable device identifiers, a valid initial ledger and accurate observations at the admission point. Adoption restores an existing assignment and needs independent evidence of ownership. For a single lease, the bridge observes process cleanup and the controller persists matching reports. These are separate events. The Lean statements assume the projected event correspondence. The finite recovery model assumes durable state survives restart and requires eventual connectivity and fair cleanup for progress.

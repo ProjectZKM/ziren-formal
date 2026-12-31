@@ -33,3 +33,7 @@ name = "Claims"
 [[lean_lib]]
 name = "BitVM"
 globs = ["BitVM.+"]
+
+[[lean_lib]]
+name = "Fleet"
+globs = ["Fleet.+"]

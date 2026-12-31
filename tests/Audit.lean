@@ -77,3 +77,6 @@ import Claims
 #print axioms Formal.bitvm_competitors
 #print axioms Formal.bitvm_delays
 #print axioms Formal.bitvm_take2
+#print axioms Formal.fleet_allocation
+#print axioms Formal.fleet_exclusive
+#print axioms Formal.fleet_confirmation
