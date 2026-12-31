@@ -1,18 +1,18 @@
-# Is the WHIR opening of Compress and Shrink sound? Gap analysis against ArkLib
+# What is proved about the soundness of the WHIR opening: gap analysis against ArkLib
 
 Status: analysis, 2026-12-31. ArkLib commit `eb55e25` (Lean v4.37.0, Apache-2.0).
-This repo: branch `verify/pcs-soundness` on `a01e321` (Lean v4.35.0).
+This repository builds on Lean v4.35.0.
 
 ## Short answer
 
-No. This repo proves that the recursive WHIR verifier inside Compress and Shrink checks a specified
+Not yet proved end to end. This repo proves that the recursive WHIR verifier inside Compress and Shrink checks a specified
 set of equations (`Spec/WhirRounds.lean` `Batches`, `Composition/Ziren/Whir.lean`,
 `Claims/Whir.lean` `whir_programs`). The statement "these equations accept only proofs of true
 openings, except with small probability" is assumed. ArkLib proves that statement for an idealized
 WHIR (`acfy24_rbrKnowledgeSoundness`, `acfy24_fiatShamir_knowledgeSoundness`,
 `ArkLib/ProofSystem/Whir/Instances/ACFY24.lean:911,1012`). The two cannot be connected by a
 single theorem today. The protocols differ in the items below, and the two projects cannot be
-built together. This branch adds a checked, field-free bridge for the parameters
+built together. The repository has a checked, field-free bridge for the parameters
 (`Composition/Ziren/ACFY24.lean`). Everything else remains a gap.
 
 Legend: **same** = identical up to encoding, **covered** = ArkLib's theorem applies after a
@@ -62,7 +62,7 @@ real difference.
   which is `Shape.Smooth 24`. A base-field subgroup is a subgroup of `E^×`, so ArkLib's domain
   requirement is met whenever the domain fits. **Covered** up to building the concrete
   `CosetFftDomain`.
-* Shape: **bridged on this branch**, see §9.
+* Shape: **bridged**, see §9.
 
 ## 4. Sponge and transcript
 
@@ -117,8 +117,7 @@ under ArkLib's toolchain.
 | VCVio | not used | `f245a817` |
 
 A combined build is **not possible** without moving this repo to v4.37.0 and ArkLib's pins. That
-change is not made here. ArkLib was also **not built** on this branch. Building it needs toolchain
-v4.37.0, which is not installed (only v4.37.1 is), and the root disk where elan lives is full.
+change is not made here. ArkLib was also **not built**.
 As a result, `#print axioms` for ArkLib theorems was **not run**.
 
 Bridge design: two projects with a checked interface.
@@ -136,7 +135,7 @@ VCVio 112, PolyFun 98, CompPoly 51, ToMathlib 42, ToCslib 18, Cslib 15) contain 
 occurrence of those keywords outside comments. Mathlib, Batteries and Lean core were not scanned.
 A text scan is weaker than `#print axioms`: it cannot see axioms introduced by macros.
 
-## 9. What this branch proves
+## 9. What is proved here
 
 See `Composition/Ziren/ACFY24.lean` and claim `Formal.whir_acfy24_shape`. The schedule that
 Compress and Shrink load from the configuration (`Loaded`) has exactly the shape computed from the
