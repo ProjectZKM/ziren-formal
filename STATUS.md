@@ -11,6 +11,7 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |ProjectZKM/Ziren|[72bd054ca8af](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e)|[ProjectZKM/Plonky3@5ccd557f5f1a](https://github.com/ProjectZKM/Plonky3/tree/5ccd557f5f1a21f5a4c4b0bad83da8729ba2f091)|
 |ProjectZKM/ziren-metis|[c81d3a277b15](https://github.com/ProjectZKM/ziren-metis/tree/c81d3a277b15b63262e8b3759a43791074123791)|[ProjectZKM/Plonky3@5ccd557f5f1a](https://github.com/ProjectZKM/Plonky3/tree/5ccd557f5f1a21f5a4c4b0bad83da8729ba2f091)|
 |GOATNetwork/bitcoin-stark-verifier|[82a7b505b668](https://github.com/GOATNetwork/bitcoin-stark-verifier/tree/82a7b505b668038704ef90ddca1bed2191863d14)|[Plonky3/Plonky3@ca4da2daa2e0](https://github.com/Plonky3/Plonky3/tree/ca4da2daa2e0dfdd31419af5c870813083398955)|
+|GOATNetwork/bitvm-gc|[10083d4a63eb](https://github.com/GOATNetwork/bitvm-gc/tree/10083d4a63eb08a344dc40ee84bc11394b218a89)|—|
 |GOATNetwork/bitvm-node|[06a5c0159df2](https://github.com/GOATNetwork/bitvm-node/tree/06a5c0159df2d94c66c72f1e8696365521c96aee)|[ProjectZKM/Plonky3@5ccd557f5f1a](https://github.com/ProjectZKM/Plonky3/tree/5ccd557f5f1a21f5a4c4b0bad83da8729ba2f091)|
 |ProjectZKM/zkm-fleet|[479bc4b96d8f](https://github.com/ProjectZKM/zkm-fleet/tree/479bc4b96d8ff646265ea874faf026bc45c6baa0)|[ProjectZKM/Plonky3@5ccd557f5f1a](https://github.com/ProjectZKM/Plonky3/tree/5ccd557f5f1a21f5a4c4b0bad83da8729ba2f091)|
 |GOATNetwork/bitvm-L2-contracts|[3fff0bc2aa2b](https://github.com/GOATNetwork/bitvm-L2-contracts/tree/3fff0bc2aa2bf791a91fca0a3c4f0a695eee0a24)|—|
@@ -23,6 +24,15 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.tape_correct`|On canonical u128 inputs the three Bitcoin tape operations succeed and return canonical field results.|propext, Classical.choice, Quot.sound|
 |`Formal.tape_operands`|For valid wire origins the extracted live KoalaBear checks accept exactly canonical operands.|propext, Quot.sound|
 |`Formal.tape_execution`|Under the gadget contract and valid initial registers, every accepted live KoalaBear trace preserves canonical results and agrees with decoded Plonky3 at each step.|propext, Classical.choice, Quot.sound|
+|`Formal.zero_gates`|In every wire assignment satisfying the recorded zero test, the output is one exactly when all 97 inputs are zero.|propext, Classical.choice, Quot.sound|
+|`Formal.canonical_gates`|In every wire assignment satisfying the recorded canonicality test, the output is one exactly when the 31-bit input is below the prime.|propext, Classical.choice, Quot.sound|
+|`Formal.add_gates`|In every wire assignment satisfying the recorded adder with canonical operands, the output is their sum modulo the prime.|propext, Classical.choice, Quot.sound|
+|`Formal.sub_gates`|In every wire assignment satisfying the recorded subtractor with canonical operands, the output is their difference modulo the prime.|propext, Classical.choice, Quot.sound|
+|`Formal.mul_gates`|In every wire assignment satisfying the recorded multiplier, the output is the product of the two 31-bit operands modulo the prime.|propext, Classical.choice, Quot.sound|
+|`Formal.gates_exist`|Evaluating a recorded arithmetic gadget on any two 31-bit operands gives a satisfying assignment that carries these operands.|propext, Classical.choice, Quot.sound|
+|`Formal.gates_implement`|The evaluated recorded gates satisfy the arithmetic contract of tape_execution for Add, Sub and Mul.|propext, Classical.choice, Quot.sound|
+|`Formal.gate_operands`|For valid wire origins the evaluated operand checks accept exactly canonical operands.|propext, Classical.choice, Quot.sound|
+|`Formal.tape_gates`|With valid initial registers and all checks and results computed by the recorded gates, every accepted live KoalaBear trace preserves canonical results and agrees with decoded Plonky3 at each step.|propext, Classical.choice, Quot.sound|
 |`Formal.arithmetic_agrees`|The tape and Montgomery operations preserve equality of the represented field elements.|propext, Classical.choice, Quot.sound|
 |`Formal.range_correct`|The Metis projection writes exactly the four specified big-endian u64 fields in order.|propext, Classical.choice, Quot.sound|
 |`Formal.key_agrees`|For any eight u32 words, the Ziren loop and specialized Metis copy sequence succeed and produce the same big-endian bytes.|propext, Classical.choice, Quot.sound|

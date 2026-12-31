@@ -266,7 +266,7 @@ The [lifecycle extractor](Projects/BitVML2Contracts/lifecycle.py) translates all
 
 * **Ziren** — AIR constraints outside the listed row theorems, the interpretation of segments as VM executions, compilation and full verifier correctness remain open.
 * **Metis** — the original iterator, macro expansion, ABI, aggregation and settlement logic remain outside the Lean proof.
-* **Bitcoin** — the [live KoalaBear fragment](docs/bitcoin-tape.md) assumes valid wire origins, numerical semantics for the two guard gadgets and arithmetic correctness on canonical inputs. Gate equivalence, input-width inference, liveness, other instructions and the full verifier remain open.
+* **Bitcoin** — the [live KoalaBear fragment](docs/bitcoin-tape.md) assumes valid wire origins. The [recorded gates](docs/bitcoin-tape.md#gate-level-results) discharge the numerical semantics of the two operand checks and the arithmetic contract for Add, Sub and Mul. The recorder, the uniformity of the emitted requests over all operand wirings and the simplifications of the circuit builder remain trusted. Garbling, input-width inference, liveness, other instructions and the full verifier remain open.
 
 The cross-project result supports reuse of the selected field lemmas and the Rust extraction workflow. It provides no end-to-end proof of any of the systems.
 

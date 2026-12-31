@@ -38,6 +38,12 @@
       "whir-gc/src/koala_ref.rs": "a47c9f9ee5a61260b44ccbb99419077e65dbdc358cad0cd3f8f81c60b8d0bcc5"
     }
   },
+  "GOATNetwork/bitvm-gc": {
+    "rev": "10083d4a63eb08a344dc40ee84bc11394b218a89",
+    "sha256": {
+      "garbled-snark-verifier/src/circuits/sect233k1/builder.rs": "194a87dee24302d65f96db281cdbff1a0907205b827368111e30b3791b6d1ded"
+    }
+  },
   "GOATNetwork/bitvm-node": {
     "rev": "06a5c0159df2d94c66c72f1e8696365521c96aee",
     "p3": "fork",

@@ -3,6 +3,15 @@ import Claims
 #print axioms Formal.tape_correct
 #print axioms Formal.tape_operands
 #print axioms Formal.tape_execution
+#print axioms Formal.zero_gates
+#print axioms Formal.canonical_gates
+#print axioms Formal.add_gates
+#print axioms Formal.sub_gates
+#print axioms Formal.mul_gates
+#print axioms Formal.gates_exist
+#print axioms Formal.gates_implement
+#print axioms Formal.gate_operands
+#print axioms Formal.tape_gates
 #print axioms Formal.arithmetic_agrees
 #print axioms Formal.range_correct
 #print axioms Formal.key_agrees

@@ -15,6 +15,7 @@ sys.path.insert(0, str(BASE / "Projects/BitcoinStarkVerifier/WhirGc/extractor"))
 sys.path.insert(0, str(BASE / "Projects/Ziren/ZkmRecursionCircuit/extractor"))
 from bitcoin import MODULE as TAPE_MODULE, extract_tape
 from complete import extract_complete
+from gates import MODULE as GATES_MODULE, extract_gates
 from recursion_models import REVIEWED, check_models
 from sources import (AGG, CIRCUIT, HAX_CRATES, PROVER, P3, PINS, ROOT,
                      WORK, project, require, unpack)
@@ -72,13 +73,15 @@ def check_projects(tmp, write):
     outputs = extract_complete(tmp)
     require(TAPE_MODULE not in outputs, f"Duplicate output {TAPE_MODULE}")
     outputs[TAPE_MODULE] = extract_tape(tmp)
+    require(GATES_MODULE not in outputs, f"Duplicate output {GATES_MODULE}")
+    outputs[GATES_MODULE] = extract_gates(tmp)
     for crate in HAX_CRATES:
         for path, body in generated_modules(crate, tmp / crate.package):
             require(path not in outputs, f"Duplicate output {path}")
             outputs[path] = body
     sync_outputs(outputs, write)
     action = "wrote" if write else "matched"
-    print(f"PASS {len(HAX_CRATES)} Hax crates, recursion builder and Bitcoin tape "
+    print(f"PASS {len(HAX_CRATES)} Hax crates, recursion builder, Bitcoin tape and gates "
           f"{action} {len(outputs)} generated modules. Checked {len(REVIEWED)} reviewed models.",
           flush=True)
 

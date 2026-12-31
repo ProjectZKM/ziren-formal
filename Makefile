@@ -1,6 +1,6 @@
 .PHONY: check check-complete proof status negative check-ir
 
-check: check-vm check-imports check-coverage proof check-bitvm check-fleet check-composition check-settlement check-contract-proofs
+check: check-vm check-imports check-coverage proof check-bitcoin check-bitvm check-fleet check-composition check-settlement check-contract-proofs
 	python3 tools/native.py
 	python3 tools/extract.py
 
@@ -82,6 +82,11 @@ check-bitvm-rust:
 
 check-bitvm-tla:
 	python3 Projects/BitVMNode/BitvmGc/upstream.py tla
+
+.PHONY: check-bitcoin
+check-bitcoin:
+	lake build +Claims.Gates
+	lake env python3 Projects/BitcoinStarkVerifier/WhirGc/check.py
 
 .PHONY: check-fleet check-fleet-native check-fleet-recovery
 check-fleet: check-fleet-app

@@ -8,6 +8,7 @@ import sys
 
 BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "Projects/BitcoinStarkVerifier/WhirGc/extractor"))
+from gates import MODULE as GATES_MODULE
 from bitcoin import MODULE as TAPE_MODULE
 from sources import (AGG, AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CHALLENGER_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE,
                      HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE, LAYOUT_MODULE, LEAVES_MODULE, LOGUP_MODULE, MIXING_MODULE, OPENING_MODULE, PREFIX_MODULE, PROGRAM_MODULE, PROVER, QUERY_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
@@ -40,7 +41,7 @@ def check_failure(root, crate, theorem, output):
     stop = next(i for i, s in enumerate(lines, 1) if i > start and s.startswith(("theorem ", "end")))
     require(any(start <= int(n) < stop for n in errors),
             f"Expected an error inside {path} ({theorem}). Build output follows.\n" + output)
-    owner = WHIR if crate == TAPE_MODULE else CIRCUIT
+    owner = WHIR if crate in (TAPE_MODULE, GATES_MODULE) else CIRCUIT
     package = owner.package if isinstance(crate, Path) else crate.package
     print(f"PASS {package} mutation rejected by {theorem}")
 
@@ -125,6 +126,11 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
                         ".Add, .full, .full => ⟨[.lowL")])
     check_cases(root, [(TAPE_MODULE, "layout", ".Sub, .prior, .literal => ⟨[], .Sub",
                         ".Sub, .prior, .literal => ⟨[], .Add")])
+    check_cases(root, [(GATES_MODULE, "canonical_match", "⟨.or, 9, 51, 54⟩", "⟨.and, 9, 51, 54⟩")])
+    check_cases(root, [(GATES_MODULE, "add_match", "out := [335, 338,", "out := [338, 335,")])
+    check_cases(root, [(GATES_MODULE, "sub_match", "⟨.or, 278, 409, 412⟩", "⟨.or, 278, 408, 412⟩")])
+    check_cases(root, [(GATES_MODULE, "mul_match", "⟨.and, 14226, 14320, 14321⟩",
+                        "⟨.or, 14226, 14320, 14321⟩")])
     check_cases(root, [(QUERY_MODULE, "grouped", "ls.drop k", "ls.drop (k+1)")])
     check_cases(root, [(QUERY_MODULE, "queries_iff", "monoEval p z.2", "monoEval p.reverse z.2")])
     check_cases(root, [(WHIR_MODULE, "batch_eq", "(coeff * x)", "(coeff + x)")])
