@@ -39,7 +39,7 @@ flowchart TD
 | [Spec](Spec) | Specify [field operations](Spec/Arithmetic.lean), [encodings](Spec/Encoding.lean) and [segment composition](Spec/Ziren/Compose.lean). | Specify VM transitions and shard verification. |
 | [Lib](Lib) | Provide [byte lemmas](Lib/ByteWrites.lean) and [field assertion semantics](Lib/FeltAssertion.lean). | Prove that the original Metis iterator and its eight fixed writes are equivalent. |
 | [Proofs](Proofs) | Prove each implementation correct against its specification. | Verify Ziren shard checks, add/subtract constraints and Bitcoin Boolean arithmetic gadgets. |
-| [Composition](Composition/README.md) | Connect ordered Compress trees to Shrink and completion checks. | Refine Core and Normalize, then connect BitVM Take2 to Gateway settlement. |
+| [Composition](Composition/README.md) | Connect ordered Compress trees to Shrink and [Take2](Composition/BitVM/README.md) to Gateway settlement. | Refine Core and Normalize, posting authorization and chain inclusion. |
 | [Claims](Claims.lean) | Audit [arithmetic](Claims/Arithmetic.lean), [encoding](Claims/Encoding.lean), [recursion](Claims/Recursion.lean) and [program](Claims/Programs.lean) results. | Compose segment proofs into an execution theorem under explicit protocol assumptions. |
 
 ### Projects and crates

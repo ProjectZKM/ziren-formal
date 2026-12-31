@@ -6,4 +6,5 @@ import Claims.Programs
 import Claims.Shard
 import Claims.Composition
 import Claims.BitVM
+import Claims.Settlement
 import Claims.Fleet

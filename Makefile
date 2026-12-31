@@ -13,6 +13,15 @@ check-composition:
 	lake build +Claims.Composition
 	lake env python3 Composition/check.py
 
+.PHONY: check-settlement check-settlement-native
+check-settlement:
+	lake build +Claims.Settlement
+	lake env python3 Composition/BitVM/check.py
+
+check-settlement-native:
+	lake build +Claims.Settlement
+	lake env python3 Composition/BitVM/check.py --native
+
 .PHONY: check-vm
 check-vm:
 	lake env python3 scripts/vm.py

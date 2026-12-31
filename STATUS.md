@@ -96,6 +96,9 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.bitvm_competitors`|Take1 and Take2 have exactly the specified direct rivals in the extracted graph. Single-spend histories exclude co-confirmation with each rival.|propext, Classical.choice, Quot.sound|
 |`Formal.bitvm_delays`|Every accepted BitVM configuration satisfies the window policy and all eight CSV delays lie in the block range 1 through 65535.|propext, Classical.choice, Quot.sound|
 |`Formal.bitvm_take2`|Given a confirmed spend of connector D within either response budget, single-spend and CSV enforcement preclude Take2 in the same history.|propext, Classical.choice, Quot.sound|
+|`Formal.settlement_boundary`|A successful projected Take2 settlement with matching posted data binds the SPV identifier and the four symbolic outpoints.|propext|
+|`Formal.settlement_excludes`|Assuming verified inclusion and a single-spend history, successful Take2 settlement excludes its direct competitors.|propext, Classical.choice, Quot.sound|
+|`Formal.settlement_timing`|Under CSV and confirmation assumptions, a timely confirmed spend of D excludes successful Take2 settlement.|propext, Classical.choice, Quot.sound|
 |`Formal.fleet_allocation`|A successful fresh or replacement claim has the requested share and distinct eligible devices in capacity order.|propext, Quot.sound|
 |`Formal.fleet_exclusive`|Serialized claim requests preserve ledger validity and exclusive GPU ownership.|propext, Quot.sound|
 |`Formal.fleet_confirmation`|Within a lease, releasing a device or quota requires confirmation for that resource in the trace.|propext, Classical.choice, Quot.sound|

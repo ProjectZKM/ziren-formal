@@ -17,4 +17,4 @@ Run `make check-composition` to build the exported results and test that reversi
 
 ## BitVM
 
-The next interface connects [Bitcoin spends and timelocks](../BitVM/README.md) to reconstructed Take2 transactions and Gateway withdrawal records. The safety statement requires correspondence of transaction identities, outpoints and confirmed history. A progress claim additionally needs explicit response and inclusion bounds.
+[Take2 settlement](BitVM/README.md) connects the transaction identifiers posted by the node to the four input outpoints and the Gateway completion writes. The [settlement claims](../Claims/Settlement.lean) relate success to competing spends and response deadlines under SPV, finality and single-spending assumptions. Progress additionally requires a valid submission, inclusion and successful external calls.
