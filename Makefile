@@ -101,6 +101,7 @@ check-contracts:
 .PHONY: check-coverage check-vm-gate check-all
 check-coverage:
 	python3 tools/check_targets.py
+	python3 tools/test_sources.py
 
 check-vm-gate:
 	python3 Projects/Ziren/ZkmCoreMachine/test_vm_gate.py

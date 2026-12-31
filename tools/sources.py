@@ -24,12 +24,15 @@ def require(condition, message):
 def download(url, path, expected):
     path.parent.mkdir(exist_ok=True, parents=True)
     if not path.exists():
-        with tempfile.NamedTemporaryFile(dir=path.parent) as temp:
+        # Parallel checks can miss the same archive. Only publish complete,
+        # verified bytes and keep the rename on the destination filesystem.
+        with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+            candidate = Path(tmp) / path.name
             subprocess.run(["curl", "-fsSL", "--retry", "3", "--max-time", "240",
-                            "-o", temp.name, url], check=True)
-            data = Path(temp.name).read_bytes()
-            require(sha256(data).hexdigest() == expected, f"Digest mismatch for {url}")
-            path.write_bytes(data)
+                            "-o", candidate, url], check=True)
+            require(sha256(candidate.read_bytes()).hexdigest() == expected,
+                    f"Digest mismatch for {url}")
+            candidate.replace(path)
     require(sha256(path.read_bytes()).hexdigest() == expected, f"Digest mismatch for {path}")
 
 
