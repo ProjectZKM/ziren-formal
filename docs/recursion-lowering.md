@@ -56,7 +56,8 @@ scalar instructions of the [extracted trace](recursion-ir.md), and the commitmen
 
 The machine accepts every quotient of zero by zero, does not constrain a plain quotient that nothing reads, and
 does not require the bit of a selection to be Boolean. The tables list sites in
-[`crates/recursion/circuit/src`](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src) with the reason for which the site is safe. A quotient that
+[`crates/recursion/circuit/src`](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src) with the reason for which the site is safe.
+One selection has no guard at this revision and is marked in its row. A quotient that
 nothing reads is used by no later check, so only a zero divisor matters below.
 
 | Division | Quotient | Reason | Lean claim |
@@ -79,10 +80,12 @@ Other divisions are not instructions of a recursion program: constants inverted 
 | [`whir_circuit.rs:379`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/whir_circuit.rs#L379) in `merkle_bind_leaf`, called from [`whir_circuit.rs`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/whir_circuit.rs#L570-L683) and [`zk/whir.rs`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/zk/whir.rs#L490-L663) | Query index bits | The bits come from [`sample_bits`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/challenger.rs#L131-L136), whose decomposition [`builder.rs:69`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/compiler/src/circuit/builder.rs#L69) asserts every bit Boolean. |
 | [`whir_circuit.rs:355`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/whir_circuit.rs#L355) in `exp_bits_lsb` | Query index bits | The same bits. The selection is the affine form `1 + bit * (pow - 1)`. |
 | [`global_challenge.rs:219`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/global_challenge.rs#L219-L237) | Lane selector | [`global_challenge.rs:207`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/global_challenge.rs#L207-L210) asserts every bit Boolean and their sum equal to one. |
+| [`merkle_tree.rs:141`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/merkle_tree.rs#L141) in `verify`, called from [`vkey_proof.rs:83`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/vkey_proof.rs#L83) | Index bits of the verifying key path | **Not guarded at this revision.** The bits are [read from the witness](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/witness.rs#L165) and nothing requires them to be Boolean. Ziren at `e364233d` [asserts it in the selection chip](https://github.com/ProjectZKM/Ziren/blob/e364233dd19dd7872957d91f67526b162bf0be6e/crates/recursion/core/src/chips/select.rs#L230). |
 
 The compiled form of the scalar and extension selections in [`lib.rs`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/lib.rs#L359-L386) is affine in the bit, and
-[`lowering_operations`](../Claims/Lowering.lean) gives the `Select` instruction the same affine meaning. Booleanity
-is a fact about the bit at each site, not about the instruction.
+[`lowering_operations`](../Claims/Lowering.lean) gives the `Select` instruction the same affine meaning. At this
+revision Booleanity is a fact about the bit at each site, not about the instruction. From `e364233d` on it is a constraint
+of the selection chip. The statements here keep the pinned form until the pin moves.
 
 ## Reproduction
 
