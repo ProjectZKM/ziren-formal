@@ -21,6 +21,7 @@ use zkm_recursion_core::air::{
 };
 
 mod bounds;
+mod duplex;
 mod fold;
 mod keys;
 mod programs;
@@ -239,6 +240,7 @@ pub fn run() {
     programs::run();
     bounds::run();
     sumcheck::run();
+    duplex::run();
 }
 
 pub(crate) fn observe(id: u32) {

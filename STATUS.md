@@ -44,3 +44,5 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.sumcheck_iff`|Given sampled challenges, partial sumcheck accepts exactly the round equations, final evaluation and challenge point in the selected order.|propext, Quot.sound|
 |`Formal.skip_domain`|For a primitive sixteenth root of unity, the sum of polynomial evaluations over its subgroup equals sixteen times the sum of coefficients at multiples of sixteen.|propext, Classical.choice, Quot.sound|
 |`Formal.skip_iff`|The zerocheck skip verifier enforces the subgroup sum, remaining degree-four rounds, point order and final evaluation.|propext, Classical.choice, Quot.sound|
+|`Formal.duplex_agrees`|For a shared permutation and any sequence of observations and samples, the recursion challenger and host model emit identical samples and have corresponding final states.|propext, Classical.choice, Quot.sound|
+|`Formal.samples_total`|The recursion challenger returns one field element per sample request.|propext, Classical.choice, Quot.sound|

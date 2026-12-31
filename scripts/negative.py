@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import tempfile
 
-from sources import (AGG, BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, FOLD_MODULE,
+from sources import (AGG, BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE,
                      KEY_MODULE, PROGRAM_MODULE, PROVER, ROOT, SHRINK_MODULE, SUMCHECK_MODULE, WHIR, WORK, require)
 
 
@@ -69,6 +69,8 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     (root / ".lake").mkdir()
     (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
     # Test dependents before mutating their imports.
+    check_cases(root, [(DUPLEX_MODULE, "prepare_eq", "i.val = 8", "i.val = 9")])
+    check_cases(root, [(DUPLEX_MODULE, "step_eq", "next.ready.getLast?", "next.ready.head?")])
     check_cases(root, [(SUMCHECK_MODULE, "endpoint_eq", "cs.headD 0 + cs.sum", "cs.sum")])
     check_cases(root, [(SUMCHECK_MODULE, "replay_iff", "r.alpha :: acc", "acc ++ [r.alpha]")])
     check_cases(root, [(SUMCHECK_MODULE, "skip_domain", "16 ∣ i", "8 ∣ i")])

@@ -27,3 +27,5 @@ import Claims
 #print axioms Formal.sumcheck_iff
 #print axioms Formal.skip_domain
 #print axioms Formal.skip_iff
+#print axioms Formal.duplex_agrees
+#print axioms Formal.samples_total

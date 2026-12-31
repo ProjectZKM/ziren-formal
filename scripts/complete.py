@@ -12,8 +12,8 @@ import tomllib
 from bounds import render_bounds
 from fold import render_fold
 from sumcheck import render_sumcheck
-from sources import (BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, FOLD_MODULE, KEY_MODULE,
-                     P3, PINS, PROGRAM_MODULE, ROOT, SHRINK_MODULE, SOURCES, SUMCHECK_MODULE, WORK, download, require)
+from sources import (BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, KEY_MODULE,
+                     P3, PINS, PROGRAM_MODULE, ROOT, SHRINK_MODULE, SOURCES, SUMCHECK_MODULE, WORK, download, require, unpack)
 
 
 def extract_complete(tmp):
@@ -48,7 +48,28 @@ def extract_complete(tmp):
     return {COMPLETE_MODULE: assertions, CALLER_MODULE: callers, SHRINK_MODULE: shrink,
             FOLD_MODULE: render_fold(fold), KEY_MODULE: render_keys(repo, keys),
             PROGRAM_MODULE: render_programs(repo), BOUNDS_MODULE: render_bounds(bounds),
-            SUMCHECK_MODULE: render_sumcheck(repo, events)}
+            SUMCHECK_MODULE: render_sumcheck(repo, events),
+            DUPLEX_MODULE: render_duplex(tmp, repo)}
+
+
+def render_duplex(tmp, repo):
+    pin = PINS[CIRCUIT.repo]["p3"]
+    package = next(p for p in tomllib.loads((repo / "Cargo.lock").read_text())["package"]
+                   if p["name"] == "p3-challenger")
+    require(package["source"].endswith("#" + PINS["p3"][pin][1]), "Unexpected host challenger")
+    host = unpack(pin, tmp / "duplex") / "challenger/src/duplex_challenger.rs"
+    text = host.read_text()
+    for line in [
+        "self.sponge_state[i] = val;", "self.sponge_state[num_absorbed..RATE].fill(F::ZERO);",
+        "self.sponge_state[RATE] += F::from_u8(num_absorbed as u8);",
+        "self.permutation.permute_mut(&mut self.sponge_state);",
+        "self.output_buffer.extend(&self.sponge_state[..RATE]);",
+        "if self.input_buffer.len() == RATE {",
+        "if !self.input_buffer.is_empty() || self.output_buffer.is_empty() {",
+        "self.output_buffer\n                .pop()",
+    ]:
+        require(line in text, f"Changed Plonky3 challenger step {line}")
+    return (ROOT / "scripts/recursion/Duplex.lean.in").read_text()
 
 
 def render_programs(repo):
@@ -164,6 +185,7 @@ def instrument_callers(src):
     shutil.copyfile(ROOT / "scripts/recursion/keys.rs", machine / "formal_callers/keys.rs")
     shutil.copyfile(ROOT / "scripts/recursion/bounds.rs", machine / "formal_callers/bounds.rs")
     shutil.copyfile(ROOT / "scripts/recursion/sumcheck.rs", machine / "formal_callers/sumcheck.rs")
+    shutil.copyfile(ROOT / "scripts/recursion/duplex.rs", machine / "formal_callers/duplex.rs")
     driver = (ROOT / "scripts/recursion/programs.rs").read_text()
     for name, file, start, end in [
         ("compose", "compress_jagged.rs", 343, 350), ("shrink", "wrap.rs", 438, 445)

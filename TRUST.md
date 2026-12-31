@@ -60,6 +60,12 @@ The [orchestration model](scripts/recursion/Programs.lean.in) is a reviewed tran
 
 [`linked_programs`](Claims/Programs.lean) quantifies over the two child verifiers and their proof types. It proves results about the program logic given successful child calls. It does not prove LogUp, zerocheck, WHIR, the rest of the transcript, compilation, recursion AIR or the soundness of a child proof. Each remains a separate obligation. The negative controls change the key encoding, observation order and compact mode.
 
+### Duplex challenger
+
+The [native driver](scripts/recursion/duplex.rs) traces both scalar transitions of the [recursion challenger](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/challenger.rs#L113-L129) for all 16 reachable buffer shapes. It checks overwrite order, zero padding, length addition, permutation wiring, output order and buffer updates. The extractor checks the Cargo lockfile and the [pinned Plonky3 fork](https://github.com/ProjectZKM/Plonky3/blob/5ccd557f5f1a21f5a4c4b0bad83da8729ba2f091/challenger/src/duplex_challenger.rs#L86-L112) against the expected operations. The circuit translation and the independent [host model](Spec/Ziren/Duplex.lean) are reviewed manually.
+
+The [proof](Proofs/Ziren/ZkmRecursionCircuit/Duplex.lean) relates a stack of buffered outputs to a list in sampling order. It quantifies over arbitrary scalar request sequences and a shared permutation. Correctness of the permutation, extension conversion, bit sampling, proof-of-work checks and the request sequence emitted by each verifier require separate arguments.
+
 ### Partial sumcheck
 
 The [trace driver](scripts/recursion/sumcheck.rs) runs the pinned [partial sumcheck and zerocheck skip verifiers](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/sumcheck.rs#L57-L180) with fresh extension registers. A recording challenger supplies an independent symbol at each sample and records the five observed limbs of each coefficient. The driver checks both Compress and Shrink. Local extension conversions are treated as primitive operations.

@@ -1,6 +1,7 @@
 module
 
 public import Proofs.Ziren.ZkmRecursionCircuit.Sumcheck
+public import Proofs.Ziren.ZkmRecursionCircuit.Duplex
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal
@@ -22,5 +23,21 @@ public theorem skip_iff (ω : E) (primitive : IsPrimitiveRoot ω 16)
     (claim y : E) (point : List E) (s : Round E) (rs : List (Round E)) :
     verifySkip claim y point s rs ↔ SkipSumcheck ω claim y point s rs :=
   Proofs.Ziren.ZkmRecursionCircuit.skip_iff ω primitive claim y point s rs
+
+open zkm_recursion_circuit.challenger Proofs.Ziren.ZkmRecursionCircuit
+
+/-- For any shared permutation, the two implementations return the same
+samples and corresponding final states after every request sequence. -/
+public theorem duplex_agrees (π : Permute E) (reqs : List (Request E)) :
+    runDuplex (circuitStep π) initial reqs =
+      (stack (runDuplex (hostStep π) initial reqs).1, (runDuplex (hostStep π) initial reqs).2) :=
+  duplex_eq π initial reqs (by simp [initial])
+
+/-- In particular, each sample request produces exactly one element. -/
+public theorem samples_total (π : Permute E) (reqs : List (Request E)) :
+    (runDuplex (circuitStep π) initial reqs).2.length =
+      (reqs.filter fun req => match req with | .sample => true | _ => false).length := by
+  rw [duplex_agrees]
+  exact output_count π initial reqs
 
 end Formal

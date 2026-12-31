@@ -113,6 +113,7 @@ KEY_MODULE = COMPLETE_MODULE.with_name("KeyPaths.lean")
 PROGRAM_MODULE = COMPLETE_MODULE.with_name("Programs.lean")
 BOUNDS_MODULE = COMPLETE_MODULE.with_name("Bounds.lean")
 SUMCHECK_MODULE = COMPLETE_MODULE.with_name("Sumcheck.lean")
+DUPLEX_MODULE = COMPLETE_MODULE.with_name("Duplex.lean")
 
 
 def metis():
