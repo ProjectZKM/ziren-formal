@@ -194,3 +194,5 @@ import Claims
 #print axioms Formal.circuit_operator
 #print axioms Formal.circuit_operator_claim
 #print axioms Formal.circuit_operator_constant
+#print axioms Formal.circuit_inclusion_premise
+#print axioms Formal.circuit_operator_withdrawal

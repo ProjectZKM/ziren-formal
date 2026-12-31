@@ -36,6 +36,7 @@ SPV ("must pass SPV"). None models the header rules, Merkle trees or the MMR.
    parameter. Done.
 7. The watchtower guest. Done.
 8. The operator guest. Done.
+9. The inclusion premise of the settlement claims for the guest programs. Done.
 
 ## What is proved
 
@@ -269,6 +270,26 @@ Limits of these statements:
   or which names another program or graph constrains nothing. The compared
   program is the watchtower program of the operator's own commitment.
 - Work and height are compared separately. Equal values pass.
+
+## Relation to the settlement claims
+
+The settlement claims in `Claims/` take their facts about Bitcoin from the
+structures `Chain` and `View` of `Composition/BitVM`. Their `verified`
+predicate is the Gateway's light client on GOAT.
+
+|Premise|Status for the guest programs|
+|---|---|
+|`spv`: a verified id is included|`Composition/BitVM/Circuits.lean`, `spv_premise`: proved for the inclusion check of the guest programs against a header state reached by the header-chain program, up to hash collisions. `view` builds a `View` from it|
+|`depth`, `finality`|Premises. A proof has no notion of confirmations beyond the work it reports|
+|`single`, `named`, `parsed`, `represented`|Premises about the ledger. The guest programs see ids and paths, not a ledger|
+|`spv` for the Gateway's own verifier|Not covered. The Solidity Merkle check is a different implementation|
+|A correct operator proof|`circuit_operator`, `circuit_operator_claim`, `circuit_operator_withdrawal`: what an accepted proof attests, under the zkVM assumptions named there|
+
+What remains open on this path: soundness of Ziren and of the Groth16 wrapper
+(`ZkSound`, `WatchSound`), the executor (`Faithful`), tendermint-rs
+(`Tendermint`), the parameters of `Crypto`, the agreement of each reviewed
+model with all executions of the Rust, the binding of the three public values
+into the assertion transactions, and the publishers and sequencers themselves.
 
 ## Stated deviations from Bitcoin Core
 

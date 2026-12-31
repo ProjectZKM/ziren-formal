@@ -5,6 +5,7 @@ import Projects.BitVMNode.Circuits.CommitChain
 import Projects.BitVMNode.Circuits.StateChain
 import Projects.BitVMNode.Circuits.Watchtower
 import Projects.BitVMNode.Circuits.Operator
+import Composition.BitVM.Circuits
 
 /-! The bitvm-node guest programs: header-chain, commit-chain, state-chain, watchtower and operator.
 Bitcoin header rules, inclusion proofs, recursion, thresholds, and what an
@@ -333,5 +334,55 @@ theorem circuit_operator_constant {g g' ge ge' gw gw' it it' : Bytes} {keys keys
       LightModel.operatorConstant g' ge' gw' it' keys') :
     Collision sha256 ∨ (g = g' ∧ ge = ge' ∧ gw = gw' ∧ it = it' ∧ keys = keys') :=
   Operator.constant_inj l l' h
+
+/-- The inclusion premise of the settlement claims for the guest programs: an
+id that their inclusion check accepts against a state reached by the
+header-chain program has a Merkle path to the root of a block of the consumed
+chain, unless SHA-256 or the double hash collides. -/
+theorem circuit_inclusion_premise {n : Network} (pl : Plain n) {s : ChainState}
+    {chain : List Header} (r : Reach n s chain) (hroots : ∀ b ∈ chain, b.root.length = 32) :
+    Collision sha256 ∨ Collision doubleSha ∨
+      ∀ x, Composition.BitVM.Inclusion.Verified s x → Composition.BitVM.Inclusion.Included chain x :=
+  Composition.BitVM.Inclusion.spv_premise pl r hroots
+
+/-- The withdrawal behind an accepted operator proof. With the assumptions of
+`circuit_operator`, the executor assumption, and the proof-system assumption
+for the state program that the latest commitment authorizes, run from the
+initial program history: the Gateway and graph of the constant have the
+status `Processing` in the post-state of a block of an EVM history whose
+summary is the state output of the attested claim. The alternatives are a
+SHA-256 collision and two headers with one hash. -/
+theorem circuit_operator_withdrawal {PV Seq L B L' : Type} [DecidableEq Seq]
+    {env : LightModel.Env PV Seq L} {encode : CommitModel.Output Seq → PV}
+    (zk : CommitChain.ZkSound env.crypto ⟨env.verify, env.decodeCommit, encode⟩
+      LightModel.rootCommitProgramId)
+    (strip : ∀ t, env.crypto.txid t.strip = env.crypto.txid t) {req : LightModel.Request}
+    {hp cp sp : LightModel.Proof PV} {spv : LightModel.Spv} {out : LightModel.OperatorOutput}
+    (h : LightModel.propose env req hp cp sp spv = some out)
+    {sEnv : StateModel.Env B L'} {sem : StateChain.Semantics B} (f : StateChain.Faithful sEnv sem)
+    {pr : StateModel.Proofs PV} (hv : pr.verify = env.verify) (hd : pr.decode = env.decodeState)
+    (hg : req.gateway.length = 20) (hgr : req.graphId.length = 16)
+    (hpath : ∀ t ∈ req.withdrawalPath, t.length = 32) :
+    ∃ b r light, Watchtower.Attested env req.genesis spv b r light ∧
+      out.best = b.header.state.best ∧
+      ∀ _ : StateChain.ZkSound sEnv pr r.ids.state,
+        b.state.history = StateModel.initialHistory →
+        Collision sha256 ∨ StateChain.Clash sEnv.hash ∨ ∃ G n0 steps,
+          StateChain.History sEnv sem G n0 steps ∧
+          StateChain.Summarizes sEnv b.state.state G n0 steps ∧
+          ((∀ st ∈ steps, ∀ w ∈ st.withdrawals, w.gateway.length = 20 ∧ w.graph.length = 16) →
+            ∃ st ∈ steps, sem.Valid st.block st.header ∧
+              StateChain.Processing sEnv sem st.block ⟨req.gateway, req.graphId⟩) := by
+  obtain ⟨b, r, light, att, ho, hw, _, _⟩ := Operator.propose_sound zk strip h
+  refine ⟨b, r, light, att, by rw [ho], fun zkS hist => ?_⟩
+  rcases Watchtower.attested_state att f hv hd zkS hist with hc | hc | ⟨G, n0, steps, hh, hs⟩
+  · exact .inl hc
+  · exact .inr (.inl hc)
+  · by_cases hcol : Collision sha256
+    · exact .inl hcol
+    · refine .inr (.inr ⟨G, n0, steps, hh, hs, fun sizes => ?_⟩)
+      rcases circuit_withdrawal hh hs sizes _ _ hg hgr _ _ hpath hw with hc | hw'
+      · exact absurd hc hcol
+      · exact hw'
 
 end Formal
