@@ -66,6 +66,12 @@ The [native driver](scripts/recursion/duplex.rs) traces both scalar transitions 
 
 The [proof](Proofs/Ziren/ZkmRecursionCircuit/Duplex.lean) relates a stack of buffered outputs to a list in sampling order. It quantifies over arbitrary scalar request sequences and a shared permutation. Correctness of the permutation, extension conversion, bit sampling, proof-of-work checks and the request sequence emitted by each verifier require separate arguments.
 
+### LogUp circuit output
+
+The [driver](scripts/recursion/top.rs) executes the [output checks](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/logup_gkr.rs#L549-L590) on two, four and eight symbolic entries. Global flags come from the chip list in production and are explicit in the probe. The [checker](scripts/logup.py) matches all denominators, the local and global accumulators, the observation sequence and both dense evaluations. The [translation](scripts/recursion/Table.lean.in) is reviewed manually.
+
+The [proof](Proofs/Ziren/ZkmRecursionCircuit/Table.lean) relates the iterative weights to the Boolean hypercube basis with the first coordinate controlling the least significant bit. It derives the width and both balances from the circuit checks and connects the resulting evaluations to the layer theorem. Dimensions use natural numbers, assuming host shifts and allocations succeed. The public interaction digest, flags, challenges and leaf state are parameters.
+
 ### LogUp-GKR layers
 
 The [driver](scripts/recursion/logup.rs) runs the [pinned loop](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/logup_gkr.rs#L592-L632) on symbolic incoming evaluations. The [trace checker](scripts/logup.py) compares arithmetic, assertions, observations, samples and point insertion at dimensions 1, 2 and 4 for both programs. The [translation](scripts/recursion/Logup.lean.in) generalizes the observed transition by inspection. Native probes cover representative dimensions and cubic messages. They do not certify the translation for all shapes.

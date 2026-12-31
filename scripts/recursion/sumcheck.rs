@@ -108,6 +108,19 @@ pub(super) fn expressions(
         let get = |x: &E| &names[&x.idx];
         let (z, rhs) = match op {
             AddE(z, x, y) => (z, format!("({}+{})", get(x), get(y))),
+            AssertNeEI(x, k) if *k == zkm_pcs::InnerChallenge::ZERO => {
+                trace.push(format!("{}!=0", get(x)));
+                continue;
+            }
+            AssertEqEI(x, k) if *k == zkm_pcs::InnerChallenge::ZERO => {
+                trace.push(format!("{}=0", get(x)));
+                continue;
+            }
+            NegE(z, x) => (z, format!("(-{})", get(x))),
+            DivE(z, x, y) => (z, format!("({}/{})", get(x), get(y))),
+            SubEIN(z, k, x) if *k == zkm_pcs::InnerChallenge::ZERO => {
+                (z, format!("(0-{})", get(x)))
+            }
             SubE(z, x, y) => (z, format!("({}-{})", get(x), get(y))),
             SubEIN(z, k, x) if *k == zkm_pcs::InnerChallenge::ONE => (z, format!("(1-{})", get(x))),
             MulEI(z, x, k) if *k == zkm_pcs::InnerChallenge::ONE => (z, format!("({}*1)", get(x))),

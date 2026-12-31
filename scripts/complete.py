@@ -11,10 +11,10 @@ import tomllib
 
 from bounds import render_bounds
 from fold import render_fold
-from logup import render_logup
+from logup import render_logup, render_table
 from sumcheck import render_sumcheck
 from sources import (BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, KEY_MODULE,
-                     LOGUP_MODULE, P3, PINS, PROGRAM_MODULE, ROOT, SHRINK_MODULE, SOURCES, SUMCHECK_MODULE, WORK, download, require, unpack)
+                     LOGUP_MODULE, P3, PINS, PROGRAM_MODULE, ROOT, SHRINK_MODULE, SOURCES, SUMCHECK_MODULE, TABLE_MODULE, WORK, download, require, unpack)
 
 
 def extract_complete(tmp):
@@ -47,10 +47,12 @@ def extract_complete(tmp):
     keys, bounds = keys.split("-- BOUNDS MODULE\n")
     bounds, events = bounds.split("-- SUMCHECK MODULE\n")
     events, layers = events.split("-- LOGUP MODULE\n")
+    layers, table = layers.split("-- TOP MODULE\n")
     return {COMPLETE_MODULE: assertions, CALLER_MODULE: callers, SHRINK_MODULE: shrink,
             FOLD_MODULE: render_fold(fold), KEY_MODULE: render_keys(repo, keys),
             PROGRAM_MODULE: render_programs(repo), BOUNDS_MODULE: render_bounds(bounds),
             SUMCHECK_MODULE: render_sumcheck(repo, events),
+            TABLE_MODULE: render_table(repo, table),
             LOGUP_MODULE: render_logup(repo, layers),
             DUPLEX_MODULE: render_duplex(tmp, repo)}
 
@@ -194,6 +196,10 @@ def instrument_callers(src):
     require(lines[591].strip() == "for round_proof in round_proofs.iter() {", "Unexpected LogUp loop")
     (machine / "formal_callers/logup.rs").write_text(
         logup.replace("    // @rounds", "\n".join(lines[591:632])))
+    top = (ROOT / "scripts/recursion/top.rs").read_text()
+    require("let columns =" in lines[555] and "evaluate_mle_ext" in lines[589], "Unexpected LogUp input")
+    (machine / "formal_callers/top.rs").write_text(
+        top.replace("    // @digest", lines[548]).replace("    // @top", "\n".join(lines[555:590])))
     driver = (ROOT / "scripts/recursion/programs.rs").read_text()
     for name, file, start, end in [
         ("compose", "compress_jagged.rs", 343, 350), ("shrink", "wrap.rs", 438, 445)

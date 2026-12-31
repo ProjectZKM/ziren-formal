@@ -3,6 +3,7 @@ module
 public import Proofs.Ziren.ZkmRecursionCircuit.Sumcheck
 public import Proofs.Ziren.ZkmRecursionCircuit.Duplex
 public import Proofs.Ziren.ZkmRecursionCircuit.Logup
+public import Proofs.Ziren.ZkmRecursionCircuit.Table
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal
@@ -52,5 +53,16 @@ public theorem logup_layers (k : Nat) (s : State E) (rs : List (Layer E)) (out :
 public theorem logup_dimension {k : Nat} {s out : State E} {rs : List (Layer E)}
     (h : verifyLayers k s rs out) : out.point.length = s.point.length + rs.length :=
   reduction_length ((logup_layers k s rs out).mp h)
+
+/-- LSB-first evaluation against the Boolean hypercube basis. -/
+public theorem mle_eq (values point : List E) :
+    evaluate values point = multilinear values point :=
+  evaluate_eq values point
+
+/-- Both output tables have the prescribed size. The local ratios cancel the
+public interaction digest and the global ratios sum to the returned value. -/
+public theorem logup_table (k : Nat) (t : Table E) (g : E) (rs : List (Layer E)) (out : State E) :
+    runTable k t g rs out ↔ Balanced k t g ∧ Reduction k t.start rs out :=
+  run_table_iff k t g rs out
 
 end Formal

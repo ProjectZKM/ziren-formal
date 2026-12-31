@@ -31,3 +31,5 @@ import Claims
 #print axioms Formal.samples_total
 #print axioms Formal.logup_layers
 #print axioms Formal.logup_dimension
+#print axioms Formal.mle_eq
+#print axioms Formal.logup_table

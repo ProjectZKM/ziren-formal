@@ -28,6 +28,7 @@ mod logup;
 mod programs;
 mod shrink;
 mod sumcheck;
+mod top;
 
 type Reg = Felt<KoalaBear>;
 type Row = RecursionPublicValues<Reg>;
@@ -243,6 +244,7 @@ pub fn run() {
     sumcheck::run();
     duplex::run();
     logup::run();
+    top::run();
 }
 
 pub(crate) fn observe(id: u32) {

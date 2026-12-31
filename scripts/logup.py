@@ -27,3 +27,47 @@ def render_logup(repo, events):
     require(events.splitlines() == expected, "Unexpected LogUp layer, sample order or point")
     print("PASS LogUp-GKR layer, dimensions 1, 2 and 4 on both stages", flush=True)
     return (ROOT / "scripts/recursion/Logup.lean.in").read_text()
+
+
+def total(terms):
+    acc = f"({terms[0]}+0)"
+    for term in terms[1:]:
+        acc = f"({acc}+{term})"
+    return acc
+
+
+def weights(dim):
+    ws = ["1"]
+    for i in range(dim):
+        products = [f"({w}*x{i})" if i else "(x0*1)" for w in ws]
+        ws = [f"({w}-{p})" for w, p in zip(ws, products)] + products
+    return ws
+
+
+def table(k, flags):
+    ws = weights(k + 1)
+    cells = range(len(ws))
+    groups = ([], [])
+    for i in cells:
+        col = i % (2 ** k)
+        flag = col < len(flags) and flags[col]
+        groups[flag].append(f"(n{i}/d{i})")
+    local, shared = groups
+    return [
+        *(f"d{i}!=0" for i in cells),
+        f"{total(local)}=(-digest)",
+        *(f"observe {v}{i}" for v in "nd" for i in cells),
+        f"{total(shared)}=G" if shared else "G=0",
+        *(f"({total([f'({v}{i}*{w})' for i, w in enumerate(ws)])}+0)={v.upper()}" for v in "nd"),
+        "END",
+    ]
+
+
+def render_table(repo, events):
+    code = (repo / "crates/recursion/circuit/src/logup_gkr.rs").read_text()
+    require("assert_eq!(mle_evals.len(), 1 << dim," in code, "Missing MLE dimension check")
+    expected = [row for k, flags in [(0, []), (1, [True, False]), (2, [False, True, True])]
+                for row in table(k, flags)]
+    require(events.splitlines() == expected, "Unexpected LogUp table evaluation")
+    print("PASS LogUp-GKR output, local/global sums and multilinear evaluations", flush=True)
+    return (ROOT / "scripts/recursion/Table.lean.in").read_text()

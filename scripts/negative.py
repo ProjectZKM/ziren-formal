@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 from sources import (AGG, BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE,
-                     KEY_MODULE, LOGUP_MODULE, PROGRAM_MODULE, PROVER, ROOT, SHRINK_MODULE, SUMCHECK_MODULE, WHIR, WORK, require)
+                     KEY_MODULE, LOGUP_MODULE, PROGRAM_MODULE, PROVER, ROOT, SHRINK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, WHIR, WORK, require)
 
 
 # Each target belongs to a distinct Lean module and is built independently.
@@ -69,6 +69,9 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     (root / ".lake").mkdir()
     (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
     # Test dependents before mutating their imports.
+    check_cases(root, [(TABLE_MODULE, "weights_eq", "w - w * x", "w + w * x")])
+    check_cases(root, [(TABLE_MODULE, "sums_eq", "i % cols", "i % (cols + 1)")])
+    check_cases(root, [(TABLE_MODULE, "table_iff", "totals.1 = -t.digest", "totals.1 = t.digest")])
     check_cases(root, [(LOGUP_MODULE, "layer_iff", "r.n₀ * r.d₁", "r.n₀ * r.d₀")])
     check_cases(root, [(LOGUP_MODULE, "advance_eq", "r.t :: r.point.drop k", "r.t :: r.point.drop 0")])
     check_cases(root, [(LOGUP_MODULE, "eq_eval", "(1 - y) + x * y", "(1 - y) - x * y")])

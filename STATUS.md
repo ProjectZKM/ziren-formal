@@ -48,3 +48,5 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.samples_total`|The recursion challenger returns one field element per sample request.|propext, Classical.choice, Quot.sound|
 |`Formal.logup_layers`|For supplied challenges, LogUp-GKR layers accept exactly the rational addition gates weighted by the equality polynomial, reversed partial sumchecks and interpolated successor states.|propext, Quot.sound|
 |`Formal.logup_dimension`|An accepted LogUp-GKR stack increases the point dimension by exactly the number of layers.|propext, Quot.sound|
+|`Formal.mle_eq`|The dense multilinear evaluation loop computes the dot product with the Boolean hypercube basis in least-significant-bit-first order.|propext, Quot.sound|
+|`Formal.logup_table`|The LogUp output checks and layers implement the table shape, nonzero denominators, local and global balances and reduction from both multilinear evaluations.|propext, Classical.choice, Quot.sound|
