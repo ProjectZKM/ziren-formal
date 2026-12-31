@@ -169,3 +169,5 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.koalabear_quintic_two_adicity`|The multiplicative group of the KoalaBear quintic extension has 2-adic valuation 24.|propext|
 |`Formal.sumcheck_sound`|For uniform challenges and any prover whose round message has at most d+1 coefficients and ignores its own challenge, a wrong claimed sum passes the round equations on at most (n+1)*d*|F|^n of the |F|^(n+1) challenge vectors.|propext, Classical.choice, Quot.sound|
 |`Formal.sumcheck_quintic_sound`|Over a field of KoalaBear^5 elements with at most 32 rounds of three coefficients, a wrong claimed sum passes on less than a 2^-148 fraction of challenge vectors.|propext, Classical.choice, Quot.sound|
+|`Formal.stacked_sound`|If the honest stacked check is V times the product of (1 - e) over the k extra coordinates, a false value passes for at most k*|F|^(k-1) of the extra vectors.|propext, Classical.choice, Quot.sound|
+|`Formal.stacked_deterministic`|With no extra coordinates the stacked check accepts only the true value.|propext, Classical.choice, Quot.sound|

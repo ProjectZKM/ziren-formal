@@ -148,3 +148,5 @@ import Claims
 #print axioms Formal.koalabear_quintic_two_adicity
 #print axioms Formal.sumcheck_sound
 #print axioms Formal.sumcheck_quintic_sound
+#print axioms Formal.stacked_sound
+#print axioms Formal.stacked_deterministic
