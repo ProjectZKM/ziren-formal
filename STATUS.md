@@ -93,6 +93,13 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.ordered_tree`|Given Core and Normalize refinement, a certified Compress tree of any bounded depth preserves the ordered walk of its fragments.|propext, Classical.choice, Quot.sound|
 |`Formal.linked_tree`|Linking such a tree to Shrink with digest binding preserves root words, establishes completion and satisfies the replay checks.|propext, Classical.choice, Quot.sound|
 |`Formal.jagged_tree`|The linked tree statement holds with ordinary shard and opening checks under the stated interfaces.|propext, Classical.choice, Quot.sound|
+|`Formal.normalize_endpoints`|The projected Normalize commit has the specified Core entry and exit coordinates.|propext, Classical.choice, Quot.sound|
+|`Formal.normalize_execution`|The Normalize projection determines the execution flag and execution shard coordinates.|propext, Classical.choice, Quot.sound|
+|`Formal.normalize_adjacent`|Adjacent projected rows join the specified Core endpoints.|propext, Classical.choice, Quot.sound|
+|`Formal.normalize_pair`|Two composed Normalize rows have continuous PCs and consecutive shard numbers in natural arithmetic.|propext, Classical.choice, Quot.sound|
+|`Formal.normalize_refines`|Normalize projections instantiate the frontend relation for a supplied Core validity predicate.|propext, Classical.choice, Quot.sound|
+|`Formal.normalize_count`|A complete certified tree of projected leaves ends at shard one plus the number of fragments.|propext, Classical.choice, Quot.sound|
+|`Formal.normalized_root`|The linked Shrink root preserves a nonempty ordered walk and the compressed end shard equals one plus the leaf count.|propext, Classical.choice, Quot.sound|
 |`Formal.bitvm_competitors`|Take1 and Take2 have exactly the specified direct rivals in the extracted graph. Single-spend histories exclude co-confirmation with each rival.|propext, Classical.choice, Quot.sound|
 |`Formal.bitvm_delays`|Every accepted BitVM configuration satisfies the window policy and all eight CSV delays lie in the block range 1 through 65535.|propext, Classical.choice, Quot.sound|
 |`Formal.bitvm_take2`|Given a confirmed spend of connector D within either response budget, single-spend and CSV enforcement preclude Take2 in the same history.|propext, Classical.choice, Quot.sound|

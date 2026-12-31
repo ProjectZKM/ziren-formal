@@ -74,6 +74,13 @@ import Claims
 #print axioms Formal.ordered_tree
 #print axioms Formal.linked_tree
 #print axioms Formal.jagged_tree
+#print axioms Formal.normalize_endpoints
+#print axioms Formal.normalize_execution
+#print axioms Formal.normalize_adjacent
+#print axioms Formal.normalize_pair
+#print axioms Formal.normalize_refines
+#print axioms Formal.normalize_count
+#print axioms Formal.normalized_root
 #print axioms Formal.bitvm_competitors
 #print axioms Formal.bitvm_delays
 #print axioms Formal.bitvm_take2

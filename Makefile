@@ -12,6 +12,7 @@ check-complete:
 check-composition:
 	lake build +Claims.Composition
 	lake env python3 Composition/check.py
+	python3 Composition/Ziren/Normalize/check.py
 
 .PHONY: check-settlement check-settlement-native
 check-settlement:
