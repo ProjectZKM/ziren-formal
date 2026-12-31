@@ -6,7 +6,8 @@ import subprocess
 import tempfile
 
 from sources import (AGG, BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE,
-                     KEY_MODULE, LEAVES_MODULE, LOGUP_MODULE, PROGRAM_MODULE, PROVER, ROOT, SHRINK_MODULE, SKIP_MODULE,
+                     KEY_MODULE, LEAVES_MODULE, LOGUP_MODULE, PROGRAM_MODULE, PROVER, ROOT, SHARD_MODULE,
+                     SHRINK_MODULE, SKIP_MODULE,
                      SUMCHECK_MODULE, TABLE_MODULE, WHIR, WORK, ZERO_MODULE, require)
 
 
@@ -70,6 +71,9 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     (root / ".lake").mkdir()
     (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
     # Test dependents before mutating their imports.
+    check_cases(root, [(SHARD_MODULE, "columns_eq", "points.length > 1", "points.length > 2")])
+    check_cases(root, [(SHARD_MODULE, "shard_eq", "w.zero.point (openingClaims", "w.row (openingClaims")])
+    check_cases(root, [(SHARD_MODULE, "shard_eq", "w.layers w.row", "w.layers w.zero.point")])
     check_cases(root, [(ZERO_MODULE, "chip_iff", "x * (x - 1)", "x * (x + 1)")])
     check_cases(root, [(ZERO_MODULE, "term_eq", "c.main ++ c.prep", "c.prep ++ c.main")])
     check_cases(root, [(ZERO_MODULE, "zero_iff", "p.point.getLast?", "p.point.head?")])

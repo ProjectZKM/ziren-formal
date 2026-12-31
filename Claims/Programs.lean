@@ -2,6 +2,7 @@ module
 
 public import CompPoly.Fields.KoalaBear.Basic
 public import Proofs.Ziren.ZkmRecursionCircuit.Programs
+public import Proofs.Ziren.ZkmRecursionCircuit.Shard
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal
@@ -58,5 +59,38 @@ public theorem linked_programs (S : VerifyChild KoalaBear.Field U) (sn : Fin 249
     out completionSlot = 1 ∧ rootWords out = rootWords compressed ∧
     stored out = H (outputWords (expectedMode kind) out) :=
   Proofs.Ziren.ZkmRecursionCircuit.linked_programs H C V n k auth S sn sa kind cs flag r compressed c out count single hc hs link binding
+
+open Spec.Ziren.Shard zkm_recursion_circuit.shard
+variable {E : Type} [Field E] (ω : E) (root : IsPrimitiveRoot ω 16)
+  (left : Interfaces KoalaBear.Field E W) (right : Interfaces KoalaBear.Field E U)
+include root
+
+/-- Both ordinary callers share one LogUp row, degree list and opening layout within each shard. -/
+public theorem ordinary_shard :
+    checkShard ω left = Accepted ω left :=
+  Proofs.Ziren.ZkmRecursionCircuit.shard_eq ω root left
+
+/-- Instantiate both child verifiers with the linked LogUp and zerocheck equations.
+Transcript, AIR evaluation and PCS obligations are explicit interfaces. -/
+public theorem checked_programs (sn : Fin 249) (sa : Admission KoalaBear.Field)
+    (kind : ShrinkKind) (cs : List (Child KoalaBear.Field (Witness E W)))
+    (flag : KoalaBear.Field) (r compressed : Row KoalaBear.Field)
+    (c : Child KoalaBear.Field (Witness E U)) (out : Row KoalaBear.Field)
+    (count : auth.paths.length = cs.length) (single : sa.paths.length = 1)
+    (hc : compressProgram H C (checkShard ω left) n true k auth cs flag r compressed)
+    (hs : shrinkProgram H C (checkShard ω right) sn true k sa kind c out)
+    (link : stored compressed = stored c.row)
+    (binding : H (reduceWords compressed) = H (reduceWords c.row) →
+      reduceWords compressed = reduceWords c.row) :
+    Children H C (Accepted ω left) n true k auth cs ∧
+    Children H C (Accepted ω right) sn true k sa [c] ∧
+    flag = 1 ∧ Compose summary H k flag (summary r) (cs.map Child.row) ∧
+    c.row = compressed ∧ Complete (boundary c.row) ∧
+    Shrink H (expectedMode kind) (some k) c.row out ∧
+    out completionSlot = 1 ∧ rootWords out = rootWords compressed ∧
+    stored out = H (outputWords (expectedMode kind) out) := by
+  rw [Proofs.Ziren.ZkmRecursionCircuit.shard_eq ω root] at hc hs
+  exact Proofs.Ziren.ZkmRecursionCircuit.linked_programs H C _ n k auth _ sn sa kind cs
+    flag r compressed c out count single hc hs link binding
 
 end Formal

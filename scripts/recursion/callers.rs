@@ -27,6 +27,7 @@ mod keys;
 mod leaves;
 mod logup;
 mod programs;
+mod shard;
 mod shrink;
 mod skip;
 mod sumcheck;
@@ -243,6 +244,7 @@ pub fn run() {
     fold::run();
     keys::run();
     programs::run();
+    shard::run();
     bounds::run();
     sumcheck::run();
     duplex::run();

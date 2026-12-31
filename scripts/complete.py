@@ -15,7 +15,7 @@ from logup import render_leaves, render_logup, render_table
 from sumcheck import render_sumcheck
 from zerocheck import render_zero
 from sources import (BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, KEY_MODULE,
-                     LEAVES_MODULE, LOGUP_MODULE, P3, PINS, PROGRAM_MODULE, ROOT, SHRINK_MODULE, SKIP_MODULE,
+                     LEAVES_MODULE, LOGUP_MODULE, P3, PINS, PROGRAM_MODULE, ROOT, SHARD_MODULE, SHRINK_MODULE, SKIP_MODULE,
                      SOURCES, SUMCHECK_MODULE, TABLE_MODULE, WORK, ZERO_MODULE, download, require, unpack)
 
 
@@ -56,12 +56,31 @@ def extract_complete(tmp):
             FOLD_MODULE: render_fold(fold), KEY_MODULE: render_keys(repo, keys),
             PROGRAM_MODULE: render_programs(repo), BOUNDS_MODULE: render_bounds(bounds),
             SUMCHECK_MODULE: render_sumcheck(repo, events),
+            SHARD_MODULE: render_shard(repo),
             ZERO_MODULE: render_zero(repo, zero),
             SKIP_MODULE: render_skip(repo),
             LEAVES_MODULE: render_leaves(repo, leaves),
             TABLE_MODULE: render_table(repo, table),
             LOGUP_MODULE: render_logup(repo, layers),
             DUPLEX_MODULE: render_duplex(tmp, repo)}
+
+
+def render_shard(repo):
+    src = repo / CIRCUIT.directory / "src"
+    code = (src / "shard.rs").read_text()
+    for marker in [
+        "preprocessed_width(**c) > 0", "trace_rounds.membership().len(), shard_chips.len()",
+        "let global_sum = verify_logup_gkr::<", "&logup_gkr_proof.logup_evaluations,",
+        "opening_claims::<C, SC, A>(shard_chips, opened_values, insertion_points, trace_rounds)",
+        "bind_round_commitments::<", "&zerocheck_proof.point_and_eval.0,",
+        "let commitments = evaluation_proof.original_commitments.clone()",
+    ]:
+        require(marker in code, f"Unexpected shard input at {marker}")
+    for name in ("compress_jagged", "wrap"):
+        code = (src / f"machine/{name}.rs").read_text()
+        require(re.search(r"TraceRoundLayout::from_round_indices\(\s*_?shard_chips.len\(\),\s*Vec::new\(\)", code),
+                "Unexpected preceding round layout")
+    return (ROOT / "scripts/recursion/Shard.lean.in").read_text()
 
 
 def render_skip(repo):
@@ -231,6 +250,11 @@ def instrument_callers(src):
                               ("modification", 600, 609), ("values", 566, 575), ("claims", 613, 622)]:
         zero = zero.replace(f"// @{name}", "\n".join(lines[first - 1:last]))
     (machine / "formal_callers/zero.rs").write_text(zero)
+    shard = (ROOT / "scripts/recursion/shard.rs").read_text()
+    lines = (src / "shard.rs").read_text().splitlines()
+    require("let has_prep_round" in lines[293], "Unexpected shard opening layout")
+    (machine / "formal_callers/shard.rs").write_text(
+        shard.replace("    // @claims", "\n".join(lines[293:304])))
     driver = (ROOT / "scripts/recursion/programs.rs").read_text()
     for name, file, start, end in [
         ("compose", "compress_jagged.rs", 343, 350), ("shrink", "wrap.rs", 438, 445)

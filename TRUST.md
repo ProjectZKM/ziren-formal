@@ -84,6 +84,12 @@ The [driver](scripts/recursion/logup.rs) runs the [pinned loop](https://github.c
 
 The [proof](Proofs/Ziren/ZkmRecursionCircuit/Logup.lean) uses the partial sumcheck theorem and induction on layers. It includes the empty stack, the equality polynomial and coordinate insertion. Challenges and the initial evaluations are inputs. The ordinary leaf theorem connects these equations to interaction evaluations. Transcript binding remains open.
 
+### Ordinary shard composition
+
+The [driver](scripts/recursion/shard.rs) runs the [opening layout](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/shard.rs#L277-L305) for three symbolic chips, both ordinary callers and both round counts. Their trace layout has no preceding round. The [translation](scripts/recursion/Shard.lean.in) uses aligned chip arrays and shares the LogUp row with zerocheck. It sets each lookup degree and sign from its enclosing chip and send or receive list. This mapping assumes that chip enumeration, widths, the full opening data, metadata and the evaluated lookups correspond to the pinned inputs.
+
+The [proof](Proofs/Ziren/ZkmRecursionCircuit/Shard.lean) derives the preprocessed column selection from checked widths and connects both equations to the point and openings supplied to PCS. [`checked_programs`](Claims/Programs.lean) instantiates both ordinary child calls. Three predicates retain the remaining work on the transcript, AIR and interaction semantics, and PCS including geometry binding. They also account for any extra chip binding. This result does not instantiate the fixed-key masked child. The primitive-root, key alignment, transport and digest binding hypotheses remain explicit.
+
 ### Ordinary zerocheck
 
 The [driver](scripts/recursion/zero.rs) executes the pinned [chip aggregation](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/zerocheck.rs#L444-L632) with three symbolic chips, with and without an additional claim. The [checker](scripts/zerocheck.py) verifies the powers, opening order, padding term and both folds for Compress and Shrink. The translation normalizes the two folds by field commutativity.

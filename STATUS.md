@@ -60,3 +60,5 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.zerocheck_shape`|The ordinary chip checks enforce both local widths, the degree length, Boolean bits and zero lower bits when the high bit is set.|propext, Classical.choice, Quot.sound|
 |`Formal.opening_batch`|The opening accumulator computes the coefficient expansion starting at the first power of the batching challenge.|propext, Quot.sound|
 |`Formal.ordinary_zerocheck`|For supplied AIR evaluations, openings, challenges and optional binding, ordinary zerocheck implements the skipped sumcheck and both batched equations.|propext, Classical.choice, Quot.sound|
+|`Formal.ordinary_shard`|For aligned ordinary shards, the two arithmetic verifiers share the LogUp row and chip degrees, and PCS receives the zerocheck point and ordered local openings.|propext, Classical.choice, Quot.sound|
+|`Formal.checked_programs`|With transcript, AIR and PCS interfaces, aligned key batches, digest transport and binding, the linked programs enforce both shard equations, root completion and statement preservation.|propext, Classical.choice, Quot.sound|

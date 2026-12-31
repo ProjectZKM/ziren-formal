@@ -43,3 +43,5 @@ import Claims
 #print axioms Formal.zerocheck_shape
 #print axioms Formal.opening_batch
 #print axioms Formal.ordinary_zerocheck
+#print axioms Formal.ordinary_shard
+#print axioms Formal.checked_programs
