@@ -8,3 +8,6 @@ import Claims
 #print axioms Formal.assert_complete_iff
 #print axioms Formal.caller_commit
 #print axioms Formal.root_complete_iff
+#print axioms Formal.shrink_iff
+#print axioms Formal.shrink_valid
+#print axioms Formal.compose_shrink

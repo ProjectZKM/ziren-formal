@@ -25,3 +25,6 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.assert_complete_iff`|The extracted KoalaBear assertions hold exactly when the flag is zero or the flag is one and all completion boundary conditions hold.|propext, Classical.choice, Quot.sound|
 |`Formal.caller_commit`|Normalize and Compose commit the checked row or its specified root projection. Both retain the exact flag passed to assert_complete.|propext, Classical.choice, Quot.sound|
 |`Formal.root_complete_iff`|Given the same completion field, the local assertions and root guard hold exactly when the flag is one and the checked row satisfies Complete.|propext, Classical.choice, Quot.sound|
+|`Formal.shrink_iff`|The extracted Shrink checks and commit agree with the mode-specific specification for any hash function and optional key root.|propext, Classical.choice, Quot.sound|
+|`Formal.shrink_valid`|Shrink preserves completion and root statement inputs and commits a valid output digest in all four modes.|propext, Classical.choice, Quot.sound|
+|`Formal.compose_shrink`|For a linked and binding reduce digest, successful Compose completion checks and Shrink checks imply equality of all 248 slots and a completed segment boundary.|propext, Classical.choice, Quot.sound|

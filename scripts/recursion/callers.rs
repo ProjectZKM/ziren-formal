@@ -20,6 +20,8 @@ use zkm_recursion_core::air::{
     RecursionPublicValues, RECURSION_PUBLIC_VALUES_COL_MAP as COL, RECURSIVE_PROOF_NUM_PV_ELTS as N,
 };
 
+mod shrink;
+
 type Reg = Felt<KoalaBear>;
 type Row = RecursionPublicValues<Reg>;
 
@@ -100,8 +102,9 @@ fn commit_expr(checked: &Row, committed: &Row, zero: Option<u32>) -> String {
     format!("fun i =>\n      if {} then p i else 0", ranges.join(" ∨ "))
 }
 
-fn caller(mode: Option<PublicValuesOutputDigest>, cpu: bool) -> (usize, String) {
+fn caller(mode: Option<PublicValuesOutputDigest>, cpu: bool) -> (usize, String, String) {
     use DslIr::*;
+    let normalize_mode = mode.is_none();
     let mut b = Builder::<InnerConfig>::new(if mode.is_some() {
         RecursionProgramType::Compress
     } else {
@@ -137,7 +140,14 @@ fn caller(mode: Option<PublicValuesOutputDigest>, cpu: bool) -> (usize, String) 
         [ImmF(z, k), CircuitV2CommitPublicValues(p)] if *k == KoalaBear::ZERO => (p, Some(z.idx)),
         tail => panic!("unexpected instructions after completion {tail:?}"),
     };
-    (slot(&checked, arg), commit_expr(&checked, commit, zero))
+    let mut digest_ops = &ops[usize::from(normalize_mode)..];
+    let (words, digest) = shrink::sponge(&mut digest_ops, &checked);
+    assert_eq!(checked.digest.map(|r| r.idx), digest.map(|r| r.idx));
+    (
+        slot(&checked, arg),
+        commit_expr(&checked, commit, zero),
+        words,
+    )
 }
 
 fn run_guard() -> (usize, u32) {
@@ -202,11 +212,11 @@ pub fn run() {
     println!("namespace zkm_recursion_circuit.machine\nopen Spec.Ziren\n\nvariable {{F : Type}}\n");
     boundary();
     println!("\ndef checkedFlag (m : Caller) (p : Row F) : F :=\n  match m with");
-    for (name, (arg, _)) in &modes {
+    for (name, (arg, _, _)) in &modes {
         println!("  | .{name} => p {arg}");
     }
     println!("\ndef commit [Zero F] (m : Caller) (p : Row F) : Row F :=\n  match m with");
-    for (name, (_, expr)) in modes {
+    for (name, (_, expr, _)) in &modes {
         println!("  | .{name} => {expr}");
     }
     let (i, k) = run_guard();
@@ -218,4 +228,5 @@ pub fn run() {
     eprintln!(
         "PASS callers, two Normalize shapes, four Compose modes, {N} slots each, Shrink guard"
     );
+    shrink::render(&modes);
 }

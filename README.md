@@ -33,7 +33,7 @@ flowchart TD
 
 | Module | Current implementation | Next milestone |
 |---|---|---|
-| [Extraction](Extraction) | Translate Rust functions, completion checks and [commit operations](Extraction/Ziren/ZkmRecursionCircuit/Callers.lean). | Extract the Compose fold and Shrink digest checks. |
+| [Extraction](Extraction) | Translate Rust functions and the [completion](Extraction/Ziren/ZkmRecursionCircuit/Callers.lean) and [Shrink](Extraction/Ziren/ZkmRecursionCircuit/Shrink.lean) checks. | Extract the Compose fold and key verification. |
 | [Spec](Spec) | Specify [field operations](Spec/Arithmetic.lean), [encodings](Spec/Encoding.lean) and recursive [public values](Spec/Ziren/PublicValues.lean). | Specify VM transitions and execution segments. |
 | [Lib](Lib) | Provide [byte lemmas](Lib/ByteWrites.lean) and [field assertion semantics](Lib/FeltAssertion.lean). | Prove that the original Metis iterator and its eight fixed writes are equivalent. |
 | [Proofs](Proofs) | Prove each implementation correct against its specification. | Verify Ziren add/subtract constraints, segment continuity and Bitcoin tape operand bounds. |
@@ -94,6 +94,10 @@ For [`AddSubChip::eval`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a
 
 [`root_complete_iff`](Claims/Recursion.lean) combines the assertions with the [Shrink guard](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/wrap.rs#L521-L524) or a host verifier's completion test. If the consumer reads the committed flag, the combined checks hold exactly when the flag is one and the checked row satisfies [`Complete`](Spec/Ziren/Complete.lean). Intermediate nodes may use zero.
 
+[Shrink](Spec/Ziren/Shrink.lean) checks completion, the optional key root and the child digest. [`shrink_iff` and `shrink_valid`](Proofs/Ziren/ZkmRecursionCircuit/Shrink.lean) specify the output in all four modes and prove that it preserves the root statement inputs and carries the correct digest.
+
+[`compose_shrink`](Claims/Recursion.lean) links a [Compose commit](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/compress_jagged.rs#L665-L695) to a [Shrink input](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/wrap.rs#L521-L576) through the reduce digest. Given digest transport and binding for the two encodings, it derives equality of the full rows and completion of the checked segment. The root digest covers only 49 statement fields.
+
 For a fixed program $P$, let $V_P(s)$ mean that a valid execution segment has public summary $s$. Let $J_P(\vec{s},t)$ describe the checks relating ordered child summaries to a parent summary. The target composition theorem is
 
 ```math
@@ -101,7 +105,7 @@ For a fixed program $P$, let $V_P(s)$ mean that a valid execution segment has pu
 \Longrightarrow V_P(t).
 ```
 
-The base case requires VM and normalization proofs. The inductive step requires [`build_compose_program`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/programs.rs#L110-L140) to enforce compatible segment boundaries and compilation to preserve those checks. The next step is to relate the [commit operation](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/compress_jagged.rs#L665-L695) to the consumer through the appropriate digest checks.
+The base case requires VM and normalization proofs. The inductive step requires [`build_compose_program`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/programs.rs#L110-L140) to enforce compatible segment boundaries and compilation to preserve those checks. The recursive step also requires a proof that each child uses an authorized verification key.
 
 Relating acceptance to a satisfying witness additionally requires a protocol soundness argument with explicit assumptions and an error bound.
 
@@ -135,8 +139,8 @@ make negative
 ```
 
 - `make proof` builds the Lean libraries and checks the [claim registry](claims.toml), [axioms](tests/Audit.lean) and [status report](STATUS.md).
-- `make check-complete` builds the recursion claims, runs the [native assertion tests](tests/assert_complete.rs) and reproduces both models from the pinned Ziren source. It requires the pinned Rust toolchain and no Hax installation.
-- `make check` also verifies [source pins](sources.json), runs [native tests](tests/native.rs), reproduces all 18 generated Lean modules and compares 18 scalar declarations across three Plonky3 revisions.
+- `make check-complete` builds the recursion claims, runs the [native assertion tests](tests/assert_complete.rs) and reproduces the recursion models from the pinned Ziren source. It requires the pinned Rust toolchain and no Hax installation.
+- `make check` also verifies [source pins](sources.json), runs [native tests](tests/native.rs), reproduces all 19 generated Lean modules and compares 18 scalar declarations across three Plonky3 revisions.
 - `make negative` checks that each project's proof rejects a deliberate change in its extracted model.
 
 After a reviewed source update, run `python3 scripts/extract.py --write-projects` to regenerate project modules. Inspect the diff and rerun `make check negative`. Run `make status` when the claim registry or source revisions change.
