@@ -13,4 +13,9 @@ def transcriptOrder : Order where
   layer := [.commitment, .samples, .queryWork, .queries, .rho]
   terminal := [.polynomial, .finalWork, .indices]
 
+def powStart : Nat := 0
+def messageStep : Nat := 1
+def queryStep : Nat := 1
+def fallbackWidth : Nat := 0
+
 end zkm_recursion_circuit.whir

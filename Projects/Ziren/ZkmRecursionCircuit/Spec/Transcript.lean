@@ -104,3 +104,47 @@ def Host (π : Permute Base) (s t : Duplex Base) (xs : List Scalar) : Prop :=
   next = t ∧ List.Forall₂ (fun p x => p x) (xs.flatMap Scalar.expect) outputs
 
 end Spec.Ziren.Whir
+
+namespace Spec.Ziren.Whir
+
+open Jagged
+
+/-- The last round has no query witness in the flat array. The batch and
+    closing witnesses are separate proof fields. -/
+structure PowWidths where
+  layers : List (List Nat × Nat)
+  last : List Nat
+
+inductive PowSlot where
+  | message (bits : Option Nat)
+  | query (bits : Nat)
+
+def messageSlots (count : Nat) (bits : List Nat) : List PowSlot :=
+  (List.range count).map fun i => .message bits[i]?
+
+variable {E : Type}
+
+def slots (tr : Schedule E) (cfg : PowWidths) : List PowSlot :=
+  (tr.layers.zip cfg.layers).flatMap (fun (l, widths) =>
+    messageSlots l.messages.length widths.1 ++ [.query widths.2]) ++
+  messageSlots tr.messages.length cfg.last
+
+def flatWork (w : Parameters) : List Work :=
+  w.layers.flatMap (fun l => l.messages ++ [l.queries]) ++ w.messages
+
+/-- Consume one witness per event, including a zero-width message.
+    Extra witnesses after the requested prefix are unconstrained. -/
+def assignWork : List PowSlot → List Base → Option (List Work)
+  | [], _ => some []
+  | _ :: _, [] => none
+  | slot :: rest, x :: xs =>
+    let bits := match slot with
+      | .message b => b.getD 0
+      | .query b => b
+    (assignWork rest xs).map (⟨bits, x⟩ :: ·)
+
+def Assigned (tr : Schedule E) (cfg : PowWidths) (tape : List Base) (w : Parameters) : Prop :=
+  tr.layers.length = cfg.layers.length ∧ AlignedWork tr w ∧
+  assignWork (slots tr cfg) tape = some (flatWork w)
+
+end Spec.Ziren.Whir

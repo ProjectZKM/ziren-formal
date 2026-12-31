@@ -11,6 +11,45 @@ impl VisitMut for Mutation {
         let discarded: syn::Stmt = parse_quote!(let _batch = challenger.sample_ext(builder););
         let ss = &mut block.stmts;
         match self.0.as_str() {
+            "pow-start" => {
+                let start = parse_quote!(let mut pow_flat = 0usize;);
+                if let Some(s) = ss.iter_mut().find(|s| **s == start) {
+                    *s = parse_quote!(let mut pow_flat = 7usize;);
+                    self.1 += 1;
+                }
+            }
+            "message-step" | "query-step" | "message-index" | "query-index" | "no-message-step"
+            | "no-query-step" | "early-message-step" | "late-query-step" | "extra-read"
+            | "dynamic-step" => {
+                let query: syn::Stmt = parse_quote!(let query_pow = proof.folding_pow[pow_flat];);
+                let message: syn::Stmt = parse_quote!(let pow = proof.folding_pow[pow_flat];);
+                let read = match self.0.as_str() {
+                    "query-step" | "query-index" | "no-query-step" | "late-query-step" => query,
+                    _ => message,
+                };
+                if let Some(i) = ss.iter().position(|s| *s == read) {
+                    assert!(ss[i + 1] == parse_quote!(pow_flat += 1;));
+                    match self.0.as_str() {
+                        "message-step" => ss[i + 1] = parse_quote!(pow_flat += 2;),
+                        "query-step" => ss[i + 1] = parse_quote!(pow_flat += 3;),
+                        "message-index" => ss[i] = parse_quote!(let pow = proof.folding_pow[var];),
+                        "query-index" => {
+                            ss[i] = parse_quote!(let query_pow = proof.folding_pow[r];)
+                        }
+                        "early-message-step" => ss.swap(i, i + 1),
+                        "late-query-step" => ss.swap(i + 1, i + 2),
+                        "extra-read" => {
+                            ss.insert(i, parse_quote!(let _unused = proof.folding_pow[0];))
+                        }
+                        "dynamic-step" => ss[i + 1] = parse_quote!(pow_flat += var;),
+                        "no-message-step" | "no-query-step" => {
+                            ss.remove(i + 1);
+                        }
+                        _ => unreachable!(),
+                    }
+                    self.1 += 1;
+                }
+            }
             "observations" => {
                 if let Some(i) = ss.iter().position(|s| *s == first) {
                     ss.swap(i, i + 1);
@@ -46,6 +85,16 @@ impl VisitMut for Mutation {
     }
 
     fn visit_expr_method_call_mut(&mut self, e: &mut ExprMethodCall) {
+        if matches!(self.0.as_str(), "fallback-width" | "width-index")
+            && *e == parse_quote!(round_cfg.pow_bits.get(var).copied().unwrap_or(0))
+        {
+            *e = if self.0 == "fallback-width" {
+                parse_quote!(round_cfg.pow_bits.get(var).copied().unwrap_or(5))
+            } else {
+                parse_quote!(round_cfg.pow_bits.get(r).copied().unwrap_or(0))
+            };
+            self.1 += 1;
+        }
         if self.0 == "query-width"
             && self.1 == 0
             && *e == parse_quote!(challenger.sample_bits(builder, prev_domain_log))

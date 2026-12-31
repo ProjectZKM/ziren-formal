@@ -76,6 +76,14 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     (root / ".lake").mkdir()
     (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
     # Test dependents before mutating their imports.
+    for field, before, after, lemma in [
+        ("powStart", 0, 7, "work_start"),
+        ("messageStep", 1, 2, "read_work_eq"),
+        ("queryStep", 1, 3, "read_work_eq"),
+        ("fallbackWidth", 0, 5, "read_work_eq"),
+    ]:
+        check_cases(root, [(TRANSCRIPT_MODULE, lemma, f"def {field} : Nat := {before}",
+                            f"def {field} : Nat := {after}")])
     check_cases(root, [(TRANSCRIPT_MODULE, "order_eq", ".a, .b, .c", ".b, .a, .c")])
     check_cases(root, [(TRANSCRIPT_MODULE, "order_eq", ".lambda, .discard", ".lambda")])
     check_cases(root, [(TRANSCRIPT_MODULE, "order_eq", ".point, .answer", ".answer, .point")])

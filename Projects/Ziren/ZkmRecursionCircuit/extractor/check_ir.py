@@ -55,7 +55,26 @@ def transcript_controls(repo):
         path = Path(directory) / "verifier.rs"
         path.write_text(mutate(source, "observations"))
         require(extract_whir(path, "whir_events") == expected, "Lost WHIR observation order")
-        for case in ("hidden", "unknown", "query-width", "no-discard"):
+        # Each Rust mutation must change only its corresponding Lean constant.
+        for case, name, before, after in [
+            ("pow-start", "powStart", 0, 7),
+            ("message-step", "messageStep", 1, 2),
+            ("query-step", "queryStep", 1, 3),
+            ("fallback-width", "fallbackWidth", 0, 5),
+        ]:
+            path.write_text(mutate(source, case))
+            generated = extract_whir(path, "whir_events")
+            delta = [(a, b) for a, b in zip(baseline.splitlines(), generated.splitlines(), strict=True)
+                     if a != b]
+            require(delta == [(f"def {name} : Nat := {before}", f"def {name} : Nat := {after}")],
+                    f"Incorrect WHIR literal translation for {case}")
+
+        unsupported = (
+            "hidden", "unknown", "query-width", "no-discard", "message-index", "query-index",
+            "no-message-step", "no-query-step", "early-message-step", "late-query-step",
+            "width-index", "extra-read", "dynamic-step",
+        )
+        for case in unsupported:
             path.write_text(mutate(source, case))
             try:
                 extract_whir(path, "whir_events", stderr=subprocess.PIPE)
@@ -63,7 +82,8 @@ def transcript_controls(repo):
                 require("WHIR transcript:" in err.stderr, f"Unexpected WHIR diagnostic for {case}")
             else:
                 raise AssertionError(f"Accepted a changed WHIR transcript in {case}")
-    print("PASS WHIR observation order translated and four unsupported edits rejected")
+    print("PASS WHIR observation order and four witness parameters translated, "
+          f"{len(unsupported)} unsupported edits rejected")
 
 
 def trace_fold(repo, children=None):

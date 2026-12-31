@@ -104,3 +104,6 @@ import Claims
 #print axioms Formal.whir_event_order
 #print axioms Formal.whir_transcript
 #print axioms Formal.whir_transcript_openings
+#print axioms Formal.whir_witness_count
+#print axioms Formal.whir_witness_order
+#print axioms Formal.whir_witness_openings

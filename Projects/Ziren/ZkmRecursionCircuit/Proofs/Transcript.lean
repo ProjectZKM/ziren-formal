@@ -131,3 +131,68 @@ theorem order_eq (bs : List (List E)) (tr : Schedule E) (w : Parameters) :
   simp [events, transcriptOrder, List.append_assoc]
 
 end Proofs.Ziren.ZkmRecursionCircuit.Whir
+
+namespace Proofs.Ziren.ZkmRecursionCircuit.Whir
+open Spec.Ziren Spec.Ziren.Whir Spec.Ziren.Jagged zkm_recursion_circuit.whir
+
+def readWork (tape : List Base) : List PowSlot → Nat → Option (List Work × Nat)
+  | [], pos => some ([], pos)
+  | slot :: rest, pos => do
+    let x ← tape[pos]?
+    let (width, step) := match slot with
+      | .message b => (b.getD fallbackWidth, messageStep)
+      | .query b => (b, queryStep)
+    let (tail, stop) ← readWork tape rest (pos + step)
+    pure (⟨width, x⟩ :: tail, stop)
+
+theorem read_work_eq (tape : List Base) (xs : List PowSlot) (pos : Nat) :
+    readWork tape xs pos =
+      (assignWork xs (tape.drop pos)).map (fun ws => (ws, pos + xs.length)) := by
+  induction xs generalizing pos with
+  | nil => simp [readWork, assignWork]
+  | cons slot rest ih =>
+    have rd : tape[pos]? = (tape.drop pos).head? := by simp
+    have tl : tape.drop (pos + 1) = (tape.drop pos).drop 1 := by simp
+    cases slot <;> rw [readWork, rd] <;>
+      simp only [messageStep, queryStep, fallbackWidth, ih, tl] <;>
+      cases hd : tape.drop pos with
+      | nil => simp [assignWork]
+      | cons x tail =>
+        cases h : assignWork rest tail <;>
+          simp [assignWork, h, Nat.add_assoc, Nat.add_comm 1]
+
+theorem work_start (tape : List Base) (xs : List PowSlot) :
+    readWork tape xs powStart =
+      (assignWork xs tape).map (fun ws => (ws, xs.length)) := by
+  simp [read_work_eq, powStart]
+
+theorem work_available (tape : List Base) (xs : List PowSlot) :
+    (assignWork xs tape).isSome = true ↔ xs.length ≤ tape.length := by
+  induction xs generalizing tape with
+  | nil => simp [assignWork]
+  | cons slot rest ih => cases tape <;> simp [assignWork, ih]
+
+variable {E : Type}
+
+theorem slot_count (tr : Schedule E) (cfg : PowWidths)
+    (hc : tr.layers.length = cfg.layers.length) :
+    (slots tr cfg).length = (folds tr.layers tr.messages).length + tr.layers.length := by
+  have aux (ls : List (Layer E)) (cs : List (List Nat × Nat)) (h : ls.length = cs.length) :
+      ((ls.zip cs).flatMap (fun (l, widths) =>
+        messageSlots l.messages.length widths.1 ++ [.query widths.2])).length =
+        (ls.flatMap fun l => l.messages.map Message.challenge).length + ls.length := by
+    induction ls generalizing cs with
+    | nil => simp
+    | cons l ls ih =>
+      cases cs with
+      | nil => simp at h
+      | cons c cs =>
+        simp only [List.length_cons, Nat.succ.injEq] at h
+        simp only [List.zip_cons_cons, List.flatMap_cons, List.length_append, ih cs h]
+        simp [messageSlots]
+        omega
+  simp only [slots, List.length_append, aux _ _ hc, folds]
+  simp [messageSlots]
+  omega
+
+end Proofs.Ziren.ZkmRecursionCircuit.Whir

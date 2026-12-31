@@ -51,3 +51,36 @@ theorem open_iff (gen : Nat → Base) (ctx : Context E) :
   rw [eq]
 
 end Composition.Ziren.Whir
+
+namespace Composition.Ziren.Whir
+open Spec.Ziren Spec.Ziren.Whir Spec.Ziren.Jagged
+open Proofs.Ziren.ZkmRecursionCircuit.Whir zkm_recursion_circuit.whir
+
+variable {E : Type}
+
+/-- A successful read returns the work used in the transcript and the final cursor. -/
+def Indexed (tr : Schedule E) (cfg : PowWidths) (tape : List Base) (w : Parameters) : Prop :=
+  tr.layers.length = cfg.layers.length ∧ AlignedWork tr w ∧
+  readWork tape (slots tr cfg) powStart =
+    some (flatWork w, (folds tr.layers tr.messages).length + tr.layers.length)
+
+theorem indexed_iff (tr : Schedule E) (cfg : PowWidths) (tape : List Base) (w : Parameters) :
+    Indexed tr cfg tape w ↔ Assigned tr cfg tape w := by
+  unfold Indexed Assigned
+  refine and_congr_right fun hc => and_congr_right fun _ => ?_
+  rw [work_start, slot_count tr cfg hc]
+  cases assignWork (slots tr cfg) tape <;> simp
+
+variable [Field E] (h : Hashing E) (π : Permute Base)
+
+/-- Configuration and proof projection remain obligations of the contextual relation. -/
+theorem flat_open_iff (gen : Nat → Base) (ctx : Context E)
+    (cfg : PowWidths) (tape : List Base) :
+    checkBatches h gen (bindTrace
+      (fun roots p bs tr w s t => ctx roots p bs tr w s t ∧ Indexed tr cfg tape w) (replay h π)) =
+    Batches h gen (bindTrace
+      (fun roots p bs tr w s t => ctx roots p bs tr w s t ∧ Assigned tr cfg tape w) (expected h π)) := by
+  rw [open_iff]
+  simp only [indexed_iff]
+
+end Composition.Ziren.Whir

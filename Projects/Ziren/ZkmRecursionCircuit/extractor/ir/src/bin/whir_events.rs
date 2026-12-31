@@ -3,14 +3,15 @@
 //! the challenger and transcript control flow alone.
 use proc_macro2::{TokenStream, TokenTree};
 use std::{env, fs};
-use syn::{ext::IdentExt, parse_quote, visit::Visit, Expr, Item, Pat, Stmt};
+use syn::{ext::IdentExt, parse_quote, visit::Visit, Expr, Item, Lit, LitInt, Pat, Stmt};
 
 struct Other;
 
 impl<'a> Visit<'a> for Other {
     fn visit_ident(&mut self, id: &'a syn::Ident) {
         match id.unraw().to_string().as_str() {
-            "challenger" | "_batch" | "pow_flat" | "folded_vars" | "prev_domain_log" => {
+            "challenger" | "_batch" | "pow_flat" | "folding_pow" | "pow_bits"
+            | "queries_pow_bits" | "pow" | "query_pow" | "folded_vars" | "prev_domain_log" => {
                 panic!("WHIR transcript: unrecognized use of {id}")
             }
             _ => {}
@@ -20,8 +21,9 @@ impl<'a> Visit<'a> for Other {
     fn visit_pat_ident(&mut self, p: &'a syn::PatIdent) {
         match p.ident.unraw().to_string().as_str() {
             "batch_evaluations" | "proof" | "num_rounds" | "r" | "round_cfg" | "msgs" | "poly"
-            | "var" | "c0" | "c1" | "c2" | "pow" | "query_pow" | "ood_answers" | "rem" | "lsh"
-            | "ff" | "n" => panic!("WHIR transcript: changed binding {}", p.ident),
+            | "var" | "c0" | "c1" | "c2" | "ood_answers" | "rem" | "lsh" | "ff" | "n" => {
+                panic!("WHIR transcript: changed binding {}", p.ident)
+            }
             _ => syn::visit::visit_pat_ident(self, p),
         }
     }
@@ -106,6 +108,56 @@ fn tags(ss: &[Stmt], vocabulary: &[(&str, Stmt)], mut anchors: &[Stmt]) -> Strin
     format!("[{}]", events.join(", "))
 }
 
+fn natural(e: &Expr) -> &LitInt {
+    let Expr::Lit(syn::ExprLit {
+        attrs,
+        lit: Lit::Int(n),
+    }) = e
+    else {
+        panic!("WHIR transcript: expected a literal witness parameter")
+    };
+    assert!(
+        attrs.is_empty() && matches!(n.suffix(), "" | "usize") && n.base10_parse::<usize>().is_ok(),
+        "WHIR transcript: invalid witness parameter"
+    );
+    n
+}
+
+fn cursor_start(ss: &[Stmt]) -> &LitInt {
+    let initial = ss
+        .iter()
+        .find_map(|stmt| match stmt {
+            Stmt::Local(local) if local.pat == parse_quote!(mut pow_flat) => local.init.as_ref(),
+            _ => None,
+        })
+        .expect("WHIR transcript: missing witness cursor");
+    natural(&initial.expr)
+}
+
+// The witness is read at the old index. The source advances the cursor before
+// issuing the challenge check. Require all three statements to be adjacent.
+// The tag grammar below checks the full update and call against these operands.
+fn witness<'a>(ss: &'a [Stmt], read: &Stmt) -> (&'a LitInt, &'a Expr) {
+    let i = ss
+        .iter()
+        .position(|s| s == read)
+        .expect("WHIR transcript: expected witness at pow_flat");
+    let [_, Stmt::Expr(Expr::Binary(update), Some(_)), Stmt::Expr(Expr::MethodCall(check), Some(_)), ..] =
+        &ss[i..]
+    else {
+        panic!("WHIR transcript: expected read, advance, witness check")
+    };
+    assert!(
+        matches!(update.op, syn::BinOp::AddAssign(_))
+            && *update.left == parse_quote!(pow_flat)
+            && *check.receiver == parse_quote!(challenger)
+            && check.method == "check_witness"
+            && check.args.len() == 3,
+        "WHIR transcript: invalid witness transition"
+    );
+    (natural(&update.right), &check.args[1])
+}
+
 macro_rules! vocabulary {
     ($($tag:ident => { $($stmt:tt)+ })+) => {
         &[$((concat!(".", stringify!($tag)), parse_quote!($($stmt)+))),+]
@@ -172,6 +224,25 @@ fn extract(source: &str) -> String {
         "WHIR transcript: changed OOD loop"
     );
 
+    let start = cursor_start(&body[..r]);
+    let read_message = parse_quote!(let pow = proof.folding_pow[pow_flat];);
+    let read_query = parse_quote!(let query_pow = proof.folding_pow[pow_flat];);
+    let (message_step, width) = witness(msg, &read_message);
+    let (query_step, query_width) = witness(layer, &read_query);
+    assert!(
+        *query_width == parse_quote!(round_cfg.queries_pow_bits),
+        "WHIR transcript: invalid query work width"
+    );
+    let Expr::MethodCall(default) = width else {
+        panic!("WHIR transcript: missing fallback width")
+    };
+    let fallback = natural(
+        default
+            .args
+            .first()
+            .expect("WHIR transcript: missing fallback width"),
+    );
+
     let initial = tags(
         &body[..r],
         vocabulary! {
@@ -194,7 +265,7 @@ fn extract(source: &str) -> String {
             parse_quote!(let num_rounds = self.config.round_parameters.len();),
             parse_quote!(let n = lsh;),
             parse_quote!(let mut prev_domain_log = (lsh - ff) + self.config.starting_log_inv_rate;),
-            parse_quote!(let mut pow_flat = 0usize;),
+            parse_quote!(let mut pow_flat = #start;),
             parse_quote!(let mut folded_vars = 0usize;),
         ],
     );
@@ -213,14 +284,14 @@ fn extract(source: &str) -> String {
             challenge => { let rc = challenger.sample_ext(builder); }
             work => {
                 challenger.check_witness(
-                    builder, round_cfg.pow_bits.get(var).copied().unwrap_or(0), pow,
+                    builder, round_cfg.pow_bits.get(var).copied().unwrap_or(#fallback), pow,
                 );
             }
         },
         &[
             parse_quote!(let (c0, c1, c2) = (poly[0], poly[1], poly[2]);),
-            parse_quote!(let pow = proof.folding_pow[pow_flat];),
-            parse_quote!(pow_flat += 1;),
+            read_message,
+            parse_quote!(pow_flat += #message_step;),
         ],
     );
     let ood = tags(
@@ -249,8 +320,8 @@ fn extract(source: &str) -> String {
         &[
             parse_quote!(let rem = n - folded_vars;),
             parse_quote!(let ood_answers = &proof.round_ood_answers[r];),
-            parse_quote!(let query_pow = proof.folding_pow[pow_flat];),
-            parse_quote!(pow_flat += 1;),
+            read_query,
+            parse_quote!(pow_flat += #query_step;),
             parse_quote!(let g_prev = C::F::two_adic_generator(prev_domain_log);),
         ],
     );
@@ -287,7 +358,16 @@ def transcriptOrder : Order where
   layer := {layer}
   terminal := {terminal}
 
-end zkm_recursion_circuit.whir\n"
+def powStart : Nat := {}
+def messageStep : Nat := {}
+def queryStep : Nat := {}
+def fallbackWidth : Nat := {}
+
+end zkm_recursion_circuit.whir\n",
+        start.base10_digits(),
+        message_step.base10_digits(),
+        query_step.base10_digits(),
+        fallback.base10_digits(),
     )
 }
 

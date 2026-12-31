@@ -124,3 +124,6 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.whir_event_order`|The extracted WHIR event order agrees with the prescribed batch, folding, query and final phases for the supplied schedule.|propext, Quot.sound|
 |`Formal.whir_transcript`|For aligned grinding inputs and an admissible initial buffer, circuit replay checks the same scalar outputs and final state as the host duplex for every folding message.|propext, Classical.choice, Quot.sound|
 |`Formal.whir_transcript_openings`|The recursive opening check uses a single schedule for both the host transcript and the WHIR equations under the supplied proof and configuration relation.|propext, Classical.choice, Quot.sound|
+|`Formal.whir_witness_count`|For aligned round configurations the indexed WHIR read succeeds exactly when the flat array covers every message and every nonterminal query phase.|propext, Classical.choice, Quot.sound|
+|`Formal.whir_witness_order`|The extracted cursor gives the same work values and widths as consuming the required witness prefix in event order.|propext, Quot.sound|
+|`Formal.whir_witness_openings`|Checking openings with indexed folding witnesses agrees with host replay on the same proof prefix under the supplied context.|propext, Classical.choice, Quot.sound|
