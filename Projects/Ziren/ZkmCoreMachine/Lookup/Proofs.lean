@@ -1,4 +1,4 @@
-import VM.Ziren.ZkmCoreMachine.Lookup.Extraction
+import Projects.Ziren.ZkmCoreMachine.Lookup.Extraction
 
 /-! Canonical natural numbers represent field values after lifting. Interaction
 multiplicities are ordinary counts in one shard. -/

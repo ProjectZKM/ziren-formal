@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[3] / "scripts"))
+sys.path.insert(0, str(HERE.parent))
 from sources import PINS, ROOT, SOURCES, WORK, download, require
 from vm import audit, imports
 

@@ -10,7 +10,7 @@ does not assume the Picus relations.
 From the repository root with the pinned Lean and Rust toolchains run
 
 ```sh
-lake env python3 VM/Ziren/ZkmCoreMachine/Lookup/check.py
+lake env python3 Projects/Ziren/ZkmCoreMachine/Lookup/check.py
 ```
 
 The check verifies the archive digest, compares the generated module,

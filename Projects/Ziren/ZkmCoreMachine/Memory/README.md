@@ -3,7 +3,7 @@
 Run the following command from the repository root with the pinned Lean toolchain.
 
 ```sh
-lake env python3 VM/Ziren/ZkmCoreMachine/Memory/check.py
+lake env python3 Projects/Ziren/ZkmCoreMachine/Memory/check.py
 ```
 
 The check verifies the source archive of ProjectZKM/Ziren at

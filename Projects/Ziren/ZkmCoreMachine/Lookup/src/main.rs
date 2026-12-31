@@ -376,7 +376,7 @@ fn byte_table(root: &Path, machine: &Path) -> Map {
 fn main() {
     let root = std::path::PathBuf::from(env::args_os().nth(1).unwrap()).join("crates");
     let machine = root.join("core/machine/src");
-    println!("-- Generated from pinned Ziren Rust syntax by Lookup/check.py.\nimport VM.Ziren.ZkmCoreMachine.Lookup.Domain\n\nnamespace Ziren.Lookup\n");
+    println!("-- Generated from pinned Ziren Rust syntax by Lookup/check.py.\nimport Projects.Ziren.ZkmCoreMachine.Lookup.Domain\n\nnamespace Ziren.Lookup\n");
     let tags = byte_table(&root, &machine);
     senders::extract(&root, &machine, &tags);
     println!("\nend Ziren.Lookup");

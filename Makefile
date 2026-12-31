@@ -27,16 +27,16 @@ check-settlement-native:
 check-vm: check-vm-addsub check-vm-cpu check-vm-memory check-vm-lookup
 
 check-vm-cpu:
-	lake env python3 VM/Ziren/ZkmCoreMachine/CPU/check.py
+	lake env python3 Projects/Ziren/ZkmCoreMachine/CPU/check.py
 
 check-vm-memory:
-	lake env python3 VM/Ziren/ZkmCoreMachine/Memory/check.py
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Memory/check.py
 
 check-vm-lookup:
-	lake env python3 VM/Ziren/ZkmCoreMachine/Lookup/check.py
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Lookup/check.py
 
 check-vm-addsub:
-	lake env python3 scripts/vm.py
+	lake env python3 Projects/Ziren/ZkmCoreMachine/AddSub/check.py
 
 proof:
 	lake build
@@ -102,7 +102,7 @@ check-coverage:
 	python3 tools/check_targets.py
 
 check-vm-gate:
-	python3 scripts/test_vm_gate.py
+	python3 Projects/Ziren/ZkmCoreMachine/test_vm_gate.py
 
 check-all: check negative check-complete check-ir check-vm-gate check-settlement-native \
            check-bitvm-rust check-bitvm-tla check-fleet-native check-fleet-recovery check-contracts

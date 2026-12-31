@@ -1,4 +1,4 @@
-import VM.Ziren.ZkmCoreMachine.CPU.Opcode
+import Projects.Ziren.ZkmCoreMachine.CPU.Opcode
 
 namespace ZirenDet.CPU
 open Chips.Jump

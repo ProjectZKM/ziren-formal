@@ -1,5 +1,5 @@
-import VM.Ziren.ZkmCoreMachine.Lookup.Bytes
-import VM.Ziren.ZkmCoreMachine.Lookup.Interactions
+import Projects.Ziren.ZkmCoreMachine.Lookup.Bytes
+import Projects.Ziren.ZkmCoreMachine.Lookup.Interactions
 
 #print axioms Ziren.Lookup.range_padding
 #print axioms Ziren.Lookup.slot_bounds

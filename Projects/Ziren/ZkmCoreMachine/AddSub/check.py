@@ -2,18 +2,21 @@
 from hashlib import sha256
 import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
-import tomllib
 
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[3] / "scripts"))
+sys.path.insert(0, str(HERE.parent))
+from vm import audit, imports
 from sources import PINS, ROOT, SOURCES, WORK, download, require
 
 CHIP = Path("ZirenDet/Chips/AddSub.lean")
 CHIP_SHA256 = "19f53ead12e4b824c842e38a2478d124fc17e380dfb0574a9d189ecbc2913ace"
-PROOFS = Path("VM/Ziren/ZkmCoreMachine")
+PROOFS = HERE.relative_to(ROOT)
 BRIDGE = {"ZirenDet.Bridge.AddSub.add_computes_alu", "ZirenDet.Bridge.AddSub.sub_computes_alu"}
 EXPECTED = BRIDGE | {
     "ZirenDet.Chips.AddSub.AddSub_is_add.deterministic",
@@ -50,17 +53,6 @@ def extract(stage):
     return repo / "crates/fv/lean4/ZirenDet"
 
 
-def imports(path, before, after):
-    """Restrict dependency closure while preserving every declaration and proof."""
-    lines = path.read_text().splitlines(keepends=True)
-    declared = [line for line in lines if line.startswith("import ")]
-    require(declared == [f"import {mod}\n" for mod in before], f"Unexpected imports in {path}")
-    start = lines.index(declared[0])
-    require(lines[start:start + len(declared)] == declared, f"Noncontiguous imports in {path}")
-    lines[start:start + len(declared)] = [f"import {mod}\n" for mod in after]
-    path.write_text("".join(lines))
-
-
 def build(stage, upstream):
     for rel in ("Spec/Isa", "Spec/Field", "Tactic/Lib", "Tactic/Safe"):
         src = upstream / f"{rel}.lean"
@@ -74,7 +66,9 @@ def build(stage, upstream):
     ])
     imports(stage / CHIP, ["ZirenDet.Basic", "ZirenDet.Tactic.Replay", "ZirenDet.Proof.GadgetProofs"],
             ["ZirenDet.Basic", "ZirenDet.Tactic.Safe"])
-    shutil.copytree(ROOT / "VM", stage / "VM", ignore=shutil.ignore_patterns("*.olean*"))
+    (stage / PROOFS).mkdir(parents=True)
+    for path in HERE.glob("*.lean"):
+        shutil.copyfile(path, stage / PROOFS / path.name)
     env = dict(os.environ, LEAN_PATH=os.pathsep.join((str(stage), os.environ["LEAN_PATH"])))
     modules = ["ZirenDet/Spec/Isa", "ZirenDet/Spec/Field", "ZirenDet/Tactic/Lib",
                "ZirenDet/Tactic/Safe", "ZirenDet/Basic", CHIP.with_suffix(""),
@@ -84,25 +78,6 @@ def build(stage, upstream):
         subprocess.run(["lean", "-o", f"{mod}.olean", f"{mod}.lean"],
                        cwd=stage, env=env, check=True)
     return env
-
-
-def audit(stage, env, path, expected, negative=False):
-    result = subprocess.run(["lean", path], cwd=stage, env=env, text=True, stdout=subprocess.PIPE)
-    output = result.stdout
-    if not negative or result.returncode:
-        print(output, end="")
-    result.check_returncode()
-    allowed = set(tomllib.loads((ROOT / "claims.toml").read_text())["allowed_axioms"])
-    entries = re.findall(r"^'([^']+)' depends on axioms: \[([^\]]*)\]$", output, re.MULTILINE)
-    require(len(entries) == len(expected) and set(dict(entries)) == expected,
-            "Incomplete VM audit")
-    for name, axioms in entries:
-        extra = {a.strip() for a in axioms.split(",")} - allowed
-        if negative:
-            require(extra == {"sorryAx"}, f"Review the upstream proof of {name}")
-            print(f"PASS rejected upstream {name} with sorryAx")
-        else:
-            require(not extra, f"Unexpected axioms in {name} {sorted(extra)}")
 
 
 def check_upstream(stage, env, upstream):
@@ -119,7 +94,7 @@ def main():
         stage = Path(tmp)
         upstream = extract(stage)
         env = build(stage, upstream)
-        audit(stage, env, "VM/Audit.lean", EXPECTED)
+        audit(stage, env, PROOFS / "Audit.lean", EXPECTED)
         check_upstream(stage, env, upstream)
     print("PASS AddSub determinism, selector shape, ISA agreement and local operand existence")
 

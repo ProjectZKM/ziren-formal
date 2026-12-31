@@ -1,5 +1,5 @@
 -- Generated from pinned Ziren Rust syntax by Lookup/check.py.
-import VM.Ziren.ZkmCoreMachine.Lookup.Domain
+import Projects.Ziren.ZkmCoreMachine.Lookup.Domain
 
 namespace Ziren.Lookup
 

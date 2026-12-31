@@ -1,6 +1,6 @@
-import VM.Ziren.ZkmCoreMachine.Memory.Global
-import VM.Ziren.ZkmCoreMachine.Memory.Local
-import VM.Ziren.ZkmCoreMachine.Memory.Word
+import Projects.Ziren.ZkmCoreMachine.Memory.Global
+import Projects.Ziren.ZkmCoreMachine.Memory.Local
+import Projects.Ziren.ZkmCoreMachine.Memory.Word
 
 namespace ZirenDet.Bridge.Memory
 

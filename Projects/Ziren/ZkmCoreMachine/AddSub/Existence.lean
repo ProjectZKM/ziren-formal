@@ -1,4 +1,4 @@
-import VM.Ziren.ZkmCoreMachine.AddSub
+import Projects.Ziren.ZkmCoreMachine.AddSub.AddSub
 
 /-! Every pair of 32-bit operands occurs in a satisfying row of each specialised relation.
 The statement is local to one chip. It leaves the external bus and trace obligations open. -/

@@ -1,4 +1,4 @@
-import VM.Ziren.ZkmCoreMachine.Lookup.Proofs
+import Projects.Ziren.ZkmCoreMachine.Lookup.Proofs
 
 namespace Ziren.Lookup
 

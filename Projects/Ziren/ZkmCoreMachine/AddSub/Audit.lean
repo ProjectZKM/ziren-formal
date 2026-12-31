@@ -1,4 +1,4 @@
-import VM.Ziren.ZkmCoreMachine.Zero
+import Projects.Ziren.ZkmCoreMachine.AddSub.Zero
 
 open ZirenDet.Chips.AddSub ZirenDet.Bridge.AddSub
 

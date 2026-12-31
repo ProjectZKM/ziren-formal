@@ -1,6 +1,6 @@
 # Jump instruction rows
 
-Run `make check-vm-cpu` with the [VM prerequisites](../../../README.md). The target builds the locked `zkm-picus` on [Ziren at 72bd054](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e). The [checker](check.py) verifies the digest of the full Jump output. It imports the witness, constraint, relation and port declarations directly with the upstream KoalaBear field. The slices exclude the generated proof scripts. Five independent [theorems](Jump.lean) are checked against the project axiom list.
+Run `make check-vm-cpu` with the [VM prerequisites](../README.md#reproduction). The target builds the locked `zkm-picus` on [Ziren at 72bd054](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e). The [checker](check.py) verifies the digest of the full Jump output. It imports the witness, constraint, relation and port declarations directly with the upstream KoalaBear field. The slices exclude the generated proof scripts. Five independent [theorems](Jump.lean) are checked against the project axiom list.
 
 ## Instruction selection
 

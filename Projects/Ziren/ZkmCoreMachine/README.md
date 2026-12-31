@@ -1,0 +1,31 @@
+# VM circuit verification
+
+The default `make check` requires `make check-vm`. Each target below also runs independently. Every audit checks the dependencies of the Lean theorems against the project axiom list.
+
+| Target | Checked scope | Declarations |
+|---|---|---:|
+| `check-vm-addsub` | [AddSub](AddSub/README.md) determinism, ISA arithmetic and local witnesses | 11 |
+| `check-vm-cpu` | [Jump](CPU/README.md) selection, delayed PC and state transitions | 5 |
+| `check-vm-memory` | [Memory](Memory/README.md) initialization, ordering and matched local accesses | 31 |
+| `check-vm-lookup` | [Lookup](Lookup/README.md) byte and range tables, registers and selected interactions | 24 |
+
+These counts include supporting lemmas. The machine proof still requires program fetch, cross-table consistency, boundary conditions and full trace construction.
+
+The [shared checker](vm.py) validates import changes and theorem dependencies for
+the Picus-based components. The standalone `make proof` target checks the Lean
+libraries without invoking the Rust extractor.
+
+## Reproduction
+
+Use the [repository prerequisites](../../../README.md#reproduction), including the native Ziren
+build dependencies. The VM target requires Cargo and the pinned Lean environment.
+It has no Hax or external snippet dependency.
+
+```sh
+lake exe cache get
+export RUSTUP_TOOLCHAIN=nightly-2026-09-17
+make check-vm
+python3 Projects/Ziren/ZkmCoreMachine/test_vm_gate.py
+```
+
+The regression test places a deliberately invalid VM archive in a temporary project. It requires the default check to stop at the VM digest error. The original checkout and its source cache remain intact.
