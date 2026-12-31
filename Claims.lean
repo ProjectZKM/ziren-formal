@@ -19,3 +19,4 @@ import Claims.Whir
 import Claims.Transcript
 import Claims.Stream
 import Claims.Machine
+import Claims.Circuits

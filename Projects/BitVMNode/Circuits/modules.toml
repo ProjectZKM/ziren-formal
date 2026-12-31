@@ -1,0 +1,63 @@
+# Digests of the pinned Rust files, of the reviewed models with the Rust lines they follow,
+# of the Hax slice and of its output. `check.py` verifies all of them.
+
+[sources]
+"circuits/crates/header-chain/src/header_chain.rs" = "47711e088aaf268e189b42ff910f49279402b9f15d2d3b97442ff434f3583bcb"
+"circuits/crates/header-chain/src/lib.rs" = "e40206272052c0a79a9e141c20795744fdaa9fa7b8edff425d0837519afcee83"
+"circuits/crates/header-chain/src/merkle_tree.rs" = "a4a5eee82b28c216d9e183360d4ca4400b71cc5921965545e40f32bf9a8664ec"
+"circuits/crates/header-chain/src/mmr.rs" = "c1664ddefe26f4d9af6ce2ca440b65c53e8907d16c2a62e3cbf6888980ffb4a9"
+"circuits/crates/header-chain/src/spv.rs" = "e7072dfdc6855af7ccf71f5adce8c0325db42c6f2e4e49aa466d84540d722bcd"
+"circuits/crates/header-chain/src/transaction.rs" = "cc8b36863710bce7cc9cfe7eb72f088ecfabf4f25d5965bc4f731b762935c3bb"
+"circuits/crates/header-chain/src/utils.rs" = "f6e42bad482c5fffb08846717c27484bc1ec64af748167708cebf4641fb46de2"
+"circuits/crates/verifier/src/lib.rs" = "183e87b4beb0ff9527ecc76beca03ab472ed0e5fdcf497297378852837cabb85"
+"circuits/header-chain-proof/guest/src/main.rs" = "1337997c6d047e630ef3008eed887db483f96e944be33a9fdbc77b2c8fcea88f"
+"circuits/crates/commit-chain/src/publisher.rs" = "71d3d9a01f37c12ee36922c614f7d74ad38896875c23a8a21106ea3353aa5e21"
+"circuits/crates/state-chain/src/cbft.rs" = "0ce43dff922bbe532908d188bfa91bff34798501193cd04197b7315120c6ac67"
+"circuits/crates/bitcoin-light-client-circuit/src/lib.rs" = "e0b3502b91ea407a5c99b5460b978d59bf90593c8e31e1e38b0a9c4034996e04"
+"Cargo.lock" = "fc6ce0952cf978d5337f1cbb9b5b496d9474c56fe1054ecad11bfc08cc9ba6b6"
+
+[models.header_chain]
+lean = "Projects/BitVMNode/Circuits/Model.lean"
+sha256 = "25a835cc2fa03b758209e48f44048fc69e9c4976af1ebdce959fa94c61dc2cae"
+rust = [
+  {file = "circuits/crates/header-chain/src/utils.rs", first = 3, last = 17, sha256 = "43f4049256503e4afb31ff5580e4e75eb7bf9c37541f8980603af4047704edc7", starts = "pub fn calculate_double_sha256(input: &["},
+  {file = "circuits/crates/header-chain/src/header_chain.rs", first = 14, last = 20, sha256 = "7c42567623e8c6068c04413ec1c9113f37f308c5cbf434f43733107b663d2307", starts = "/// Network configuration holder for Bit"},
+  {file = "circuits/crates/header-chain/src/header_chain.rs", first = 104, last = 132, sha256 = "3084eda1568e4df02d31e97ffdec2a7f0c548813902120f003e047575038bdff", starts = "/// Number of blocks per epoch"},
+  {file = "circuits/crates/header-chain/src/header_chain.rs", first = 166, last = 174, sha256 = "95ef0b28e968295e44465e68829db7e1832f33455347a3dba3a68ba2bc268d5f", starts = "pub struct ChainState {"},
+  {file = "circuits/crates/header-chain/src/header_chain.rs", first = 182, last = 294, sha256 = "3a6fc465505039e83ca1d727d3cc0ce54fc43f7361f8359748879351611d4deb", starts = "impl ChainState {"},
+  {file = "circuits/crates/header-chain/src/header_chain.rs", first = 296, last = 348, sha256 = "31eb78381c603326dde0eca0856f3f3fa2634caef853a88a7d30aa652bcbb616", starts = "fn median(arr: [u32; 11]) -> u32 {"},
+  {file = "circuits/crates/header-chain/src/mmr.rs", first = 102, last = 184, sha256 = "242be2d4a19a74e627eb085fef40a215972417eb2c8111269cf069fc32b78fd3", starts = "pub struct MMRInclusionProof {"},
+  {file = "circuits/crates/header-chain/src/merkle_tree.rs", first = 94, last = 134, sha256 = "5b937a4261a92ce7301ac7e278975fd8cb1fce2c6badd71b383bebbdf69529e6", starts = "#[derive(Serialize, Deserialize, Eq, Par"},
+  {file = "circuits/crates/header-chain/src/spv.rs", first = 9, last = 41, sha256 = "0f7081f19c5f00675688293e816a901d5b770a8147badd68a0e947b352640e22", starts = "pub struct SPV {"},
+]
+
+[models.guest]
+lean = "Projects/BitVMNode/Circuits/Guest.lean"
+sha256 = "6b44bd7f88c55221713d9bed6183abcd5fe0593f6b749fcbeb7268e33820294a"
+rust = [
+  {file = "circuits/crates/header-chain/src/lib.rs", first = 17, last = 77, sha256 = "9951cb45330c6943e1b2a837df0d623070fa3efa329ab02701eb60840afb7e97", starts = "pub fn header_chain_circuit(input: Heade"},
+  {file = "circuits/crates/header-chain/src/header_chain.rs", first = 351, last = 403, sha256 = "2533e6136097d93c4bea3a7700fca03a6d692bdbb1424968819f9e67613fab97", starts = "#[derive("},
+  {file = "circuits/header-chain-proof/guest/src/main.rs", first = 8, last = 12, sha256 = "2e5507ea116bfb6ecf4a683a5918fe5bb6919a9843a6650bf62c0b113abd05a9", starts = "pub fn main() {"},
+  {file = "circuits/crates/verifier/src/lib.rs", first = 38, last = 92, sha256 = "e86a2025dc0f3bcc0b1f279a491092ab047e260124360ed79dcf2b9249b1fada", starts = "pub fn initial_history(program_type: Pro"},
+]
+
+[models.thresholds]
+lean = "Projects/BitVMNode/Circuits/Thresholds.lean"
+sha256 = "3d99c7fea3df621dd982a09546549024571666a559ef53f28e45b3ed6c539aff"
+rust = [
+  {file = "circuits/crates/state-chain/src/cbft.rs", first = 59, last = 67, sha256 = "c422ee66ffc807ac77264da043fd255d5978fc37a06c45ddfa36cb77b2f266c9", starts = "pub fn verify_sequencer_commit(light_blo"},
+  {file = "circuits/crates/commit-chain/src/publisher.rs", first = 154, last = 193, sha256 = "d60e2606a224cccb3f79d18cb181eb96772f9708c2cf8de3abefcf3d2b774499", starts = "// Now implement CHECKMULTISIG matching:"},
+  {file = "circuits/crates/bitcoin-light-client-circuit/src/lib.rs", first = 69, last = 85, sha256 = "7572a0e484324b243d03c0109f60ed3f8499cbc6db135862c810e6b7d3737e06", starts = "fn check_watchtower_claim_against_operat"},
+]
+
+[slice]
+"lib.rs" = "871a62ce112f4cc43819285e95a4f104e9c90411d174991dc4feb3f03ac131b7"
+
+[generated]
+"Projects/BitVMNode/Circuits/Generated/Assumptions/FunsExternal.lean" = "6981d58b63b345f932455766267ab5b6ce7ab1410d5d5e95630ccd3dc7ebd5e2"
+"Projects/BitVMNode/Circuits/Generated/Assumptions/TypesExternal.lean" = "2689f50e90a1ae0bf3cfc02e2613c11eca2c6dbd10651d418e34dc37ffc1b5c7"
+"Projects/BitVMNode/Circuits/Generated/Funs.lean" = "fac273a12c4318570bdc7682c363d66a60a7f5468b81aeca5966cb538491ec81"
+"Projects/BitVMNode/Circuits/Generated/FunsExternal.lean" = "f85d6691a5319f628b2ecb5bc27c43ad79b6e0751e20abc47268d7f454a82f4e"
+"Projects/BitVMNode/Circuits/Generated/Types.lean" = "267ae1135dd7bf659228bc63ce77c9a24aef8909831ea85b72b46f1133d30ffe"
+"Projects/BitVMNode/Circuits/Generated/TypesExternal.lean" = "c37be9379bea1f7e327961296dfcc42e94215e812f30015e8e8b51c63505d0ce"
+"Projects/BitVMNode/Circuits/Generated.lean" = "2c4f6dd8ab38c0469c651693de0aaf4beec0b0ed91320135a6cd4a524252b201"

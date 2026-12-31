@@ -191,3 +191,15 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.machine_prefix`|Prefix-sum rows chained through memory check Boolean inputs, compute their equality polynomial and store the first half as an MSB-first integer.|propext, Classical.choice, Quot.sound|
 |`Formal.machine_hash`|Every satisfying row of the hash chip outputs the specified width-16 permutation of its input, and every input has a satisfying row.|propext, Classical.choice, Quot.sound|
 |`Formal.machine_hash_sample`|The specified permutation returns the output of the host transcript permutation on one sampled input.|propext, Classical.choice, Quot.sound|
+|`Formal.circuit_pow`|The header-chain proof-of-work comparison accepts exactly hashes at most the target, and canonical bits decode as in Bitcoin Core.|propext, Classical.choice, Quot.sound|
+|`Formal.circuit_retarget`|On mainnet and signet the modelled retarget equals CalculateNextWorkRequired for canonical bits within the limit and returns canonical bits within the limit.|propext, Classical.choice, Quot.sound|
+|`Formal.circuit_work`|The modelled per-block work equals GetBlockProof for even positive targets.|propext, Classical.choice, Quot.sound|
+|`Formal.circuit_header_chain`|After successful apply_blocks calls from the genesis state on mainnet or signet, every header links, has the required bits, meets its target and passed the padded median rule, and the state holds the tip, height, work sum and block-hash MMR.|propext, Classical.choice, Quot.sound|
+|`Formal.circuit_header_valid`|An accepted chain with valid first eleven blocks and non-zero targets satisfies the specified Bitcoin Core header rules.|propext, Classical.choice, Quot.sound|
+|`Formal.circuit_merkle`|A verified Merkle path ends at a tree node at the level given by its length, unless the double hash collides or a transaction id is the hash of 64 bytes.|propext, Classical.choice, Quot.sound|
+|`Formal.circuit_mmr`|A leaf verified against an append-built MMR is the leaf at the proof's index, unless SHA-256 collides.|propext, Classical.choice, Quot.sound|
+|`Formal.circuit_spv`|SPV verification against a reached state returns the height of a chain block whose Merkle root the transaction path verified against, unless a hash collides.|propext, Classical.choice, Quot.sound|
+|`Formal.circuit_recursion`|Under the stated proof-system assumption, an accepted header-chain proof with the initial program history holds a state reached from the genesis header, unless SHA-256 collides.|propext, Classical.choice, Quot.sound|
+|`Formal.circuit_quorum`|The modelled voting-power tally accepts only distinct votes holding more than two thirds of the power, and two such sets overlap in more than a third.|propext, Classical.choice, Quot.sound|
+|`Formal.circuit_multisig`|The modelled publisher check passes only if threshold distinct keys each verified a supplied signature.|propext, Quot.sound|
+|`Formal.circuit_extracted`|The Hax extraction of check_hash_valid returns exactly when the reviewed model accepts and panics otherwise.|propext, Classical.choice, Quot.sound|

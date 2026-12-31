@@ -179,3 +179,13 @@ check-recursion-machine:
 check-all: check-recursion-machine-negative
 check-recursion-machine-negative:
 	python3 Projects/Ziren/ZkmRecursionCore/negative.py
+
+.PHONY: check-circuits check-circuits-hax
+check: check-circuits
+check-circuits: build
+	lake build +Claims.Circuits
+	lake env python3 Projects/BitVMNode/Circuits/check.py
+
+check-all: check-circuits-hax
+check-circuits-hax:
+	python3 Projects/BitVMNode/Circuits/upstream.py
