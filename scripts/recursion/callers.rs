@@ -24,6 +24,7 @@ mod bounds;
 mod duplex;
 mod fold;
 mod keys;
+mod logup;
 mod programs;
 mod shrink;
 mod sumcheck;
@@ -241,6 +242,7 @@ pub fn run() {
     bounds::run();
     sumcheck::run();
     duplex::run();
+    logup::run();
 }
 
 pub(crate) fn observe(id: u32) {

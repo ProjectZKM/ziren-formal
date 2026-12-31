@@ -29,3 +29,5 @@ import Claims
 #print axioms Formal.skip_iff
 #print axioms Formal.duplex_agrees
 #print axioms Formal.samples_total
+#print axioms Formal.logup_layers
+#print axioms Formal.logup_dimension

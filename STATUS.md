@@ -46,3 +46,5 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.skip_iff`|The zerocheck skip verifier enforces the subgroup sum, remaining degree-four rounds, point order and final evaluation.|propext, Classical.choice, Quot.sound|
 |`Formal.duplex_agrees`|For a shared permutation and any sequence of observations and samples, the recursion challenger and host model emit identical samples and have corresponding final states.|propext, Classical.choice, Quot.sound|
 |`Formal.samples_total`|The recursion challenger returns one field element per sample request.|propext, Classical.choice, Quot.sound|
+|`Formal.logup_layers`|For supplied challenges, LogUp-GKR layers accept exactly the rational addition gates weighted by the equality polynomial, reversed partial sumchecks and interpolated successor states.|propext, Quot.sound|
+|`Formal.logup_dimension`|An accepted LogUp-GKR stack increases the point dimension by exactly the number of layers.|propext, Quot.sound|

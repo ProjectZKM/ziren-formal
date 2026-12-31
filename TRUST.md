@@ -66,6 +66,12 @@ The [native driver](scripts/recursion/duplex.rs) traces both scalar transitions 
 
 The [proof](Proofs/Ziren/ZkmRecursionCircuit/Duplex.lean) relates a stack of buffered outputs to a list in sampling order. It quantifies over arbitrary scalar request sequences and a shared permutation. Correctness of the permutation, extension conversion, bit sampling, proof-of-work checks and the request sequence emitted by each verifier require separate arguments.
 
+### LogUp-GKR layers
+
+The [driver](scripts/recursion/logup.rs) runs the [pinned loop](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/logup_gkr.rs#L592-L632) on symbolic incoming evaluations. The [trace checker](scripts/logup.py) compares arithmetic, assertions, observations, samples and point insertion at dimensions 1, 2 and 4 for both programs. The [translation](scripts/recursion/Logup.lean.in) generalizes the observed transition by inspection. Native probes cover representative dimensions and cubic messages. They do not certify the translation for all shapes.
+
+The [proof](Proofs/Ziren/ZkmRecursionCircuit/Logup.lean) uses the partial sumcheck theorem and induction on layers. It includes the empty stack, the equality polynomial and coordinate insertion. Challenges and the initial evaluations are inputs. Reconstruction from chip openings and binding these equations to a transcript require separate proofs.
+
 ### Partial sumcheck
 
 The [trace driver](scripts/recursion/sumcheck.rs) runs the pinned [partial sumcheck and zerocheck skip verifiers](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/sumcheck.rs#L57-L180) with fresh extension registers. A recording challenger supplies an independent symbol at each sample and records the five observed limbs of each coefficient. The driver checks both Compress and Shrink. Local extension conversions are treated as primitive operations.

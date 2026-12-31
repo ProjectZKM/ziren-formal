@@ -7,13 +7,13 @@ use crate::sumcheck::{verify_sumcheck_with_order, verify_zerocheck_skip_sumcheck
 use crate::univariate::UnivariatePolynomial;
 use zkm_recursion_compiler::ir::Ext;
 
-type E = Ext<KoalaBear, zkm_pcs::InnerChallenge>;
-type B = Builder<InnerConfig>;
+pub(super) type E = Ext<KoalaBear, zkm_pcs::InnerChallenge>;
+pub(super) type B = Builder<InnerConfig>;
 
 #[derive(Default)]
-struct Trace {
-    observed: Vec<u32>,
-    rounds: Vec<(Vec<u32>, E)>,
+pub(super) struct Trace {
+    pub(super) observed: Vec<u32>,
+    pub(super) rounds: Vec<(Vec<u32>, E)>,
 }
 
 impl CanObserveVariable<InnerConfig, Reg> for Trace {
@@ -48,7 +48,6 @@ impl FieldChallengerVariable<InnerConfig, Reg> for Trace {
 
 fn trace(widths: &[usize], order: Option<PointOrder>, stage: RecursionProgramType) -> Vec<String> {
     use std::collections::BTreeMap;
-    use DslIr::*;
     let mut b = B::new(stage);
     let n = widths.len();
     let polys: Vec<UnivariatePolynomial<E>> = widths
@@ -85,14 +84,33 @@ fn trace(widths: &[usize], order: Option<PointOrder>, stage: RecursionProgramTyp
             bind(x, format!("c{i}_{j}"));
         }
     }
+    let (trace, observed) = expressions(&ops, names);
+    let mut actual = observed.as_slice();
+    for (poly, (seen, _)) in proof.univariate_polys.iter().zip(log.rounds) {
+        assert_eq!(seen.len(), poly.coefficients.len() * 5);
+        let (expected, rest) = actual.split_at(seen.len());
+        assert_eq!(seen, expected);
+        actual = rest;
+    }
+    assert!(actual.is_empty());
+    trace
+}
+
+pub(super) fn expressions(
+    mut ops: &[DslIr<InnerConfig>],
+    mut names: std::collections::BTreeMap<u32, String>,
+) -> (Vec<String>, Vec<u32>) {
+    use DslIr::*;
     let mut observed = Vec::new();
     let mut trace = Vec::new();
-    let mut ops = ops.as_slice();
     while let Some((op, rest)) = ops.split_first() {
         ops = rest;
         let get = |x: &E| &names[&x.idx];
         let (z, rhs) = match op {
             AddE(z, x, y) => (z, format!("({}+{})", get(x), get(y))),
+            SubE(z, x, y) => (z, format!("({}-{})", get(x), get(y))),
+            SubEIN(z, k, x) if *k == zkm_pcs::InnerChallenge::ONE => (z, format!("(1-{})", get(x))),
+            MulEI(z, x, k) if *k == zkm_pcs::InnerChallenge::ONE => (z, format!("({}*1)", get(x))),
             MulE(z, x, y) => (z, format!("({}*{})", get(x), get(y))),
             AddEI(z, x, k) if *k == zkm_pcs::InnerChallenge::ZERO => (z, format!("({}+0)", get(x))),
             MulEI(z, x, k) if *k == zkm_pcs::InnerChallenge::ZERO => (z, format!("({}*0)", get(x))),
@@ -124,15 +142,7 @@ fn trace(widths: &[usize], order: Option<PointOrder>, stage: RecursionProgramTyp
         };
         assert!(names.insert(z.idx, rhs).is_none());
     }
-    let mut actual = observed.as_slice();
-    for (poly, (seen, _)) in proof.univariate_polys.iter().zip(log.rounds) {
-        assert_eq!(seen.len(), poly.coefficients.len() * 5);
-        let (expected, rest) = actual.split_at(seen.len());
-        assert_eq!(seen, expected);
-        actual = rest;
-    }
-    assert!(actual.is_empty());
-    trace
+    (trace, observed)
 }
 
 pub(super) fn run() {

@@ -2,6 +2,7 @@ module
 
 public import Proofs.Ziren.ZkmRecursionCircuit.Sumcheck
 public import Proofs.Ziren.ZkmRecursionCircuit.Duplex
+public import Proofs.Ziren.ZkmRecursionCircuit.Logup
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal
@@ -39,5 +40,17 @@ public theorem samples_total (π : Permute E) (reqs : List (Request E)) :
       (reqs.filter fun req => match req with | .sample => true | _ => false).length := by
   rw [duplex_agrees]
   exact output_count π initial reqs
+
+open Spec.Ziren.Logup zkm_recursion_circuit.logup
+
+/-- Characterize every layer from the incoming evaluation to the leaf state. -/
+public theorem logup_layers (k : Nat) (s : State E) (rs : List (Layer E)) (out : State E) :
+    verifyLayers k s rs out ↔ Reduction k s rs out :=
+  layers_iff k s rs out
+
+/-- Each layer inserts one coordinate at the interaction boundary. -/
+public theorem logup_dimension {k : Nat} {s out : State E} {rs : List (Layer E)}
+    (h : verifyLayers k s rs out) : out.point.length = s.point.length + rs.length :=
+  reduction_length ((logup_layers k s rs out).mp h)
 
 end Formal
