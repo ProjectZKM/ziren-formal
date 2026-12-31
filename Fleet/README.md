@@ -9,9 +9,10 @@ The input is [zkm-fleet at 479bc4b9](https://github.com/ProjectZKM/zkm-fleet/tre
 | [GPU allocation](GPU/README.md) | The Python decision AST yields the exact ordered allocation, replacement and replay rules. [Serialized requests](Traces.lean) preserve validity and exclusive ownership. | Refine locks, file writes, device identity and the busy observation. Validate the evidence for recovery by adoption. |
 | [Leases](Leases/README.md) | The Rust report and relay guards and Python bridge observations separate local device cleanup from durable quota release. Every release in a single reservation trace has a matching confirmation. | Connect the event projections to persistence and process recovery across attempts. |
 | [Batch recovery](Recovery/Batch.tla) | Finite interleavings cover interrupted assignments, delayed cleanup reports, restart and competing admissions. | Refine the transitions against the durable controller and node records. |
-| Placement | Namespace and tag quotas, job transitions and recovery are the next proof obligations. | Extend to priority, preemption, retry, application deployments and scaling. Compose resource accounting and conditional progress across workers. |
+| [Placement](Quota/README.md) | Fresh placements require namespace and tag budgets in the observed order. Accepted reports use the same effective state and held bit as the lease guard. | Connect admission and restart to a single persistent history. |
+| [Policy](Policy/README.md) | Characterize eligible preemption candidates and retry budget updates. | Verify plan assembly, deployments and scaling. Compose resource accounting and conditional progress across workers. |
 
-The [public claims](../Claims/Fleet.lean) use four general lemmas. [StateMachine](../Lib/StateMachine.lean) composes labelled executions. [Transaction](../Lib/Transaction.lean) preserves invariants under serialized partial updates. [Resource](../Lib/Resource.lean) derives ownership uniqueness from pairwise separation. [Lease](../Lib/Lease.lean) identifies the confirming event for a lost reservation.
+The [placement claims](../Claims/Placement.lean) distinguish ordinary admission from restoration of an existing assignment. The [resource claims](../Claims/Fleet.lean) use four general lemmas. [StateMachine](../Lib/StateMachine.lean) composes labelled executions. [Transaction](../Lib/Transaction.lean) preserves invariants under serialized partial updates. [Resource](../Lib/Resource.lean) derives ownership uniqueness from pairwise separation. [Lease](../Lib/Lease.lean) identifies the confirming event for a lost reservation.
 
 ## Recovery model
 
@@ -30,4 +31,4 @@ make check-fleet-native
 make check-fleet-recovery
 ```
 
-The first two targets audit the public and local theorems, regenerate both models and compare the bridge decisions. The native target runs four upstream Python suites, eight named scheduler tests and the node tests with isolated state directories. The last target checks both finite configurations. All four targets run locally without submitting jobs to a fleet.
+The first two targets audit the public and local theorems, regenerate the models and compare Rust and Python decisions. The native target runs four upstream Python suites, eight named scheduler tests and the node tests with isolated state directories. The last target checks both finite configurations. All four targets run locally without submitting jobs to a fleet.

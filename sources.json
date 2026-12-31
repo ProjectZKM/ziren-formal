@@ -63,7 +63,10 @@
       "bridge/fleet_bridge/jobs.py": "23c7998c8f75495bd69d6eff694f61272379c7c60fd888fe57bd3a4d4e4c369e",
       "crates/fleet-node/src/main.rs": "e8f4442f94a7298456a8fecef2c92b05fa8e9f3980951f69147a1ffb0a3884c3",
       "crates/fleet-scheduler/src/workloads.rs": "03b59566c28fd40db1d907a2f82cc6942df84d9523df31190ea3507e04417e5e",
-      "crates/fleet-scheduler/src/fleet.rs": "72c35df323cbe793873ae3f7a0a1bb1e346f90ff1ce54e8ad833f525cf437480"
+      "crates/fleet-scheduler/src/fleet.rs": "72c35df323cbe793873ae3f7a0a1bb1e346f90ff1ce54e8ad833f525cf437480",
+      "bridge/fleet_bridge/model.py": "b5d6d799859b3fb6e5dc18f1014ea7d15cef5cec3b069787c08d81a7b54e1468",
+      "crates/fleet-scheduler/src/preemption.rs": "1cd25c6ddbcd472b8c444295921072abcc5584054d84cd1b18aae84ff5700c1e",
+      "crates/fleet-proto/src/lib.rs": "bfd33f454539e34c62d4663f23ec3805ca1706c2a51639b9ec92bdfed0751261"
     },
     "archive_sha256": "4d167560816f9091d3a79ce4f2399371f217b4f55e3a69a5e3100b71fd198db6"
   },

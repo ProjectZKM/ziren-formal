@@ -60,9 +60,11 @@ check-bitvm-tla:
 
 .PHONY: check-fleet check-fleet-native check-fleet-recovery
 check-fleet:
-	lake build +Claims.Fleet
+	lake build +Claims.Fleet +Claims.Placement
 	lake env python3 Fleet/GPU/check.py
 	lake env python3 Fleet/Leases/check.py
+	lake env python3 Fleet/Quota/check.py
+	lake env python3 Fleet/Policy/check.py
 
 check-fleet-native:
 	python3 Fleet/upstream.py native

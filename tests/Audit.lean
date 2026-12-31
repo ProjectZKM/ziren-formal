@@ -83,3 +83,7 @@ import Claims
 #print axioms Formal.fleet_allocation
 #print axioms Formal.fleet_exclusive
 #print axioms Formal.fleet_confirmation
+#print axioms Formal.fleet_launch
+#print axioms Formal.fleet_report
+#print axioms Formal.fleet_preemption
+#print axioms Formal.fleet_retry
