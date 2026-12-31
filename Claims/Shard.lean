@@ -8,6 +8,7 @@ public import Proofs.Ziren.ZkmRecursionCircuit.Leaves
 public import Proofs.Ziren.ZkmRecursionCircuit.Skip
 public import Proofs.Ziren.ZkmRecursionCircuit.Zerocheck
 public import Proofs.Ziren.ZkmRecursionCircuit.Heights
+public import Proofs.Ziren.ZkmRecursionCircuit.Reduction
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal
@@ -143,5 +144,19 @@ public theorem even_padding (n : Nat) (xs : List KoalaBear.Field)
     ((∀ x ∈ xs, cube n x) ∧ splitPadding xs) ↔
       (∀ x ∈ xs, x.val ≤ 2^n) ∧ xs.Pairwise (fun a b => b.val ≤ a.val ∧ a.val ≤ b.val + 1) :=
   padding_cube n xs small
+
+open Spec.Ziren.Jagged
+
+/-- Reverse insertion preserves all columns and places each round's zeros at its end. -/
+public theorem padded_columns (rs : List (Columns E)) :
+    place 0 rs (rs.flatMap Columns.cells) = entries rs ∧
+    (padCube (entries rs)).length = 2 ^ Nat.clog 2 (entries rs).length :=
+  ⟨columns_padded rs, padded_size _⟩
+
+/-- Outer and inner jagged sumchecks have different point orders. -/
+public theorem jagged_reduction (links : Checks E) (row : List E) (rs : List (Columns E))
+    (p : Spec.Ziren.Jagged.Reduction E) :
+    verifyReduction links row rs p ↔ Spec.Ziren.Jagged.Equations links row rs p :=
+  reduction_iff links row rs p
 
 end Formal

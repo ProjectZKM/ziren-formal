@@ -84,6 +84,12 @@ The [driver](scripts/recursion/logup.rs) runs the [pinned loop](https://github.c
 
 The [proof](Proofs/Ziren/ZkmRecursionCircuit/Logup.lean) uses the partial sumcheck theorem and induction on layers. It includes the empty stack, the equality polynomial and coordinate insertion. Challenges and the initial evaluations are inputs. The ordinary leaf theorem connects these equations to interaction evaluations. Transcript binding remains open.
 
+### Jagged PCS column reduction
+
+The [driver](scripts/recursion/reduction.rs) executes the [reverse insertion](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/recursive_jagged_pcs.rs#L251-L273) and final product for both programs. It traces empty, single and multiple rounds including a zero-width round. The [translation](scripts/recursion/Reduction.lean.in) assumes aligned rounds, cumulative insertion offsets, a matching column count and successful host arithmetic. One entry groups the claims of a round in source order and its padding count.
+
+The [proof](Proofs/Ziren/ZkmRecursionCircuit/Reduction.lean) equates right-to-left insertion with concatenating padded rounds, including the final power-of-two resize. The outer sumcheck uses sampling order and the inner sumcheck uses reverse order. The point and expectation passed to the stacked verifier are explicit. The prefix evaluation, count and area checks, stacked verification and challenge generation remain separate obligations.
+
 ### Jagged PCS heights
 
 The [probe](scripts/recursion/bounds.rs) exposes two private [height guards](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/recursive_jagged_pcs.rs#L398-L435) in a disposable checkout. The [checker](scripts/bounds.py) matches symbolic instructions at cube logarithms 1, 4, 16 and 24, and padding lengths zero through five, for both recursion programs. The translation uses the same bit decomposition as the Compose bounds.

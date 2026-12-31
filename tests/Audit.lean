@@ -47,3 +47,5 @@ import Claims
 #print axioms Formal.checked_programs
 #print axioms Formal.row_height
 #print axioms Formal.even_padding
+#print axioms Formal.padded_columns
+#print axioms Formal.jagged_reduction

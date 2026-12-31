@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 from sources import (AGG, BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE,
-                     HEIGHTS_MODULE, KEY_MODULE, LEAVES_MODULE, LOGUP_MODULE, PROGRAM_MODULE, PROVER, ROOT, SHARD_MODULE,
+                     HEIGHTS_MODULE, KEY_MODULE, LEAVES_MODULE, LOGUP_MODULE, PROGRAM_MODULE, PROVER, REDUCTION_MODULE, ROOT, SHARD_MODULE,
                      SHRINK_MODULE, SKIP_MODULE,
                      SUMCHECK_MODULE, TABLE_MODULE, WHIR, WORK, ZERO_MODULE, require)
 
@@ -71,6 +71,9 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     (root / ".lake").mkdir()
     (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
     # Test dependents before mutating their imports.
+    check_cases(root, [(REDUCTION_MODULE, "place_eq", "place cut rs vs", "place offset rs vs")])
+    check_cases(root, [(REDUCTION_MODULE, "reduction_iff", "verifySumcheck false", "verifySumcheck true")])
+    check_cases(root, [(REDUCTION_MODULE, "reduction_iff", "p.inner.claim * p.expected", "p.inner.value * p.expected")])
     check_cases(root, [(HEIGHTS_MODULE, "cube_iff", "(x - low) * low", "(x + low) * low")])
     check_cases(root, [(HEIGHTS_MODULE, "padding_iff", "step a ((c :: rest)", "step c ((c :: rest)")])
     check_cases(root, [(SHARD_MODULE, "columns_eq", "points.length > 1", "points.length > 2")])

@@ -49,3 +49,5 @@ allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
 "Formal.checked_programs" = "With transcript, AIR and PCS interfaces, aligned key batches, digest transport and binding, the linked programs enforce both shard equations, root completion and statement preservation."
 "Formal.row_height" = "For a cube smaller than the KoalaBear modulus, the row guard accepts exactly the counts from zero to the full cube size inclusive."
 "Formal.even_padding" = "When the cube size plus one fits, the height and split checks enforce bounded nonincreasing padding heights with total spread at most one."
+"Formal.padded_columns" = "Right-to-left insertion equals per-round zero padding and the final vector has the next power-of-two length."
+"Formal.jagged_reduction" = "For aligned column rounds and supplied prefix and stacked interfaces, the unmasked reduction enforces both sumchecks in their respective orders and the final product."

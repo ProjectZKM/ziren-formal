@@ -15,7 +15,7 @@ from logup import render_leaves, render_logup, render_table
 from sumcheck import render_sumcheck
 from zerocheck import render_zero
 from sources import (BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE, KEY_MODULE,
-                     LEAVES_MODULE, LOGUP_MODULE, P3, PINS, PROGRAM_MODULE, ROOT, SHARD_MODULE, SHRINK_MODULE, SKIP_MODULE,
+                     LEAVES_MODULE, LOGUP_MODULE, P3, PINS, PROGRAM_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE, SHRINK_MODULE, SKIP_MODULE,
                      SOURCES, SUMCHECK_MODULE, TABLE_MODULE, WORK, ZERO_MODULE, download, require, unpack)
 
 
@@ -57,6 +57,7 @@ def extract_complete(tmp):
             FOLD_MODULE: render_fold(fold), KEY_MODULE: render_keys(repo, keys),
             PROGRAM_MODULE: render_programs(repo), BOUNDS_MODULE: render_bounds(bounds),
             SUMCHECK_MODULE: render_sumcheck(repo, events),
+            REDUCTION_MODULE: render_reduction(repo),
             HEIGHTS_MODULE: render_heights(heights),
             SHARD_MODULE: render_shard(repo),
             ZERO_MODULE: render_zero(repo, zero),
@@ -65,6 +66,28 @@ def extract_complete(tmp):
             TABLE_MODULE: render_table(repo, table),
             LOGUP_MODULE: render_logup(repo, layers),
             DUPLEX_MODULE: render_duplex(tmp, repo)}
+
+
+def render_reduction(repo):
+    src = repo / CIRCUIT.directory / "src"
+    pcs = (src / "recursive_jagged_pcs.rs").read_text()
+    for marker in [
+        "params.col_prefix_sums.len() - 1", "num_cols.next_power_of_two().trailing_zeros()",
+        "evaluate_mle_ext::<C>(builder, &column_claims, &z_col)",
+        "builder.assert_ext_eq(sumcheck_claim, sumcheck_proof.claimed_sum)",
+        "crate::sumcheck::PointOrder::Sample,", "sumcheck_point.as_slice(),",
+        "let evaluation_point = sumcheck_proof.point_and_eval.0.clone()",
+        "self.stacked_pcs_verifier.verify_untrusted_evaluation::<C, FC>(",
+    ]:
+        require(marker in pcs, f"Unexpected jagged reduction at {marker}")
+    inner = (src / "machine/compress_jagged.rs").read_text()
+    for marker in [
+        "let jagged_eval = partial_sumcheck_proof.claimed_sum",
+        "crate::sumcheck::verify_sumcheck::<C, FC>(builder, challenger, partial_sumcheck_proof)",
+        "builder.assert_ext_eq(expected_ext, partial_sumcheck_proof.point_and_eval.1)",
+    ]:
+        require(marker in inner, f"Unexpected jagged evaluation at {marker}")
+    return (ROOT / "scripts/recursion/Reduction.lean.in").read_text()
 
 
 def render_shard(repo):
@@ -213,6 +236,10 @@ def instrument_callers(src):
         require(code.count(marker) == 1, f"Unexpected PCS guard {name}")
         code = code.replace(marker, f"    pub(crate) fn {name}<C>")
     pcs.write_text(code)
+    reduction = (ROOT / "scripts/recursion/reduction.rs").read_text()
+    lines = code.splitlines()
+    for name, first, last in [("inserts", 251, 263), ("product", 171, 174)]:
+        reduction = reduction.replace(f"// @{name}", "\n".join(lines[first - 1:last]))
     machine = src / "machine"
     template = (ROOT / "scripts/recursion/callers.rs").read_text()
     for name, file, first, last in [
@@ -227,6 +254,7 @@ def instrument_callers(src):
     shrink = (ROOT / "scripts/recursion/shrink.rs").read_text()
     body = (machine / "wrap.rs").read_text().splitlines()[520:576]
     (machine / "formal_callers").mkdir()
+    (machine / "formal_callers/reduction.rs").write_text(reduction)
     (machine / "formal_callers/shrink.rs").write_text(
         shrink.replace("    // @tail", "\n".join(body)))
     fold = (ROOT / "scripts/recursion/fold.rs").read_text()
