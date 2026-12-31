@@ -106,7 +106,7 @@ check-coverage:
 check-vm-gate:
 	python3 Projects/Ziren/ZkmCoreMachine/test_vm_gate.py
 
-check-all: check negative check-complete check-ir check-vm-gate check-settlement-native \
+check-all: check-vm-determinism check negative check-complete check-ir check-vm-gate check-settlement-native \
            check-bitvm-rust check-bitvm-tla check-fleet-native check-fleet-recovery check-contracts
 
 .PHONY: check-imports
@@ -128,3 +128,19 @@ check-vm-legacy-full: check-vm-legacy
 check-vm-legacy:
 	python3 Projects/Ziren/ZkmCoreMachine/Legacy/check.py $(LEGACY_ARGS)
 	lake env python3 Projects/Ziren/ZkmCoreMachine/Legacy/Reuse/check.py
+
+LEGACY_BATCH := Projects/Ziren/ZkmCoreMachine/Legacy/Batch
+DETERMINISM_WORKERS ?= 4
+DETERMINISM_TIMEOUT ?= 2700
+DETERMINISM_AFFINITY = $(if $(DETERMINISM_CPUS),--cpus $(DETERMINISM_CPUS))
+DETERMINISM_LIMITS = $(if $(DETERMINISM_SLOTS),--worker-limit-file $(DETERMINISM_SLOTS)) $(if $(DETERMINISM_RESERVE_GIB),--reserve-gib $(DETERMINISM_RESERVE_GIB))
+DETERMINISM_RUN := .work/current-dets/verified.path
+
+.PHONY: check-vm-determinism
+check-vm-determinism:
+	python3 $(LEGACY_BATCH)/current_test.py
+	lake env python3 $(LEGACY_BATCH)/replay_test.py
+	lake env python3 $(LEGACY_BATCH)/library/proof_only.py --check
+	lake env python3 $(LEGACY_BATCH)/current.py --workers $(DETERMINISM_WORKERS) --timeout $(DETERMINISM_TIMEOUT) \
+		$(DETERMINISM_AFFINITY) $(DETERMINISM_LIMITS) --run-file $(DETERMINISM_RUN)
+	lake env python3 $(LEGACY_BATCH)/replay.py "$$(cat $(DETERMINISM_RUN))" --workers $(DETERMINISM_WORKERS) $(DETERMINISM_AFFINITY)

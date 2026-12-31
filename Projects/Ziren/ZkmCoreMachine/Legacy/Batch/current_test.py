@@ -132,6 +132,53 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual(rows[0]["reason"], "bad P")
                 self.assertNotIn("object_sha256", rows[0])
 
+    def test_live_limits(self):
+        from current_split import capacity
+        with TemporaryDirectory() as tmp:
+            limit, memory = (Path(tmp) / name for name in ("slots", "memory"))
+            self.assertEqual(capacity(4, None, 0, memory), 4)
+            for n in [2, 4, 3, 1]:
+                limit.write_text(f"{n}\n")
+                memory.write_text("MemAvailable:    1048576 kB\n")
+                self.assertEqual(capacity(4, limit, 1, memory), n)
+                self.assertEqual(capacity(4, limit, 2, memory), 0)
+            memory.write_text("MemFree: 123 kB\n")
+            with self.assertRaises(ValueError):
+                capacity(4, limit, 1, memory)
+            for bad in ["0", "-1", "5", "", "two"]:
+                limit.write_text(bad)
+                with self.assertRaises(ValueError):
+                    capacity(4, limit, 0, memory)
+
+    def test_change_limit_does_not_duplicate_jobs(self):
+        from threading import Barrier
+        from unittest.mock import patch
+        import current_split as parts
+        # Only the first job is eligible until it raises the limit. The next
+        # two must run concurrently. Both lower the limit before returning.
+        with TemporaryDirectory() as tmp:
+            limit = Path(tmp) / "slots"
+            limit.write_text("1")
+            jobs = [(Path(tmp), dict(name=str(i), module="Direct"), 3) for i in range(7)]
+            overlap = Barrier(2, timeout=10)
+            started = []
+
+            def run(job):
+                name = job[1]["name"]
+                started.append(name)
+                if name == "0":
+                    current.replace_text(limit, "2")
+                elif name in ("1", "2"):
+                    overlap.wait()
+                    current.replace_text(limit, "1")
+                return job[1]
+
+            with patch.object(parts, "run_one", run):
+                results = parts.batch(jobs, None, None, 2, None, limit_file=limit)
+            self.assertEqual(started[0], "0")
+            self.assertCountEqual(started, [str(i) for i in range(7)])
+            self.assertEqual([r["name"] for r in results], sorted(started))
+
     def test_claim_census(self):
         rows = [dict(name=f"test.{i}", source_sha256="x", status="pass", axioms=[])
                 for i in range(102)]

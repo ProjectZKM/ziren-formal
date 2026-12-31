@@ -33,3 +33,30 @@ Keccak recipe in a temporary copy following the pinned
 [snippet guide](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/fv/lean4/snippets/README.md).
 It compares all 72 regenerated interfaces with the base extraction. Regeneration alone establishes no additional theorem.
 `make check-all` uses this mode.
+
+## Determinism replay
+
+Run `make check-vm-determinism` for the 102 deterministic output claims shared by the 55 chips
+in the [migration plan](Batch/replay.md). This target is part of `make check-all`. It checks
+the pinned AIR, ports and statements, builds the generated proofs and imports each result in
+a fresh Lean process for axiom inspection. It then checks the selected historical proofs
+independently in those same contexts. Each statement counts once.
+
+The [current receipt](Batch/current.json) records the hypotheses, interface hashes and
+axioms per statement. A helper premise remains an obligation even if its use introduces
+no extra Lean axioms. The [transfer plan](Batch/replay.json) fixes the proof chosen for each
+statement. Failure of a selected transfer fails the run.
+
+The batch writes a fresh directory under `.work/current-dets`. Increase
+`DETERMINISM_WORKERS` only when memory permits. A single large chip can require tens
+of GiB. `DETERMINISM_TIMEOUT` sets the compilation timeout in seconds for each
+current proof or split module (default 2700). The last successful current run is recorded in `.work/current-dets/verified.path`.
+
+The current proof scheduler admits a module only after its dependencies finish.
+`DETERMINISM_CPUS` selects a contiguous Linux CPU range. `DETERMINISM_SLOTS`
+names a file containing an integer between one and `DETERMINISM_WORKERS`.
+Replace the file atomically to change the limit on new submissions. Work already
+in progress continues. `DETERMINISM_RESERVE_GIB` pauses dispatch below the
+Linux `MemAvailable` threshold. The check fails if memory remains below that
+threshold with no replay workers running. These controls do not change the
+proof inventory or its axiom policy.

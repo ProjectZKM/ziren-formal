@@ -119,7 +119,21 @@ def finalize(job, parts, start, problem=None):
     return row
 
 
-def batch(jobs, lean4, pins, workers, init):
+def capacity(workers, limit_file, reserve, meminfo=Path("/proc/meminfo")):
+    """A lower cap affects new submissions only. Existing Lean processes keep their outputs."""
+    limit = workers
+    if limit_file is not None:
+        limit = int(limit_file.read_text(encoding="ascii").strip())
+        require(1 <= limit <= workers, "Worker limit outside configured range")
+    if reserve:
+        available = re.search(r"^MemAvailable:\s+(\d+) kB$", meminfo.read_text(), re.M)
+        require(available, "Cannot determine available memory")
+        if int(available[1]) < reserve * 1024**2:
+            return 0
+    return limit
+
+
+def batch(jobs, lean4, pins, workers, init, *, limit_file=None, reserve=0):
     """Share one worker limit between direct proofs and every split module."""
     graph = {}
     parts = {}
@@ -150,7 +164,10 @@ def batch(jobs, lean4, pins, workers, init):
                 else:
                     priority = (2, part)
                 heappush(ready, (priority, i, part))
-            while ready and len(pending) < workers:
+            limit = capacity(workers, limit_file, reserve)
+            if limit == 0 and not pending:
+                raise RuntimeError("Insufficient available memory even with all replay workers idle")
+            while ready and len(pending) < limit:
                 _, i, part = heappop(ready)
                 started.setdefault(i, time.monotonic())
                 if part and i in problems:
@@ -166,7 +183,9 @@ def batch(jobs, lean4, pins, workers, init):
                 pending[task] = i, part
             if not pending:
                 continue
-            for task in wait(pending, return_when=FIRST_COMPLETED).done:
+            # Re-read a raised cap even while the running jobs are long-lived.
+            interval = 2 if ready and (limit_file or reserve) else None
+            for task in wait(pending, timeout=interval, return_when=FIRST_COMPLETED).done:
                 i, part = pending.pop(task)
                 result = task.result()
                 if part is None:

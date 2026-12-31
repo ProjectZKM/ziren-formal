@@ -236,13 +236,21 @@ def main():
     p.add_argument("--output", type=Path, default=inputs.WORK / "current-dets")
     p.add_argument("--stage", type=Path, help="reuse checked derived/ containing base/ and ZirenDet/")
     p.add_argument("--cpus", help="Linux CPU range, one CPU per worker")
+    p.add_argument("--worker-limit-file", type=Path,
+                   help="read the current concurrency limit here before dispatching ready work")
+    p.add_argument("--reserve-gib", type=int, default=0,
+                   help="defer new jobs when Linux MemAvailable is below this threshold")
     p.add_argument("--run-file", type=Path, help="publish the run path after all 102 pass")
     p.add_argument("--record", action="store_true", help="write a new receipt for review")
     args = p.parse_args()
     require(args.workers > 0 and args.timeout > 0, "Use positive limits")
+    require(args.reserve_gib >= 0, "Memory reserve must be nonnegative")
     path = HERE / "current.json"
     if not args.record:
         reference(path)
+    from current_split import batch, capacity
+    initial = capacity(args.workers, args.worker_limit_file, args.reserve_gib)
+    require(initial > 0, "Insufficient memory to start proof replay")
     cpus = cpu_range(args.cpus, args.workers)
     if cpus:
         os.sched_setaffinity(0, cpus)
@@ -257,7 +265,7 @@ def main():
     build = root / "support"
     graph = library.prepare(lean4, build)
     with (root / "library.log").open("w") as log, redirect_stdout(log):
-        library.compile_library(build, graph, args.workers)
+        library.compile_library(build, graph, initial)
         library.audit(build, graph)
     os.environ["LEAN_PATH"] = library.environment(build)["LEAN_PATH"]
     dest = root / "direct"
@@ -271,8 +279,8 @@ def main():
         if slots is not None:
             os.sched_setaffinity(0, {next(slots)})
 
-    from current_split import batch
-    rows = batch(jobs, lean4, scanner, args.workers, init)
+    rows = batch(jobs, lean4, scanner, args.workers, init,
+                 limit_file=args.worker_limit_file, reserve=args.reserve_gib)
     (dest / "results.json").write_text(json.dumps(dict(rows=rows), indent=2) + "\n")
     receipt = json.dumps(report(rows, signatures), sort_keys=True, indent=2) + "\n"
     (root / "current.json").write_text(receipt)
