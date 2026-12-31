@@ -134,6 +134,7 @@ DETERMINISM_WORKERS ?= 4
 DETERMINISM_TIMEOUT ?= 2700
 DETERMINISM_AFFINITY = $(if $(DETERMINISM_CPUS),--cpus $(DETERMINISM_CPUS))
 DETERMINISM_LIMITS = $(if $(DETERMINISM_SLOTS),--worker-limit-file $(DETERMINISM_SLOTS)) $(if $(DETERMINISM_RESERVE_GIB),--reserve-gib $(DETERMINISM_RESERVE_GIB))
+DETERMINISM_ARGS = --workers $(DETERMINISM_WORKERS) $(DETERMINISM_AFFINITY)
 DETERMINISM_RUN := .work/current-dets/verified.path
 
 .PHONY: check-vm-determinism
@@ -141,6 +142,5 @@ check-vm-determinism:
 	python3 $(LEGACY_BATCH)/current_test.py
 	lake env python3 $(LEGACY_BATCH)/replay_test.py
 	lake env python3 $(LEGACY_BATCH)/library/proof_only.py --check
-	lake env python3 $(LEGACY_BATCH)/current.py --workers $(DETERMINISM_WORKERS) --timeout $(DETERMINISM_TIMEOUT) \
-		$(DETERMINISM_AFFINITY) $(DETERMINISM_LIMITS) --run-file $(DETERMINISM_RUN)
-	lake env python3 $(LEGACY_BATCH)/replay.py "$$(cat $(DETERMINISM_RUN))" --workers $(DETERMINISM_WORKERS) $(DETERMINISM_AFFINITY)
+	lake env python3 $(LEGACY_BATCH)/current.py $(DETERMINISM_ARGS) --timeout $(DETERMINISM_TIMEOUT) $(DETERMINISM_LIMITS) --run-file $(DETERMINISM_RUN)
+	lake env python3 $(LEGACY_BATCH)/replay.py "$$(cat $(DETERMINISM_RUN))" $(DETERMINISM_ARGS)
