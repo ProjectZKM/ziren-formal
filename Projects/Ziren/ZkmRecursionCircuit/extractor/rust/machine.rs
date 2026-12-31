@@ -10,6 +10,8 @@ mod leaves;
 mod logup;
 mod prefix;
 mod programs;
+mod query;
+mod query_rounds;
 mod reduction;
 mod shard;
 mod skip;
@@ -41,6 +43,8 @@ pub fn run() {
     branch::run();
     stack::run();
     whir::run();
+    query::run();
+    query_rounds::run();
 }
 
 pub(crate) fn observe(id: u32) {

@@ -16,6 +16,7 @@ public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Branch
 public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Inner
 public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Stack
 public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Whir
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Query
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal
@@ -262,5 +263,31 @@ public theorem whir_messages (y claim : E) (ms : List (Message E)) :
 public theorem whir_terminal (n f : Nat) (fr poly : List E) (ts : List (Term E)) (claim : E) :
     terminalCheck n f fr poly ts claim ↔ Closing n f fr poly ts claim :=
   Proofs.Ziren.ZkmRecursionCircuit.Whir.terminal_iff n f fr poly ts claim
+
+open Proofs.Ziren.ZkmRecursionCircuit.Whir
+
+/-- Authenticate every initial stripe leaf or a single folded leaf in index order. -/
+public theorem whir_leaf (h : Hashing E) (src : Source) (last : Bool)
+    (width : Nat) (q : Query E) :
+    verifyLeaf h src last width q ↔ Valid h src last width q :=
+  verify_leaf_iff h src last width q
+
+/-- Stripe batching and the folded leaf give the specified multilinear evaluation. -/
+public theorem whir_answer (h : Hashing E) (src : Source) (x : E) (challenges : List E)
+    (q : Query E) : foldQuery h src x challenges q = answer h src x challenges q :=
+  fold_query h src x challenges q
+
+/-- The final query uses successive squares of the generator at the LSB-first index. -/
+public theorem whir_query (g : E) (bs : List Bool) (n : Nat) (leaf challenges poly : List E) :
+    checkFinal g bs n leaf challenges poly ↔ FinalQuery g bs n leaf challenges poly :=
+  final_query g bs n leaf challenges poly
+
+open Spec.Ziren.Jagged in
+/-- The verifier consumes all leaves in query order. Each answer and point use the
+same index as its authenticated path, including the final polynomial checks. -/
+public theorem whir_queries (h : Hashing E) (src : Source) (x : E) (g : Base) (n : Nat)
+    (rs : List E) (poly : Option (List E)) (raw : Openings E) (out : List (E × List E)) :
+    verifyQueries h src x g n rs poly raw out ↔ Queries h src x g n rs poly raw out :=
+  queries_iff h src x g n rs poly raw out
 
 end Formal

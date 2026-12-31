@@ -40,7 +40,7 @@ project-independent definitions. [Composition](Composition) connects project res
 and [Claims](Claims.lean) exports the audited statements.
 
 The [recursion inventory](Projects/Ziren/ZkmRecursionCircuit/modules.toml) distinguishes
-eight regenerated modules from seventeen reviewed models. Each reviewed model has a
+eight regenerated modules from eighteen reviewed models. Each reviewed model has a
 source check and a digest. Regeneration cannot overwrite it.
 
 | Module | Current implementation | Next milestone |
@@ -113,6 +113,7 @@ The [shard theorems](Claims/Shard.lean) cover the following components.
 - The [inner evaluation](Projects/Ziren/ZkmRecursionCircuit/Proofs/Inner.lean) closes the second sumcheck with the product of the prefix polynomial and the branching program. Both paths use the same column order.
 - The [stacked PCS verifier](Projects/Ziren/ZkmRecursionCircuit/Proofs/Stack.lean) extends the point, adjusts the claim for new stack coordinates and checks the padded batch evaluation before the WHIR opening.
 - The [WHIR arithmetic](Projects/Ziren/ZkmRecursionCircuit/Proofs/Whir.lean) covers power batching, quadratic sumcheck messages and the final sum of Lagrange and monomial terms.
+- The [WHIR query proof](Projects/Ziren/ZkmRecursionCircuit/Proofs/Query.lean) relates flat leaf positions, authenticated paths, folded answers and final polynomial comparisons to the same sampled indices.
 
 [`jagged_programs`](Claims/Programs.lean) connects the ordinary shard checks to both recursive callers. Within each shard, the [opening witness](Projects/Ziren/ZkmRecursionCircuit/Spec/Opening.lean) shares the zerocheck point, column data, commitment geometry and raw roots. The remaining interfaces cover transcript derivation, AIR and interaction evaluation, and WHIR batch verification.
 

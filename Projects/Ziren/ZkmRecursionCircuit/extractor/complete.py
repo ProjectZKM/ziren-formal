@@ -17,7 +17,7 @@ from recursion_models import REVIEWED, check_inventory, check_models, interpolat
 from sources import (AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CALLER_MODULE,
                      CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE,
                      INNER_MODULE, KEY_MODULE, LEAVES_MODULE, LOGUP_MODULE, OPENING_MODULE,
-                     P3, PINS, PREFIX_MODULE, PROGRAM_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
+                     P3, PINS, PREFIX_MODULE, PROGRAM_MODULE, QUERY_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
                      SHRINK_MODULE, SKIP_MODULE, STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE,
                      WHIR_MODULE, WORK, ZERO_MODULE, require, unpack)
 from sumcheck import check_sumcheck
@@ -60,6 +60,7 @@ def extract_complete(tmp):
         LOGUP_MODULE: (check_logup, repo, layers),
         OPENING_MODULE: (check_opening, repo),
         PREFIX_MODULE: (check_prefix, repo, prefix),
+        QUERY_MODULE: (check_query, observed),
         REDUCTION_MODULE: (check_reduction, repo),
         SHARD_MODULE: (check_shard, repo),
         SKIP_MODULE: (check_skip, repo),
@@ -93,6 +94,17 @@ def check_binding(observed):
     # The compiled probe checks both rings directly and emits no Lean text.
     marker = "PASS geometry hash, conditional round binding and both inner rings"
     require(observed.count(marker) == 1, "Missing geometry binding check")
+
+
+QUERY_MARKERS = (
+    "PASS WHIR exponent and Merkle indexing in both programs",
+    "PASS WHIR single and mixed rounds, query indices, leaf paths and roots in both inner rings",
+)
+
+
+def check_query(observed):
+    for marker in QUERY_MARKERS:
+        require(observed.count(marker) == 1, f"Missing or duplicate WHIR probe {marker}")
 
 
 def check_whir(repo, events):
@@ -404,6 +416,8 @@ def instrument_callers(src):
     for name, first, last in [("batch", 470, 483), ("message", 504, 506), ("next", 518, 518)]:
         whir = whir.replace(f"    // @{name}", "\n".join(lines[first-1:last]))
     (machine / "formal_callers/whir.rs").write_text(whir)
+    for name in ("query.rs", "query_rounds.rs"):
+        shutil.copyfile(Path(__file__).parent / "rust" / name, machine / "formal_callers" / name)
     shutil.copyfile(ROOT / "Projects/Ziren/ZkmRecursionCircuit/extractor/rust/stack.rs", machine / "formal_callers/stack.rs")
     shutil.copyfile(ROOT / "Projects/Ziren/ZkmRecursionCircuit/extractor/rust/branch.rs", machine / "formal_callers/branch.rs")
     shutil.copyfile(ROOT / "Projects/Ziren/ZkmRecursionCircuit/extractor/rust/prefix.rs", machine / "formal_callers/prefix.rs")

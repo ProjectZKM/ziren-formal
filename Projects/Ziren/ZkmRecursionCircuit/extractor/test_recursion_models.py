@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
 from bounds import check_bounds
-from complete import check_binding
+from complete import QUERY_MARKERS, check_binding, check_query
 from extract import sync_outputs
 from probe import RUST
 from recursion_models import GENERATED, REVIEWED, check_inventory, check_models, interpolate
@@ -70,6 +70,13 @@ class ModelTests(unittest.TestCase):
         (self.root / "Unused.lean.in").touch()
         with self.assertRaisesRegex(SystemExit, "Unexpected recursion template"):
             check_inventory(self.outputs, self.root, self.root)
+
+    def test_query_evidence(self):
+        check_query(QUERY_MARKERS)
+        for marker in QUERY_MARKERS:
+            for observed in ([marker], [*QUERY_MARKERS, marker]):
+                with self.assertRaisesRegex(SystemExit, "Missing or duplicate WHIR probe"):
+                    check_query(observed)
 
     def test_missing_observations(self):
         with self.assertRaisesRegex(SystemExit, "Missing geometry binding"):

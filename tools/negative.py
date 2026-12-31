@@ -10,7 +10,7 @@ BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "Projects/BitcoinStarkVerifier/WhirGc/extractor"))
 from bitcoin import MODULE as TAPE_MODULE
 from sources import (AGG, AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE,
-                     HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE, LEAVES_MODULE, LOGUP_MODULE, OPENING_MODULE, PREFIX_MODULE, PROGRAM_MODULE, PROVER, REDUCTION_MODULE, ROOT, SHARD_MODULE,
+                     HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE, LEAVES_MODULE, LOGUP_MODULE, OPENING_MODULE, PREFIX_MODULE, PROGRAM_MODULE, PROVER, QUERY_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
                      SHRINK_MODULE, SKIP_MODULE,
                      STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, WHIR, WHIR_MODULE, WORK, ZERO_MODULE, require)
 
@@ -76,10 +76,16 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     (root / ".lake").mkdir()
     (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
     # Test dependents before mutating their imports.
+    check_cases(root, [(QUERY_MODULE, "leaf_iff", "bits.zip path", "bits.reverse.zip path")])
+    check_cases(root, [(QUERY_MODULE, "exponent", "(g*g) bs", "(g+g) bs")])
+    check_cases(root, [(QUERY_MODULE, "virtual_eq", "batch x 1 0", "batch x x 0")])
+    check_cases(root, [(QUERY_MODULE, "final_query", "expLoop 1 g bits", "expLoop 1 g bits.reverse")])
     check_cases(root, [(TAPE_MODULE, "layout", ".Add, .full, .full => ⟨[.highL, .lowL",
                         ".Add, .full, .full => ⟨[.lowL")])
     check_cases(root, [(TAPE_MODULE, "layout", ".Sub, .prior, .literal => ⟨[], .Sub",
                         ".Sub, .prior, .literal => ⟨[], .Add")])
+    check_cases(root, [(QUERY_MODULE, "grouped", "ls.drop k", "ls.drop (k+1)")])
+    check_cases(root, [(QUERY_MODULE, "queries_iff", "monoEval p z.2", "monoEval p.reverse z.2")])
     check_cases(root, [(WHIR_MODULE, "batch_eq", "(coeff * x)", "(coeff + x)")])
     check_cases(root, [(WHIR_MODULE, "messages_iff", "m.a + m.a + m.b", "m.a + m.b")])
     check_cases(root, [(WHIR_MODULE, "mono_weights", "ws ++ ws.map", "ws.reverse ++ ws.map")])

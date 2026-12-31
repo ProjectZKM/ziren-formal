@@ -94,3 +94,7 @@ import Claims
 #print axioms Formal.fleet_report
 #print axioms Formal.fleet_preemption
 #print axioms Formal.fleet_retry
+#print axioms Formal.whir_leaf
+#print axioms Formal.whir_answer
+#print axioms Formal.whir_query
+#print axioms Formal.whir_queries
