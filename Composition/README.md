@@ -11,6 +11,7 @@ The [segment model](Ziren/Segments.lean) defines a nonempty walk over a list of 
 3. [Root composition](Ziren/Root.lean) uses the linked program theorem, the digest binding premise for the two rows and the completion replay equivalence. It proves the walk, completion flag, preserved public words, output digest and consistency of each completion guard with the recorded instruction checks.
 4. [Ordinary shards](Ziren/Jagged.lean) instantiate the top two program checks with the shard equations and opening interface. Internal nodes use the same Compress verifier. Supported shapes at the top, ordered opening batches and the root of unity are explicit inputs.
 5. [WHIR rounds](Ziren/Whir.lean) instantiate the opening interface with a sequence of authenticated queries, mixed claims and a terminal equation. Each caller supplies its own transcript relation.
+6. [WHIR transcript replay](Ziren/Transcript.lean) uses one schedule for the extracted sequence of challenger events and the opening checks. Its context fixes the proof data, configuration and initial state.
 
 The conclusion concerns the designated public words and digest mode. It permits the row to change when Shrink rewrites its digest. The verifier guard checks a single coordinate. Full verifier acceptance, extraction of a certified tree from an accepted proof, authorization of the trusted root, VM trace validity and the full Normalize verifier, backend correctness and protocol soundness remain separate obligations.
 

@@ -121,3 +121,6 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.whir_mix`|Both WHIR contribution loops use consecutive powers of one round challenge, with Lagrange terms before monomial terms.|propext, Quot.sound|
 |`Formal.whir_batch_checks`|The composed batch checks agree with the message, query and terminal equations for an arbitrary number of rounds with a supplied transcript.|propext, Classical.choice, Quot.sound|
 |`Formal.whir_programs`|With linked digests and the stated transcript and AIR interfaces, ordinary Compress and Shrink enforce the WHIR equations and preserve the completed root statement.|propext, Classical.choice, Quot.sound|
+|`Formal.whir_event_order`|The extracted WHIR event order agrees with the prescribed batch, folding, query and final phases for the supplied schedule.|propext, Quot.sound|
+|`Formal.whir_transcript`|For aligned grinding inputs and an admissible initial buffer, circuit replay checks the same scalar outputs and final state as the host duplex for every folding message.|propext, Classical.choice, Quot.sound|
+|`Formal.whir_transcript_openings`|The recursive opening check uses a single schedule for both the host transcript and the WHIR equations under the supplied proof and configuration relation.|propext, Classical.choice, Quot.sound|

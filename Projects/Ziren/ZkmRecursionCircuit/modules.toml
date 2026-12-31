@@ -9,6 +9,7 @@ KeyPaths = ["@LEFT@", "@RIGHT@", "@KEYS@"]
 Mixing = []
 Programs = ["@MODES@"]
 Shrink = []
+Transcript = []
 
 # Each model has one source check. Changes to the model require a separate digest review.
 [reviewed]

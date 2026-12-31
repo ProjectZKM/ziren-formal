@@ -101,3 +101,6 @@ import Claims
 #print axioms Formal.whir_mix
 #print axioms Formal.whir_batch_checks
 #print axioms Formal.whir_programs
+#print axioms Formal.whir_event_order
+#print axioms Formal.whir_transcript
+#print axioms Formal.whir_transcript_openings

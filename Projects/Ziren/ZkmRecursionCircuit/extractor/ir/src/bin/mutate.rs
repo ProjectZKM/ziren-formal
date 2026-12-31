@@ -6,6 +6,33 @@ use syn::{parse_quote, visit_mut::VisitMut, BinOp, Expr, ExprBinary, ExprMethodC
 struct Mutation(String, usize);
 
 impl VisitMut for Mutation {
+    fn visit_block_mut(&mut self, block: &mut syn::Block) {
+        let first: syn::Stmt = parse_quote!(observe_ext_element::<C, FC>(builder, challenger, c0););
+        let discarded: syn::Stmt = parse_quote!(let _batch = challenger.sample_ext(builder););
+        let ss = &mut block.stmts;
+        match self.0.as_str() {
+            "observations" => {
+                if let Some(i) = ss.iter().position(|s| *s == first) {
+                    ss.swap(i, i + 1);
+                    self.1 += 1;
+                }
+            }
+            "hidden" | "no-discard" | "unknown" => {
+                if let Some(i) = ss.iter().position(|s| *s == discarded) {
+                    match self.0.as_str() {
+                        "hidden" => ss.insert(i, parse_quote!(hidden!(challenger);)),
+                        "no-discard" => {
+                            ss.remove(i);
+                        }
+                        _ => ss[i] = parse_quote!(let _batch = challenger.other(builder);),
+                    }
+                    self.1 += 1;
+                }
+            }
+            _ => {}
+        }
+        syn::visit_mut::visit_block_mut(self, block)
+    }
     fn visit_expr_field_mut(&mut self, e: &mut syn::ExprField) {
         if matches!(&e.member, syn::Member::Named(id) if id == "is_complete")
             && matches!(&*e.base, Expr::Path(p)
@@ -19,6 +46,13 @@ impl VisitMut for Mutation {
     }
 
     fn visit_expr_method_call_mut(&mut self, e: &mut ExprMethodCall) {
+        if self.0 == "query-width"
+            && self.1 == 0
+            && *e == parse_quote!(challenger.sample_bits(builder, prev_domain_log))
+        {
+            e.args[1] = parse_quote!(n);
+            self.1 += 1;
+        }
         if self.0 == "complete" && e.method == "assert_felt_ne" {
             e.method = parse_quote!(assert_felt_eq);
             self.1 += 1;

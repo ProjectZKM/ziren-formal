@@ -9,11 +9,11 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
 from builder_ir import check_callers, lower, normalized, render_complete
-from complete import extract_mix
+from complete import extract_whir
 from fold import render_fold
 from probe import install_complete, install_fold, isolated_fold, run as run_probe, unpack_ziren
 from sources import (CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, FOLD_MODULE, MIXING_MODULE, P3, ROOT,
-                     SHRINK_MODULE, WORK, require)
+                     SHRINK_MODULE, TRANSCRIPT_MODULE, WORK, require)
 
 
 # The full probe and this isolated one build the same crate with different drivers.
@@ -35,15 +35,35 @@ def mix_controls(repo):
     with tempfile.TemporaryDirectory(dir=WORK) as directory:
         path = Path(directory) / "mix.rs"
         path.write_text(mutate(source, "mix"))
-        require(extract_mix(path) == expected, "Incorrect WHIR coefficient translation")
+        require(extract_whir(path, "whir_mix") == expected, "Incorrect WHIR coefficient translation")
         path.write_text(mutate(source, "mix-unsupported"))
         try:
-            extract_mix(path, stderr=subprocess.PIPE)
+            extract_whir(path, "whir_mix", stderr=subprocess.PIPE)
         except subprocess.CalledProcessError as err:
             require("unsupported WHIR operation" in err.stderr, "Unexpected WHIR diagnostic")
         else:
             raise AssertionError("Accepted an unsupported WHIR operator")
     print("PASS WHIR coefficient change translated and unsupported operator rejected")
+
+
+def transcript_controls(repo):
+    source = (repo / CIRCUIT.directory / "src/whir_circuit.rs").read_text()
+    baseline = (ROOT / TRANSCRIPT_MODULE).read_text()
+    expected = baseline.replace(".a, .b, .c", ".b, .a, .c", 1)
+    require(expected != baseline, "Missing WHIR message observations")
+    with tempfile.TemporaryDirectory(dir=WORK) as directory:
+        path = Path(directory) / "verifier.rs"
+        path.write_text(mutate(source, "observations"))
+        require(extract_whir(path, "whir_events") == expected, "Lost WHIR observation order")
+        for case in ("hidden", "unknown", "query-width", "no-discard"):
+            path.write_text(mutate(source, case))
+            try:
+                extract_whir(path, "whir_events", stderr=subprocess.PIPE)
+            except subprocess.CalledProcessError as err:
+                require("WHIR transcript:" in err.stderr, f"Unexpected WHIR diagnostic for {case}")
+            else:
+                raise AssertionError(f"Accepted a changed WHIR transcript in {case}")
+    print("PASS WHIR observation order translated and four unsupported edits rejected")
 
 
 def trace_fold(repo, children=None):
@@ -173,6 +193,7 @@ def main():
     with tempfile.TemporaryDirectory(dir=WORK) as directory:
         repo = unpack_ziren(Path(directory))
         mix_controls(repo)
+        transcript_controls(repo)
         install_complete(repo)
         complete = run(repo, "zkm-recursion-compiler", "formal-complete")
         check(complete, "complete", COMPLETE_MODULE, render_complete)

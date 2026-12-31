@@ -11,3 +11,4 @@ import Claims.Settlement
 import Claims.Fleet
 import Claims.Placement
 import Claims.Whir
+import Claims.Transcript

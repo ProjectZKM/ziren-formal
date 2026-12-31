@@ -12,7 +12,7 @@ The [audited claims](STATUS.md) depend only on `propext`, `Classical.choice` and
 
 ## Recursion builder extraction
 
-The [inventory](Projects/Ziren/ZkmRecursionCircuit/modules.toml) distinguishes nine generated modules and eighteen reviewed models. Four generated modules retain [templates with source-derived fields](docs/recursion-ir.md#reproduction). For each reviewed model, the [checker](Projects/Ziren/ZkmRecursionCircuit/extractor/complete.py) verifies its SHA-256 digest and runs the registered source or trace check. A digest identifies the text under review. Correspondence between the Lean definitions and all possible Rust executions remains a separate obligation.
+The [inventory](Projects/Ziren/ZkmRecursionCircuit/modules.toml) distinguishes ten generated modules and eighteen reviewed models. Four generated modules retain [templates with source-derived fields](docs/recursion-ir.md#reproduction). For each reviewed model, the [checker](Projects/Ziren/ZkmRecursionCircuit/extractor/complete.py) verifies its SHA-256 digest and runs the registered source or trace check. A digest identifies the text under review. Correspondence between the Lean definitions and all possible Rust executions remains a separate obligation.
 
 The [driver](Projects/Ziren/ZkmRecursionCircuit/extractor/rust/assert_complete.rs) includes the unmodified [Rust function](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/complete.rs#L19-L73) in a temporary copy of the pinned workspace. It uses the actual `Builder<InnerConfig>`, `RecursionProgramType::Compress` and `RecursionPublicValues` layout. Each of the 248 public slots receives a distinct symbolic register. The flag argument is independent of the public `is_complete` slot.
 
@@ -106,7 +106,13 @@ The [extractor](Projects/Ziren/ZkmRecursionCircuit/extractor/ir/src/bin/whir_mix
 
 The [composition](Composition/Ziren/Whir.lean) is a hand-written model of the schedule. Induction relates the consumed prefix of challenges to the remaining folds for any number of nonfinal rounds. Queries use the preceding commitment. The [mixing proof](Projects/Ziren/ZkmRecursionCircuit/Proofs/Mixing.lean) gives consecutive powers across both sets of answers. The last round checks the final polynomial and the accumulated terminal equation.
 
-The [transcript relation](Projects/Ziren/ZkmRecursionCircuit/Spec/WhirRounds.lean) must connect each schedule to its proof and public inputs. It must fix the challenges, query indices, rates, root updates, out-of-domain samples, dimensions and proof-of-work checks under the selected configuration. The layout predicate checks the total dimension and final polynomial length. The domain generator, general correspondence of the Rust control flow, hash binding, backend semantics and protocol soundness remain external.
+The layout predicate checks the total dimension and final polynomial length. The domain generator, general correspondence of the Rust control flow, hash binding, backend semantics and protocol soundness remain external.
+
+### WHIR transcript
+
+The [extractor](Projects/Ziren/ZkmRecursionCircuit/extractor/ir/src/bin/whir_events.rs) reads the order of challenger calls in five phases of the [pinned verifier](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8a/crates/recursion/circuit/src/whir_circuit.rs#L463-L653). It checks Rust syntax before macro expansion and type checking. The [proof](Projects/Ziren/ZkmRecursionCircuit/Proofs/Transcript.lean) interprets these instructions over a supplied schedule and compares them with an independent event list. The [composition](Composition/Ziren/Transcript.lean) relates the scalar requests to host duplex outputs and the exit state, using the same schedule for the opening equations.
+
+The two executions share a permutation and the [scalar encoding](Projects/Ziren/ZkmRecursionCircuit/Spec/Transcript.lean). Discarding an extension sample consumes five scalar reads. A zero-width work check consumes nothing. The caller must connect the schedule, grinding witnesses, bit widths, roots, dimensions and entry state to the actual proof and configuration. The five-limb encoding of extension values, canonical bit decomposition and challenger helpers still need source-level justification.
 
 ### Ordinary shard openings
 

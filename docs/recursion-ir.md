@@ -188,5 +188,5 @@ reviewed translation.
 | 1 | Range checks and sponge | Relate hint constraints and ordered permutation inputs to their gate semantics. Keep the permutation contract explicit. |
 | 2 | Duplex, key paths and dispatch | Replay observations and challenge reads in order for each supported mode. |
 | 3 | Shard verification | Link sumcheck, LogUp, zerocheck and opening obligations to the same child, transcript and authorized key. |
-| 4 | WHIR and program composition | Audit the [round composition](../Composition/Ziren/Whir.lean) against transcript generation and host scheduling. Discharge the remaining protocol premises. |
+| 4 | WHIR and program composition | Connect the [extracted event order](../Projects/Ziren/ZkmRecursionCircuit/Generated/Transcript.lean) and [duplex replay](../Composition/Ziren/Transcript.lean) to the host proof layout and verifier configuration. Discharge the remaining protocol premises. |
 | 5 | Backend refinement | Relate the exported instructions to assembled execution and the recursion AIR. Discharge generation assumptions separately. |
