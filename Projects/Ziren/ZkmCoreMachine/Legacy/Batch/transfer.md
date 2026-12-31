@@ -46,7 +46,7 @@ AIR and ports, plus eight with changes to the statement. These 55 chips
 contain all 23 archived selector claims. The current pin has 29 claims.
 The remaining six belong to KeccakSponge, U256AddSub, U256Bitwise,
 U256Compare, U256Shl and U256Shr. They have no archived selector claim
-and fall outside this migration.
+and fall outside this migration. The [second batch](second.md) proves them.
 
 The [checker](transfer.py) authenticates both archives and regenerates the
 base AIR with the pinned Rust extractor. It reproduces the complete chip

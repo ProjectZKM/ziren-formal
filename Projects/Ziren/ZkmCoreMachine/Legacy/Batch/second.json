@@ -1,0 +1,658 @@
+{
+  "generated": "c082ade5ba64366989355f9ffbb27d6b23ddbb861ca2466aa8f6a2d5c659d44c",
+  "lemmas": {
+    "ByteTables": "5beaca47936159671dd28a9eddef6ed99e201de5e4732079b9058c3f53648f5a",
+    "Domain": "d62a8d1354dfb70f3105a5399e6753a049a4a7344e67e7b2e52e10e391073689",
+    "Extraction": "5f462681843a0364e61355e08152aea274d6f9834491a89a8de69994b5bb4b99",
+    "Proofs": "13a00f6d107598d742ca80d68ec1e20642d68aff161c888c9d8b54b4045b6483",
+    "ShiftRow": "35459b6b32b996e410cbeb5dfe54d3271d4a8de352571c9b07f1ed2b4ecb0818"
+  },
+  "results": {
+    "ZirenDet.Chips.KeccakSponge.KeccakSponge_flags_0.deterministic": {
+      "air": "4c29241bd4ff9814de415d7c03035c6347f5bbfd5b7fd091234574664fae8ece",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 100,
+      "inputs": 103,
+      "outputs": 103,
+      "ports": "d452ff24ce9b027337398adddaa67fffe443d471ee200ed8a0fa8e39f23b007e",
+      "premises": [
+        "h_layerRel",
+        "h_layerRel'"
+      ],
+      "source": "63ec1f9f68c1b1171825b46f9489d84509a95bf09e79973a21a5aa65072ac290",
+      "statement": "d4b0ff3d5930dbac1df0d726e52675116dd585e05d335241a127a66bfc89aead",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.KeccakSponge.KeccakSponge_flags_1.deterministic": {
+      "air": "b511475493e5e31c29abb4108bb74d2c49c1d027fbac124dd940deecbdcefd5e",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 100,
+      "inputs": 103,
+      "outputs": 103,
+      "ports": "232b9ad802060953f85ec93285db3c9d531364218bb0cb37a78796a447954ee4",
+      "premises": [
+        "h_layerRel",
+        "h_layerRel'"
+      ],
+      "source": "83b63ea009942dea7d37579b37a7ddea942a93d3c178c3acb2b25fb11a5915a6",
+      "statement": "fa534524bb848d8d2ea81efa2366f96413963b906b7e977eee56a2c3cb219627",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.KeccakSponge.KeccakSponge_flags_2.deterministic": {
+      "air": "fb3b7c8dcb2cd88b7aee3589da1165395083c28e96bf656907ab5019be3c2916",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 100,
+      "inputs": 103,
+      "outputs": 103,
+      "ports": "b980409291257f57515981a2e7ae752706350353c90356ec5b07c847bab0ab56",
+      "premises": [
+        "h_layerRel",
+        "h_layerRel'"
+      ],
+      "source": "7f0764aa09a33f7eb0b754c8dcf0508b418988a2c09a0a201295ab5d8637a4d6",
+      "statement": "bc6e637a2224f5e6785fee2d275d9084fb96cb6f66307c3351fe4dba95e4e5aa",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.KeccakSponge.KeccakSponge_flags_3.deterministic": {
+      "air": "2f8ed7e617037f58fd89abb2eed94ff1ef2855a7f922104da2f30ea84559fa95",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 100,
+      "inputs": 103,
+      "outputs": 103,
+      "ports": "f2535271e5af111cda9edb5c7207f990617649351a305c9614ba9b04a9a427e8",
+      "premises": [
+        "h_layerRel",
+        "h_layerRel'"
+      ],
+      "source": "89caa5ae9706f8bf727d70c2474958e23bff3c3a0d161a80d114d1d98c5e80e4",
+      "statement": "5e8cbd5de6388d548308f36f78a148c2dd92bf85eb96e8012e1bd1e3b7cf2ed4",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.KeccakSponge.KeccakSponge_flags_4.deterministic": {
+      "air": "483602435cc49c319aa4f8ea61c7608257cecc4f61adfa1bb503ab15196bc2bc",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 100,
+      "inputs": 103,
+      "outputs": 103,
+      "ports": "4dfe799da2603550f90480c9d71712a9dbdf837187b00ef0bcb5d8d5665d47f1",
+      "premises": [
+        "h_layerRel",
+        "h_layerRel'"
+      ],
+      "source": "dcd96a7a0ff47bc3dae44fc6c60451a03e250ebfc21d6b4b5de5b3e4d2fc80fd",
+      "statement": "e952dd7779051eadab123cfeaac7d8661870bf563d91a4fef9d9bfb9176acedd",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.KeccakSponge.KeccakSponge_flags_5.deterministic": {
+      "air": "f30c14919b473f1cc18102cdfb9cbd06896b26126946eed5a055241aa5d7a9cc",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 100,
+      "inputs": 103,
+      "outputs": 103,
+      "ports": "417739ef132181d36d9dc800a2d1bbdd1d6958aa652ba64fd75345b2173b00d1",
+      "premises": [
+        "h_layerRel",
+        "h_layerRel'"
+      ],
+      "source": "fc22b40a799cdde8d6dd327e250e0fcfe3eb32e87e0550102924ff06bb5322d5",
+      "statement": "70ba765d8e75e330de65652ab8646eb38da8e79144f44daa9192924003a0a698",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.KeccakSponge.top.postconditions": {
+      "air": "112817b4a28baf99e75eabe73b2ca29b68d4f83419e4657d883b9d1fffe14b7a",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 6,
+      "inputs": 0,
+      "outputs": 6,
+      "ports": "a42a6ce86814843565ca4ab00a695ebd9c1e17044705757b632c6028d55e3982",
+      "premises": [],
+      "source": "10949a87de49c554ac1f748acb0f0f0dc8252922b9381b1d5041e06f2909b194",
+      "statement": "9c2d26c094be8083c7556592096fe7be91f56ec43e95a6150e096f021ac6cefa",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.MemoryImage.MemoryImage.deterministic": {
+      "air": "d170e53467f93a7939cff485701c06adc09ea472ceafa13a33b5f9e6fb0e7358",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 5,
+      "inputs": 5,
+      "outputs": 5,
+      "ports": "be136bcc4975b02d1bf3d194816b0f877e8df38654eeaf0085ff7c69d19050ae",
+      "premises": [],
+      "source": "57f58af6af0fbd3afa0154f72a1466f220d856b308fae533712641092f10b8f1",
+      "statement": "f951fb372728b53780d17619ec7430f06574b8e1c450bbf5cfbe811235790f0f",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.MemoryProgram.MemoryProgram.deterministic": {
+      "air": "5a034e232752e066994714e7ae7f74b7b3aeb98e10523e19123d41f7a711a30b",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 5,
+      "inputs": 7,
+      "outputs": 5,
+      "ports": "78dada91c5da93ac7e94dc95aca511169b4deef15715c4677fdd971312fbe77c",
+      "premises": [],
+      "source": "6c919d2ae0a7037d7e42a32f4e60d741cbf09b1e916cbc9147c3df79e8924a25",
+      "statement": "f951fb372728b53780d17619ec7430f06574b8e1c450bbf5cfbe811235790f0f",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.ShaCompressControl.ShaCompressControl.deterministic": {
+      "air": "062ef9142432ad441de8fbce1a30255923b64e449a39cf7c3afd3875e9a2a40a",
+      "assumed": 32,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 0,
+      "inputs": 36,
+      "outputs": 36,
+      "ports": "16b8e2f28b6c105e8d7e6d88fd5e8a31616d1db19e2715e3512a809272b81fa0",
+      "premises": [],
+      "source": "d3b05f19c4c4a93aad1c062e2b27f85a8eb68f2f32efdf70d0d6650fe8b95f73",
+      "statement": "f951fb372728b53780d17619ec7430f06574b8e1c450bbf5cfbe811235790f0f",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.ShaExtendControl.ShaExtendControl.deterministic": {
+      "air": "96757e7397452239d17bb50a118b8544b132234c7b6bdb6b7ffdf4d2bbc926bb",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 0,
+      "inputs": 3,
+      "outputs": 3,
+      "ports": "38f9dd187f62f54f0cab1b2d10157b67c1acd5694eb08d96ddcca47080bceca6",
+      "premises": [],
+      "source": "ec0006fd129cfaea87c7d41edf8bcf0d4878c706194fab257ed75eabbb07611a",
+      "statement": "f951fb372728b53780d17619ec7430f06574b8e1c450bbf5cfbe811235790f0f",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256AddSub.U256AddSub_is_add.deterministic": {
+      "air": "7a61cdf522e638a02c4cfad6badc84b2b91b74f119f7566a5b6895a85a5c0b7f",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 48,
+      "inputs": 86,
+      "outputs": 80,
+      "ports": "353280620aeb02bf074164bc2ce0c7b2b91dc220471055769f15ed642f29bd4b",
+      "premises": [],
+      "source": "f73218919b62ae34e267bb5a44b30b2d75304b837e51839986e9f3d095972f20",
+      "statement": "f951fb372728b53780d17619ec7430f06574b8e1c450bbf5cfbe811235790f0f",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256AddSub.U256AddSub_is_sub.deterministic": {
+      "air": "41f010d5e7244a94d068e62dd1e47bcf9b2872a639e1de23ebce30ddc3bb4fe7",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 48,
+      "inputs": 86,
+      "outputs": 80,
+      "ports": "212b21e07b77dce0469191688393f803da5ef98754d8d4ec3ddf73bf82267d1f",
+      "premises": [],
+      "source": "57dea9d11eadf9f71a76c60d7fc5a7d295280b778e0390fe82da75567f87b520",
+      "statement": "f951fb372728b53780d17619ec7430f06574b8e1c450bbf5cfbe811235790f0f",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256AddSub.top.postconditions": {
+      "air": "9d643af871f756992ecd16c58f16bc13d67509c24e80c0f0ad4343b34173e8db",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 2,
+      "inputs": 0,
+      "outputs": 2,
+      "ports": "ef3b501493113cd0a131d479e45f0e0fee7abf0432cf2aa7129701fd270db7f6",
+      "premises": [],
+      "source": "ee3b21e7531a0044a1c2c3dcf4eecf1531ea47c3a30a881c2aeb1619e0d47b7f",
+      "statement": "de76c11e16dd6070c3087ad4a5ef18195574edeb788c1a70d876e4f724970c78",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256Bitwise.U256Bitwise_is_and.deterministic": {
+      "air": "a25ea872ed7ec1af7712c6f0206dc582a6a010107a145a80ea5b3788557b3eb5",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 48,
+      "inputs": 86,
+      "outputs": 80,
+      "ports": "674953715b9ec2f4f8b3629fce064d8eaca6950a74bb966d1175f3df22dd3bc8",
+      "premises": [
+        "h_byte_and"
+      ],
+      "source": "8643974de5e3aa34df554c23d7464fa333bed128f5b7ce7e279ad0bd599c688a",
+      "statement": "ecc2629cd574c0ec0cbeaad68029b9e872ead8943b067a67b1fba4582311d3e8",
+      "status": "pass",
+      "table": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "source": "c5f7ecab6742f284d2e713b6993c6c9fb9be92a1d73da6ceff44ce3191a340f1",
+        "status": "pass"
+      }
+    },
+    "ZirenDet.Chips.U256Bitwise.U256Bitwise_is_not.deterministic": {
+      "air": "41ca53971c100051e29565cfe764085adcc7e8a2a8e07961b6f8f04c4b014c62",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 40,
+      "inputs": 46,
+      "outputs": 40,
+      "ports": "47fc8e8037fe51f96409e42cc01a2ad5a5b2c7a1ee53b808c55f27795dfb7191",
+      "premises": [],
+      "source": "5cc92c0ec00968b8ed8c5b2f944b4d9a769da9f4cec349e7ce231dc28264efc7",
+      "statement": "476374cc82842207328c3ff35a8d84cc61746680f09539232cd6de3b40f57fad",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256Bitwise.U256Bitwise_is_or.deterministic": {
+      "air": "da210df87fd6e048dd7beae48e17d9730ab76d861deda4de5ae7d84a6f06ea90",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 48,
+      "inputs": 86,
+      "outputs": 80,
+      "ports": "ce5dfd74a72dfe82abc803f743da06c6d1495d8f0142d65c0fb6b57855694e91",
+      "premises": [
+        "h_byte_or"
+      ],
+      "source": "1aa3f522205e3a6c4cb2cb6489f15b512e29484b9841701aee098ba70174551e",
+      "statement": "cd9e1e84ee641e9f0810539d0faa6b11ac82d66880540eb03f561ac80f2b9ac1",
+      "status": "pass",
+      "table": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "source": "0123defe6e6b0b5f285f90e30d469e992b225dd0b63d9f21b3d5102e55b890e1",
+        "status": "pass"
+      }
+    },
+    "ZirenDet.Chips.U256Bitwise.U256Bitwise_is_xor.deterministic": {
+      "air": "062bd9bf4b5c74a6c209f1ccbb0f4fd2751c17a3a5cdcbf0a2d1eabf3ec44c0e",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 48,
+      "inputs": 86,
+      "outputs": 80,
+      "ports": "ab8bf18027438af1397dc18d9982f1d64e11e1b381438bff0122c35bb0c22f13",
+      "premises": [
+        "h_byte_xor"
+      ],
+      "source": "412b5cae8b0f8e1bc4f020fceb7c5bbd0217dee1ec6dae21b640068cfb540691",
+      "statement": "0c325090894d2614dd24dc6e948f4915c738a7e346b963577bff8bcbdc196739",
+      "status": "pass",
+      "table": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "source": "6b096bebf6ad6ebd2db81030204a358ef61ed9e02700ec64dc51060ad81e3666",
+        "status": "pass"
+      }
+    },
+    "ZirenDet.Chips.U256Bitwise.top.postconditions": {
+      "air": "a067270a4b0962a72c60f486b345d615d3ae58940cc450d0d40111a5cfe11faf",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 4,
+      "inputs": 0,
+      "outputs": 4,
+      "ports": "7940ef25b951fa5144b8d3e269bb4aea1bbf829ff9419ede38bb7caea24da459",
+      "premises": [],
+      "source": "c34e7936ceeebfecd9a2bec6dce37881a9902d2ebc231b822792af1b49d25ece",
+      "statement": "9ddf91ce74a3ec423e9faed20935a095c3667214d329bec1cf3faf586f00c8e6",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256Compare.U256Compare_is_eq.deterministic": {
+      "air": "a84f9c633d944fd44e1fe9920d53a1cb5868e29532e179de94b8705e37d5e216",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 17,
+      "inputs": 86,
+      "outputs": 49,
+      "ports": "c8c24ebb3ff7d4b50fdf3ee2f3e484f0ca8aabd93343630a342fa9b97f52d19a",
+      "premises": [],
+      "source": "0d2c69a37abd02b4db6f7f5e09218e63d172315100fd73bcbbeefa24f4222f33",
+      "statement": "f951fb372728b53780d17619ec7430f06574b8e1c450bbf5cfbe811235790f0f",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256Compare.U256Compare_is_gt.deterministic": {
+      "air": "584bf2c9287b94802345d27fca8ca215af2f0a16f41f6baf032352465119812b",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 17,
+      "inputs": 86,
+      "outputs": 49,
+      "ports": "e05876b61cf15aa78286a6ae617cf938407b1eaaa890732190a462f6b3dbe628",
+      "premises": [],
+      "source": "3198de28e2e1c3ee9e403577e6fe07d2c6283bd63f9c0872e7836d2b218cd277",
+      "statement": "f951fb372728b53780d17619ec7430f06574b8e1c450bbf5cfbe811235790f0f",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256Compare.U256Compare_is_iszero.deterministic": {
+      "air": "adad771abf50ba1150971ac491dbc9cd8052b95a9a785f374d8693c78272a980",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 9,
+      "inputs": 46,
+      "outputs": 9,
+      "ports": "69735ed48f957a88c122c9eeba8985ee9bfc50a77f4e0f0281f790cbb944e61d",
+      "premises": [],
+      "source": "be5d8b178e3d7fac5b8106dede3ef7ea0e0a500ad7b4238d0840c1fcd739a443",
+      "statement": "f951fb372728b53780d17619ec7430f06574b8e1c450bbf5cfbe811235790f0f",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256Compare.U256Compare_is_lt.deterministic": {
+      "air": "47b3b658f285840a7111716567dd67f78daadfac60f4d07c25dae82fbd045aa1",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 17,
+      "inputs": 86,
+      "outputs": 49,
+      "ports": "8a3d5be8e0d98865a37923b7929249f1b8189016cfb66c41b57d85e073188317",
+      "premises": [],
+      "source": "1d94e6074881734e66259f110aeeebdafe5ed83f4c510005a5f77fd039bd290c",
+      "statement": "f951fb372728b53780d17619ec7430f06574b8e1c450bbf5cfbe811235790f0f",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256Compare.U256Compare_is_sgt.deterministic": {
+      "air": "d0d584d57a60223b525b6a5eff81fedf382bf64bbc71b4eb6ee039a6a7819d87",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 17,
+      "inputs": 86,
+      "outputs": 49,
+      "ports": "3fa5748e729ca5d063c184d929ca17db26ab2f5561b4f94e86ffcdefddbba827",
+      "premises": [],
+      "source": "7ea79bb93c57368536880403369397ff390be51ce2a2d42dab8446b01640162d",
+      "statement": "f951fb372728b53780d17619ec7430f06574b8e1c450bbf5cfbe811235790f0f",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256Compare.U256Compare_is_slt.deterministic": {
+      "air": "e5dc55b98768dbdd37b9853ba473457ec29698eb3c13cdfa856ef9f0c80044c7",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 17,
+      "inputs": 86,
+      "outputs": 49,
+      "ports": "84a29b8351c93780bb9710b1a5ec9d689c9e174ebb8b87060a3d4193e55f5d1c",
+      "premises": [],
+      "source": "c81b4715c232248b97295a9d99775f6f63b89d398452046c4982dcf1d44774e6",
+      "statement": "f951fb372728b53780d17619ec7430f06574b8e1c450bbf5cfbe811235790f0f",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256Compare.top.postconditions": {
+      "air": "28e424e00102a3b0c86f1436191b50d0062623bb161455715dfda29f96552df5",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 6,
+      "inputs": 0,
+      "outputs": 6,
+      "ports": "80a46cadc43a606100568354b247fe11b51e68314e0deb016d630294f2cff19a",
+      "premises": [],
+      "source": "f67b40eff3075115bc0915bbfeea339b059b8b26519a9bbb982a13d4ae12a636",
+      "statement": "f66dfc96fed4274e21f1a1cdf33d11da59d9252c604a13b65ab6a8886f6c55f7",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256Copy.U256Copy.deterministic": {
+      "air": "3972309080b371dfffdb0c389298dc93eb7cd543e35edc46d1eeeb7b91602c8b",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 16,
+      "inputs": 86,
+      "outputs": 48,
+      "ports": "7b37e1d43d65d2418fcd7c21367f696d0cc45b2b03dc009926082a112b96ca87",
+      "premises": [],
+      "source": "af02daddcbbe931500343d29989a2b372b32d871655f0225c5c13a1e6646b508",
+      "statement": "f951fb372728b53780d17619ec7430f06574b8e1c450bbf5cfbe811235790f0f",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256RevCopy.U256RevCopy.deterministic": {
+      "air": "3972309080b371dfffdb0c389298dc93eb7cd543e35edc46d1eeeb7b91602c8b",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 16,
+      "inputs": 86,
+      "outputs": 48,
+      "ports": "f6a233d192bc23bb81b97160fe404d164729747634f94dd13b481fd95e043cdb",
+      "premises": [],
+      "source": "64fb229691b6ef43e8cab6b79886a87d80e1dac0223b40127012860b22ed2836",
+      "statement": "f951fb372728b53780d17619ec7430f06574b8e1c450bbf5cfbe811235790f0f",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256Set.U256Set.deterministic": {
+      "air": "9b6ff64c109ff28e364e39718f5fbb897a84d993bbf2759084f688c871d8557e",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 12,
+      "inputs": 46,
+      "outputs": 12,
+      "ports": "a3f149f660692abcfd7365f2497598da8581c69fa3bda0cda9c53a471d268b12",
+      "premises": [],
+      "source": "ddac8d93789da74ab61f52c32f22783cac89d995d7340d3a097dfccea904f8b0",
+      "statement": "f951fb372728b53780d17619ec7430f06574b8e1c450bbf5cfbe811235790f0f",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256Shl.U256Shl_is_plain.deterministic": {
+      "air": "a0bf515e697a884d646c7a94444d032c54188681fb095f38a157ecb328de3703",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 48,
+      "inputs": 86,
+      "outputs": 80,
+      "ports": "c25c4181aa8054254bb6551bc4b12ea050b813deb71583ba25edf0f7d93e62e9",
+      "premises": [],
+      "source": "0f9751a407dd214e62fdf8877d1a8965afd5a8a2b03c2b807e1dc1d6993c029e",
+      "statement": "f951fb372728b53780d17619ec7430f06574b8e1c450bbf5cfbe811235790f0f",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256Shl.top.postconditions": {
+      "air": "ac62e98f350092039a3ac71095b9ba34a5915eb7b36f6e9fe41e47b7e2c6a0c1",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 2,
+      "inputs": 0,
+      "outputs": 2,
+      "ports": "63669895f5e82f80b9c7c6c6fbfbdbb0fb6a543c36755a02233bacabe61cab7a",
+      "premises": [],
+      "source": "306d31e2cf051c8d226d65c514d6b6885bcb78b6b4916c0dc3183a64e682fd08",
+      "statement": "de76c11e16dd6070c3087ad4a5ef18195574edeb788c1a70d876e4f724970c78",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256Shr.U256Shr_is_plain.deterministic": {
+      "air": "f66366bdce7f3bc5f34a9f0710ac22feaaa021be5d7a44df55642d588686c56b",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 48,
+      "inputs": 86,
+      "outputs": 80,
+      "ports": "5195f755ff154e6fc789df01458d1f41e25b138bf1f477e2d5c46ee87875156b",
+      "premises": [],
+      "source": "9179fb66625457b06bbf4c886a29e5e333cf8ef1718c9a612dd8d9c1d9ed9f19",
+      "statement": "f951fb372728b53780d17619ec7430f06574b8e1c450bbf5cfbe811235790f0f",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256Shr.U256Shr_is_sar.deterministic": {
+      "air": "f1801905db839ed3b1dd73ad8776b52633683872bb2785e6ea58b55eae915adb",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 48,
+      "inputs": 86,
+      "outputs": 80,
+      "ports": "9059035240076e644a0d3e111fa1642c0928f801c81c499090ff4cb5b0270d7f",
+      "premises": [],
+      "source": "1d8c735c536a5010b12b0c6f7b5927729821d61f6f9258e53a7828df0e24e262",
+      "statement": "f951fb372728b53780d17619ec7430f06574b8e1c450bbf5cfbe811235790f0f",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256Shr.top.postconditions": {
+      "air": "0f5dc93bd8df6a4c6448708683d3e4659a1ba8a69687e33a9ba0f8a852454090",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 2,
+      "inputs": 0,
+      "outputs": 2,
+      "ports": "63669895f5e82f80b9c7c6c6fbfbdbb0fb6a543c36755a02233bacabe61cab7a",
+      "premises": [],
+      "source": "7c43ad9830d4c930ede478e6b9baa866f085cb1ed4289106d3422be4c5976b28",
+      "statement": "de76c11e16dd6070c3087ad4a5ef18195574edeb788c1a70d876e4f724970c78",
+      "status": "pass"
+    },
+    "ZirenDet.Chips.U256Swap.U256Swap.deterministic": {
+      "air": "3972309080b371dfffdb0c389298dc93eb7cd543e35edc46d1eeeb7b91602c8b",
+      "assumed": 0,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "computed": 16,
+      "inputs": 86,
+      "outputs": 80,
+      "ports": "b80c37a52a5d79324a738658a71b4eb3a4e2fd6c0be65841db535b6a96f76385",
+      "premises": [],
+      "source": "6a5624789004d80aeb73a828e36a02babcb68c2a0eb60e284131fad6fcb606c8",
+      "statement": "f951fb372728b53780d17619ec7430f06574b8e1c450bbf5cfbe811235790f0f",
+      "status": "pass"
+    }
+  }
+}

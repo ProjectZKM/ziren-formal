@@ -23,6 +23,11 @@ FAMILY = (
     ("Jump", "CPU transition proofs"),
     ("MemoryBump MemoryGlobalInit MemoryGlobalFinalize MemoryLocal LoadWord StoreWord", "Memory row proofs"),
     ("Byte Range Bitwise", "Lookup projection proofs"),
+    ("KeccakSponge", "Second batch. Layer relation assumed"),
+    ("ShaCompressControl", "Second batch. Initial state assumed"),
+    ("U256Bitwise", "Second batch. Byte table replaces the helpers"),
+    ("MemoryImage MemoryProgram ShaExtendControl U256AddSub U256Compare U256Copy U256RevCopy "
+     "U256Set U256Shl U256Shr U256Swap", "Second batch"),
 )
 
 

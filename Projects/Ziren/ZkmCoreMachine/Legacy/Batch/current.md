@@ -13,7 +13,7 @@ declarations and 131 current ones. The archive includes one declaration
 for the retired `Global` chip and one for the former `KeccakSponge`
 interface. The current `KeccakSponge` has six distinct declarations.
 Those cases and the other 23 current declarations outside the overlap
-are excluded from this batch.
+are excluded from this batch. The [second batch](second.md) covers them.
 
 For a fixed module and rows `w` and `w'`, the conclusion is
 `outputs w = outputs w'`. Both rows must satisfy the generated AIR.
