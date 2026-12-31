@@ -6,6 +6,18 @@ use syn::{parse_quote, visit_mut::VisitMut, BinOp, Expr, ExprBinary, ExprMethodC
 struct Mutation(String, usize);
 
 impl VisitMut for Mutation {
+    fn visit_expr_field_mut(&mut self, e: &mut syn::ExprField) {
+        if matches!(&e.member, syn::Member::Named(id) if id == "is_complete")
+            && matches!(&*e.base, Expr::Path(p)
+                if (self.0 == "shrink" && p.path.is_ident("inner"))
+                    || (self.0 == "host" && p.path.is_ident("pv")))
+        {
+            e.member = parse_quote!(contains_execution_shard);
+            self.1 += 1;
+        }
+        syn::visit_mut::visit_expr_field_mut(self, e)
+    }
+
     fn visit_expr_method_call_mut(&mut self, e: &mut ExprMethodCall) {
         if self.0 == "complete" && e.method == "assert_felt_ne" {
             e.method = parse_quote!(assert_felt_eq);

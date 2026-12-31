@@ -147,7 +147,7 @@ make negative
 ```
 
 - `make proof` builds the Lean libraries and checks the [claim registry](claims.toml), [axioms](tests/Audit.lean) and [status report](STATUS.md).
-- `make check-ir` reproduces completion and Compose from [Builder traces](docs/recursion-ir.md) and tests three changes to the original Rust source.
+- `make check-ir` reproduces completion, Compose, the caller projections and the Shrink tail from [Builder traces](docs/recursion-ir.md). It tests five changes to the pinned Rust source.
 - `make check-complete` builds the recursion claims, runs the [native assertion tests](tests/assert_complete.rs) and reproduces the recursion models from the pinned Ziren source. It requires the pinned Rust toolchain and no Hax installation.
 - `make check` also verifies [source pins](sources.json), runs [native tests](tests/native.rs), reproduces all 42 generated Lean modules and compares 18 scalar declarations across three Plonky3 revisions.
 - `make negative` checks that each project's proof rejects a deliberate change in its extracted model.

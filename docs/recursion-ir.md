@@ -1,7 +1,7 @@
 # Recursion Builder IR
 
-The experiment covers `assert_complete` and the ordered loop inside
-`verify_compress_jagged` at Ziren revision `72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e`.
+The experiment covers completion, the Compose loop, the callers and the Shrink
+public-value tail at Ziren revision `72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e`.
 It separates three questions.
 
 1. **Generation.** Which instructions does the Rust program emit for this builder configuration?
@@ -18,7 +18,7 @@ It separates three questions.
 ## Reproduction
 
 Use the [repository toolchain](../README.md#reproduction). The independent experiment needs
-the pinned Rust nightly and Lean dependencies. Run `make check-ir` to regenerate both
+the pinned Rust nightly and Lean dependencies. Run `make check-ir` to regenerate the four
 models and compare them byte for byte. The command writes the traces to
 `.work/ir/complete.trace` and `.work/ir/compose.trace`. It also recompiles source
 mutations in the disposable workspace. Run `make proof` for the public theorem audit
@@ -67,6 +67,35 @@ subtraction and check that exactly the five global sum lanes change in each step
 Changing the first-child guard to index two fails the syntax pass. Reversing the
 completion inequality fails the native valid witness. Separate Lean controls alter a
 register comparison, a decoded comparison, a continuity check and two output equations.
+
+## Call boundaries and root consumers
+
+The [syntax pass](../scripts/ir/src/tails.rs) selects the tails of `verify_core_jagged`
+and `verify_compress_jagged` from the assignment of the completion flag. It selects
+the tail of `verify_wrap_jagged_core_with` from the public-value binding after shard
+verification. The [caller probe](../scripts/recursion/callers.rs) exercises both CPU
+cases of Normalize and all four Compose digest modes. Each trace must account for
+the digest, the completion checks and the unique final public-value commit.
+
+The decoder renames inputs by boundary role and intermediate registers by definition
+order. It compares every opcode, immediate and operand with the standalone completion
+trace. This check establishes agreement on six observed builder configurations.
+`Formal.root_replay_iff` proves that successful register replay with a linked consumer
+guard is equivalent to the prescribed projection, a committed completion flag of one
+and the completion predicate on the pre-commit row. Only the completion slot is linked.
+
+The [Shrink probe](../scripts/recursion/shrink.rs) checks four digest modes, optional
+verification keys and both commit branches. The guard is read directly from the first
+comparison and must agree across the 16 configurations. The key and digest offsets
+come from the native column map. Moving the guard from `is_complete` to
+`contains_execution_shard` in the original source changes the generated slot from
+237 to 238. Dropping the completion disjunct of `verify_shrink_with` causes extraction
+to fail.
+
+The host pass projects a top-level rejection or one of its disjuncts. Each must return
+`InvalidPublicValues` on a completion mismatch. This assumes the branch is reached
+and its identifiers resolve as expected. Other conditions, control flow to the branch,
+the full Shrink program and the compiled backend remain outside this result.
 
 ## Direct Hax experiments
 
@@ -132,8 +161,15 @@ with a separate refinement obligation for the real builder. The current approach
 observes actual instructions and proves their execution properties. It leaves the
 Rust generator and the exporter in the trusted base.
 
-The next targets are caller and Shrink commits, followed by range and sponge traces.
-Each migration should retain the existing theorem statement, compare the complete
-supported instruction stream, and include a source mutation. Other recursion probes
-still use source slices or checked templates. Full verification also requires the
-shard interface, transcript, verifier arithmetic, program dispatch and backend refinement.
+Subsequent migrations follow the data dependencies. Each stage must preserve the
+existing theorem statements, account for the supported instructions and include a
+source mutation. The [remaining templates](../scripts/recursion) provide a migration
+inventory. Their presence does not imply an instruction-level correspondence proof.
+
+| Stage | Target | Evidence required |
+|---|---|---|
+| 1 | Range checks and sponge | Relate hint constraints and ordered permutation inputs to their gate semantics. Keep the permutation contract explicit. |
+| 2 | Duplex, key paths and dispatch | Replay observations and challenge reads in order for each supported mode. |
+| 3 | Shard verification | Link sumcheck, LogUp, zerocheck and opening obligations to the same child, transcript and authorized key. |
+| 4 | WHIR and program composition | Connect queries and terminal equations to the shard result and the published output. State the exact protocol premises. |
+| 5 | Backend refinement | Relate the exported instructions to assembled execution and the recursion AIR. Discharge generation assumptions separately. |

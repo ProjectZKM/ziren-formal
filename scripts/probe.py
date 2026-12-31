@@ -36,7 +36,7 @@ def install_complete(repo):
     shutil.copyfile(ROOT / "tests/assert_complete.rs", driver / "checks.rs")
 
 
-def install_fold(machine, *, record, capture=False):
+def install_fold(machine, *, record, capture=False, isolated=False):
     folder = machine / "formal_callers"
     folder.mkdir(exist_ok=True)
     for name in ["builder_ir.rs", "sponge.rs"]:
@@ -44,7 +44,7 @@ def install_fold(machine, *, record, capture=False):
     args = ["cargo", "run", "--quiet", "--locked", "--manifest-path",
             str(ROOT / "scripts/ir/Cargo.toml"), "--", str(machine), str(RUST / "fold.rs")]
     if record:
-        args.append("--record")
+        args.append("--callers" if isolated else "--record")
     subprocess.run(args, check=True, capture_output=capture, text=True,
                    env=dict(os.environ, CARGO_TARGET_DIR=str(WORK / "ir-tools")))
 

@@ -7,7 +7,7 @@ from pathlib import Path
 import tomllib
 
 from bounds import render_area, render_bounds, render_heights, render_prefix
-from builder_ir import render_complete
+from builder_ir import check_callers, render_complete
 from fold import render_fold
 from probe import install_complete, install_fold, run, unpack_ziren
 from logup import render_leaves, render_logup, render_table
@@ -26,6 +26,7 @@ def extract_complete(tmp):
     assertions = run(repo, "zkm-recursion-compiler", "formal-complete")
     instrument_callers(repo / CIRCUIT.directory / "src")
     callers = run(repo, CIRCUIT.package, "formal-callers")
+    callers = check_callers(assertions, callers)
     callers, shrink = callers.split("-- SHRINK MODULE\n")
     shrink, fold = shrink.split("-- FOLD MODULE\n")
     fold, keys = fold.split("-- KEY MODULE\n")
@@ -344,31 +345,6 @@ def render_keys(repo, branches):
     return model.replace("@KEYS@", branches.rstrip())
 
 
-def host_guards(prover):
-    """Translate only the rejecting completion comparison of each root verifier."""
-    guards = []
-    for name, file, line in [
-        ("compressedVerifier", "verify.rs", 274),
-        ("shrinkVerifier", "verify.rs", 314),
-        ("compactVerifier", "shrink/compact.rs", 300),
-        ("zkVerifier", "compress/zk.rs", 309),
-    ]:
-        lines = (prover / file).read_text().splitlines()
-        if file == "verify.rs":
-            comparison = "if public_values.is_complete != KoalaBear::ONE {"
-            reject = line
-        else:
-            comparison = "|| pv.is_complete != KoalaBear::ONE"
-            reject = line + 3
-            require(lines[line - 4].strip().startswith("if !is_root_public_values_valid(")
-                    and lines[reject - 1].strip() == "{", f"Unexpected binding check in {file}")
-        require(lines[line - 1].strip() == comparison and
-                lines[reject].strip().startswith("return Err(MachineVerificationError::InvalidPublicValues("),
-                f"Unexpected root rejection at {file}:{line}")
-        guards.append(f'    println!("  | .{name} => ¬ (p {{}} ≠ 1)", COL.is_complete);')
-    return "\n".join(guards)
-
-
 def instrument_callers(src):
     pcs = src / "recursive_jagged_pcs.rs"
     code = pcs.read_text()
@@ -382,18 +358,6 @@ def instrument_callers(src):
     for name, first, last in [("inserts", 251, 263), ("product", 171, 174)]:
         reduction = reduction.replace(f"// @{name}", "\n".join(lines[first - 1:last]))
     machine = src / "machine"
-    template = (ROOT / "scripts/recursion/callers.rs").read_text()
-    for name, file, first, last in [
-        ("compose", "compress_jagged.rs", 669, 694),
-        ("normalize", "core_jagged.rs", 544, 554),
-        ("shrink", "wrap.rs", 521, 524),
-    ]:
-        lines = (machine / file).read_text().splitlines()
-        marker = f"    // @{name}"
-        require(template.count(marker) == 1, f"Missing {marker}")
-        template = template.replace(marker, "\n".join(lines[first - 1:last]))
-    shrink = (ROOT / "scripts/recursion/shrink.rs").read_text()
-    body = (machine / "wrap.rs").read_text().splitlines()[520:576]
     (machine / "formal_callers").mkdir()
     (machine / "formal_callers/reduction.rs").write_text(reduction)
     area = (ROOT / "scripts/recursion/area.rs").read_text()
@@ -401,8 +365,6 @@ def instrument_callers(src):
     require("let mut repeated_row_counts" in pcs_lines[329], "Unexpected jagged area scan")
     (machine / "formal_callers/area.rs").write_text(
         area.replace("    // @scan", "\n".join(pcs_lines[329:372])))
-    (machine / "formal_callers/shrink.rs").write_text(
-        shrink.replace("    // @tail", "\n".join(body)))
     install_fold(machine, record=True)
     shutil.copyfile(ROOT / "scripts/recursion/keys.rs", machine / "formal_callers/keys.rs")
     shutil.copyfile(ROOT / "scripts/recursion/bounds.rs", machine / "formal_callers/bounds.rs")
@@ -466,8 +428,6 @@ def instrument_callers(src):
     require("fn observe(" in lines[112], "Unexpected duplex implementation")
     lines.insert(113, "        crate::machine::formal_callers::observe(value.idx);\n")
     challenger.write_text("".join(lines))
-    host = host_guards(src.parents[2] / "prover/src")
-    (machine / "formal_callers.rs").write_text(template.replace("    // @host", host))
     with (machine / "mod.rs").open("a") as stream:
         stream.write("\npub mod formal_callers;\n")
     (src / "bin").mkdir(exist_ok=True)

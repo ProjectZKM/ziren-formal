@@ -45,6 +45,16 @@ public theorem root_complete_iff (m : Caller) (g : RootCheck) (p seen : Row Koal
       checkedFlag m p = 1 ∧ Complete (boundary p) :=
   Proofs.Ziren.ZkmRecursionCircuit.root_complete_iff m g p seen link
 
+/-- The operational completion checks and a linked root guard characterize the
+published projection, its completion field and the checked pre-commit boundary. -/
+public theorem root_replay_iff (m : Caller) (g : RootCheck) (p seen : Row KoalaBear.Field)
+    (bits : Nat → KoalaBear.Field → Prop)
+    (link : seen completionSlot = commit m p completionSlot) :
+    (∀ c ∈ (run (Expr.eval id ∘ completePorts (boundary p) (checkedFlag m p))
+      completeCode).2, Gate.holds bits c) ∧ rootGuard g seen ↔
+      commit m p = published m p ∧ commit m p completionSlot = 1 ∧ Complete (boundary p) :=
+  Proofs.Ziren.ZkmRecursionCircuit.root_replay_iff m g p seen bits link
+
 variable (H : HashWords KoalaBear.Field)
 
 /-- The extracted Shrink tail implements the public-value specification. -/

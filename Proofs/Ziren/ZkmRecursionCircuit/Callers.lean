@@ -34,4 +34,25 @@ public theorem root_complete_iff (m : Caller) (g : RootCheck) (p seen : Row F)
   · rintro ⟨h1, h⟩
     exact ⟨Or.inr ⟨h1, h⟩, h1⟩
 
+open BuilderIR
+
+omit [Field F] in
+private theorem all_compare (bits : Nat → F → Prop) (xs : List (FeltAssertion F)) :
+    (∀ c ∈ xs.map Gate.compare, Gate.holds bits c) ↔ AllHold xs := by
+  induction xs with
+  | nil => simp [AllHold]
+  | cons x xs ih =>
+    cases x <;> rw [List.map_cons, List.forall_mem_cons, ih] <;> rfl
+
+/-- Replay all completion instructions at the call boundary. A linked consumer
+forces the committed flag to one, even for the projected statement. -/
+public theorem root_replay_iff (m : Caller) (g : RootCheck) (p seen : Row F)
+    (bits : Nat → F → Prop)
+    (link : seen completionSlot = commit m p completionSlot) :
+    (∀ c ∈ (run (Expr.eval id ∘ completePorts (boundary p) (checkedFlag m p))
+      completeCode).2, Gate.holds bits c) ∧ rootGuard g seen ↔
+      commit m p = published m p ∧ commit m p completionSlot = 1 ∧ Complete (boundary p) := by
+  rw [complete_run, all_compare, root_complete_iff m g p seen link, (flag_eq m p).2]
+  exact ⟨fun h => ⟨commit_eq m p, h⟩, And.right⟩
+
 end Proofs.Ziren.ZkmRecursionCircuit

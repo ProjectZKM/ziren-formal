@@ -6,10 +6,11 @@ import subprocess
 import tempfile
 import tomllib
 
-from builder_ir import lower, render_complete
+from builder_ir import check_callers, lower, normalized, render_complete
 from fold import render_fold
 from probe import install_complete, install_fold, isolated_fold, run as run_probe, unpack_ziren
-from sources import CIRCUIT, COMPLETE_MODULE, FOLD_MODULE, P3, ROOT, WORK, require
+from sources import (CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, FOLD_MODULE, P3, ROOT,
+                     SHRINK_MODULE, WORK, require)
 
 
 # The full probe and this isolated one build the same crate with different drivers.
@@ -38,6 +39,16 @@ def check(trace, name, path, render):
     (WORK / "ir" / f"{name}.trace").write_text(trace)
     require(render(trace) == (ROOT / path).read_text(), f"Stale extraction {path}")
     print(f"PASS regenerated {path} from .work/ir/{name}.trace", flush=True)
+
+
+def check_normalization():
+    left = "in 3 a\nin 5 b\nset 6 sub 3 5\neq 6 #0\nend 2"
+    right = "in 2 b\nin 8 a\nset 13 sub 8 2\neq 13 #0\nend 2"
+    require(normalized(left) == normalized(right), "Renumbering changed the trace")
+    for changed in ("sub 2 8", "add 8 2", "sub 8 #2"):
+        require(normalized(left) != normalized(right.replace("sub 8 2", changed)),
+                f"Normalization lost {changed}")
+    print("PASS register normalization preserves opcodes, operand order and immediates")
 
 
 def check_invalid():
@@ -88,13 +99,52 @@ def controls(repo, baseline):
     print("PASS unsupported child position rejected")
     path.write_text(source)
     complete = machine / "complete.rs"
-    complete.write_text(mutate(complete.read_text(), "complete"))
+    original = complete.read_text()
+    complete.write_text(mutate(original, "complete"))
     run(repo, "zkm-recursion-compiler", "formal-complete", rejection="valid completion rejected")
+    complete.write_text(original)
     print("PASS reversing the completion comparison rejected by the native witness")
+
+
+def caller_controls(repo, assertions):
+    src = repo / CIRCUIT.directory / "src"
+    machine = src / "machine"
+    # Reuse the circuit binary registered by isolated_fold with a new driver.
+    complete = machine / "complete.rs"
+    original = complete.read_text()
+
+    def extract():
+        complete.write_text(original)
+        install_fold(machine, record=True, isolated=True)
+        output = run(repo, CIRCUIT.package, "formal-fold")
+        return check_callers(assertions, output).split("-- SHRINK MODULE\n")
+
+    callers, shrink = extract()
+    require(callers == (ROOT / CALLER_MODULE).read_text(), "Stale caller extraction")
+    require(shrink == (ROOT / SHRINK_MODULE).read_text(), "Stale Shrink extraction")
+    print("PASS isolated regeneration of callers and Shrink")
+    wrap = machine / "wrap.rs"
+    wrap.write_text(mutate(wrap.read_text(), "shrink"))
+    changed, after = extract()
+    expected = callers.replace("p 237 = 1", "p 238 = 1")
+    require(changed != callers and changed == expected and after == shrink,
+            "Expected only the completion guard slot to change")
+    print("PASS changing the Shrink guard moves the tested slot from 237 to 238")
+    compact = repo / "crates/prover/src/shrink/compact.rs"
+    compact.write_text(mutate(compact.read_text(), "host"))
+    try:
+        install_fold(machine, record=True, isolated=True, capture=True)
+    except subprocess.CalledProcessError as error:
+        require("expected one rejecting completion disjunct in verify_shrink_with" in error.stderr,
+                error.stderr)
+    else:
+        raise SystemExit("Missing verifier completion guard accepted")
+    print("PASS missing compact verifier completion guard rejected")
 
 
 def main():
     check_invalid()
+    check_normalization()
     tc = tomllib.loads((P3 / "toolchain.toml").read_text())["extractor"]
     os.environ["RUSTUP_TOOLCHAIN"] = tc["rust_toolchain"]
     (WORK / "ir").mkdir(exist_ok=True, parents=True)
@@ -107,6 +157,7 @@ def main():
         fold = trace_fold(repo)
         check(fold, "compose", FOLD_MODULE, render_fold)
         controls(repo, fold)
+        caller_controls(repo, complete)
 
 
 if __name__ == "__main__":

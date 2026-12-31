@@ -26,7 +26,6 @@ fn tail<C, SC>(
         pc_start: builder.uninit(),
     };
     let zkm_imm_wrap_vk_mode = || imm;
-    // @tail
 }
 
 fn zero(ops: &mut &[Op]) -> Reg {
@@ -58,7 +57,8 @@ fn equality(ops: &mut &[Op], lhs: Reg, rhs: Reg) {
 }
 
 #[derive(Debug, PartialEq)]
-struct Tail {
+pub(super) struct Tail {
+    guard: (usize, u32),
     child: String,
     parent: String,
     publish: String,
@@ -75,7 +75,7 @@ fn trace(kind: PublicValuesOutputDigest, key: bool, imm: bool) -> Tail {
     let Some((Op::AssertEqFI(x, k), rest)) = ops.split_first() else {
         panic!("missing guard")
     };
-    assert_eq!((slot(p, *x), k.as_canonical_u32()), run_guard());
+    let guard = (slot(p, *x), k.as_canonical_u32());
     ops = rest;
     if let Some(key) = root {
         for (x, y) in key.into_iter().zip(p.vk_root) {
@@ -108,6 +108,7 @@ fn trace(kind: PublicValuesOutputDigest, key: bool, imm: bool) -> Tail {
     zero(&mut ops);
     assert!(ops.is_empty());
     Tail {
+        guard,
         child,
         parent,
         publish,
@@ -122,7 +123,9 @@ fn variants(kind: impl Fn() -> PublicValuesOutputDigest) -> Tail {
     basic
 }
 
-pub(super) fn render(callers: &[(&str, (usize, String, String))]) {
+pub(super) type Modes = [(&'static str, Tail); 4];
+
+pub(super) fn modes() -> (Modes, (usize, u32)) {
     use PublicValuesOutputDigest::*;
     let modes = [
         ("reduce", variants(|| Reduce)),
@@ -130,8 +133,17 @@ pub(super) fn render(callers: &[(&str, (usize, String, String))]) {
         ("reduceToRoot", variants(|| ReduceToRoot)),
         ("statement", variants(|| ReduceToRootStatement)),
     ];
-    assert_eq!(COL.digest, std::array::from_fn(|i| 240 + i));
-    assert_eq!(COL.vk_root, std::array::from_fn(|i| 198 + i));
+    let guard = modes[0].1.guard;
+    assert!(modes.iter().all(|(_, t)| t.guard == guard));
+    assert_eq!(guard.1, 1, "unsupported completion constant");
+    (modes, guard)
+}
+
+pub(super) fn render(callers: &[(&str, (usize, String, String))], modes: Modes) {
+    let digest = COL.digest[0];
+    let root = COL.vk_root[0];
+    assert_eq!(COL.digest, std::array::from_fn(|i| digest + i));
+    assert_eq!(COL.vk_root, std::array::from_fn(|i| root + i));
     println!("-- SHRINK MODULE");
     println!(
         "-- Generated from the pinned Ziren builder by scripts/recursion/shrink.rs.\nmodule\n"
@@ -153,8 +165,8 @@ pub(super) fn render(callers: &[(&str, (usize, String, String))]) {
         }
     }
     println!("\ndef shrinkChecks [One F] (m : DigestMode) (key : Option (Digest F)) (p : Row F) : Prop :=");
-    println!("  shrinkGuard p ∧ (∀ k, key = some k → ∀ i, k i = p ⟨198 + i.val, by omega⟩) ∧");
-    println!("    ∀ i : Fin 8, p ⟨240 + i.val, by omega⟩ = childDigest H m p i");
+    println!("  shrinkGuard p ∧ (∀ k, key = some k → ∀ i, k i = p ⟨{root} + i.val, by omega⟩) ∧");
+    println!("    ∀ i : Fin 8, p ⟨{digest} + i.val, by omega⟩ = childDigest H m p i");
     println!("\ndef shrinkCommit [Zero F] (m : DigestMode) (input : Row F) : Row F :=");
     println!("  let p := withDigest input (parentDigest H m input)\n  match m with");
     for (name, t) in modes {

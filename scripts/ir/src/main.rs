@@ -1,5 +1,6 @@
 //! A syntax-directed cut at the output of parallel shard verification.
 //! This tool does not translate expressions. The original Rust builder does.
+mod tails;
 use quote::ToTokens;
 use std::{env, fs, path::Path};
 use syn::{parse_quote, visit::Visit, BinOp, Expr, File, Item, ItemFn, Lit, Pat, Stmt};
@@ -151,6 +152,10 @@ fn main() {
     )
     .unwrap();
     if args.len() > 3 {
+        let probes = Path::new(&args[2]).parent().unwrap();
+        let isolated = args[3] == "--callers";
+        assert!(isolated || args[3] == "--record");
+        tails::install(machine, probes, isolated);
         let path = machine.join("complete.rs");
         let mut source = read(&path);
         function(&mut source, "assert_complete").block.stmts.push(parse_quote!(

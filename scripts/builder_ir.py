@@ -115,3 +115,37 @@ def render_complete(trace):
                   f"  [ {data} ]\n\n"
                   "def assert_complete [Field F] (p : BoundaryValues F) (flag : F) :=\n"
                   "  (completeIR p flag).map (compareMap (Expr.eval id))")
+
+
+def normalized(trace):
+    """Keep every opcode and operand. Rename registers by input role and definition order."""
+    block, = lower(trace)
+    names = {}
+    code = []
+    for line in trace.splitlines():
+        match line.split():
+            case ["in", reg, *label]:
+                names[reg] = tuple(label)
+            case ["set", reg, op, *args]:
+                code.append((op, *(names.get(x, x) for x in args)))
+                names[reg] = len(code)
+            case [op, x, y] if op in {"eq", "ne"}:
+                code.append((op, names.get(x, x), names.get(y, y)))
+            case ["end", _]:
+                pass
+            case _:
+                raise ValueError(f"Unexpected completion instruction {line}")
+    require(len(code) == block.count, "Incomplete caller trace")
+    return code
+
+
+def check_callers(assertions, output):
+    traces, model = output.split("-- CALLER MODULE\n")
+    prefix, *calls = traces.split("-- COMPLETION TRACE\n")
+    require(not prefix and len(calls) == 6, "Incomplete caller coverage")
+    expected = normalized(assertions)
+    for i, trace in enumerate(calls):
+        require(normalized(trace) == expected, f"Completion stream differs in caller {i}")
+    print(f"PASS all {len(calls)} caller traces match {len(expected)} completion instructions",
+          flush=True)
+    return model
