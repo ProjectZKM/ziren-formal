@@ -19,9 +19,10 @@ from archive import SHA, unpack
 from sources import PINS, ROOT, WORK, require
 from vm import imports
 
-# The 85-second pilot did not settle these historical proofs.
-SLOW = {"Branch", "Jump", "ShiftRight", "ShiftRightImm"}
-REPROVE = SLOW | {"Bitwise", "BitwiseImm", "StoreNarrow", "StoreWord"}
+# These archived proofs are required negative controls. For each of them
+# we also check the current Picus proof of the very same declaration.
+REPROVE = {"Bitwise", "BitwiseImm", "ShiftRight", "ShiftRightImm", "StoreNarrow", "StoreWord"}
+LONGEST = ("ShiftRight", "ShiftRightImm", "Branch", "Jump")
 ALLOWED = set(tomllib.loads((ROOT / "claims.toml").read_text())["allowed_axioms"])
 FIELD = re.compile(r"^  /-- `(\w+)_(\d+)` -/\n  v(\d+) : F$", re.MULTILINE)
 REF = re.compile(r"\bw\.v(\d+)\b")
@@ -178,12 +179,12 @@ def assess(output, rc, theorem, aligned):
         status = "lean_error"
     elif len(matches) + len(none) != 1:
         status = "audit_missing"
-    elif "sorryAx" in axioms:
+    elif not aligned:
+        status = "statement_changed"
+    elif set(axioms) - ALLOWED == {"sorryAx"}:
         status = "sorryAx"
     elif set(axioms) - ALLOWED:
         status = "unexpected_axiom"
-    elif not aligned:
-        status = "statement_changed"
     else:
         status = "accepted"
     return dict(status=status, statement_matches=aligned, exit_code=rc, axioms=axioms)
@@ -191,7 +192,9 @@ def assess(output, rc, theorem, aligned):
 
 def invoke(directory, env, label, name, aligned, timeout, *, build=False):
     path = directory / f"{label}.lean"
-    args = ["lean", "-o", path.with_suffix(".olean").name] if build else ["lean"]
+    args = ["lean", "-j1"]
+    if build:
+        args.extend(["-o", path.with_suffix(".olean").name])
     try:
         result = subprocess.run([*args, path.name], env=env, cwd=directory, text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
@@ -225,7 +228,7 @@ def retry_compiler(directory, env, name, text, timeout):
     return row
 
 
-def attempt(directory, env, label, name, text, aligned, timeout):
+def attempt(directory, env, label, name, text, aligned, timeout, *, negative=False):
     code = text + f"\n#print axioms {name}\n"
     if not aligned:
         # Never send a different proposition to Lean as the current claim.
@@ -233,14 +236,14 @@ def attempt(directory, env, label, name, text, aligned, timeout):
                     source_sha256=digest(code))
     (directory / f"{label}.lean").write_text(code)
     first = invoke(directory, env, label, name, aligned, timeout)
-    if first["status"] == "compiler_limit":
+    if not negative and first["status"] == "compiler_limit":
         retry = retry_compiler(directory, env, name, code, timeout)
         retry["compiler"] = first
         return retry
     return first
 
 
-def transfer(chip, archive, current, output, env, timeout, retry):
+def transfer(chip, archive, current, output, env, timeout):
     directory = output / chip
     directory.mkdir(parents=True, exist_ok=True)
     name = f"ZirenDet.Chips.{chip}.top.postconditions"
@@ -254,10 +257,8 @@ def transfer(chip, archive, current, output, env, timeout, retry):
     def run(label, candidate):
         aligned = header(candidate) == header(target)
         code = preamble + declarations + candidate + suffix
-        if chip in SLOW and aligned and label != "regenerated" and not retry:
-            return dict(status="deferred", statement_matches=True,
-                        source_sha256=digest(code + f"\n#print axioms {name}\n"))
-        return attempt(directory, env, label, name, code, aligned, timeout)
+        return attempt(directory, env, label, name, code, aligned, timeout,
+                       negative=chip in REPROVE and label != "regenerated")
 
     direct = run("direct", legacy)
     row = dict(name=name, archived_source=archived, current_source=pinned,
@@ -268,7 +269,7 @@ def transfer(chip, archive, current, output, env, timeout, retry):
         require(header(remapped) == header(target), f"Column map fails to recover {name}")
         row["columns"] = mapping
         row["remapped"] = run("remapped", remapped)
-    elif direct["status"] == "lean_error" and "And.left" in legacy:
+    elif chip not in REPROVE and direct["status"] == "lean_error" and "And.left" in legacy:
         adjusted, moves = relocate(old, declarations, legacy)
         if moves:
             row["projections"] = moves
@@ -283,13 +284,14 @@ def transfer(chip, archive, current, output, env, timeout, retry):
     return row
 
 
-def batch(index, archive, current, output, env, workers, timeout, retry):
+def batch(index, archive, current, output, env, workers, timeout):
     chips = select(index)
-    # Schedule prior timeouts first to avoid a long serial tail.
-    chips.sort(key=lambda c: c not in SLOW)
+    # Keep the longest searches at the front of the worker queue.
+    order = {chip: i for i, chip in enumerate(LONGEST)}
+    chips.sort(key=lambda chip: order.get(chip, len(order)))
     child = dict(env, LEAN_NUM_THREADS="1")
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = {chip: pool.submit(transfer, chip, archive, current, output, child, timeout, retry)
+        futures = {chip: pool.submit(transfer, chip, archive, current, output, child, timeout)
                    for chip in chips}
         return {chip: task.result() for chip, task in futures.items()}
 
@@ -338,39 +340,39 @@ def summarize(rows):
                 totals=dict(proofs), selectors=rows)
 
 
-def validate(index, report, retry):
+def validate(index, report):
     rows = report["selectors"]
     require(set(rows) == set(select(index)), "Incomplete selector audit")
     require(report == summarize(rows), "Unexpected source or selector counts")
+    require({c for c, row in rows.items() if "regenerated" in row} == REPROVE,
+            "Expected the six current Picus proofs and their negative controls")
     for chip, row in rows.items():
-        validate_row(chip, row, retry)
+        validate_row(chip, row)
 
 
-def validate_row(chip, row, retry):
+def validate_row(chip, row):
     name = f"ZirenDet.Chips.{chip}.top.postconditions"
     require(row["name"] == name, f"Unexpected selector for {chip}")
-    method = "remapped" if "remapped" in row else "direct"
-    if chip in SLOW and not retry:
-        require(row["accepted"] is None, name)
-        require(row[method]["status"] == "deferred", name)
-    elif chip in REPROVE and row["accepted"] is None:
-        require(row[method]["status"] == "sorryAx" and "sorryAx" in row[method]["axioms"],
-                f"Review historical failure for {name}")
-    accepted = [row["accepted"]] if row["accepted"] else []
     if chip in REPROVE:
-        accepted.append("regenerated")
-    require(accepted, f"No proof of {name}")
-    for key in accepted:
-        entry = row[key]
-        checks = [entry]
-        if "compiler" in entry:
-            require(entry["compiler"]["status"] == "compiler_limit" and
-                    entry["reimport"]["axioms"] == entry["axioms"], f"Review reimport of {name}")
-            checks.append(entry["reimport"])
-        for audit in checks:
-            require(audit["statement_matches"] and audit["status"] == "accepted" and
-                    audit["exit_code"] == 0 and set(audit["axioms"]) <= ALLOWED,
-                    f"No audited proof of {name}")
+        negative = row["remapped"] if "remapped" in row else row["direct"]
+        require(row["accepted"] is None and negative["statement_matches"] and
+                negative["exit_code"] == 0 and negative["status"] == "sorryAx" and
+                set(negative["axioms"]) - ALLOWED == {"sorryAx"} and "compiler" not in negative,
+                f"Expected only sorryAx outside the allowlist for the archived proof of {name}")
+        entry = row["regenerated"]
+    else:
+        require(row["accepted"] in {"direct", "remapped", "relocated"} and
+                "regenerated" not in row, f"Missing historical proof of {name}")
+        entry = row[row["accepted"]]
+    checks = [entry]
+    if "compiler" in entry:
+        require(entry["compiler"]["status"] == "compiler_limit" and
+                entry["reimport"]["axioms"] == entry["axioms"], f"Review reimport of {name}")
+        checks.append(entry["reimport"])
+    for audit in checks:
+        require(audit["statement_matches"] and audit["status"] == "accepted" and
+                audit["exit_code"] == 0 and set(audit["axioms"]) <= ALLOWED,
+                f"No audited proof of {name}")
 
 
 def main():
@@ -378,42 +380,25 @@ def main():
     parser.add_argument("--workers", type=int, choices=range(1, 13), default=3)
     parser.add_argument("--timeout", type=int, default=900, help="seconds per Lean invocation")
     parser.add_argument("--out", type=Path, default=WORK / "legacy-transfer")
-    parser.add_argument("--retry", action="store_true", help="also retry the four slow archived proofs")
+    parser.add_argument("--retry", action="store_true", help="compatibility flag, all historical probes always run")
     parser.add_argument("--record", action="store_true", help="record a reviewed batch for comparison")
     args = parser.parse_args()
     require(args.timeout > 0, "A positive timeout is required")
-    require(not args.record or args.retry, "Record both selector reports with --retry")
     WORK.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=WORK) as tmp:
         index, old, new, env = prepare(Path(tmp))
-        rows = batch(index, old, new, args.out.resolve(), env, args.workers, args.timeout, args.retry)
+        rows = batch(index, old, new, args.out.resolve(), env, args.workers, args.timeout)
     report = summarize(rows)
     text = json.dumps(report, indent=2, sort_keys=True) + "\n"
     (args.out / "transfer.json").write_text(text)
-    validate(index, report, args.retry)
-    if args.retry:
-        # Keep a separate receipt for the four expensive attempts. The normal
-        # check always proves the same 23 current statements.
-        retries = {}
-        for chip in sorted(SLOW):
-            row = rows[chip]
-            method = "remapped" if "remapped" in row else "direct"
-            prior = row[method]
-            retries[chip] = dict(name=row["name"], method=method, audit=prior)
-            row[method] = dict(status="deferred", statement_matches=True,
-                               source_sha256=prior["source_sha256"])
-            row["accepted"] = None
-        compare("retry.json", retries, args.record)
-    compare("transfer.json", report, args.record)
-    print(f"PASS {len(rows)} current selector declarations and axiom audits", report["totals"])
-
-
-def compare(filename, data, record):
-    path = HERE / filename
-    if record:
-        path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+    validate(index, report)
+    baseline = HERE / "transfer.json"
+    if args.record:
+        baseline.write_text(text)
     else:
-        require(data == json.loads(path.read_text()), f"Review changed selector evidence in {filename}")
+        require(report == json.loads(baseline.read_text()), "Review changed selector evidence")
+    print(f"PASS {len(rows)} current selector proofs and {len(REPROVE)} archived negative controls",
+          report["totals"])
 
 
 if __name__ == "__main__":

@@ -251,7 +251,7 @@
       "name": "ZirenDet.Chips.Bn254FpOpAssign.top.postconditions"
     },
     "Branch": {
-      "accepted": null,
+      "accepted": "remapped",
       "archived_source": {
         "file_sha256": "f782a7b91bd43fcd05c909a08fa6b1aa8961f26b6695dce152359d7a10e38063",
         "theorem_line": 3909,
@@ -279,22 +279,17 @@
         "status": "statement_changed"
       },
       "name": "ZirenDet.Chips.Branch.top.postconditions",
-      "regenerated": {
+      "remapped": {
         "axioms": [
           "Classical.choice",
           "Quot.sound",
           "propext"
         ],
         "exit_code": 0,
-        "log": "Branch/regenerated.log",
-        "source_sha256": "01f36f87a99b18ba7e501a17d02e89d00bb64d28b6bb2d7b2ffa0052e1870a5e",
-        "statement_matches": true,
-        "status": "accepted"
-      },
-      "remapped": {
+        "log": "Branch/remapped.log",
         "source_sha256": "2ff31befa4d96f42a1a56a830698d50da6194f99205731ca211d0e6ba3d4c16e",
         "statement_matches": true,
-        "status": "deferred"
+        "status": "accepted"
       }
     },
     "CloClz": {
@@ -372,7 +367,7 @@
       "name": "ZirenDet.Chips.DivRem.top.postconditions"
     },
     "Jump": {
-      "accepted": null,
+      "accepted": "remapped",
       "archived_source": {
         "file_sha256": "1d7e6b03ab957d463d3f1c208b093cfb10bd7cf9ea90a0a97c7f612c01c9bfa2",
         "theorem_line": 4948,
@@ -397,22 +392,17 @@
         "status": "statement_changed"
       },
       "name": "ZirenDet.Chips.Jump.top.postconditions",
-      "regenerated": {
+      "remapped": {
         "axioms": [
           "Classical.choice",
           "Quot.sound",
           "propext"
         ],
         "exit_code": 0,
-        "log": "Jump/regenerated.log",
-        "source_sha256": "ec16c268a3adbb767c29bfa5420e11b17907b45cf19d48a6ce6b696e22ce2edb",
-        "statement_matches": true,
-        "status": "accepted"
-      },
-      "remapped": {
+        "log": "Jump/remapped.log",
         "source_sha256": "3b87041945bb60b6a74b370638d769cd3319354adafa07799b5765d79604ece9",
         "statement_matches": true,
-        "status": "deferred"
+        "status": "accepted"
       }
     },
     "LoadNarrow": {
@@ -762,9 +752,17 @@
       },
       "current_statement": "b4416b9cf93e46c016235e79de81a5e59729d06bbd4a7a6b7e3d42f4f8adc583",
       "direct": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext",
+          "sorryAx"
+        ],
+        "exit_code": 0,
+        "log": "ShiftRight/direct.log",
         "source_sha256": "348a788406edc462bf53c37b4a42c6e340d798822a5d4224a3bd2eb5d4c9b58b",
         "statement_matches": true,
-        "status": "deferred"
+        "status": "sorryAx"
       },
       "name": "ZirenDet.Chips.ShiftRight.top.postconditions",
       "regenerated": {
@@ -796,9 +794,17 @@
       },
       "current_statement": "b4416b9cf93e46c016235e79de81a5e59729d06bbd4a7a6b7e3d42f4f8adc583",
       "direct": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext",
+          "sorryAx"
+        ],
+        "exit_code": 0,
+        "log": "ShiftRightImm/direct.log",
         "source_sha256": "728987a1755b62d1f289fe7a9692207c3e89bdb6aa75ff1056a3201feb1062b7",
         "statement_matches": true,
-        "status": "deferred"
+        "status": "sorryAx"
       },
       "name": "ZirenDet.Chips.ShiftRightImm.top.postconditions",
       "regenerated": {
@@ -919,8 +925,8 @@
   },
   "totals": {
     "direct": 10,
-    "regenerated": 8,
+    "regenerated": 6,
     "relocated": 1,
-    "remapped": 4
+    "remapped": 6
   }
 }
