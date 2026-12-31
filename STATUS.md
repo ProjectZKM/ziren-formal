@@ -76,3 +76,5 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.branch_evaluation`|For a primitive sixteenth root and an off-domain row coordinate, the jagged branching program evaluates the weighted sum over the 16 low-digit paths.|propext, Classical.choice, Quot.sound|
 |`Formal.weighted_prefixes`|For aligned windows and ordered chunks the two prefix computations agree with the multilinear polynomial, given regular denominators in Shrink.|propext, Classical.choice, Quot.sound|
 |`Formal.jagged_inner`|The jagged reduction checks both sumchecks, the prefix and branch product, and the off-domain guard, with a parameterized stacked opening.|propext, Classical.choice, Quot.sound|
+|`Formal.stack_capacity`|The exact number of extra samples yields a full stack point and enough batch coordinates for every stripe.|propext, Classical.choice, Quot.sound|
+|`Formal.stacked_opening`|The stacked verifier checks the zero-padded stripe polynomial against the adjusted claim and forwards the original commitments and batches to the underlying verifier.|propext, Classical.choice, Quot.sound|

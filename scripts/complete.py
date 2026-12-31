@@ -16,7 +16,7 @@ from sumcheck import render_sumcheck
 from zerocheck import render_zero
 from sources import (AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE,
                      LEAVES_MODULE, LOGUP_MODULE, P3, PINS, PREFIX_MODULE, PROGRAM_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE, SHRINK_MODULE, SKIP_MODULE,
-                     SOURCES, SUMCHECK_MODULE, TABLE_MODULE, WORK, ZERO_MODULE, download, require, unpack)
+                     SOURCES, STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, WORK, ZERO_MODULE, download, require, unpack)
 
 
 def extract_complete(tmp):
@@ -56,12 +56,14 @@ def extract_complete(tmp):
     heights, area = heights.split("-- AREA MODULE\n")
     area, prefix = area.split("-- PREFIX MODULE\n")
     prefix, branch = prefix.split("-- BRANCH MODULE\n")
+    branch, stack = branch.split("-- STACK MODULE\n")
     return {COMPLETE_MODULE: assertions, CALLER_MODULE: callers, SHRINK_MODULE: shrink,
             FOLD_MODULE: render_fold(fold), KEY_MODULE: render_keys(repo, keys),
             PROGRAM_MODULE: render_programs(repo), BOUNDS_MODULE: render_bounds(bounds),
             SUMCHECK_MODULE: render_sumcheck(repo, events),
             REDUCTION_MODULE: render_reduction(repo),
             BINDING_MODULE: (ROOT / "scripts/recursion/Binding.lean.in").read_text(),
+            STACK_MODULE: render_stack(repo, stack),
             INNER_MODULE: render_inner(repo),
             BRANCH_MODULE: render_branch(repo, branch),
             PREFIX_MODULE: render_prefix(repo, prefix),
@@ -74,6 +76,26 @@ def extract_complete(tmp):
             TABLE_MODULE: render_table(repo, table),
             LOGUP_MODULE: render_logup(repo, layers),
             DUPLEX_MODULE: render_duplex(tmp, repo)}
+
+
+def render_stack(repo, events):
+    from logup import total, weights
+
+    source = (repo / CIRCUIT.directory / "src/recursive_stacked_pcs.rs").read_text()
+    require("batch_evals_flat.len() <= 1 << batch_dim" in source, "Missing stack capacity guard")
+    expected = []
+    for length, count in [(1, 0), (3, 1), (2, 3), (4, 5), (6, 2)]:
+        dim = max(length - 3, (max(count, 1) - 1).bit_length())
+        ws = [re.sub(r"x(\d+)", lambda m: f"p{int(m[1])+3}", w) for w in weights(dim)]
+        vs = [f"v{i}" if i < count else "0" for i in range(2**dim)]
+        rhs = total([f"({v}*{w})" for v, w in zip(vs, ws)])
+        lhs = "(y+0)"
+        for i in range(length, 3):
+            lhs = f"({lhs}*(1-p{i}))"
+        expected.append(f"({lhs}+0)=({rhs}+0)")
+    require(events.splitlines() == expected, "Unexpected stacked PCS arithmetic")
+    print("PASS stack adjustment, batch MLE and forwarded opening inputs on both stages", flush=True)
+    return (ROOT / "scripts/recursion/Stack.lean.in").read_text()
 
 
 def render_inner(repo):
@@ -356,6 +378,7 @@ def instrument_callers(src):
     source = path.read_text()
     require(source.count(marker) == 1, "Unexpected jagged transition table")
     path.write_text(source.replace(marker, "pub(crate) " + marker))
+    shutil.copyfile(ROOT / "scripts/recursion/stack.rs", machine / "formal_callers/stack.rs")
     shutil.copyfile(ROOT / "scripts/recursion/branch.rs", machine / "formal_callers/branch.rs")
     shutil.copyfile(ROOT / "scripts/recursion/prefix.rs", machine / "formal_callers/prefix.rs")
     shutil.copyfile(ROOT / "scripts/recursion/skip.rs", machine / "formal_callers/skip.rs")

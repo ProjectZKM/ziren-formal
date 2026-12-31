@@ -14,6 +14,7 @@ public import Proofs.Ziren.ZkmRecursionCircuit.Binding
 public import Proofs.Ziren.ZkmRecursionCircuit.Prefix
 public import Proofs.Ziren.ZkmRecursionCircuit.Branch
 public import Proofs.Ziren.ZkmRecursionCircuit.Inner
+public import Proofs.Ziren.ZkmRecursionCircuit.Stack
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal
@@ -231,5 +232,17 @@ public theorem jagged_inner (cast : Base →+* E)
     (reg : chip = false → ∀ y ∈ p.inner.point, y + y - 1 ≠ 0) :
     verifyInner cast groups chip ω bs stacked row rs p ↔ Inner cast chip ω bs stacked row rs p :=
   inner_iff cast groups ordered chip ω root h stacked row rs p hp reg
+
+omit [Field E] in
+/-- The extended point has the stack height and space for all stripe evaluations. -/
+public theorem stack_capacity (s : Stack E) (p : List E) (len : s.samples.length = extension s p) :
+    ((p ++ s.samples).take s.height).length = s.height ∧
+    s.batches.flatten.length ≤ 2^((p ++ s.samples).drop s.height).length :=
+  stack_size s p len
+
+/-- Padding and claim adjustment at the batch-opening boundary. -/
+public theorem stacked_opening (op : OpenBatches E) (roots : List (Digest Base)) (s : Stack E) :
+    verifyStack op roots s = Stacked op roots s :=
+  stack_eq op roots s
 
 end Formal

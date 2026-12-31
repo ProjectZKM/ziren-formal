@@ -84,6 +84,12 @@ The [driver](scripts/recursion/logup.rs) runs the [pinned loop](https://github.c
 
 The [proof](Proofs/Ziren/ZkmRecursionCircuit/Logup.lean) uses the partial sumcheck theorem and induction on layers. It includes the empty stack, the equality polynomial and coordinate insertion. Challenges and the initial evaluations are inputs. The ordinary leaf theorem connects these equations to interaction evaluations. Transcript binding remains open.
 
+### Stacked PCS opening
+
+The [driver](scripts/recursion/stack.rs) executes the [stacked verifier](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/recursive_stacked_pcs.rs#L100-L171) with a recording batch verifier. It checks zero, one and multiple stripes for both programs, including short and extended points. It compares symbolic arithmetic, sample counts, forward order and the exact registers at the batch interface.
+
+The [proof](Proofs/Ziren/ZkmRecursionCircuit/Stack.lean) derives the batch capacity and claim adjustment for arbitrary lengths. Only new stack coordinates contribute factors. Samples are inputs. The model assumes successful host arithmetic and generalizes the traced loops. The batch predicate carries the original commitments, stack point and unpadded batches.
+
 ### Inner jagged evaluation
 
 The [translator](scripts/complete.py) extracts four coordinate orders from the [evaluator](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/compress_jagged.rs#L761-L941) and checks both adjacent-window loops, the path selector and the product assertion. The translation assumes that parallel collection preserves order, and that reusing an identical register vector in Shrink preserves its decoded value.

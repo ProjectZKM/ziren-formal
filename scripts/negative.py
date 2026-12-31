@@ -8,7 +8,7 @@ import tempfile
 from sources import (AGG, AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE,
                      HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE, LEAVES_MODULE, LOGUP_MODULE, PREFIX_MODULE, PROGRAM_MODULE, PROVER, REDUCTION_MODULE, ROOT, SHARD_MODULE,
                      SHRINK_MODULE, SKIP_MODULE,
-                     SUMCHECK_MODULE, TABLE_MODULE, WHIR, WORK, ZERO_MODULE, require)
+                     STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, WHIR, WORK, ZERO_MODULE, require)
 
 
 # Each target belongs to a distinct Lean module and is built independently.
@@ -71,6 +71,9 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     (root / ".lake").mkdir()
     (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
     # Test dependents before mutating their imports.
+    check_cases(root, [(STACK_MODULE, "batch_dim", "count ≤ 1", "count ≤ 2")])
+    check_cases(root, [(STACK_MODULE, "stack_adjust_eq", "y * (1 - x)", "y * (1 + x)")])
+    check_cases(root, [(STACK_MODULE, "stack_eq", "q.drop s.height", "q.drop (s.height + 1)")])
     check_cases(root, [(INNER_MODULE, "digits_iff", "(decodeEnd w.1)", "(decodeEnd w.2)")])
     check_cases(root, [(INNER_MODULE, "weighted_eq", "w * chipValue", "w + chipValue")])
     check_cases(root, [(INNER_MODULE, "inner_iff", "row.reverse, trace", "row.reverse, trace.reverse")])

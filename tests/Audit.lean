@@ -59,3 +59,5 @@ import Claims
 #print axioms Formal.branch_evaluation
 #print axioms Formal.weighted_prefixes
 #print axioms Formal.jagged_inner
+#print axioms Formal.stack_capacity
+#print axioms Formal.stacked_opening

@@ -35,6 +35,7 @@ mod reduction;
 mod shard;
 mod shrink;
 mod skip;
+mod stack;
 mod sumcheck;
 mod top;
 mod zero;
@@ -264,6 +265,7 @@ pub fn run() {
     area::run();
     prefix::run();
     branch::run();
+    stack::run();
 }
 
 pub(crate) fn observe(id: u32) {
