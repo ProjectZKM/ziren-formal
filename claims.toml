@@ -59,3 +59,5 @@ allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
 "Formal.shrink_prefix" = "With matching dimensions and nonzero scale factors, the Shrink ratio computation equals the weighted sum of equality polynomials."
 "Formal.branch_transition" = "All 64 compiled table entries implement the carry and comparison transition on the row, index and two prefix bits."
 "Formal.branch_evaluation" = "For a primitive sixteenth root and an off-domain row coordinate, the jagged branching program evaluates the weighted sum over the 16 low-digit paths."
+"Formal.weighted_prefixes" = "For aligned windows and ordered chunks the two prefix computations agree with the multilinear polynomial, given regular denominators in Shrink."
+"Formal.jagged_inner" = "The jagged reduction checks both sumchecks, the prefix and branch product, and the off-domain guard, with a parameterized stacked opening."

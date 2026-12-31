@@ -14,7 +14,7 @@ from fold import render_fold
 from logup import render_leaves, render_logup, render_table
 from sumcheck import render_sumcheck
 from zerocheck import render_zero
-from sources import (AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE, KEY_MODULE,
+from sources import (AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE,
                      LEAVES_MODULE, LOGUP_MODULE, P3, PINS, PREFIX_MODULE, PROGRAM_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE, SHRINK_MODULE, SKIP_MODULE,
                      SOURCES, SUMCHECK_MODULE, TABLE_MODULE, WORK, ZERO_MODULE, download, require, unpack)
 
@@ -62,6 +62,7 @@ def extract_complete(tmp):
             SUMCHECK_MODULE: render_sumcheck(repo, events),
             REDUCTION_MODULE: render_reduction(repo),
             BINDING_MODULE: (ROOT / "scripts/recursion/Binding.lean.in").read_text(),
+            INNER_MODULE: render_inner(repo),
             BRANCH_MODULE: render_branch(repo, branch),
             PREFIX_MODULE: render_prefix(repo, prefix),
             AREA_MODULE: render_area(area),
@@ -73,6 +74,44 @@ def extract_complete(tmp):
             TABLE_MODULE: render_table(repo, table),
             LOGUP_MODULE: render_logup(repo, layers),
             DUPLEX_MODULE: render_duplex(tmp, repo)}
+
+
+def render_inner(repo):
+    path = repo / CIRCUIT.directory / "src/machine/compress_jagged.rs"
+    code = path.read_text().split("pub fn real_jagged_evaluator_fn<C, FC>(", 1)[1]
+    code = "".join(code.split())
+    for marker in [
+        "lethalf=proof_point.len()/2;",
+        "z_col.iter().map(|e|(*e).into()).collect();",
+        "partial_lagrange_symbolic::<C>(&z_col_symbolic)",
+        "assert_eq!(cps.len(),real_num_cols+1,",
+        "RecursionProgramType::Core|RecursionProgramType::Deferred|RecursionProgramType::Compress);",
+        "b.prefix_sum_checks_v2(merged,point.clone());",
+        "acc+=z_col_lagrange[k]*lagrange;felts.push(felt);",
+        "Some(prev_bits)if*prev_bits==ps=>{}", "slot_of.push(distinct.len()-1);",
+        "ps_acc=b.eval(*bit+two_felt*ps_acc);",
+        "prefix_sum_felts.extend(slot_of.iter().map(|&s|accs[s]));",
+        "precompute_eq_factors::<C>(builder,&proof_point_vec,);",
+        "emit_prefix_sum_lagrange_pre::<C>(&merged,&eq_factors,);",
+        "acc+=z_col_lagrange[k]*full_lagrange;", "expected_eval*=eq_factors.scale_for_len(n);",
+        "builder,&z_row_symbolic,&z_eval_symbolic,&first_half_symbolic,&second_half_symbolic,",
+        "expected_eval*=bp_eval;", "(jagged_eval,prefix_sum_felts)",
+    ]:
+        require(marker in code, f"Unexpected inner evaluator at {marker}")
+    merge = "merged:Vec<Felt<C::F>>=cps[k].clone();merged.extend_from_slice(&cps[k+1]);"
+    require(code.count(merge) == 2 and code.count("expected_eval+=partial;") == 2,
+            "Unexpected adjacent prefix windows or chunk accumulation")
+    template = (ROOT / "scripts/recursion/Inner.lean.in").read_text()
+    args = []
+    for source, lean in [("z_row", "row"), ("z_eval", "trace"),
+                         ("proof_point[..half]", "(point.take half)"),
+                         ("proof_point[half..]", "(point.drop half)")]:
+        suffix = ".map(|e|(*e).into()).collect();"
+        key = source + ".iter()"
+        require(code.count(key + suffix) + code.count(key + ".rev()" + suffix) == 1,
+                f"Unexpected point conversion for {source}")
+        args.append(lean + (".reverse" if key + ".rev()" + suffix in code else ""))
+    return template.replace("-- @args", "⟨" + ", ".join(args) + "⟩")
 
 
 def render_branch(repo, trace):

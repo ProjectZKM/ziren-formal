@@ -84,6 +84,12 @@ The [driver](scripts/recursion/logup.rs) runs the [pinned loop](https://github.c
 
 The [proof](Proofs/Ziren/ZkmRecursionCircuit/Logup.lean) uses the partial sumcheck theorem and induction on layers. It includes the empty stack, the equality polynomial and coordinate insertion. Challenges and the initial evaluations are inputs. The ordinary leaf theorem connects these equations to interaction evaluations. Transcript binding remains open.
 
+### Inner jagged evaluation
+
+The [translator](scripts/complete.py) extracts four coordinate orders from the [evaluator](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/compress_jagged.rs#L761-L941) and checks both adjacent-window loops, the path selector and the product assertion. The translation assumes that parallel collection preserves order, and that reusing an identical register vector in Shrink preserves its decoded value.
+
+The [proof](Proofs/Ziren/ZkmRecursionCircuit/Inner.lean) permits any partition whose concatenation restores the input terms. The two halves have the common positive prefix width. The off-domain constraint is part of the equivalence. Compress checks the digits of each window. Shrink assumes regular denominators and derives no Booleanity from this calculation. The stacked opening is a predicate on the outer point and the expected evaluation.
+
 ### Jagged branching program
 
 The [probe](scripts/recursion/branch.rs) reads all 64 entries of the [compiled table](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/jagged_eval_primitives.rs#L43-L85). The [extractor](scripts/complete.py) checks source patterns for the [layer computation](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/jagged_eval_primitives.rs#L138-L201), zero extension, terminal state and branch order. The translation of the loops and the identification of the four coordinates remain trusted.

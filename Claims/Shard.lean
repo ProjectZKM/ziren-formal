@@ -13,6 +13,7 @@ public import Proofs.Ziren.ZkmRecursionCircuit.Area
 public import Proofs.Ziren.ZkmRecursionCircuit.Binding
 public import Proofs.Ziren.ZkmRecursionCircuit.Prefix
 public import Proofs.Ziren.ZkmRecursionCircuit.Branch
+public import Proofs.Ziren.ZkmRecursionCircuit.Inner
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal
@@ -211,5 +212,24 @@ public theorem branch_transition (m : Memory) (b : Symbol4) :
 public theorem branch_evaluation (ω : E) (root : IsPrimitiveRoot ω 16) (p : Inputs E)
     (off : (p.row.headD 0)^16 ≠ 1) : branchEval ω p = evaluation ω p :=
   branch_eq ω root p off
+
+/-- Both paths implement one multilinear prefix evaluation. -/
+public theorem weighted_prefixes (cast : Base →+* E)
+    (groups : List E → List (List E)) (ordered : ∀ xs, (groups xs).flatten = xs)
+    (chip : Bool) {bs : List (List Base)} {n : Nat} (h : Dimensions n bs)
+    (cols point : List E) (hp : point.length = 2*n)
+    (reg : chip = false → ∀ y ∈ point, y + y - 1 ≠ 0) :
+    weightedPrefixes cast groups chip bs cols point = prefixPolynomial cast bs cols point :=
+  weighted_eq cast groups ordered chip h cols point hp reg
+
+/-- Close both sumchecks with the concrete inner evaluation and the stacked opening. -/
+public theorem jagged_inner (cast : Base →+* E)
+    (groups : List E → List (List E)) (ordered : ∀ xs, (groups xs).flatten = xs)
+    (chip : Bool) (ω : E) (root : IsPrimitiveRoot ω 16)
+    {bs : List (List Base)} {n : Nat} (h : Dimensions n bs) (stacked : List E → E → Prop)
+    (row : List E) (rs : List (Columns E)) (p : Reduction E) (hp : p.inner.point.length = 2*n)
+    (reg : chip = false → ∀ y ∈ p.inner.point, y + y - 1 ≠ 0) :
+    verifyInner cast groups chip ω bs stacked row rs p ↔ Inner cast chip ω bs stacked row rs p :=
+  inner_iff cast groups ordered chip ω root h stacked row rs p hp reg
 
 end Formal

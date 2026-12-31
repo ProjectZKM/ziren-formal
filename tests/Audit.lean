@@ -57,3 +57,5 @@ import Claims
 #print axioms Formal.shrink_prefix
 #print axioms Formal.branch_transition
 #print axioms Formal.branch_evaluation
+#print axioms Formal.weighted_prefixes
+#print axioms Formal.jagged_inner

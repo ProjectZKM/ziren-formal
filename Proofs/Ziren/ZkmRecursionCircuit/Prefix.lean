@@ -9,7 +9,7 @@ namespace Proofs.Ziren.ZkmRecursionCircuit
 
 variable {E : Type} [Field E]
 
-private theorem chip_eq (a : E) (xs : List (E × E)) :
+public theorem chip_eq (a : E) (xs : List (E × E)) :
     chipProduct a xs = a * (xs.map fun (x, y) => 1 - x - y + 2 * x * y).prod := by
   induction xs generalizing a with
   | nil => simp [chipProduct]
