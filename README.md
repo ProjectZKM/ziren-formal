@@ -157,7 +157,7 @@ make negative
 - `make check-composition` builds the [composition theorems](Claims/Composition.lean) and checks changes to child order and the final digest mode.
 - `make check-ir` reproduces completion, Compose, the caller projections and the Shrink tail from [Builder traces](docs/recursion-ir.md). It tests five changes to the pinned Rust source.
 - `make check-complete` builds the recursion claims, runs the [native assertion tests](tests/assert_complete.rs) and reproduces the recursion models from the pinned Ziren source. It requires the pinned Rust toolchain and no Hax installation.
-- `make check-vm` regenerates AddSub and audits [VM row correctness](VM/README.md). Run `python3 scripts/test_vm_gate.py` to test failure propagation with an isolated, invalid input.
+- `make check-vm` checks [AddSub, Jump, memory and lookup relations](VM/README.md). Run `python3 scripts/test_vm_gate.py` to test failure propagation with an isolated, invalid input.
 - `make check` requires `check-vm` and verifies [source pins](sources.json), runs [native tests](tests/native.rs), reproduces the two [BitVM projections](BitVM/README.md) and 42 other generated Lean modules and compares 18 scalar declarations across three Plonky3 revisions.
 - `make check-bitvm` runs the [graph and timing checks](BitVM/README.md#reproduction). Separate targets run upstream Rust tests and TLC.
 - `make check-fleet` regenerates and audits [Fleet resource decisions](Fleet/README.md#reproduction). Native and recovery tests run separately.

@@ -1,8 +1,21 @@
-# AddSub row verification
+# VM circuit verification
+
+The default `make check` requires `make check-vm`. Each target below also runs independently. Every audit checks the dependencies of the Lean theorems against the project axiom list.
+
+| Target | Checked scope | Declarations |
+|---|---|---:|
+| `check-vm-addsub` | [AddSub](Audit.lean) determinism, ISA arithmetic and local witnesses | 11 |
+| `check-vm-cpu` | [Jump](Ziren/ZkmCoreMachine/CPU/README.md) selection, delayed PC and state transitions | 5 |
+| `check-vm-memory` | [Memory](Ziren/ZkmCoreMachine/Memory/README.md) initialization, ordering and matched local accesses | 31 |
+| `check-vm-lookup` | [Lookup](Ziren/ZkmCoreMachine/Lookup/README.md) byte and range tables, registers and selected interactions | 24 |
+
+These counts include supporting lemmas. The machine proof still requires program fetch, cross-table consistency, boundary conditions and full trace construction.
+
+## AddSub row verification
 
 The [VM target](../scripts/vm.py) checks the ADD and SUB specializations of
 [AddSubChip::eval](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/alu/add_sub/mod.rs#L196-L239).
-The default `make check` requires the [VM axiom audit](Audit.lean). The standalone `make proof` target checks the Lean libraries without invoking the Rust extractor.
+The standalone `make proof` target checks the Lean libraries without invoking the Rust extractor.
 
 ## Reproduction
 
@@ -56,12 +69,3 @@ adds byte bounds to register reads. Machine-level verification must justify thes
 through the register bus and relate the destination flag to the fetched instruction.
 The existence proofs choose one frame per operand pair. Arbitrary execution contexts,
 trace generation and cross-chip consistency remain open.
-
-The pinned `crates/fv/lean4/check/regen_all.sh` exits with status 2 without the external
-`SNIPPET_TOOLS` recipes. The single-chip target uses the ordinary Picus tactic path.
-It makes no claim about the remaining chips.
-
-
-## Machine obligations
-
-The next milestones are instruction selection and PC transitions, memory initialization and ordering, and byte and register lookup consistency. The machine boundary also requires a proof that the interactions of different chips describe one execution. The AddSub result alone provides no such guarantee.

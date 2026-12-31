@@ -23,8 +23,19 @@ check-settlement-native:
 	lake build +Claims.Settlement
 	lake env python3 Composition/BitVM/check.py --native
 
-.PHONY: check-vm
-check-vm:
+.PHONY: check-vm check-vm-addsub check-vm-cpu check-vm-memory check-vm-lookup
+check-vm: check-vm-addsub check-vm-cpu check-vm-memory check-vm-lookup
+
+check-vm-cpu:
+	lake env python3 VM/Ziren/ZkmCoreMachine/CPU/check.py
+
+check-vm-memory:
+	lake env python3 VM/Ziren/ZkmCoreMachine/Memory/check.py
+
+check-vm-lookup:
+	lake env python3 VM/Ziren/ZkmCoreMachine/Lookup/check.py
+
+check-vm-addsub:
 	lake env python3 scripts/vm.py
 
 proof:
@@ -72,7 +83,3 @@ check-fleet-native:
 
 check-fleet-recovery:
 	python3 Fleet/upstream.py recovery
-
-.PHONY: check-vm-cpu
-check-vm-cpu:
-	lake env python3 VM/Ziren/ZkmCoreMachine/CPU/check.py
