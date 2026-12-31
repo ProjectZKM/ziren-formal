@@ -50,6 +50,7 @@ flowchart TD
 | Bitcoin STARK verifier [`whir-gc`](https://github.com/GOATNetwork/bitcoin-stark-verifier/blob/82a7b505b668038704ef90ddca1bed2191863d14/whir-gc/src/binary_tape.rs#L84-L103) | [BitcoinStarkVerifier.WhirGc](Extraction/BitcoinStarkVerifier/WhirGc.lean) | [`KbOp::apply`](Proofs/BitcoinStarkVerifier/WhirGc.lean) agrees with [Plonky3 Montgomery arithmetic](Proofs/Plonky3/P3Monty31.lean) on canonical KoalaBear inputs. |
 | Bitcoin [`TOp::Kb`](https://github.com/GOATNetwork/bitcoin-stark-verifier/blob/82a7b505b668038704ef90ddca1bed2191863d14/whir-gc/src/binary_tape.rs#L771-L806) | [WhirGc.Tape](Extraction/BitcoinStarkVerifier/WhirGc/Tape.lean) | [Accepted traces](Claims/Bitcoin.lean) preserve canonical results and agree with Plonky3 under the [gadget contract](docs/bitcoin-tape.md). |
 | BitVM [`bitvm-gc`](https://github.com/GOATNetwork/bitvm-node/blob/06a5c0159df2d94c66c72f1e8696365521c96aee/crates/bitvm-gc/src/timelocks.rs#L191-L304) | [Graph and timelocks](BitVM/README.md) | [Competing spends and confirmation windows](Claims/BitVM.lean) under single spending and bounded responses. |
+| Fleet [`fleet-bridge`](https://github.com/ProjectZKM/zkm-fleet/blob/479bc4b96d8ff646265ea874faf026bc45c6baa0/bridge/fleet_bridge/ledger.py#L165-L199) | [GPU and lease traces](Fleet/README.md) | [Exclusive ownership and release evidence](Claims/Fleet.lean) for serialized admissions and individual execution leases. |
 
 Import `Claims` for the audited `Formal.*` theorems. Individual proofs can be built separately, for example with `lake build +Proofs.Ziren.ZkmProver`.
 
@@ -152,6 +153,7 @@ make negative
 - `make check-complete` builds the recursion claims, runs the [native assertion tests](tests/assert_complete.rs) and reproduces the recursion models from the pinned Ziren source. It requires the pinned Rust toolchain and no Hax installation.
 - `make check` also verifies [source pins](sources.json), runs [native tests](tests/native.rs), reproduces the two [BitVM projections](BitVM/README.md) and 42 other generated Lean modules and compares 18 scalar declarations across three Plonky3 revisions.
 - `make check-bitvm` runs the [graph and timing checks](BitVM/README.md#reproduction). Separate targets run upstream Rust tests and TLC.
+- `make check-fleet` regenerates and audits [Fleet resource decisions](Fleet/README.md#reproduction). Native and recovery tests run separately.
 - `make negative` checks that each project's proof rejects a deliberate change in its extracted model.
 
 After a reviewed source update, run `python3 scripts/extract.py --write-projects` to regenerate project modules. Inspect the diff and rerun `make check negative`. Run `make status` when the claim registry or source revisions change.

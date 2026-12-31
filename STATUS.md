@@ -12,6 +12,7 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |ProjectZKM/ziren-metis|[c81d3a277b15](https://github.com/ProjectZKM/ziren-metis/tree/c81d3a277b15b63262e8b3759a43791074123791)|[ProjectZKM/Plonky3@5ccd557f5f1a](https://github.com/ProjectZKM/Plonky3/tree/5ccd557f5f1a21f5a4c4b0bad83da8729ba2f091)|
 |GOATNetwork/bitcoin-stark-verifier|[82a7b505b668](https://github.com/GOATNetwork/bitcoin-stark-verifier/tree/82a7b505b668038704ef90ddca1bed2191863d14)|[Plonky3/Plonky3@ca4da2daa2e0](https://github.com/Plonky3/Plonky3/tree/ca4da2daa2e0dfdd31419af5c870813083398955)|
 |GOATNetwork/bitvm-node|[06a5c0159df2](https://github.com/GOATNetwork/bitvm-node/tree/06a5c0159df2d94c66c72f1e8696365521c96aee)|[ProjectZKM/Plonky3@5ccd557f5f1a](https://github.com/ProjectZKM/Plonky3/tree/5ccd557f5f1a21f5a4c4b0bad83da8729ba2f091)|
+|ProjectZKM/zkm-fleet|[479bc4b96d8f](https://github.com/ProjectZKM/zkm-fleet/tree/479bc4b96d8ff646265ea874faf026bc45c6baa0)|[ProjectZKM/Plonky3@5ccd557f5f1a](https://github.com/ProjectZKM/Plonky3/tree/5ccd557f5f1a21f5a4c4b0bad83da8729ba2f091)|
 
 ## Checked theorems
 
@@ -92,3 +93,6 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.bitvm_competitors`|Take1 and Take2 have exactly the specified direct rivals in the extracted graph. Single-spend histories exclude co-confirmation with each rival.|propext, Classical.choice, Quot.sound|
 |`Formal.bitvm_delays`|Every accepted BitVM configuration satisfies the window policy and all eight CSV delays lie in the block range 1 through 65535.|propext, Classical.choice, Quot.sound|
 |`Formal.bitvm_take2`|Given a confirmed spend of connector D within either response budget, single-spend and CSV enforcement preclude Take2 in the same history.|propext, Classical.choice, Quot.sound|
+|`Formal.fleet_allocation`|A successful fresh or replacement claim has the requested share and distinct eligible devices in capacity order.|propext, Quot.sound|
+|`Formal.fleet_exclusive`|Serialized claim requests preserve ledger validity and exclusive GPU ownership.|propext, Quot.sound|
+|`Formal.fleet_confirmation`|Within a lease, releasing a device or quota requires confirmation for that resource in the trace.|propext, Classical.choice, Quot.sound|

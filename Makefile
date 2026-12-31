@@ -43,3 +43,15 @@ check-bitvm-rust:
 
 check-bitvm-tla:
 	python3 BitVM/upstream.py tla
+
+.PHONY: check-fleet check-fleet-native check-fleet-recovery
+check-fleet:
+	lake build +Claims.Fleet
+	lake env python3 Fleet/GPU/check.py
+	lake env python3 Fleet/Leases/check.py
+
+check-fleet-native:
+	python3 Fleet/upstream.py native
+
+check-fleet-recovery:
+	python3 Fleet/upstream.py recovery

@@ -53,6 +53,20 @@
     },
     "archive_sha256": "6fd812fef36b4e8d6665f183b0878dbe24a6a705456d518be28497971da54069"
   },
+  "ProjectZKM/zkm-fleet": {
+    "rev": "479bc4b96d8ff646265ea874faf026bc45c6baa0",
+    "p3": "fork",
+    "sha256": {
+      "Cargo.lock": "4fc9d795021f28e724e0d6741bb41565c555e5d5ac5eb52f01386408d092398b",
+      "docs/reference.md": "8246ee3c0bb07c2b80256db3a53230571c70a02731e4365b3d12b810681b4714",
+      "bridge/fleet_bridge/ledger.py": "ef441af11bf79e5401bb14635d5d4228faa2a7bed9140a15f144c337e2b81a22",
+      "bridge/fleet_bridge/jobs.py": "23c7998c8f75495bd69d6eff694f61272379c7c60fd888fe57bd3a4d4e4c369e",
+      "crates/fleet-node/src/main.rs": "e8f4442f94a7298456a8fecef2c92b05fa8e9f3980951f69147a1ffb0a3884c3",
+      "crates/fleet-scheduler/src/workloads.rs": "03b59566c28fd40db1d907a2f82cc6942df84d9523df31190ea3507e04417e5e",
+      "crates/fleet-scheduler/src/fleet.rs": "72c35df323cbe793873ae3f7a0a1bb1e346f90ff1ce54e8ad833f525cf437480"
+    },
+    "archive_sha256": "4d167560816f9091d3a79ce4f2399371f217b4f55e3a69a5e3100b71fd198db6"
+  },
   "p3": {
     "upstream": [
       "Plonky3/Plonky3",
