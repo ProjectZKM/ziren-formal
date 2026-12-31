@@ -77,13 +77,14 @@ fn main() {
                         s.name.to_string().as_str(),
                         "GraphData" | "BitcoinTx" | "BitcoinTxProof"
                     ),
-                    syn_solidity::Item::Function(f) => f
-                        .name
-                        .as_ref()
-                        .is_some_and(|n| n == "finishWithdrawUnhappyPath" || n == "postGraphData"),
+                    syn_solidity::Item::Function(f) => f.name.as_ref().is_some_and(|n| {
+                        n == "finishWithdrawUnhappyPath"
+                            || n == "finishWithdrawHappyPath"
+                            || n == "postGraphData"
+                    }),
                     _ => false,
                 });
-                assert_eq!(c.body.len(), 5);
+                assert_eq!(c.body.len(), 6);
                 let declaration: TokenStream = c.to_string().parse().unwrap();
                 abi = Some(quote!(alloy_sol_types::sol! { #declaration }));
             }
@@ -198,38 +199,40 @@ fn main() {
             }
         }
     }
-    let mut zero = false;
-    let mut cloned = false;
-    for i in read(root, "crates/goat/src/transactions/take2.rs") {
-        if let Item::Impl(i) = i {
-            for method in i.items {
-                let syn::ImplItem::Fn(f) = method else {
-                    continue;
-                };
-                if f.sig.ident == "finalize" {
-                    cloned = f.block == p!({ self.tx.clone() });
+    for take in ["take1", "take2"] {
+        let mut zero = false;
+        let mut cloned = false;
+        for i in read(root, &format!("crates/goat/src/transactions/{take}.rs")) {
+            if let Item::Impl(i) = i {
+                for method in i.items {
+                    let syn::ImplItem::Fn(f) = method else {
+                        continue;
+                    };
+                    if f.sig.ident == "finalize" {
+                        cloned = f.block == p!({ self.tx.clone() });
+                    }
+                    if f.sig.ident != "new_for_validation" {
+                        continue;
+                    }
+                    let Some(Stmt::Expr(Expr::Call(ok), _)) = f.block.stmts.last() else {
+                        panic!()
+                    };
+                    let Expr::Struct(result) = &ok.args[0] else {
+                        panic!()
+                    };
+                    let tx = result.fields.iter().find(|x| x.member == p!(tx)).unwrap();
+                    let Expr::Struct(tx) = &tx.expr else { panic!() };
+                    let lock = tx
+                        .fields
+                        .iter()
+                        .find(|x| x.member == p!(lock_time))
+                        .unwrap();
+                    zero = lock.expr == p!(absolute::LockTime::ZERO);
                 }
-                if f.sig.ident != "new_for_validation" {
-                    continue;
-                }
-                let Some(Stmt::Expr(Expr::Call(ok), _)) = f.block.stmts.last() else {
-                    panic!()
-                };
-                let Expr::Struct(take) = &ok.args[0] else {
-                    panic!()
-                };
-                let tx = take.fields.iter().find(|x| x.member == p!(tx)).unwrap();
-                let Expr::Struct(tx) = &tx.expr else { panic!() };
-                let lock = tx
-                    .fields
-                    .iter()
-                    .find(|x| x.member == p!(lock_time))
-                    .unwrap();
-                zero = lock.expr == p!(absolute::LockTime::ZERO);
             }
         }
+        assert!(zero && cloned, "review {take} locktime encoding");
     }
-    assert!(zero && cloned, "review Take2 locktime encoding");
     fs::write(
         out.join("client.rs"),
         quote!(#abi #declarations).to_string(),

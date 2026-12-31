@@ -37,18 +37,31 @@ contract Harness is GatewayUpgradeable {
         require(parent == txid && slot == vout, "outpoint");
     }
 
+    function rejects(bytes4 selector, bytes calldata args, bytes4 reason) private {
+        (bool ok, bytes memory data) = address(this).call(abi.encodePacked(selector, args));
+        require(!ok && data.length == 4 && bytes4(data) == reason, "expected rejection");
+    }
+
     function run(bytes calldata posted, bytes calldata data) external {
         require(bytes4(posted[:4]) == this.postGraphData.selector);
         (bytes16 instance, bytes16 graphId, GraphData memory g,) =
             abi.decode(posted[4:], (bytes16, bytes16, GraphData, bytes[]));
-        require(bytes4(data[:4]) == this.finishWithdrawUnhappyPath.selector);
+        bytes4 entry = bytes4(data[:4]);
+        bool happy = entry == this.finishWithdrawHappyPath.selector;
+        require(happy || entry == this.finishWithdrawUnhappyPath.selector);
         (bytes16 id, Parser.BitcoinTx memory raw, MerkleProof.BitcoinTxProof memory proof) =
             abi.decode(data[4:], (bytes16, Parser.BitcoinTx, MerkleProof.BitcoinTxProof));
-        require(Parser._computeTxid(raw) == g.take2Txid, "txid");
+        require(Parser._computeTxid(raw) == (happy ? g.take1Txid : g.take2Txid), "txid");
         checkInput(raw, 0, g.peginTxid, 0);
-        checkInput(raw, 1, g.proverAssertTxid, g.verifierAssertTxids.length);
-        checkInput(raw, 2, g.watchtowerChallengeInitTxid, 2 * g.watchtowerChallengeTimeoutTxids.length + 1);
-        checkInput(raw, 3, g.kickoffTxid, 3);
+        if (happy) {
+            for (uint256 i = 0; i < 4; i++) {
+                checkInput(raw, i + 1, g.kickoffTxid, i);
+            }
+        } else {
+            checkInput(raw, 1, g.proverAssertTxid, g.verifierAssertTxids.length);
+            checkInput(raw, 2, g.watchtowerChallengeInitTxid, 2 * g.watchtowerChallengeTimeoutTxids.length + 1);
+            checkInput(raw, 3, g.kickoffTxid, 3);
+        }
 
         require(graphId == id, "graph ID");
         graphDataMap[id] = g;
@@ -62,9 +75,14 @@ contract Harness is GatewayUpgradeable {
         minOperatorRewardSats = 7;
         header = Parser._hash256(proof.rawHeader);
 
+        // Each entry accepts only its own transaction, and a settled graph accepts neither.
+        bytes4 other = happy ? this.finishWithdrawUnhappyPath.selector : this.finishWithdrawHappyPath.selector;
+        rejects(other, data[4:], TxidMismatch.selector);
         (bool ok,) = address(this).call(data);
         require(ok && transferred, "finalization");
         require(peginDataMap[instance].status == PeginStatus.Claimed);
         require(withdrawDataMap[id].status == WithdrawStatus.Complete);
+        rejects(entry, data[4:], WithdrawStatusInvalid.selector);
+        rejects(other, data[4:], WithdrawStatusInvalid.selector);
     }
 }

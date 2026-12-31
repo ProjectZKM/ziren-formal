@@ -87,6 +87,15 @@ import Claims
 #print axioms Formal.settlement_boundary
 #print axioms Formal.settlement_excludes
 #print axioms Formal.settlement_timing
+#print axioms Formal.bitvm_take1_lock
+#print axioms Formal.bitvm_take1
+#print axioms Formal.bitvm_take1_response
+#print axioms Formal.bitvm_take1_regtest
+#print axioms Formal.bitvm_take1_margin
+#print axioms Formal.happy_boundary
+#print axioms Formal.happy_excludes
+#print axioms Formal.happy_timing
+#print axioms Formal.settlement_exclusive
 #print axioms Formal.fleet_allocation
 #print axioms Formal.fleet_exclusive
 #print axioms Formal.fleet_confirmation

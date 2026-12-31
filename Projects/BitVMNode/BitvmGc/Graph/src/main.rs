@@ -1,5 +1,6 @@
 //! Extract the fixed graph inputs passed to Bitcoin transaction constructors.
 //! This is a projection of the successful Rust control flow.
+mod sequence;
 mod topology;
 
 use std::{collections::BTreeMap, env, fs, path::Path};
@@ -163,10 +164,9 @@ impl Function {
 
     // Traverse the final tx.input vector in its actual order. Only graph-owned
     // inputs are in scope, excluding external fee replenishment on Prekickoff.
-    fn inputs(&self, txin_only: bool) -> Vec<usize> {
-        let vars = Locals::from_constructor(&self.body);
+    fn wires(&self, vars: &Map<Expr>, txin_only: bool) -> Vec<Expr> {
         let result = last(&self.body);
-        let inputs = if txin_only {
+        if txin_only {
             vec![result.clone()]
         } else {
             let raw = field(&field(result, "tx"), "input");
@@ -186,8 +186,12 @@ impl Function {
                 .unwrap()
                 .into_iter()
                 .collect()
-        };
-        inputs
+        }
+    }
+
+    fn inputs(&self, txin_only: bool) -> Vec<usize> {
+        let vars = Locals::from_constructor(&self.body);
+        self.wires(&vars, txin_only)
             .iter()
             .map(|wire| {
                 let Expr::MethodCall(m) = &vars[&name(wire)] else {
@@ -375,6 +379,14 @@ fn main() {
     let body = api(&api_root, "operator/api.rs", "generate_bitvm_graph");
     let locals = Locals::from(&body);
     let mut nodes = graph(&api_root, &body, &locals);
+    match env::args().nth(2).as_deref() {
+        None => (),
+        Some("take1-sequence") => {
+            let take1 = nodes.iter().find(|n| n.field == "take1").unwrap();
+            return sequence::print(Path::new(&root), take1, &funcs, &locals);
+        }
+        Some(mode) => panic!("unknown mode {mode}"),
+    }
 
     // This helper supplies an input to an independently assembled transaction.
     let pubin = api(&api_root, "verifier/api.rs", "build_pubin_disprove_txin");

@@ -8,6 +8,8 @@ import Claims.Composition
 import Claims.Normalize
 import Claims.BitVM
 import Claims.Settlement
+import Claims.Take1
+import Claims.HappySettlement
 import Claims.Fleet
 import Claims.Placement
 import Claims.Whir

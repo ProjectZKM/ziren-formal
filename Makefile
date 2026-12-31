@@ -17,11 +17,12 @@ check-composition:
 
 .PHONY: check-settlement check-settlement-native
 check-settlement:
-	lake build +Claims.Settlement
+	lake build +Claims.Settlement +Claims.HappySettlement
 	lake env python3 Composition/BitVM/check.py
+	lake env python3 Composition/BitVM/Happy/negative.py
 
 check-settlement-native:
-	lake build +Claims.Settlement
+	lake build +Claims.Settlement +Claims.HappySettlement
 	lake env python3 Composition/BitVM/check.py --native
 
 .PHONY: check-vm check-vm-addsub check-vm-cpu check-vm-memory check-vm-lookup
@@ -54,13 +55,16 @@ check-ir:
 	lake build +Claims.Recursion +Claims.Programs
 	python3 Projects/Ziren/ZkmRecursionCircuit/extractor/check_ir.py
 
-.PHONY: check-bitvm check-bitvm-graph check-bitvm-timelocks check-bitvm-rust check-bitvm-tla
-check-bitvm: check-bitvm-graph check-bitvm-timelocks
-	lake build +Claims.BitVM
+.PHONY: check-bitvm check-bitvm-take1 check-bitvm-graph check-bitvm-timelocks check-bitvm-rust check-bitvm-tla
+check-bitvm: check-bitvm-graph check-bitvm-timelocks check-bitvm-take1
+	lake build +Claims.BitVM +Claims.Take1
 	lake env python3 Projects/BitVMNode/BitvmGc/negative.py
 
 check-bitvm-graph:
 	lake env python3 Projects/BitVMNode/BitvmGc/Graph/check.py
+
+check-bitvm-take1:
+	lake env python3 Projects/BitVMNode/BitvmGc/Take1/check.py
 
 check-bitvm-timelocks:
 	lake env python3 Projects/BitVMNode/BitvmGc/Timelocks/check.py

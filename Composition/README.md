@@ -22,4 +22,4 @@ Run `make check-composition` to build the exported results and test that reversi
 
 ## BitVM
 
-[Take2 settlement](BitVM/README.md) connects the transaction identifiers posted by the node to the four input outpoints and the Gateway completion writes. The [settlement claims](../Claims/Settlement.lean) relate success to competing spends and response deadlines under SPV, finality and single-spending assumptions. Progress additionally requires a valid submission, inclusion and successful external calls.
+[Withdrawal settlement](BitVM/README.md) connects the transaction identifiers posted by the node to the input outpoints of Take1 and Take2 and to the Gateway completion writes. The [Take2](../Claims/Settlement.lean) and [Take1](../Claims/HappySettlement.lean) claims relate success to competing spends and response deadlines under SPV, finality and single-spending assumptions. Progress additionally requires a valid submission, inclusion and successful external calls.

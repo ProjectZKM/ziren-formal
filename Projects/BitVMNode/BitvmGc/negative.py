@@ -2,20 +2,35 @@
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
 from source import ROOT, WORK
 
 
-def reject(folder, module, before, after, proof, theorem):
-    rel = Path(__file__).resolve().parent.relative_to(ROOT) / folder
+COMPONENT = Path(__file__).resolve().parent.relative_to(ROOT)
+
+
+def compiled(stage, component):
+    """The staged directory shadows the build, so provide the other modules there."""
+    library = ROOT / ".lake/build/lib/lean"
+    for olean in (library / component).rglob("*.olean"):
+        target = stage / olean.relative_to(library)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(olean, target)
+
+
+def reject(folder, module, before, after, proof, theorem, components=(COMPONENT,)):
+    rel = components[-1] / folder
     source = (ROOT / rel / (module + ".lean")).read_text()
     if source.count(before) != 1:
         raise SystemExit(f"Ambiguous mutation in {module}")
     with TemporaryDirectory(dir=WORK) as stage:
         path = Path(stage) / rel
-        path.mkdir(parents=True)
+        for component in components:
+            compiled(Path(stage), component)
+        path.mkdir(parents=True, exist_ok=True)
         (path / (module + ".lean")).write_text(source.replace(before, after))
         target = rel / (proof + ".lean")
         body = (ROOT / target).read_text()

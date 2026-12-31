@@ -107,6 +107,15 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.settlement_boundary`|A successful projected Take2 settlement with matching posted data binds the SPV identifier and the four symbolic outpoints.|propext|
 |`Formal.settlement_excludes`|Assuming verified inclusion and a single-spend history, successful Take2 settlement excludes its direct competitors.|propext, Classical.choice, Quot.sound|
 |`Formal.settlement_timing`|Under CSV and confirmation assumptions, a timely confirmed spend of D excludes successful Take2 settlement.|propext, Classical.choice, Quot.sound|
+|`Formal.bitvm_take1_lock`|For accepted configurations BIP68 delays Take1 after Kickoff by exactly the extracted connector A accessor, which covers one action window. The other four inputs carry no lock.|propext, Classical.choice, Quot.sound|
+|`Formal.bitvm_take1`|Given a confirmed spend of any Take1 input before the connector A delay ends, single-spend and BIP68 enforcement preclude Take1 in the same history.|propext, Classical.choice, Quot.sound|
+|`Formal.bitvm_take1_response`|A competing spend confirmed within the reaction and inclusion budget after Kickoff precludes Take1, for every accepted configuration of a network with a safety block and for every shipped default.|propext, Classical.choice, Quot.sound|
+|`Formal.bitvm_take1_regtest`|Regtest alone has no safety block. Its default exceeds the response budget, and its smallest accepted delay admits Take1 at the height of the last response.|propext, Classical.choice, Quot.sound|
+|`Formal.bitvm_take1_margin`|The Bitcoin and Signet defaults leave 126 and 3 blocks beyond the full action window including safety, Regtest leaves one and the Testnet defaults equal the window.|propext|
+|`Formal.happy_boundary`|A successful projected Take1 settlement with matching posted data binds the SPV identifier and the five symbolic outpoints and writes Claimed and Complete.|propext|
+|`Formal.happy_excludes`|Assuming verified inclusion and a single-spend history, successful Take1 settlement excludes its direct competitors.|propext, Classical.choice, Quot.sound|
+|`Formal.happy_timing`|Under BIP68 and confirmation assumptions, a competing spend confirmed before the connector A delay ends excludes successful Take1 settlement.|propext, Classical.choice, Quot.sound|
+|`Formal.settlement_exclusive`|Under the chain and correspondence premises for one single-spend history, a posted graph cannot settle through both the happy and the unhappy path.|propext, Classical.choice, Quot.sound|
 |`Formal.fleet_allocation`|A successful fresh or replacement claim has the requested share and distinct eligible devices in capacity order.|propext, Quot.sound|
 |`Formal.fleet_exclusive`|Serialized claim requests preserve ledger validity and exclusive GPU ownership.|propext, Quot.sound|
 |`Formal.fleet_confirmation`|Within a lease, releasing a device or quota requires confirmation for that resource in the trace.|propext, Classical.choice, Quot.sound|
