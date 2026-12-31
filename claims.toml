@@ -51,3 +51,5 @@ allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
 "Formal.even_padding" = "When the cube size plus one fits, the height and split checks enforce bounded nonincreasing padding heights with total spread at most one."
 "Formal.padded_columns" = "Right-to-left insertion equals per-round zero padding and the final vector has the next power-of-two length."
 "Formal.jagged_reduction" = "For aligned column rounds and supplied prefix and stacked interfaces, the unmasked reduction enforces both sumchecks in their respective orders and the final product."
+"Formal.jagged_areas" = "For aligned jagged rounds the scan checks every column offset, each round area in the field and the final MSB-first prefix."
+"Formal.round_area_nat" = "A round area equation gives equality of the integer areas if both are below the KoalaBear modulus."

@@ -29,7 +29,7 @@ fn dump(width: usize) {
     print_ops(rest, names);
 }
 
-fn print_ops(rest: &[DslIr<InnerConfig>], mut names: BTreeMap<u32, String>) {
+pub(super) fn print_ops(rest: &[DslIr<InnerConfig>], mut names: BTreeMap<u32, String>) {
     for op in rest {
         use DslIr::*;
         let r = |x: &Reg| &names[&x.idx];

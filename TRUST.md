@@ -84,6 +84,12 @@ The [driver](scripts/recursion/logup.rs) runs the [pinned loop](https://github.c
 
 The [proof](Proofs/Ziren/ZkmRecursionCircuit/Logup.lean) uses the partial sumcheck theorem and induction on layers. It includes the empty stack, the equality polynomial and coordinate insertion. Challenges and the initial evaluations are inputs. The ordinary leaf theorem connects these equations to interaction evaluations. Transcript binding remains open.
 
+### Jagged PCS areas
+
+The [driver](scripts/recursion/area.rs) runs the [prefix scan](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/recursive_jagged_pcs.rs#L330-L372) with symbolic heights, offsets and the final prefix. It checks two rounds with repeated heights, three padding columns and cumulative areas 16 and 40 for both programs.
+
+The [model](scripts/recursion/Area.lean.in) partitions the flat scan at the recorded round ends. This translation assumes aligned column widths, heights, padding, offsets and stripe counts, a nonempty first round and successful host shifts and additions. The [proof](Proofs/Ziren/ZkmRecursionCircuit/Area.lean) cancels the preceding committed area at each boundary. Field equality yields an integer equality only under the stated bounds on both areas. The source of the prefix bits and the geometry hash require separate arguments.
+
 ### Jagged PCS column reduction
 
 The [driver](scripts/recursion/reduction.rs) executes the [reverse insertion](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/recursive_jagged_pcs.rs#L251-L273) and final product for both programs. It traces empty, single and multiple rounds including a zero-width round. The [translation](scripts/recursion/Reduction.lean.in) assumes aligned rounds, cumulative insertion offsets, a matching column count and successful host arithmetic. One entry groups the claims of a round in source order and its padding count.

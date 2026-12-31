@@ -73,3 +73,20 @@ def render_heights(trace):
     require(trace.splitlines() == expected * 2, "Unexpected jagged row or padding guard")
     print("PASS jagged row heights and padding split in both recursion programs", flush=True)
     return (ROOT / "scripts/recursion/Heights.lean.in").read_text()
+
+
+def render_area(trace):
+    expected = []
+    acc = "0"
+    for i, x in enumerate("xxyuzvw"):
+        expected.append(f"{acc} = p{i}")
+        acc = f"(({acc} + {x}) + 0)"
+        if i in (3, 6):
+            expected.append(f"{acc} = {16 if i == 3 else 40}")
+    final = "0"
+    for i in range(6):
+        final = f"(b{i} + (2 * {final}))"
+    expected.append(f"{acc} = {final}")
+    require(trace.splitlines() == expected * 2, "Unexpected jagged prefix or round-end scan")
+    print("PASS jagged column prefixes, both round boundaries and final area", flush=True)
+    return (ROOT / "scripts/recursion/Area.lean.in").read_text()

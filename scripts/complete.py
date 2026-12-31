@@ -9,12 +9,12 @@ import tempfile
 from pathlib import Path
 import tomllib
 
-from bounds import render_bounds, render_heights
+from bounds import render_area, render_bounds, render_heights
 from fold import render_fold
 from logup import render_leaves, render_logup, render_table
 from sumcheck import render_sumcheck
 from zerocheck import render_zero
-from sources import (BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE, KEY_MODULE,
+from sources import (AREA_MODULE, BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE, KEY_MODULE,
                      LEAVES_MODULE, LOGUP_MODULE, P3, PINS, PROGRAM_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE, SHRINK_MODULE, SKIP_MODULE,
                      SOURCES, SUMCHECK_MODULE, TABLE_MODULE, WORK, ZERO_MODULE, download, require, unpack)
 
@@ -53,11 +53,13 @@ def extract_complete(tmp):
     table, leaves = table.split("-- LEAF MODULE\n")
     leaves, zero = leaves.split("-- ZERO MODULE\n")
     zero, heights = zero.split("-- HEIGHT MODULE\n")
+    heights, area = heights.split("-- AREA MODULE\n")
     return {COMPLETE_MODULE: assertions, CALLER_MODULE: callers, SHRINK_MODULE: shrink,
             FOLD_MODULE: render_fold(fold), KEY_MODULE: render_keys(repo, keys),
             PROGRAM_MODULE: render_programs(repo), BOUNDS_MODULE: render_bounds(bounds),
             SUMCHECK_MODULE: render_sumcheck(repo, events),
             REDUCTION_MODULE: render_reduction(repo),
+            AREA_MODULE: render_area(area),
             HEIGHTS_MODULE: render_heights(heights),
             SHARD_MODULE: render_shard(repo),
             ZERO_MODULE: render_zero(repo, zero),
@@ -255,6 +257,11 @@ def instrument_callers(src):
     body = (machine / "wrap.rs").read_text().splitlines()[520:576]
     (machine / "formal_callers").mkdir()
     (machine / "formal_callers/reduction.rs").write_text(reduction)
+    area = (ROOT / "scripts/recursion/area.rs").read_text()
+    pcs_lines = code.splitlines()
+    require("let mut repeated_row_counts" in pcs_lines[329], "Unexpected jagged area scan")
+    (machine / "formal_callers/area.rs").write_text(
+        area.replace("    // @scan", "\n".join(pcs_lines[329:372])))
     (machine / "formal_callers/shrink.rs").write_text(
         shrink.replace("    // @tail", "\n".join(body)))
     fold = (ROOT / "scripts/recursion/fold.rs").read_text()

@@ -49,3 +49,5 @@ import Claims
 #print axioms Formal.even_padding
 #print axioms Formal.padded_columns
 #print axioms Formal.jagged_reduction
+#print axioms Formal.jagged_areas
+#print axioms Formal.round_area_nat

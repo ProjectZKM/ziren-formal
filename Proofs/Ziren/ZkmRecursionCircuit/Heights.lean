@@ -10,7 +10,7 @@ namespace Proofs.Ziren.ZkmRecursionCircuit
 
 variable {F : Type} [Field F]
 
-private theorem high_bit (bs : List F) (b : F) :
+public theorem high_bit (bs : List F) (b : F) :
     binary (bs ++ [b]) = binary bs + 2 ^ bs.length * b := by
   induction bs with
   | nil => simp [binary]

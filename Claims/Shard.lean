@@ -9,6 +9,7 @@ public import Proofs.Ziren.ZkmRecursionCircuit.Skip
 public import Proofs.Ziren.ZkmRecursionCircuit.Zerocheck
 public import Proofs.Ziren.ZkmRecursionCircuit.Heights
 public import Proofs.Ziren.ZkmRecursionCircuit.Reduction
+public import Proofs.Ziren.ZkmRecursionCircuit.Area
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal
@@ -158,5 +159,17 @@ public theorem jagged_reduction (links : Checks E) (row : List E) (rs : List (Co
     (p : Spec.Ziren.Jagged.Reduction E) :
     verifyReduction links row rs p ↔ Spec.Ziren.Jagged.Equations links row rs p :=
   reduction_iff links row rs p
+
+/-- All round prefix starts, area equalities and the final MSB-first prefix. -/
+public theorem jagged_areas (n : Nat) (rs : List Layout) (bs : List Base) :
+    checkAreas n 0 0 rs (decodeEnd bs) ↔ Aligned n 0 rs (binary bs.reverse) := by
+  simpa only [Nat.cast_zero, end_eq] using area_iff n 0 rs (decodeEnd bs)
+
+/-- Recover integer area equality under explicit no-wrap bounds on both sides. -/
+public theorem round_area_nat (n : Nat) (r : Layout)
+    (lhs : (r.heights.map ZMod.val).sum < KoalaBear.fieldSize)
+    (rhs : r.area n < KoalaBear.fieldSize)
+    (eq : r.heights.sum = (r.area n : Base)) : (r.heights.map ZMod.val).sum = r.area n :=
+  area_nat n r lhs rhs eq
 
 end Formal
