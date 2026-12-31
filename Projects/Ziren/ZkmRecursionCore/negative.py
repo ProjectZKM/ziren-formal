@@ -1,0 +1,132 @@
+"""Require the intended theorem to reject each change of a recursion chip or of its compiler."""
+from pathlib import Path
+import re
+import shutil
+import subprocess
+from tempfile import TemporaryDirectory
+
+from check import ROOT, WORK, probe, render, require, toolchain, unpack_ziren
+from render import DRIVERS, MODULE
+
+CHIPS = "crates/recursion/core/src/chips/"
+COMPILER = "crates/recursion/compiler/src/circuit/compiler.rs"
+# Rust file, original text, replacement, and the theorem that must fail. The
+# changes of one batch affect distinct theorems of one Lean module.
+BATCHES = [
+    ("Rows", [
+        (CHIPS + "alu_base.rs", "assert_eq(in1 + in2, out)", "assert_eq(in1 - in2, out)", "base_entry"),
+        (CHIPS + "alu_ext.rs", "assert_ext_eq(in1, in2 * out)", "assert_ext_eq(in1 * in2, out)", "ext_entry"),
+        (CHIPS + "select.rs", "local.vals.bit * local.vals.in1 + (AB::Expr::ONE - local.vals.bit) * local.vals.in2",
+         "local.vals.bit * local.vals.in2 + (AB::Expr::ONE - local.vals.bit) * local.vals.in1", "select_entry"),
+        (CHIPS + "ext2felt.rs", "local.values.0[i], access.mult", "local.values.0[4 - i], access.mult", "limbs_entry"),
+        (CHIPS + "mem/constant.rs", "MemAccessKind::Read => -mult", "MemAccessKind::Read => mult", "const_entry"),
+        (CHIPS + "mem/variable.rs", "builder.send_block(access.addr, value, access.mult)",
+         "builder.send_single(access.addr, value.0[0], access.mult)", "var_entry"),
+        (CHIPS + "public_values.rs", "builder.when(local_prepr.pv_idx[i])", "builder.when(local_prepr.pv_idx[7 - i])",
+         "commit_entry"),
+        (CHIPS + "prefix_sum_checks.rs", "local.x1 + two * local.felt_acc", "two * local.x1 + local.felt_acc",
+         "prefix_entry"),
+    ]),
+    ("Rows", [
+        # Without this flag an unread assertion is not constrained.
+        (CHIPS + "alu_base.rs", "when(is_div_active + is_div_soundness)", "when(is_div_active)", "base_entry"),
+        (CHIPS + "alu_ext.rs", "when(is_div_active + is_div_soundness)", "when(is_div_active)", "ext_entry"),
+        (CHIPS + "prefix_sum_checks.rs", "builder.assert_bool(local.x1);", "", "prefix_entry"),
+    ]),
+    ("Hash", [
+        (CHIPS + "poseidon2_wide/air.rs", "AB::Expr::from_u32(RC_16_30_U32[round][0])",
+         "AB::Expr::from_u32(RC_16_30_U32[round][1])", "constraints_eq"),
+    ]),
+    ("Programs", [
+        (COMPILER, "f(self.base_alu(DivFAssert, out, diff, Imm::F(C::F::ZERO)));",
+         "f(self.base_alu(DivF, out, diff, Imm::F(C::F::ZERO)));", "assert_eq"),
+        (COMPILER, "f(self.ext_alu(DivEAssert, out, Imm::EF(C::EF::ONE), diff));",
+         "f(self.ext_alu(DivE, out, Imm::EF(C::EF::ONE), diff));", "assert_ext_ne"),
+    ]),
+]
+MACHINE = "crates/recursion/core/src/machine.rs"
+# Altered statements. Each must fail in its own proof.
+CLAIMS = [
+    ("Memory", "memory_exists", "∀ a ∈ R, a.mult ≠ 0 → mem", "∀ a ∈ R, mem"),
+    ("Programs", "select_iff", "single (mem bit 0 * mem in2 0", "single (mem bit 0 * mem in1 0"),
+    ("Programs", "chain_values", "x + 2 * a) (mem felt 0)", "2 * x + a) (mem felt 0)"),
+    ("HashSample", "sample_eq", "sampleOutput.map Nat.cast := by", "sampleOutput.reverse.map Nat.cast := by"),
+]
+
+
+def replace(path, before, after):
+    text = path.read_text()
+    require(text.count(before) == 1, f"Cannot identify {before!r} in {path.name}")
+    path.write_text(text.replace(before, after))
+
+
+def extent(path, theorem):
+    text = path.read_text()
+    start = re.search(rf"^theorem {theorem}\b", text, re.M).start()
+    end = re.compile(r"^(?:theorem|def|structure|section|end|noncomputable|attribute|set_option|/--)",
+                     re.M).search(text, start + 1).start()
+    return text[:start].count("\n") + 1, text[:end].count("\n")
+
+
+def reject(root, module, theorems, *, only=False):
+    """Every named theorem must fail, and with `only` nothing else may."""
+    path = MODULE / f"Proofs/{module}.lean"
+    result = subprocess.run(["lake", "build", "+" + ".".join(path.with_suffix("").parts)], cwd=root,
+                            text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    require(result.returncode != 0, f"Mutated {module} unexpectedly succeeded")
+    errors = [int(n) for n in re.findall(rf"error: {re.escape(str(path))}:(\d+):", result.stdout)]
+    ranges = [extent(root / path, theorem) for theorem in theorems]
+    for theorem, (low, high) in zip(theorems, ranges):
+        require(any(low <= n <= high for n in errors), f"Expected an error in {theorem}\n{result.stdout}")
+    if only:
+        require(all(any(low <= n <= high for low, high in ranges) for n in errors),
+                f"Unexpected errors\n{result.stdout}")
+
+
+def stage(root):
+    for file in ("lakefile.toml", "lake-manifest.json", "lean-toolchain"):
+        shutil.copy(ROOT / file, root)
+    for directory in ("Projects", "Lib"):
+        shutil.copytree(ROOT / directory, root / directory)
+    (root / ".lake").mkdir()
+    (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
+
+
+def main():
+    toolchain()
+    WORK.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=WORK) as sources, TemporaryDirectory(dir=WORK) as directory:
+        repo, root = unpack_ziren(Path(sources)), Path(directory)
+        stage(root)
+        for module, cases in BATCHES:
+            originals = {file: (repo / file).read_text() for file, *_ in cases}
+            for file, before, after, _ in cases:
+                replace(repo / file, before, after)
+            for path, text in render(probe(repo)).items():
+                (root / path).write_text(text)
+            reject(root, module, [theorem for *_, theorem in cases], only=True)
+            for file, _, _, theorem in cases:
+                print(f"PASS {Path(file).name} mutation rejected by {theorem}", flush=True)
+            for file, text in originals.items():
+                (repo / file).write_text(text)
+        replace(repo / MACHINE, "    PublicValues(PublicValuesChip),\n}",
+                "    PublicValues(PublicValuesChip),\n    KeccakSponge(SelectChip),\n}")
+        probe(repo, DRIVERS[:1], rejection="non-exhaustive patterns")
+        print("PASS a further chip of the recursion machine rejected by the probe", flush=True)
+        for path in (ROOT / MODULE / "Generated").glob("*.lean"):
+            shutil.copy(path, root / MODULE / "Generated")
+        for module, theorem, before, after in CLAIMS:
+            path = root / MODULE / f"Proofs/{module}.lean"
+            original = path.read_text()
+            low, high = extent(path, theorem)
+            lines = original.splitlines(keepends=True)
+            claim = "".join(lines[low - 1:high])
+            require(claim.count(before) == 1, f"Cannot identify {before!r} in {theorem}")
+            path.write_text("".join(lines[:low - 1]) + claim.replace(before, after) + "".join(lines[high:]))
+            reject(root, module, [theorem])
+            path.write_text(original)
+            print(f"PASS altered claim rejected by {theorem}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

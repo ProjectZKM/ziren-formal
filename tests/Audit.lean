@@ -158,3 +158,15 @@ import Claims
 #print axioms Formal.whir_stream_children
 #print axioms Formal.whir_stream_lift
 #print axioms Formal.whir_stream_openings
+#print axioms Formal.machine_row
+#print axioms Formal.machine_memory
+#print axioms Formal.machine_exact
+#print axioms Formal.machine_example
+#print axioms Formal.machine_chips
+#print axioms Formal.machine_arithmetic
+#print axioms Formal.machine_assertions
+#print axioms Formal.machine_limbs
+#print axioms Formal.machine_absorb
+#print axioms Formal.machine_prefix
+#print axioms Formal.machine_hash
+#print axioms Formal.machine_hash_sample
