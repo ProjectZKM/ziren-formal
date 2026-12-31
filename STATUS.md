@@ -28,3 +28,5 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.shrink_iff`|The extracted Shrink checks and commit agree with the mode-specific specification for any hash function and optional key root.|propext, Classical.choice, Quot.sound|
 |`Formal.shrink_valid`|Shrink preserves completion and root statement inputs and commits a valid output digest in all four modes.|propext, Classical.choice, Quot.sound|
 |`Formal.compose_shrink`|For a linked and binding reduce digest, successful Compose completion checks and Shrink checks imply equality of all 248 slots and a completed segment boundary.|propext, Classical.choice, Quot.sound|
+|`Formal.compose_iff`|For every ordered list of child rows, the extracted Compose fold accepts exactly the specified segment transitions and output. Empty lists are rejected.|propext, Classical.choice, Quot.sound|
+|`Formal.compress_shrink`|Under digest transport and instance binding, successful folding, completion checks and Shrink imply the original flag is one, the segment rules hold and Shrink reads the finalized row.|propext, Classical.choice, Quot.sound|

@@ -33,10 +33,10 @@ flowchart TD
 
 | Module | Current implementation | Next milestone |
 |---|---|---|
-| [Extraction](Extraction) | Translate Rust functions and the [completion](Extraction/Ziren/ZkmRecursionCircuit/Callers.lean) and [Shrink](Extraction/Ziren/ZkmRecursionCircuit/Shrink.lean) checks. | Extract the Compose fold and key verification. |
-| [Spec](Spec) | Specify [field operations](Spec/Arithmetic.lean), [encodings](Spec/Encoding.lean) and recursive [public values](Spec/Ziren/PublicValues.lean). | Specify VM transitions and execution segments. |
+| [Extraction](Extraction) | Translate Rust functions, the [Compose fold](Extraction/Ziren/ZkmRecursionCircuit/Compose.lean) and [Shrink checks](Extraction/Ziren/ZkmRecursionCircuit/Shrink.lean). | Extract verification key and child proof checks. |
+| [Spec](Spec) | Specify [field operations](Spec/Arithmetic.lean), [encodings](Spec/Encoding.lean) and [segment composition](Spec/Ziren/Compose.lean). | Specify VM transitions and shard verification. |
 | [Lib](Lib) | Provide [byte lemmas](Lib/ByteWrites.lean) and [field assertion semantics](Lib/FeltAssertion.lean). | Prove that the original Metis iterator and its eight fixed writes are equivalent. |
-| [Proofs](Proofs) | Prove each implementation correct against its specification. | Verify Ziren add/subtract constraints, segment continuity and Bitcoin tape operand bounds. |
+| [Proofs](Proofs) | Prove each implementation correct against its specification. | Verify Ziren key authorization, add/subtract constraints and Bitcoin tape operand bounds. |
 | [Claims](Claims.lean) | Audit [arithmetic](Claims/Arithmetic.lean), [encoding](Claims/Encoding.lean) and [recursion](Claims/Recursion.lean) results. | Compose segment proofs into an execution theorem under explicit protocol assumptions. |
 
 ### Projects and crates
@@ -96,7 +96,9 @@ For [`AddSubChip::eval`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a
 
 [Shrink](Spec/Ziren/Shrink.lean) checks completion, the optional key root and the child digest. [`shrink_iff` and `shrink_valid`](Proofs/Ziren/ZkmRecursionCircuit/Shrink.lean) specify the output in all four modes and prove that it preserves the root statement inputs and carries the correct digest.
 
-[`compose_shrink`](Claims/Recursion.lean) links a [Compose commit](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/compress_jagged.rs#L665-L695) to a [Shrink input](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/wrap.rs#L521-L576) through the reduce digest. Given digest transport and binding for the two encodings, it derives equality of the full rows and completion of the checked segment. The root digest covers only 49 statement fields.
+[`compose_iff`](Proofs/Ziren/ZkmRecursionCircuit/Compose.lean) proves that the [Compose loop](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/compress_jagged.rs#L394-L672) implements ordered segment composition for every list of child rows. The specification covers continuity, execution shard selection, digest updates and global accumulation.
+
+[`compress_shrink`](Claims/Recursion.lean) links the finalized Compose row to the [Shrink input](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/wrap.rs#L521-L576). Given transport of the reduce digest and binding for the two encodings, the theorem derives equality of the rows and completion of the checked segment. A root digest covers only 49 statement fields.
 
 For a fixed program $P$, let $V_P(s)$ mean that a valid execution segment has public summary $s$. Let $J_P(\vec{s},t)$ describe the checks relating ordered child summaries to a parent summary. The target composition theorem is
 
@@ -105,7 +107,7 @@ For a fixed program $P$, let $V_P(s)$ mean that a valid execution segment has pu
 \Longrightarrow V_P(t).
 ```
 
-The base case requires VM and normalization proofs. The inductive step requires [`build_compose_program`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/programs.rs#L110-L140) to enforce compatible segment boundaries and compilation to preserve those checks. The recursive step also requires a proof that each child uses an authorized verification key.
+The base case requires VM and normalization proofs. The inductive step requires child verification under authorized keys, a semantic interpretation of segment summaries and preservation of the [builder constraints](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/programs.rs#L110-L140) through compilation.
 
 Relating acceptance to a satisfying witness additionally requires a protocol soundness argument with explicit assumptions and an error bound.
 
@@ -140,7 +142,7 @@ make negative
 
 - `make proof` builds the Lean libraries and checks the [claim registry](claims.toml), [axioms](tests/Audit.lean) and [status report](STATUS.md).
 - `make check-complete` builds the recursion claims, runs the [native assertion tests](tests/assert_complete.rs) and reproduces the recursion models from the pinned Ziren source. It requires the pinned Rust toolchain and no Hax installation.
-- `make check` also verifies [source pins](sources.json), runs [native tests](tests/native.rs), reproduces all 19 generated Lean modules and compares 18 scalar declarations across three Plonky3 revisions.
+- `make check` also verifies [source pins](sources.json), runs [native tests](tests/native.rs), reproduces all 20 generated Lean modules and compares 18 scalar declarations across three Plonky3 revisions.
 - `make negative` checks that each project's proof rejects a deliberate change in its extracted model.
 
 After a reviewed source update, run `python3 scripts/extract.py --write-projects` to regenerate project modules. Inspect the diff and rerun `make check negative`. Run `make status` when the claim registry or source revisions change.

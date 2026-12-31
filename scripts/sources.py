@@ -108,6 +108,7 @@ CIRCUIT = Crate("ProjectZKM/Ziren", "Ziren", "crates/recursion/circuit", "zkm-re
 COMPLETE_MODULE = Path("Extraction", CIRCUIT.project, CIRCUIT.module, "AssertComplete.lean")
 CALLER_MODULE = COMPLETE_MODULE.with_name("Callers.lean")
 SHRINK_MODULE = COMPLETE_MODULE.with_name("Shrink.lean")
+FOLD_MODULE = COMPLETE_MODULE.with_name("Compose.lean")
 
 
 def metis():

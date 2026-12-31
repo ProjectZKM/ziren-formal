@@ -8,7 +8,8 @@ import tempfile
 from pathlib import Path
 import tomllib
 
-from sources import CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, P3, PINS, ROOT, SHRINK_MODULE, SOURCES, WORK, download, require
+from fold import render_fold
+from sources import CALLER_MODULE, FOLD_MODULE, CIRCUIT, COMPLETE_MODULE, P3, PINS, ROOT, SHRINK_MODULE, SOURCES, WORK, download, require
 
 
 def extract_complete(tmp):
@@ -36,7 +37,9 @@ def extract_complete(tmp):
     instrument_callers(repo / CIRCUIT.directory / "src")
     callers = run(repo, CIRCUIT.package, "formal-callers")
     callers, shrink = callers.split("-- SHRINK MODULE\n")
-    return {COMPLETE_MODULE: assertions, CALLER_MODULE: callers, SHRINK_MODULE: shrink}
+    shrink, fold = shrink.split("-- FOLD MODULE\n")
+    return {COMPLETE_MODULE: assertions, CALLER_MODULE: callers, SHRINK_MODULE: shrink,
+            FOLD_MODULE: render_fold(fold)}
 
 
 def host_guards(prover):
@@ -81,6 +84,12 @@ def instrument_callers(src):
     (machine / "formal_callers").mkdir()
     (machine / "formal_callers/shrink.rs").write_text(
         shrink.replace("    // @tail", "\n".join(body)))
+    fold = (ROOT / "scripts/recursion/fold.rs").read_text()
+    lines = (machine / "compress_jagged.rs").read_text().splitlines()
+    require(lines[393].strip() in fold, "Unexpected Compose loop header")
+    for name, first, last in [("init", 136, 161), ("loop", 395, 654), ("snapshot", 657, 672)]:
+        fold = fold.replace(f"// @{name}", "\n".join(lines[first - 1:last]))
+    (machine / "formal_callers/fold.rs").write_text(fold)
     host = host_guards(src.parents[2] / "prover/src")
     (machine / "formal_callers.rs").write_text(template.replace("    // @host", host))
     with (machine / "mod.rs").open("a") as stream:

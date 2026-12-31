@@ -32,6 +32,14 @@ The driver recognizes an initially zero 16-lane sponge with up to eight input la
 
 `compose_shrink` assumes the Compose digest was computed as extracted and that the consumer received the eight committed digest elements. Its binding premise applies only to the two 240-element inputs in that execution. The proof derives equality of all 248 fields before applying the root theorem. This argument excludes a child authenticated solely by the root digest, which omits the completion flag. The proof gives no probability bound. Negative controls change the child hash span, key offset and published statement.
 
+### Compose fold
+
+The [driver](scripts/recursion/fold.rs) runs the pinned initialization and [fold](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/compress_jagged.rs#L394-L672) with three fresh child rows at the interface after shard verification. It snapshots the accumulator using the original output assignments. The first iteration initializes the state. The next two iterations must yield identical symbolic transitions after renaming registers. The [translator](scripts/fold.py) groups vector and Cartesian checks only after comparing every instance. Source correspondence relies on the field layout, expression translation and the pinned loop branching on the first iteration alone.
+
+The trace recognizes bit decompositions by replaying the pinned builder and comparing instruction operands. The model interprets each gadget as a bounded natural representation in the field. The arithmetic on lookup counts is field arithmetic. Deriving an integer bound requires bounds on child counts and a separate argument ruling out wraparound. The [inductive proof](Proofs/Ziren/ZkmRecursionCircuit/Compose.lean) covers arbitrary list length in the resulting model. Negative controls change the program counter comparison, global sum and first execution flag.
+
+`compress_shrink` starts from the child public rows and the successful fold. It derives the emitted reduce digest and original completion flag, using the same transport and binding premises as `compose_shrink`. Interpreting a row as a valid VM segment still requires child proof verification and the base case.
+
 ## Hax extraction
 
 [The source builder](scripts/sources.py) checks SHA-256 digests, then selects pinned line ranges into four isolated `no_std` crate slices. Package names and Rust editions come from the checked Cargo manifests. The Metis aggregation slice depends on the DA slice. Ziren and Bitcoin retain their original `utils` and `binary_tape` module paths. It checks the three projects' `p3-field`, `p3-monty-31` and `p3-koala-bear` git sources and commits in their Cargo lockfiles. The [input manifest](sources.json) is the trust anchor. Changes to it require review of the new source, dependency revisions, line ranges and any adaptations.
@@ -54,7 +62,7 @@ Hax extraction targets `thumbv7em-none-eabi` to select portable scalar paths. On
 
 ## What remains open
 
-* **Ziren** — AIR constraints, segment composition, compilation and full verifier correctness remain open.
+* **Ziren** — AIR constraints, the interpretation of segments as VM executions, compilation and full verifier correctness remain open.
 * **Metis** — the original iterator, macro expansion, ABI, aggregation and settlement logic remain outside the Lean proof.
 * **Bitcoin** — canonicality is a precondition. How the tape provides canonical operands, binary field operations, gate lowering and the complete verifier remain open.
 

@@ -20,6 +20,7 @@ use zkm_recursion_core::air::{
     RecursionPublicValues, RECURSION_PUBLIC_VALUES_COL_MAP as COL, RECURSIVE_PROOF_NUM_PV_ELTS as N,
 };
 
+mod fold;
 mod shrink;
 
 type Reg = Felt<KoalaBear>;
@@ -229,4 +230,5 @@ pub fn run() {
         "PASS callers, two Normalize shapes, four Compose modes, {N} slots each, Shrink guard"
     );
     shrink::render(&modes);
+    fold::run();
 }

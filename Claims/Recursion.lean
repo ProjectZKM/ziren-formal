@@ -1,7 +1,7 @@
 module
 
 public import CompPoly.Fields.KoalaBear.Basic
-public import Proofs.Ziren.ZkmRecursionCircuit.Shrink
+public import Proofs.Ziren.ZkmRecursionCircuit.Compose
 
 open Spec.Ziren zkm_recursion_circuit.machine
 
@@ -57,5 +57,28 @@ public theorem compose_shrink (m : DigestMode) (reduce : m ≠ .root)
       Shrink H m key p (shrinkCommit H m seen) :=
   Proofs.Ziren.ZkmRecursionCircuit.compose_shrink H m reduce key p seen
     localChecks emitted digestLink binding checks
+
+variable (k : Digest KoalaBear.Field) (flag : KoalaBear.Field)
+
+/-- Equivalence of the extracted fold and ordered segment composition. -/
+public theorem compose_iff (out : Summary KoalaBear.Field) (xs : List (Row KoalaBear.Field)) :
+    composeFold H k flag out xs ↔ Compose summary H k flag out xs :=
+  Proofs.Ziren.ZkmRecursionCircuit.compose_iff k flag H out xs
+
+/-- Successful composition and a linked Shrink force the original flag to
+one and establish the segment checks and the final publication rule. -/
+public theorem compress_shrink (m : DigestMode) (reduce : m ≠ .root)
+    (xs : List (Row KoalaBear.Field)) (r seen : Row KoalaBear.Field)
+    (fold : composeFold H k flag (summary r) xs)
+    (checks : FeltAssertion.AllHold (assert_complete (boundary (reduceRow H r)) flag))
+    (link : stored (commit .reduce (reduceRow H r)) = stored seen)
+    (binding : H (reduceWords (reduceRow H r)) = H (reduceWords seen) →
+      reduceWords (reduceRow H r) = reduceWords seen)
+    (shrink : shrinkChecks H m (some k) seen) :
+    flag = 1 ∧ Compose summary H k flag (summary r) xs ∧
+    seen = reduceRow H r ∧ Complete (boundary seen) ∧
+    Shrink H m (some k) seen (shrinkCommit H m seen) :=
+  Proofs.Ziren.ZkmRecursionCircuit.compress_shrink k flag H m reduce xs r seen
+    fold checks link binding shrink
 
 end Formal
