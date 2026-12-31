@@ -1,5 +1,5 @@
 // Built as a binary in a temporary copy of zkm-recursion-compiler.
-use p3_field::PrimeField32;
+mod builder_ir;
 use p3_koala_bear::KoalaBear;
 use std::{borrow::Borrow, collections::BTreeMap};
 use zkm_primitives::types::RecursionProgramType;
@@ -61,46 +61,6 @@ fn inputs(p: &Values, flag: Register) -> BTreeMap<u32, String> {
     names
 }
 
-// Preserve the builder's register definitions and assertion order. No
-// simplification, evaluation or branching on a concrete public value.
-fn render(p: &Values, flag: Register, ops: &[Op]) {
-    use DslIr::*;
-    let mut names = inputs(p, flag);
-    let mut checks = Vec::new();
-    println!("-- Generated from Ziren's assert_complete by scripts/recursion/assert_complete.rs.");
-    println!("module\n\npublic import Lib.FeltAssertion\npublic import Spec.Ziren.BoundaryValues\n\n@[expose] public section\n");
-    println!("namespace zkm_recursion_circuit.machine\n");
-    println!("def assert_complete {{F : Type}} [OfNat F 0] [OfNat F 1] [Sub F] [Mul F]");
-    println!("    (p : Spec.Ziren.BoundaryValues F) (flag : F) : List (FeltAssertion F) :=");
-    for op in ops {
-        let read = |r: &Register| &names[&r.idx];
-        let (dst, rhs) = match op {
-            SubF(z, x, y) => (z, format!("{} - {}", read(x), read(y))),
-            SubFI(z, x, y) => (z, format!("{} - {}", read(x), y.as_canonical_u32())),
-            MulF(z, x, y) => (z, format!("{} * {}", read(x), read(y))),
-            AssertEqFI(x, k) | AssertNeFI(x, k) => {
-                let kind = if matches!(op, AssertEqFI(..)) {
-                    "eq"
-                } else {
-                    "ne"
-                };
-                checks.push(format!(".{kind} ({}) {}", read(x), k.as_canonical_u32()));
-                continue;
-            }
-            _ => panic!("unsupported instruction {op:?}"),
-        };
-        assert!(dst.idx > flag.idx, "overwritten input");
-        let name = format!("r{}", dst.idx);
-        println!("  let {name} := {rhs}");
-        assert!(names.insert(dst.idx, name).is_none(), "redefined register");
-    }
-    assert_eq!(checks.len(), 43, "review changed assertion set");
-    println!(
-        "  [ {} ]\n\nend zkm_recursion_circuit.machine",
-        checks.join(",\n    ")
-    );
-}
-
 fn main() {
     let mut builder = Builder::<InnerConfig>::new(RecursionProgramType::Compress);
     let slots: [Register; RECURSIVE_PROOF_NUM_PV_ELTS] = std::array::from_fn(|_| builder.uninit());
@@ -109,5 +69,11 @@ fn main() {
     complete::assert_complete(&mut builder, p, flag);
     let ops = builder.into_operations().vec;
     checks::check(&ops, &slots, flag);
-    render(p, flag, &ops);
+    for (i, label) in inputs(p, flag) {
+        println!("in {i} {label}");
+    }
+    for op in &ops {
+        println!("{}", builder_ir::instruction(op));
+    }
+    println!("end {}", ops.len());
 }

@@ -1,5 +1,5 @@
-"""Group uniform field expressions only after checking every symbolic instance."""
-import re
+"""Recover uniform lanes from structured Builder IR, checking the full expansion."""
+from builder_ir import Node, lower, module
 from sources import require
 
 # RecursionPublicValues in storage order, excluding the separately computed digest.
@@ -14,82 +14,89 @@ FIELDS = [
 SLOTS = [(field, size, i) for field, size in FIELDS for i in range(size)]
 
 
-def group(lines, n=1, m=1):
-    """Recover pointwise and Cartesian loops. Check the expansion byte for byte."""
-    expr = lines[0]
-    atoms = list(re.finditer(r"\b([abkd])(\d+)\b", expr))
-    cols = []
-    for line in lines:
-        require(re.sub(r"\b[abkd]\d+\b", "_", line) ==
-                re.sub(r"\b[abkd]\d+\b", "_", expr), "Nonuniform expression")
-        cols.append(re.findall(r"\b[abkd]\d+\b", line))
-    require(len(lines) == n * m, "Invalid shape")
-    params = []
-    for atom, values in zip(atoms, zip(*cols), strict=True):
-        prefix, base = atom[1], int(atom[2])
-        if prefix in "kd":
-            name, width, offset = prefix, 8, base
-        elif base >= 240:
-            require(prefix == "b", "Unexpected accumulator digest")
-            name, width, offset = "source", 8, base - 240
-        else:
-            field, width, offset = SLOTS[base]
-            name = f"{prefix}.{field}"
-        if width > 1:
-            require(offset == 0, "Misaligned vector")
-            for var, dim, stride in [("i", n, m), ("j", m, 1)]:
-                if dim == width and all(x == f"{prefix}{base + (t // stride) % dim}"
-                                        for t, x in enumerate(values)):
-                    name += " " + var
-                    break
-            else:
-                raise ValueError(f"Unexpected vector wiring in {expr}")
-        else:
-            require(set(values) == {atom[0]}, "Changing scalar register")
-        params.append(name)
-    for atom, name in reversed(list(zip(atoms, params, strict=True))):
-        expr = expr[:atom.start()] + name + expr[atom.end():]
-    return expr
+def lane(label):
+    if label == "flag":
+        return label, 1, 0
+    prefix, index = label[0], int(label[1:])
+    if prefix in "kd":
+        require(0 <= index < 8, "Invalid digest slot")
+        return prefix, 8, index
+    require(prefix in "ab" and 0 <= index < (248 if prefix == "b" else 240), "Invalid public slot")
+    if index >= 240:
+        return "source", 8, index - 240
+    field, width, offset = SLOTS[index]
+    return f"{prefix}.{field}", width, offset
 
 
-def render_step(raw, first):
-    lines = raw.splitlines()
-    require(lines.pop(0) == "hash slice p 0 240", "Unexpected child digest domain")
-    # Digest, key, continuity, challenge, ranges, execution, addresses,
-    # sticky committed and deferred digests, then lookup count slack.
-    shapes = [8, 8, 8, 8, 1, 1, 8, 1, 8, 1, 1, 1, 1, 32, 32, (32, 32), (8, 8), 1]
+def generalize(nodes, n, m):
+    """Anti-unify a vector or Cartesian block. Every leaf must match its exact lane."""
+    first = nodes[0]
+    if isinstance(first, int):
+        return first if all(x == first for x in nodes) else None
+    if any(not isinstance(x, Node) or x.op != first.op for x in nodes):
+        return None
+    if first.op == "input":
+        name, width, offset = lane(first.args[0])
+        if width == 1:
+            return Node("input", (name,)) if all(x == first for x in nodes) else None
+        if offset != 0:
+            return None
+        for var, size, stride in [("i", n, m), ("j", m, 1)]:
+            if size == width and all(lane(x.args[0]) == (name, width, (i//stride) % size)
+                                     for i, x in enumerate(nodes)):
+                return Node("input", (name + " " + var,))
+        return None
+    args = tuple(generalize(col, n, m) for col in zip(*(x.args for x in nodes), strict=True))
+    return None if None in args else Node(first.op, args)
+
+
+def families(nodes):
+    widths = sorted({w for _, w in FIELDS if w > 1}, reverse=True)
+    shapes = [(w, w) for w in widths] + [(w, 1) for w in widths] + [(1, 1)]
+    i = 0
+    while i < len(nodes):
+        for n, m in shapes:
+            if i + n*m > len(nodes):
+                continue
+            result = generalize(nodes[i:i+n*m], n, m)
+            if result is not None:
+                yield n, m, result
+                i += n*m
+                break
+        else:
+            raise ValueError(f"Unrecognized lane pattern at check {i}")
+
+
+def render_step(block, first):
     checks = []
-    for shape in shapes:
-        n, m = shape if isinstance(shape, tuple) else (shape, 1)
-        item = group(lines[:n*m], n, m)
-        del lines[:n*m]
-        require(item.startswith(("eq ", "bits ")), "Unexpected fold check")
-        item = item.removeprefix("eq ")
+    for n, m, gate in families(block.checks):
+        term = gate.lean()
+        if gate.op != "range":
+            term = f"(.compare {term})"
+        item = "BuilderIR.check bits " + term
         if n > 1:
-            args = "i j" if m > 1 else "i"
-            item = f"(∀ {args} : Fin {n}, {item})"
+            indices = "i j" if m > 1 else "i"
+            item = f"(∀ {indices} : Fin {n}, {item})"
         checks.append(item)
+    require(checks and len(block.outputs) == len(SLOTS) == 240, "Invalid fold interface")
     writes = []
-    for i, line in enumerate(lines):
-        require(line.startswith(f"out {i} "), "Unexpected output order")
-        writes.append(line.split(" ", 2)[2])
-    require(len(writes) == len(SLOTS) == 240, "Wrong number of output slots")
-    result = []
+    start = 0
     for field, size in FIELDS:
-        expr = group(writes[:size], size)
-        del writes[:size]
+        value = generalize(block.outputs[start:start+size], size, 1)
+        require(value is not None, f"Irregular writes to {field}")
+        start += size
         param = " i" if size > 1 else ""
-        result.append(f"{field}{param} := {expr}")
+        writes.append(f"{field}{param} := Expr.eval id {value.lean()}")
     step, args = ("first", "b") if first else ("step", "a b")
     return (f"def {step}Checks (k d source : Digest F) ({args} : Summary F) : Prop :=\n  " +
             " ∧\n  ".join(checks) + "\n\n" +
             f"def {step}Output (k : Digest F) (flag : F) ({args} : Summary F) : Summary F where\n  " +
-            "\n  ".join(result))
+            "\n  ".join(writes))
 
 
 def render_fold(trace):
-    first, later, end = trace.split("END\n")
-    require(end == "", "Unconsumed fold trace")
+    first, later, repeat = lower(trace)
+    require(later == repeat, "Nonuniform repeated transition")
     fields = []
     start = 0
     for field, size in FIELDS:
@@ -98,33 +105,8 @@ def render_fold(trace):
         else:
             fields.append(f"  {field} i := p ⟨{start} + i.val, by omega⟩")
         start += size
-    return """-- Generated by scripts/fold.py from the symbolic Compose loop.
-module
-
-public import Spec.Ziren.Compose
-public import Extraction.Ziren.ZkmRecursionCircuit.Shrink
-
-@[expose] public section
-
-namespace zkm_recursion_circuit.machine
-open Spec.Ziren
-
-variable {F : Type}
-
-def summary (p : Row F) : Summary F where
-""" + "\n".join(fields) + "\n\nvariable [Field F]\n\n" + render_step(first, True) + "\n\n" + \
-        render_step(later, False) + """
-
-def reduceRow (H : HashWords F) (r : Row F) : Row F :=
-  withDigest r (callerDigest H .reduce r)
-
-def composeFold (H : HashWords F) (k : Digest F) (flag : F)
-    (out : Summary F) : List (Row F) → Prop
-  | [] => False
-  | p :: ps =>
-    firstChecks k (H (reduceWords p)) (stored p) (summary p) ∧
-    foldRest (fun a q => stepChecks k (H (reduceWords q)) (stored q) a (summary q))
-      (fun a q => stepOutput k flag a (summary q)) out (firstOutput k flag (summary p)) ps
-
-end zkm_recursion_circuit.machine
-"""
+    return module(["Lib.RecursionFold"],
+                  "def summary (p : Row F) : Summary F where\n" + "\n".join(fields) +
+                  "\n\nvariable [Field F]\n\n" + render_step(first, True) + "\n\n" +
+                  render_step(later, False) + "\n\n" +
+                  "def composeFold := @runFold F summary firstChecks stepChecks firstOutput stepOutput")

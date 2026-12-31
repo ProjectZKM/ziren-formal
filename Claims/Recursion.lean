@@ -8,6 +8,21 @@ open Spec.Ziren zkm_recursion_circuit.machine
 
 namespace Formal
 
+open BuilderIR
+
+/-- Symbolic execution preserves all register values and the ordered checks. -/
+public theorem builder_lowering {A : Type} (ρ : A → KoalaBear.Field)
+    (s : Store (Expr A)) (ops : List Instr) :
+    run (Expr.eval ρ ∘ s) ops =
+      (Expr.eval ρ ∘ (lower s ops).1, (lower s ops).2.map (Gate.map (Expr.eval ρ))) :=
+  lower_correct ρ s ops
+
+/-- The extracted register trace produces the checks used by the completion proof. -/
+public theorem complete_replay (p : BoundaryValues KoalaBear.Field) (c : KoalaBear.Field) :
+    (run (Expr.eval id ∘ completePorts p c) completeCode).2 =
+      (assert_complete p c).map Gate.compare :=
+  Proofs.Ziren.ZkmRecursionCircuit.complete_run p c
+
 /-- Exact acceptance condition of the extracted local assertions in the
 KoalaBear field. The caller supplies the completion flag. -/
 public theorem assert_complete_iff (p : BoundaryValues KoalaBear.Field) (flag : KoalaBear.Field) :

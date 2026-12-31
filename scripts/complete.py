@@ -1,45 +1,28 @@
 """Extract completion checks and their callers by running the actual Ziren recursion builder."""
-from hashlib import sha256
 import os
 import re
 import shutil
-import subprocess
-import tarfile
 import tempfile
 from pathlib import Path
 import tomllib
 
 from bounds import render_area, render_bounds, render_heights, render_prefix
+from builder_ir import render_complete
 from fold import render_fold
+from probe import install_complete, install_fold, run, unpack_ziren
 from logup import render_leaves, render_logup, render_table
 from sumcheck import render_sumcheck
 from zerocheck import render_zero
 from sources import (AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE,
                      LEAVES_MODULE, LOGUP_MODULE, OPENING_MODULE, P3, PINS, PREFIX_MODULE, PROGRAM_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE, SHRINK_MODULE, SKIP_MODULE,
-                     SOURCES, STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, WHIR_MODULE, WORK, ZERO_MODULE, download, require, unpack)
+                     STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, WHIR_MODULE, WORK, ZERO_MODULE, require, unpack)
 
 
 def extract_complete(tmp):
-    pin = PINS[CIRCUIT.repo]
-    rev = pin["rev"]
-    archive = SOURCES / f"{rev}.tgz"
-    download(f"https://codeload.github.com/{CIRCUIT.repo}/tar.gz/{rev}",
-             archive, pin["archive_sha256"])
-    with tarfile.open(archive) as tar:
-        tar.extractall(tmp, filter="data")
-    repo = tmp / f"Ziren-{rev}"
-    for rel in ("Cargo.lock", f"{CIRCUIT.directory}/src/machine/complete.rs"):
-        require(sha256((repo / rel).read_bytes()).hexdigest() == pin["sha256"][rel],
-                f"Ziren archive and source pin disagree for {rel}")
-    manifest = tomllib.loads((repo / CIRCUIT.directory / "Cargo.toml").read_text())
-    require(manifest["package"]["name"] == CIRCUIT.package, "Wrong recursion circuit crate")
-
+    repo = unpack_ziren(tmp)
     # Add a binary only in the disposable tree. The original function and its
     # imports use the pinned compiler's own dependency graph and public values.
-    driver = repo / "crates/recursion/compiler/src/bin/formal-complete"
-    driver.mkdir(parents=True)
-    shutil.copyfile(ROOT / "scripts/recursion/assert_complete.rs", driver / "main.rs")
-    shutil.copyfile(ROOT / "tests/assert_complete.rs", driver / "checks.rs")
+    install_complete(repo)
     assertions = run(repo, "zkm-recursion-compiler", "formal-complete")
     instrument_callers(repo / CIRCUIT.directory / "src")
     callers = run(repo, CIRCUIT.package, "formal-callers")
@@ -58,7 +41,7 @@ def extract_complete(tmp):
     prefix, branch = prefix.split("-- BRANCH MODULE\n")
     branch, stack = branch.split("-- STACK MODULE\n")
     stack, whir = stack.split("-- WHIR MODULE\n")
-    return {COMPLETE_MODULE: assertions, CALLER_MODULE: callers, SHRINK_MODULE: shrink,
+    return {COMPLETE_MODULE: render_complete(assertions), CALLER_MODULE: callers, SHRINK_MODULE: shrink,
             FOLD_MODULE: render_fold(fold), KEY_MODULE: render_keys(repo, keys),
             PROGRAM_MODULE: render_programs(repo), BOUNDS_MODULE: render_bounds(bounds),
             SUMCHECK_MODULE: render_sumcheck(repo, events),
@@ -420,12 +403,7 @@ def instrument_callers(src):
         area.replace("    // @scan", "\n".join(pcs_lines[329:372])))
     (machine / "formal_callers/shrink.rs").write_text(
         shrink.replace("    // @tail", "\n".join(body)))
-    fold = (ROOT / "scripts/recursion/fold.rs").read_text()
-    lines = (machine / "compress_jagged.rs").read_text().splitlines()
-    require(lines[393].strip() in fold, "Unexpected Compose loop header")
-    for name, first, last in [("init", 136, 161), ("loop", 395, 654), ("snapshot", 657, 672)]:
-        fold = fold.replace(f"// @{name}", "\n".join(lines[first - 1:last]))
-    (machine / "formal_callers/fold.rs").write_text(fold)
+    install_fold(machine, record=True)
     shutil.copyfile(ROOT / "scripts/recursion/keys.rs", machine / "formal_callers/keys.rs")
     shutil.copyfile(ROOT / "scripts/recursion/bounds.rs", machine / "formal_callers/bounds.rs")
     shutil.copyfile(ROOT / "scripts/recursion/sumcheck.rs", machine / "formal_callers/sumcheck.rs")
@@ -492,30 +470,9 @@ def instrument_callers(src):
     (machine / "formal_callers.rs").write_text(template.replace("    // @host", host))
     with (machine / "mod.rs").open("a") as stream:
         stream.write("\npub mod formal_callers;\n")
-    path = machine / "complete.rs"
-    code = path.read_text()
-    require(code.endswith("\n}\n"), "Unrecognized assert_complete body")
-    capture = ("    super::formal_callers::record(*public_values, is_complete, "
-               "builder.get_mut_operations().vec.len());\n")
-    path.write_text(code[:-2] + capture + "}\n")
     (src / "bin").mkdir(exist_ok=True)
     (src / "bin/formal-callers.rs").write_text(
         "fn main() { zkm_recursion_circuit::machine::formal_callers::run(); }\n")
-
-
-def run(repo, package, name):
-    args = ["cargo", "run", "--locked", "-p", package, "--no-default-features", "--bin", name]
-    env = dict(os.environ, CARGO_TARGET_DIR=str(WORK / "dsl-target"), CARGO_PROFILE_DEV_DEBUG="0")
-    log = WORK / f"{name}.log"
-    print(f"Extracting {CIRCUIT.package} with InnerConfig (log {log.relative_to(ROOT)})", flush=True)
-    with log.open("w") as stream:
-        result = subprocess.run(args, cwd=repo, env=env, stdout=subprocess.PIPE,
-                                stderr=stream, text=True)
-    require(result.returncode == 0, f"Ziren extraction failed. See {log}")
-    for line in log.read_text().splitlines():
-        if line.startswith("PASS "):
-            print(line, flush=True)
-    return result.stdout
 
 
 if __name__ == "__main__":

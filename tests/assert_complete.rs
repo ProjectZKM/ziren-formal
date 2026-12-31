@@ -49,7 +49,7 @@ pub fn check(ops: &[Op], slots: &[Register], flag: Register) {
         ..Default::default()
     };
     let run = |p: &Values, c| evaluate(ops, slots, flag, p, c);
-    assert!(run(&valid, F::ONE).is_empty());
+    assert!(run(&valid, F::ONE).is_empty(), "valid completion rejected");
     assert_eq!(run(&valid, two), [0]);
 
     // Each change must fail exactly one distinct comparison with the flag set.

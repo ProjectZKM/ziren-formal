@@ -6,7 +6,7 @@ Ziren Formal uses Lean 4 and [Plonky3-lean](https://github.com/Plonky3/Plonky3-l
 
 ## Verification architecture
 
-Hax translates Rust functions into Lean through Charon and Aeneas. For recursion programs, a separate extractor runs the Ziren builder and records its field operations and assertions. Lean checks both kinds of models against explicit specifications.
+Hax translates Rust functions into Lean through Charon and Aeneas. For recursion programs, a separate extractor records instructions emitted by the Ziren builder. The [Builder IR](Lib/BuilderIR.lean) defines register execution and the resulting checks. Lean checks both kinds of models against explicit specifications.
 
 Solid arrows show current dependencies. Dashed arrows show planned extensions.
 
@@ -146,6 +146,7 @@ make negative
 ```
 
 - `make proof` builds the Lean libraries and checks the [claim registry](claims.toml), [axioms](tests/Audit.lean) and [status report](STATUS.md).
+- `make check-ir` reproduces completion and Compose from [Builder traces](docs/recursion-ir.md) and tests three changes to the original Rust source.
 - `make check-complete` builds the recursion claims, runs the [native assertion tests](tests/assert_complete.rs) and reproduces the recursion models from the pinned Ziren source. It requires the pinned Rust toolchain and no Hax installation.
 - `make check` also verifies [source pins](sources.json), runs [native tests](tests/native.rs), reproduces all 41 generated Lean modules and compares 18 scalar declarations across three Plonky3 revisions.
 - `make negative` checks that each project's proof rejects a deliberate change in its extracted model.

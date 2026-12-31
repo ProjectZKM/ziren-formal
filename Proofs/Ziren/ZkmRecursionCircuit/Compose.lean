@@ -8,6 +8,9 @@ namespace Proofs.Ziren.ZkmRecursionCircuit
 
 variable {F : Type} [Field F]
 
+open BuilderIR
+attribute [local simp] BuilderIR.check Gate.map Gate.holds compareMap Expr.eval
+
 private theorem gate (x y z : F) : x * (y - z) = 0 ↔ (x ≠ 0 → y = z) := by
   by_cases h : x = 0 <;> simp [h, sub_eq_zero]
 
@@ -32,12 +35,14 @@ private theorem first_iff (b : Summary F) : firstChecks k d source b ↔ First k
   by_cases h : Bit b.execution
   · rcases h with h | h <;> simp [firstChecks, First, h, Bit, funext_iff]
   · unfold firstChecks First
+    simp only [BuilderIR.check, Gate.map, Gate.holds, compareMap, Expr.eval, id_eq, Nat.cast_one, Nat.cast_zero]
     rw [bit_iff]
     simp [h]
 
 private theorem step_iff (a b : Summary F) (ha : Bit a.execution) :
     stepChecks k d source a b ↔ Adjacent k d source a b := by
   unfold stepChecks Adjacent
+  simp only [BuilderIR.check, Gate.map, Gate.holds, compareMap, Expr.eval, id_eq, Nat.cast_one, Nat.cast_zero]
   rw [sticky, sticky, challenge, gate, bit_iff]
   by_cases hb : Bit b.execution
   · rcases ha with ha | ha <;> rcases hb with hb | hb <;>
@@ -81,7 +86,7 @@ public theorem compose_iff (out : Summary F) (xs : List (Row F)) :
   cases xs with
   | nil => rfl
   | cons p ps =>
-    simp only [composeFold, Compose, first_iff]
+    simp only [composeFold, runFold, Compose, first_iff]
     apply and_congr_right
     intro ok
     have hb : Bit (summary p).execution := ok.2.2.2.2.1

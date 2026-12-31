@@ -38,31 +38,14 @@ fn zero(ops: &mut &[Op]) -> Reg {
     }
 }
 
-// Recognize a padding-free sponge by its register flow. The first eight
-// lanes take successive row words. All untouched lanes must carry over.
 pub(super) fn sponge(ops: &mut &[Op], row: &Row) -> (String, [Reg; 8]) {
-    let mut state: [Reg; 16] = std::array::from_fn(|_| zero(ops));
-    let mut lanes = Vec::new();
-    let mut rate = 8;
-    while let Some((Op::CircuitV2Poseidon2PermuteKoalaBear(data), rest)) = ops.split_first() {
-        assert_eq!(rate, 8, "short block before the end");
-        let (out, input) = **data;
-        rate = (0..8).take_while(|&i| input[i].idx != state[i].idx).count();
-        assert!(rate > 0);
-        for i in rate..16 {
-            assert_eq!(input[i].idx, state[i].idx);
-        }
-        lanes.extend(input[..rate].iter().map(|&r| slot(row, r)));
-        state = out;
-        *ops = rest;
-    }
-    assert!(!lanes.is_empty());
+    let (lanes, digest) = sponge::read(ops, row);
     let words = lanes
         .chunk_by(|x, y| *x + 1 == *y)
         .map(|run| format!("slice p {} {}", run[0], run.len()))
         .collect::<Vec<_>>()
         .join(" ++ ");
-    (words, state[..8].try_into().unwrap())
+    (words, digest)
 }
 
 fn equality(ops: &mut &[Op], lhs: Reg, rhs: Reg) {

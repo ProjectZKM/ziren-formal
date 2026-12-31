@@ -1,6 +1,6 @@
 // Run the pinned loop with fresh rows and snapshot its accumulator after each iteration.
 use super::*;
-use std::{array, collections::BTreeMap};
+use std::array;
 use zkm_pcs::{
     air::{POSEIDON_NUM_WORDS, PV_DIGEST_NUM_WORDS},
     Word, DIGEST_SIZE,
@@ -20,19 +20,7 @@ where
     SC: KoalaBearFriParametersVariable<C, Val = KoalaBear, DigestVariable = [Reg; 8]>
         + FieldHasherVariable<C>,
 {
-    let mut snapshots = Vec::new();
-    // @init
-    let _verify_pubvals = vks_and_proofs;
-    for (_i, public_values) in _verify_pubvals.into_iter().enumerate() {
-        // @loop
-        {
-            let mut snapshot = *_compress_public_values;
-            let _compress_public_values = &mut snapshot;
-            // @snapshot
-            snapshots.push((builder.get_mut_operations().vec.len(), snapshot));
-        }
-    }
-    snapshots
+    unreachable!("replaced by recursion-slice before compilation")
 }
 
 // Recognize the exact bit decomposition gadget by replaying the pinned
@@ -55,6 +43,7 @@ fn bits(ops: &mut &[Op]) -> (Reg, usize) {
         }
     }
     let expected = b.into_operations().vec;
+    assert!(ops.len() >= expected.len(), "truncated decomposition");
     for (a, b) in ops.iter().zip(&expected) {
         use DslIr::*;
         let same = match (a, b) {
@@ -86,22 +75,14 @@ fn step(
     output: Row,
 ) -> Vec<String> {
     use DslIr::*;
-    let mut names = BTreeMap::new();
-    let mut bind = |x: Reg, v| assert!(names.insert(x.idx, v).is_none(), "alias {x:?}");
+    let count = ops.len();
+    let mut lines = Vec::new();
+    let mut bind = |x: Reg, label: String| lines.push(format!("in {} {label}", x.idx));
     if let Some(a) = prior {
         for (i, x) in a.as_array().into_iter().take(240).enumerate() {
             if !COL.vk_root.contains(&i) && i != COL.is_complete {
                 bind(x, format!("a{i}"));
             }
-        }
-    } else {
-        for _ in 0..7 {
-            let Some((ImmF(x, k), rest)) = ops.split_first() else {
-                panic!("missing initialization")
-            };
-            assert_eq!(*k, KoalaBear::ZERO);
-            bind(*x, "0".to_string());
-            ops = rest;
         }
     }
     for (i, x) in current.as_array().into_iter().enumerate() {
@@ -111,47 +92,49 @@ fn step(
         bind(x, format!("k{i}"));
     }
     bind(flag, "flag".to_string());
-    let (words, digest) = shrink::sponge(&mut ops, current);
-    let mut lines = vec![format!("hash {words}")];
-    for (i, x) in digest.into_iter().enumerate() {
-        bind(x, format!("d{i}"));
+    // Initial accumulator constants precede the first digest.
+    while ops.len() > 16 && matches!(ops[16], ImmF(..)) {
+        assert!(matches!(ops[0], ImmF(..)));
+        lines.push(builder_ir::instruction(&ops[0]));
+        ops = &ops[1..];
     }
+    let start = ops.len();
+    let (slots, digest) = sponge::read(&mut ops, current);
+    assert!(
+        slots.into_iter().eq(0..240),
+        "unsupported child digest input"
+    );
+    lines.push(format!(
+        "hash {} {}",
+        start - ops.len(),
+        digest.map(|r| r.idx.to_string()).join(" ")
+    ));
     while let Some((op, rest)) = ops.split_first() {
-        let read = |x: &Reg| names.get(&x.idx).unwrap_or_else(|| panic!("unknown {x:?}"));
         if matches!(op, CircuitV2HintBitsF(..)) {
+            let start = ops.len();
             let (x, n) = bits(&mut ops);
-            lines.push(format!("bits {n} {}", read(&x)));
-            continue;
+            lines.push(format!("bits {} {n} {}", start - ops.len(), x.idx));
+        } else {
+            lines.push(builder_ir::instruction(op));
+            ops = rest;
         }
-        ops = rest;
-        let (z, expr) = match op {
-            AddF(z, x, y) => (z, format!("({} + {})", read(x), read(y))),
-            AddFI(z, x, y) => (z, format!("({} + {})", read(x), y.as_canonical_u32())),
-            SubF(z, x, y) => (z, format!("({} - {})", read(x), read(y))),
-            MulF(z, x, y) => (z, format!("({} * {})", read(x), read(y))),
-            SubFIN(z, x, y) => (z, format!("({} - {})", x.as_canonical_u32(), read(y))),
-            ImmF(z, x) => (z, x.as_canonical_u32().to_string()),
-            AssertEqF(x, y) => {
-                lines.push(format!("eq {} = {}", read(x), read(y)));
-                continue;
-            }
-            AssertEqFI(x, k) => {
-                lines.push(format!("eq {} = {}", read(x), k.as_canonical_u32()));
-                continue;
-            }
-            _ => panic!("unsupported fold instruction {op:?}"),
-        };
-        assert!(names.insert(z.idx, expr).is_none());
     }
     for (i, x) in output.as_array().into_iter().take(240).enumerate() {
-        lines.push(format!("out {i} {}", names[&x.idx]));
+        lines.push(format!("out {i} {}", x.idx));
     }
+    lines.push(format!("end {count}"));
     lines
 }
 
 pub(super) fn run() {
+    trace(3);
+}
+
+pub(super) fn trace(children: usize) {
     let mut b = Builder::<InnerConfig>::new(RecursionProgramType::Compress);
-    let inputs: [[Reg; N]; 3] = array::from_fn(|_| array::from_fn(|_| b.uninit()));
+    let inputs: Vec<[Reg; N]> = (0..children)
+        .map(|_| array::from_fn(|_| b.uninit()))
+        .collect();
     let key = array::from_fn(|_| b.uninit());
     let flag = b.uninit();
     let snapshots = fold::<_, KoalaBearPoseidon2>(
@@ -178,13 +161,12 @@ pub(super) fn run() {
         prev = Some(p);
     }
     assert_eq!(cursor, stream.len());
-    assert_eq!(steps[1], steps[2]);
     println!("-- FOLD MODULE");
-    for lines in &steps[..2] {
-        println!("{}\nEND", lines.join("\n"));
+    for lines in &steps {
+        println!("{}", lines.join("\n"));
     }
     eprintln!(
-        "PASS Compose initial and repeated steps, {} instructions across three symbolic children",
+        "PASS Compose initial and repeated steps, {} instructions across {children} symbolic children",
         stream.len()
     );
 }

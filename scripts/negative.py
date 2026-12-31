@@ -13,7 +13,7 @@ from sources import (AGG, AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MOD
 
 # Each target belongs to a distinct Lean module and is built independently.
 CASES = [
-    (COMPLETE_MODULE, "active", ".ne (", ".eq ("),
+    (COMPLETE_MODULE, "active", ".ne (.mul", ".eq (.mul"),
     (PROVER, "words_correct", "«end» := 8#usize } words", "«end» := 7#usize } words"),
     (AGG, "range_correct", "first.startHeight", "first.endHeight"),
     (WHIR, "tape_correct", "KbOp.Mul => let i ← a * b", "KbOp.Mul => let i ← a + b"),
@@ -130,11 +130,11 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     check_cases(root, [(KEY_MODULE, "select_eq", "bit * sibling i", "bit * node i")])
     check_cases(root, [(KEY_MODULE, "path_eq", "p.index.reverse.zip", "p.index.zip")])
     check_cases(root, [(KEY_MODULE, "compare_eq", "true => expected", "true => value")])
-    check_cases(root, [(FOLD_MODULE, "step_iff", "a.nextPC = b.startPC", "a.nextPC = b.nextPC")])
-    check_cases(root, [(FOLD_MODULE, "step_output", "a.globalSum i + b.globalSum i",
-                        "a.globalSum i - b.globalSum i")])
-    check_cases(root, [(FOLD_MODULE, "first_output", "execution := ((0 + (b.execution",
-                        "execution := ((1 + (b.execution")])
+    check_cases(root, [(FOLD_MODULE, "step_iff", "(.input (a.nextPC)) (.input (b.startPC))", "(.input (a.nextPC)) (.input (b.nextPC))")])
+    check_cases(root, [(FOLD_MODULE, "step_output", ".add (.input (a.globalSum i)) (.input (b.globalSum i))",
+                        ".sub (.input (a.globalSum i)) (.input (b.globalSum i))")])
+    check_cases(root, [(FOLD_MODULE, "first_output", "execution := Expr.eval id (.add (.add (.imm 0)",
+                        "execution := Expr.eval id (.add (.add (.imm 1)")])
     check_cases(root, [(SHRINK_MODULE, "child_eq",
                         ".statement => H (slice p 0 240)", ".statement => H (slice p 0 239)")])
     check_cases(root, [(SHRINK_MODULE, "checks_iff", "198 + i.val", "197 + i.val")])
@@ -142,4 +142,5 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     check_cases(root, [(CALLER_MODULE, "commit_eq", "i.val < 32", "i.val < 31")])
     check_cases(root, [(CALLER_MODULE, "guard_iff", "p 237 = 1", "p 238 = 1")])
     check_cases(root, [(CALLER_MODULE, "flag_eq", ".reduce => p 237", ".reduce => p 238")])
+    check_cases(root, [(COMPLETE_MODULE, "replay", ".ne (.input 255)", ".eq (.input 255)")])
     check_cases(root, CASES)

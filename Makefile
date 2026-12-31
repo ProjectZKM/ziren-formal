@@ -1,4 +1,4 @@
-.PHONY: check check-complete proof status negative
+.PHONY: check check-complete proof status negative check-ir
 
 check: proof
 	python3 scripts/native.py
@@ -18,3 +18,7 @@ status:
 
 negative: proof
 	python3 scripts/negative.py
+
+check-ir:
+	lake build +Claims.Recursion +Claims.Programs
+	python3 scripts/check_ir.py
