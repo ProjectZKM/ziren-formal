@@ -1,0 +1,926 @@
+{
+  "archive_sha256": "a2ade9f757ee2b8cf3104bafcee836ef5554648e2f25cdf8e3f0289d533e6393",
+  "current_rev": "72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e",
+  "selectors": {
+    "AddSub": {
+      "accepted": "direct",
+      "archived_source": {
+        "file_sha256": "3712e563ce2e71ae3cf285186976355df84633a205db80c28f734c22c0ee1fcb",
+        "theorem_line": 921,
+        "top_line": 837
+      },
+      "archived_theorem": "70dced79a573e73888688dd24660d45c9210c2802292e7b07cc5a100f05983a1",
+      "current_declarations": "44a73d70a4ea38295a7bde34336ed2f15f535cb59761cbbfe30882e1f4f274b2",
+      "current_source": {
+        "file_sha256": "19f53ead12e4b824c842e38a2478d124fc17e380dfb0574a9d189ecbc2913ace",
+        "theorem_line": 412,
+        "top_line": 331
+      },
+      "current_statement": "7508bec3348f1cd4e632db7163931425b10ea43c0119fcf143e44381b2311b56",
+      "direct": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "AddSub/direct.log",
+        "source_sha256": "e7bfe66fe95c399ce2de98bf007f6b8e0e04bc1f405d550cc8f98227fe5b0d8b",
+        "statement_matches": true,
+        "status": "accepted"
+      },
+      "name": "ZirenDet.Chips.AddSub.top.postconditions"
+    },
+    "AddSubImm": {
+      "accepted": "direct",
+      "archived_source": {
+        "file_sha256": "cc1d95e5373b7a082b0b249fa92986b000b79ce5ab554e963d872127fdc2ce86",
+        "theorem_line": 874,
+        "top_line": 791
+      },
+      "archived_theorem": "70dced79a573e73888688dd24660d45c9210c2802292e7b07cc5a100f05983a1",
+      "current_declarations": "6d645362ffbfdbccfff93727c04d3bbc1e2896109831c971bb9be20037dd89aa",
+      "current_source": {
+        "file_sha256": "907ef0bbdf22bc88748f0946ae3c710f19796c45f82307d2eee4ec4d60551f82",
+        "theorem_line": 387,
+        "top_line": 307
+      },
+      "current_statement": "7508bec3348f1cd4e632db7163931425b10ea43c0119fcf143e44381b2311b56",
+      "direct": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "AddSubImm/direct.log",
+        "source_sha256": "9bd40e6e98371998fef67918d305fb72cc68f56947c81eabd9867794a7b0c502",
+        "statement_matches": true,
+        "status": "accepted"
+      },
+      "name": "ZirenDet.Chips.AddSubImm.top.postconditions"
+    },
+    "Bitwise": {
+      "accepted": null,
+      "archived_source": {
+        "file_sha256": "f59b4c83f0777fd668041224e745f08d26a26dab1692552494967e071c4ede45",
+        "theorem_line": 1758,
+        "top_line": 1695
+      },
+      "archived_theorem": "55230c1e197668d88bf2ed29805b9c9c0140ba2655369af8804d2b617bc4f4dd",
+      "current_declarations": "846ecb9ee1b0d60c641930d6cdfe25884f63059e17dde5c07dcd7f4d8b8c7045",
+      "current_source": {
+        "file_sha256": "0c963562b9cfc533f94822d09185f04e8058041f84b643aa09267fb3b00fbc30",
+        "theorem_line": 759,
+        "top_line": 699
+      },
+      "current_statement": "538a52b7cd865ee5607513a6bfbd0ac8d8b8b1f1fd53398a71bc0ac7484d3086",
+      "direct": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext",
+          "sorryAx"
+        ],
+        "exit_code": 0,
+        "log": "Bitwise/direct.log",
+        "source_sha256": "e5627b8f24214c3108b90a4c5bc29b73c1e815806b6050fa9e4c45b4f9ded733",
+        "statement_matches": true,
+        "status": "sorryAx"
+      },
+      "name": "ZirenDet.Chips.Bitwise.top.postconditions",
+      "regenerated": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "Bitwise/regenerated.log",
+        "source_sha256": "9b0ced299051bcdfed53a0d6370c9cf6f4f40b97ba80b7b814eb20fe8acfb5a7",
+        "statement_matches": true,
+        "status": "accepted"
+      }
+    },
+    "BitwiseImm": {
+      "accepted": null,
+      "archived_source": {
+        "file_sha256": "f613cf69617f7440f8ba750575411cc8683e1de54d1c73fb9eebbd08095aa059",
+        "theorem_line": 1258,
+        "top_line": 1199
+      },
+      "archived_theorem": "f13c914a1de745a297b23541e4af1fe0aee5a95de85c2053ce4192142654743b",
+      "current_declarations": "fb875ca8cc486178499ceab2b30c173a45a38c35a091d807e5619e034e12871d",
+      "current_source": {
+        "file_sha256": "c68ffc893a9e9e3eb23ff0aacd951c6da30bc24b534ce601a2240d47bb3c8e44",
+        "theorem_line": 550,
+        "top_line": 494
+      },
+      "current_statement": "561256f88bcaf560816518ba50031423997368c37cfb08c07b43c6b764b8900a",
+      "direct": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext",
+          "sorryAx"
+        ],
+        "exit_code": 0,
+        "log": "BitwiseImm/direct.log",
+        "source_sha256": "ecff8c23ff976205cbc9189919faadc9013ea8447a3e7d87e7fdf3c46c6c77c9",
+        "statement_matches": true,
+        "status": "sorryAx"
+      },
+      "name": "ZirenDet.Chips.BitwiseImm.top.postconditions",
+      "regenerated": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "BitwiseImm/regenerated.log",
+        "source_sha256": "64ad64bca4ee0b4188017f6fba3f7d7e0ae50dc31b133a9e79791c2daecfa7f2",
+        "statement_matches": true,
+        "status": "accepted"
+      }
+    },
+    "Bls12381FpOpAssign": {
+      "accepted": "direct",
+      "archived_source": {
+        "file_sha256": "8380470b35bc57e82a36a24c29116bfc78b39e8a8423701bf701aa8bdae8a781",
+        "theorem_line": 22919,
+        "top_line": 21279
+      },
+      "archived_theorem": "bd3b443d916c81d180ae05a27b608c04de15bf884a1ac10f437887644324ed4b",
+      "current_declarations": "dadc0f338fa3d18aed9a2d453ea193fbd2c2f7b8d119948cfa761a2ad4c0ade9",
+      "current_source": {
+        "file_sha256": "ff075beb5414050186d3e1867fd428cac5d440d84e7346793df79f275a24ac2a",
+        "theorem_line": 6377,
+        "top_line": 4717
+      },
+      "current_statement": "12fba9d554d6a5ee6645f5208c71691836decee33a0d67e4ddb680f0fd11e760",
+      "direct": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "compiler": {
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "exit_code": 1,
+          "log": "Bls12381FpOpAssign/direct.log",
+          "source_sha256": "7ee6dff8500d1114a017b3b4557018683204e80edaf9b3cbc08599cd5e7809a7",
+          "statement_matches": true,
+          "status": "compiler_limit"
+        },
+        "exit_code": 0,
+        "log": "Bls12381FpOpAssign/Probe.log",
+        "reimport": {
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "exit_code": 0,
+          "log": "Bls12381FpOpAssign/Audit.log",
+          "source_sha256": "dee8cc7a7ea7d5a3a76aae8ed81805259fa19a9ee0ef5266b3c11f9851bf219b",
+          "statement_matches": true,
+          "status": "accepted"
+        },
+        "source_sha256": "ec2b58c4d422631e693b541acdcf6f5241a0be84e119960414583ed2c0ebea53",
+        "statement_matches": true,
+        "status": "accepted"
+      },
+      "name": "ZirenDet.Chips.Bls12381FpOpAssign.top.postconditions"
+    },
+    "Bn254FpOpAssign": {
+      "accepted": "direct",
+      "archived_source": {
+        "file_sha256": "9d889297573c6d4e6ec89ffe65024f4e1f5bfc870efa317020a3722291a0b6fc",
+        "theorem_line": 14352,
+        "top_line": 13308
+      },
+      "archived_theorem": "bd3b443d916c81d180ae05a27b608c04de15bf884a1ac10f437887644324ed4b",
+      "current_declarations": "c34032656344ef3d0e6fbeee307c125a6d17f703006212d9a708916811b56393",
+      "current_source": {
+        "file_sha256": "cadf5f5f89158f31312e27c0b00697fcb1a08b2b80a97f7ec7a1d5ee31e241b6",
+        "theorem_line": 4133,
+        "top_line": 3069
+      },
+      "current_statement": "12fba9d554d6a5ee6645f5208c71691836decee33a0d67e4ddb680f0fd11e760",
+      "direct": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "compiler": {
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "exit_code": 1,
+          "log": "Bn254FpOpAssign/direct.log",
+          "source_sha256": "eeea73d8ff32d2987a13d5a0a00555b63b1ea34a824dbd70ef0c59862ea1202c",
+          "statement_matches": true,
+          "status": "compiler_limit"
+        },
+        "exit_code": 0,
+        "log": "Bn254FpOpAssign/Probe.log",
+        "reimport": {
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "exit_code": 0,
+          "log": "Bn254FpOpAssign/Audit.log",
+          "source_sha256": "f6f9356bbf56181f6b1a7590c50b8f45db2151dc8f2e28fdaecd87a900260486",
+          "statement_matches": true,
+          "status": "accepted"
+        },
+        "source_sha256": "84cf85950f4564f23aeb4c736103a65c91c2c72563e958e4554772b536b2a10b",
+        "statement_matches": true,
+        "status": "accepted"
+      },
+      "name": "ZirenDet.Chips.Bn254FpOpAssign.top.postconditions"
+    },
+    "Branch": {
+      "accepted": null,
+      "archived_source": {
+        "file_sha256": "f782a7b91bd43fcd05c909a08fa6b1aa8961f26b6695dce152359d7a10e38063",
+        "theorem_line": 3909,
+        "top_line": 3731
+      },
+      "archived_theorem": "fe8f7722b6950975959179efc046a978cca7066deaddf6392654cacec1be1b53",
+      "columns": {
+        "42": "36",
+        "43": "37",
+        "44": "38",
+        "45": "39",
+        "46": "40",
+        "47": "41"
+      },
+      "current_declarations": "595f4cc5898cc6f34f797416dd8795db713332d824b78a944f3f7607730eb3e4",
+      "current_source": {
+        "file_sha256": "10770a405bce30c9df9198809236ef2377f369b9867b23502de9e92457c01509",
+        "theorem_line": 1425,
+        "top_line": 1259
+      },
+      "current_statement": "744a8cf6a9fce37af2585b532e02b958c6cad41aac2b4b8136d8a707470969be",
+      "direct": {
+        "source_sha256": "8e1bbb562733927d357e88ca9f494176dfd711542d15d0ea07db81da56e1a49f",
+        "statement_matches": false,
+        "status": "statement_changed"
+      },
+      "name": "ZirenDet.Chips.Branch.top.postconditions",
+      "regenerated": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "Branch/regenerated.log",
+        "source_sha256": "01f36f87a99b18ba7e501a17d02e89d00bb64d28b6bb2d7b2ffa0052e1870a5e",
+        "statement_matches": true,
+        "status": "accepted"
+      },
+      "remapped": {
+        "source_sha256": "2ff31befa4d96f42a1a56a830698d50da6194f99205731ca211d0e6ba3d4c16e",
+        "statement_matches": true,
+        "status": "deferred"
+      }
+    },
+    "CloClz": {
+      "accepted": "relocated",
+      "archived_source": {
+        "file_sha256": "2d0c22c32c80ee53a31f64ef2bb8f5c88e055a667db61d87bf60b9448f0572a1",
+        "theorem_line": 1383,
+        "top_line": 1101
+      },
+      "archived_theorem": "ed05d4033260e486f1e40cee7bc1da6f2686a791ecb693d3fab08973506e25df",
+      "current_declarations": "4f2699f5df81c4295959daf5378dc691d03212c4c39498fc4440d6556e834c62",
+      "current_source": {
+        "file_sha256": "ff85599cbc6105816e86f7bf3b71bd1bd0827b49ad465f4c7c6c0e4a0cc050b3",
+        "theorem_line": 796,
+        "top_line": 517
+      },
+      "current_statement": "0e00c5dc4cc362e63141323da4a675cb7008ba487ebae59ac6f3bfa3e4481b8b",
+      "direct": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext",
+          "sorryAx"
+        ],
+        "exit_code": 1,
+        "log": "CloClz/direct.log",
+        "source_sha256": "d195caf8c7a60afcc4871f2cdae68d336cc5bfd9c61983104922fc8004736798",
+        "statement_matches": true,
+        "status": "lean_error"
+      },
+      "name": "ZirenDet.Chips.CloClz.top.postconditions",
+      "projections": {
+        "RRRRRRL": "RRRRRL"
+      },
+      "relocated": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "CloClz/relocated.log",
+        "source_sha256": "94105648cc4a3a8557edeb0910ae76f100d4b9a6ad7dfb1f9719d58acf283b13",
+        "statement_matches": true,
+        "status": "accepted"
+      }
+    },
+    "DivRem": {
+      "accepted": "direct",
+      "archived_source": {
+        "file_sha256": "408376a3c4da3c4b67098cd1fe2f5b0eb78e76e77563d09b7265c32b9f7d0429",
+        "theorem_line": 9902,
+        "top_line": 9375
+      },
+      "archived_theorem": "9c3f0a0e43e3a7508f009a72961600402f97f690ff83979cb42ed4c1bdfe3558",
+      "current_declarations": "f33fb64ed196458dc2645c2d66d86e0e2befe80cd37c058d76535e8864e98453",
+      "current_source": {
+        "file_sha256": "7fc558a1f6bef4bc76207d695d90350188a108ccf8192a692f33669580b9c4d1",
+        "theorem_line": 3199,
+        "top_line": 2675
+      },
+      "current_statement": "23581c0f96aaffbcc1e5477a5d2ec98e03c3c61309afca4acc4da9c5c87d2ef1",
+      "direct": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "DivRem/direct.log",
+        "source_sha256": "33d6e0f904dafab69c2b6d486b74f275290e222627dd2cd4446d68d2974401b3",
+        "statement_matches": true,
+        "status": "accepted"
+      },
+      "name": "ZirenDet.Chips.DivRem.top.postconditions"
+    },
+    "Jump": {
+      "accepted": null,
+      "archived_source": {
+        "file_sha256": "1d7e6b03ab957d463d3f1c208b093cfb10bd7cf9ea90a0a97c7f612c01c9bfa2",
+        "theorem_line": 4948,
+        "top_line": 4789
+      },
+      "archived_theorem": "ab2b31a2fcfdc62d2b21be07529841a97487fd635a1fc68ec50e135e4aee7687",
+      "columns": {
+        "53": "46",
+        "54": "47",
+        "55": "48"
+      },
+      "current_declarations": "9d12ec0d948c062eb932c9fc4fa9423629d5c74439d02a0acb81c80b02c884ec",
+      "current_source": {
+        "file_sha256": "579be1a9aeb10567331eb2d7a687cda16c08392abe808b1c57dceec42bd6fc3b",
+        "theorem_line": 958,
+        "top_line": 811
+      },
+      "current_statement": "c86cae3159a242f820de653b2ebfea7fc3d80db81a56a2fc435391f72358d2bb",
+      "direct": {
+        "source_sha256": "2d44b466a17d7034496293f4188b464c2db4b9cb861b6a761e63b26d47c3d35c",
+        "statement_matches": false,
+        "status": "statement_changed"
+      },
+      "name": "ZirenDet.Chips.Jump.top.postconditions",
+      "regenerated": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "Jump/regenerated.log",
+        "source_sha256": "ec16c268a3adbb767c29bfa5420e11b17907b45cf19d48a6ce6b696e22ce2edb",
+        "statement_matches": true,
+        "status": "accepted"
+      },
+      "remapped": {
+        "source_sha256": "3b87041945bb60b6a74b370638d769cd3319354adafa07799b5765d79604ece9",
+        "statement_matches": true,
+        "status": "deferred"
+      }
+    },
+    "LoadNarrow": {
+      "accepted": "remapped",
+      "archived_source": {
+        "file_sha256": "bfaa0e1b8ee1633dd2860e58a10df61070dda056de56d33404440ff71c4a57ca",
+        "theorem_line": 3393,
+        "top_line": 3220
+      },
+      "archived_theorem": "e08e29180e4c7b63eddd015a514d96fe87f0ba25db23761c0b497c8dbad58b5d",
+      "columns": {
+        "46": "43",
+        "47": "44",
+        "48": "45",
+        "49": "46"
+      },
+      "current_declarations": "36eeb23b9043ef7579f8c4649bde8ca70cd5002d25d938f9565b8a0eb04d1e1e",
+      "current_source": {
+        "file_sha256": "0fb151d38dd1db6144bc6e8d8a0db8bb625b046e45b9998d6af282045d1e169d",
+        "theorem_line": 1153,
+        "top_line": 982
+      },
+      "current_statement": "0749e8ca5febf847afbac511c820860590bc205d6607046a109717dcc278361d",
+      "direct": {
+        "source_sha256": "0d81574289a115d474bbd1bba302394c6c242bc1e8320bb6dc387a372ea9b070",
+        "statement_matches": false,
+        "status": "statement_changed"
+      },
+      "name": "ZirenDet.Chips.LoadNarrow.top.postconditions",
+      "remapped": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "LoadNarrow/remapped.log",
+        "source_sha256": "a0d659157e129e98afe530417b3f5086e5f5f8100fad2289145c8f61150a9918",
+        "statement_matches": true,
+        "status": "accepted"
+      }
+    },
+    "LoadWord": {
+      "accepted": "remapped",
+      "archived_source": {
+        "file_sha256": "d2882aa7f271302822461143355bb01bf4d450b507d1f1fda2c781254f70845b",
+        "theorem_line": 1103,
+        "top_line": 972
+      },
+      "archived_theorem": "156c4ccd5cb82eb390b15437360a3388d4d6501474aa26456eb97ef038a1ce61",
+      "columns": {
+        "46": "43",
+        "47": "44"
+      },
+      "current_declarations": "39d16fa8d1c499cdef460eb5a30d750257dabe4dae76faabc7d03af789c9e6b9",
+      "current_source": {
+        "file_sha256": "68778934c393970ebe639f0b055e789e736c8f4848f850f9c711e7f5ba50981a",
+        "theorem_line": 573,
+        "top_line": 444
+      },
+      "current_statement": "17596a92871d735a2d777222111d3ad8a811366de6706a4e00c87cc3f5e3a202",
+      "direct": {
+        "source_sha256": "45e9dff764d2b448678e66d2546fc3afe36f2523015dbd535f60e98d800e9a72",
+        "statement_matches": false,
+        "status": "statement_changed"
+      },
+      "name": "ZirenDet.Chips.LoadWord.top.postconditions",
+      "remapped": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "LoadWord/remapped.log",
+        "source_sha256": "af03a09c7c462eafdd86d335deef174c79f1823ea330738514f76477825cd0ca",
+        "statement_matches": true,
+        "status": "accepted"
+      }
+    },
+    "Lt": {
+      "accepted": "direct",
+      "archived_source": {
+        "file_sha256": "69d70e081b7a1d80db32e55b1381ee60d855868f46e618e27957e13220bae861",
+        "theorem_line": 4526,
+        "top_line": 4395
+      },
+      "archived_theorem": "cf507bbef84f7a8ae4574e953dddb900b624b4b5c4c78dc3ac1ce9e294fdd649",
+      "current_declarations": "560ba135d3ec1ba3dc28c6b46565d95a09f37e150c7187bee0f5fcd647d3c0db",
+      "current_source": {
+        "file_sha256": "825c0538c6fd1bce936f05d09d665509c5eb2889fb559af8f8b8c5c49c98683f",
+        "theorem_line": 591,
+        "top_line": 463
+      },
+      "current_statement": "080a343d1e2978aeb32bb2c4970deba50296473e919fd2ed8a2dabc3b42620d5",
+      "direct": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "Lt/direct.log",
+        "source_sha256": "89e011d28ad7eb196f836ae491d7063d626b40d831db0db8e84d136e9581501b",
+        "statement_matches": true,
+        "status": "accepted"
+      },
+      "name": "ZirenDet.Chips.Lt.top.postconditions"
+    },
+    "LtImm": {
+      "accepted": "direct",
+      "archived_source": {
+        "file_sha256": "bc4c1c8dd772464000d70229dea5ff13e0e0ce8e837d5c9c8ef5dcc9929ad9fa",
+        "theorem_line": 4479,
+        "top_line": 4349
+      },
+      "archived_theorem": "cf507bbef84f7a8ae4574e953dddb900b624b4b5c4c78dc3ac1ce9e294fdd649",
+      "current_declarations": "a5702147418c97e8b4a701fd759017c983bcaa99a217a5da8d3490de3de39aab",
+      "current_source": {
+        "file_sha256": "b5a3719ad4e2db493e11b5ee3349738353f66c0d8711fb5e4ae18c2ef6154c8e",
+        "theorem_line": 566,
+        "top_line": 439
+      },
+      "current_statement": "080a343d1e2978aeb32bb2c4970deba50296473e919fd2ed8a2dabc3b42620d5",
+      "direct": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "LtImm/direct.log",
+        "source_sha256": "2945f341e8ea7982b4db71c1da2fc9aa5fc4e96bc152b629d6166c38a3eeba19",
+        "statement_matches": true,
+        "status": "accepted"
+      },
+      "name": "ZirenDet.Chips.LtImm.top.postconditions"
+    },
+    "MemoryUnaligned": {
+      "accepted": "remapped",
+      "archived_source": {
+        "file_sha256": "7556300d28cab1c678046f15762cb7ec8b0913ea04a860658b02d4da7130d4c8",
+        "theorem_line": 3493,
+        "top_line": 3298
+      },
+      "archived_theorem": "ef9077242c63b2211de941325cee1b7a966de482e398575abae0eeab45fb3763",
+      "columns": {
+        "50": "47",
+        "51": "48",
+        "52": "49",
+        "53": "50"
+      },
+      "current_declarations": "5c31536d97d56963b6768850e2acff33cd8b84011a9019eed4971f16915be439",
+      "current_source": {
+        "file_sha256": "72691156cac047503b88f89d2b0dcd673c71b04a4e80133a082d43b5d9e241da",
+        "theorem_line": 1197,
+        "top_line": 1004
+      },
+      "current_statement": "066a209cefbdeae68270abf1018ded653a1a48d9c9842395ce7e5576acf5fed9",
+      "direct": {
+        "source_sha256": "7b332fb4109b3d56083793587ea35bbf2fadfa65e2ec3695209d666d8b9e381f",
+        "statement_matches": false,
+        "status": "statement_changed"
+      },
+      "name": "ZirenDet.Chips.MemoryUnaligned.top.postconditions",
+      "remapped": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "MemoryUnaligned/remapped.log",
+        "source_sha256": "981dea239e8a335fef8c8c1952d524da39b82397f8046a743542cc634c326518",
+        "statement_matches": true,
+        "status": "accepted"
+      }
+    },
+    "MiscInstrs": {
+      "accepted": "remapped",
+      "archived_source": {
+        "file_sha256": "35f6aadb9bec52c3eca0dbc4869a8065475540815ec41ef822ceb0913ddf0ac1",
+        "theorem_line": 39936,
+        "top_line": 38405
+      },
+      "archived_theorem": "b477ac3b0ed0eb5aecf9562d470c6057a308bf9f5f2bfcb6052cf4ab09668e2e",
+      "columns": {
+        "424": "420",
+        "425": "421",
+        "426": "422",
+        "427": "423",
+        "428": "424",
+        "429": "425",
+        "430": "426",
+        "431": "427"
+      },
+      "current_declarations": "d6603bed0c439cb1715e158e7b62fd5a92c450b309e54ba07c2e64944c5ed767",
+      "current_source": {
+        "file_sha256": "9f54d592933069cbb60a6dce33db8fb3d7a62cf2bc8e19ad0a7ea19d551d5a72",
+        "theorem_line": 13973,
+        "top_line": 12445
+      },
+      "current_statement": "a1cdbcf7ed9cd4ff6c1e8c0f31b48bc25c32c63aabfd37b79e30cfdf14df585b",
+      "direct": {
+        "source_sha256": "bd8c718df4651905adc9c4a3288c9c42bfa456dfcacc6d9824693602e4eddd5f",
+        "statement_matches": false,
+        "status": "statement_changed"
+      },
+      "name": "ZirenDet.Chips.MiscInstrs.top.postconditions",
+      "remapped": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "compiler": {
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "exit_code": 1,
+          "log": "MiscInstrs/remapped.log",
+          "source_sha256": "cb7aebc9cf066e49ef0045fa073c4ef545bfc139edab68d1cc98a46fb939b0b7",
+          "statement_matches": true,
+          "status": "compiler_limit"
+        },
+        "exit_code": 0,
+        "log": "MiscInstrs/Probe.log",
+        "reimport": {
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "exit_code": 0,
+          "log": "MiscInstrs/Audit.log",
+          "source_sha256": "ab4aa86fae89c7c1ac6553202cd1ff4a9247ff925e831a45bca02870290a0df9",
+          "statement_matches": true,
+          "status": "accepted"
+        },
+        "source_sha256": "99693f5eb13a84287dbff3ffe772dac39c24dede0206aadc59ba0956419d0ac4",
+        "statement_matches": true,
+        "status": "accepted"
+      }
+    },
+    "MovCond": {
+      "accepted": "direct",
+      "archived_source": {
+        "file_sha256": "4b9ff50346646ff86c58ff81d893eab142791fd8fb40521dd0b2e27a1e55e5be",
+        "theorem_line": 4442,
+        "top_line": 4301
+      },
+      "archived_theorem": "3d4d4df39bd920dcf8598c2314af680195ae853bc3c5e95cd2fd30f210ca4aa3",
+      "current_declarations": "6d9e764cf60188e195a0f829b8f4821831726493f94a5c415472a06ce6100020",
+      "current_source": {
+        "file_sha256": "cee82e2b876a010a5979c295f873d34189384309caf65dfc86ded25c215baa91",
+        "theorem_line": 867,
+        "top_line": 729
+      },
+      "current_statement": "8f506bc6245de0a7e9d9a1a97ddd048df40a699bd05e0e4cb99dcce455a55f4e",
+      "direct": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "MovCond/direct.log",
+        "source_sha256": "903dc6ab4ae78efe93a477e1940fdd299d8e07291f0ad3149d155a7e844a9204",
+        "statement_matches": true,
+        "status": "accepted"
+      },
+      "name": "ZirenDet.Chips.MovCond.top.postconditions"
+    },
+    "Mul": {
+      "accepted": "direct",
+      "archived_source": {
+        "file_sha256": "01a137fe22289cec736e474fdddb577608b320d23a99a78215bbe274d9a32a14",
+        "theorem_line": 2972,
+        "top_line": 2779
+      },
+      "archived_theorem": "1646812a954533ae7e82b50bc844c7af7a74580cabf04d177c17f2506d5117eb",
+      "current_declarations": "4ede7f8a5bf3b5846a210da6ce59a768873c71c43b8e7f6faa3fba7d5a3ab204",
+      "current_source": {
+        "file_sha256": "9fddf04cbc0e46c0acee99041fc2bc156a4ca3a4bc2f1f85fd986b2b1ae79f9f",
+        "theorem_line": 1149,
+        "top_line": 959
+      },
+      "current_statement": "94587d3928db3b83a8b5729464562911bcda6e4a022988d14c09a9e423f02698",
+      "direct": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "Mul/direct.log",
+        "source_sha256": "a51e911804ffa2fc12c7dbc497efccf3f9a830847d0e1f6cf153e50ca772399b",
+        "statement_matches": true,
+        "status": "accepted"
+      },
+      "name": "ZirenDet.Chips.Mul.top.postconditions"
+    },
+    "ShaCompress": {
+      "accepted": "direct",
+      "archived_source": {
+        "file_sha256": "d2e0a68df4978499d396728e47f529acaae5a4b48995c22ed3e39036bc24f8c9",
+        "theorem_line": 9257,
+        "top_line": 8324
+      },
+      "archived_theorem": "8614c695df5a5e6e03dc1ef67c1216e1cee89fa8a5353b43d519573e4306611f",
+      "current_declarations": "ea036c5311c71d837298bf7a287132e1721c7ad197cbaa71f43bc853b4431f85",
+      "current_source": {
+        "file_sha256": "bc39e49abcb13d568fd3dbc7bfef4bfc7039b07080fd67070d49e10f88f6a38d",
+        "theorem_line": 3661,
+        "top_line": 2728
+      },
+      "current_statement": "a87407f4e04ff71b6ad84b1d127b79309d271996039c5bd48e86d17a792e59ad",
+      "direct": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "ShaCompress/direct.log",
+        "source_sha256": "68bafb1900ca5769cb7e40e0890cd02e183a5609f45c5c85a3e42130e5fe2a90",
+        "statement_matches": true,
+        "status": "accepted"
+      },
+      "name": "ZirenDet.Chips.ShaCompress.top.postconditions"
+    },
+    "ShiftRight": {
+      "accepted": null,
+      "archived_source": {
+        "file_sha256": "12f66a47dd504a34150872525e1114f990ea74da8153579d7e6a1d2f97946e93",
+        "theorem_line": 3283,
+        "top_line": 3032
+      },
+      "archived_theorem": "4039602a297080fad0a76c2f1261be15922b7ca46fdd6dbdcfd9d081c7fc5a3d",
+      "current_declarations": "98db153c3260784efa00a2380c4196ee4fda986922b8ffea60c734b86cdca23c",
+      "current_source": {
+        "file_sha256": "70f2256ba0f5d0be63e7f213ba345cc6826faae6372f6e40802109ddc62386a4",
+        "theorem_line": 1402,
+        "top_line": 1154
+      },
+      "current_statement": "b4416b9cf93e46c016235e79de81a5e59729d06bbd4a7a6b7e3d42f4f8adc583",
+      "direct": {
+        "source_sha256": "348a788406edc462bf53c37b4a42c6e340d798822a5d4224a3bd2eb5d4c9b58b",
+        "statement_matches": true,
+        "status": "deferred"
+      },
+      "name": "ZirenDet.Chips.ShiftRight.top.postconditions",
+      "regenerated": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "ShiftRight/regenerated.log",
+        "source_sha256": "012ffc68589c5ffcfcf9fe99f6caa2e02bdf42bc5dfe0828d29f448bde53db66",
+        "statement_matches": true,
+        "status": "accepted"
+      }
+    },
+    "ShiftRightImm": {
+      "accepted": null,
+      "archived_source": {
+        "file_sha256": "2455bacbbbf41ebab8e7876dfda13286d74163547f6c1d8d2414eeee394ecc36",
+        "theorem_line": 3168,
+        "top_line": 2918
+      },
+      "archived_theorem": "4039602a297080fad0a76c2f1261be15922b7ca46fdd6dbdcfd9d081c7fc5a3d",
+      "current_declarations": "fdc69443bae5042a6164c666d2f34b4ad65c0e502096b1e26ed04da3063ab5a2",
+      "current_source": {
+        "file_sha256": "deb39c49d98f8b7d63c3b2c1dc67af9d97b03834fbf3203f0beacba68fb43282",
+        "theorem_line": 1338,
+        "top_line": 1091
+      },
+      "current_statement": "b4416b9cf93e46c016235e79de81a5e59729d06bbd4a7a6b7e3d42f4f8adc583",
+      "direct": {
+        "source_sha256": "728987a1755b62d1f289fe7a9692207c3e89bdb6aa75ff1056a3201feb1062b7",
+        "statement_matches": true,
+        "status": "deferred"
+      },
+      "name": "ZirenDet.Chips.ShiftRightImm.top.postconditions",
+      "regenerated": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "ShiftRightImm/regenerated.log",
+        "source_sha256": "077087810ef8a50f3e476f71487b9220324de7f3b49964200549e72b18efa672",
+        "statement_matches": true,
+        "status": "accepted"
+      }
+    },
+    "StoreNarrow": {
+      "accepted": null,
+      "archived_source": {
+        "file_sha256": "9b1856080d5510d26d70a7a52aec4942548cbe4cf2d12a07766d4752b7fe1c83",
+        "theorem_line": 1532,
+        "top_line": 1363
+      },
+      "archived_theorem": "b27d32669e6989df784f7337786c7b46805b3072c8162ba349b0b49437398093",
+      "columns": {
+        "50": "47",
+        "51": "48"
+      },
+      "current_declarations": "86bd73290b923f5abeaae68d5c6535312157a2fb4f063f325f306a58ce1b3052",
+      "current_source": {
+        "file_sha256": "5dd36e0876d2fc3e05ab556aad57393bae67be2b0456673e2d2a59885ce7bc89",
+        "theorem_line": 662,
+        "top_line": 495
+      },
+      "current_statement": "874da1d61349b6aec0840afa18f29414f03fa28eaae7e780e0aa535fe50e498e",
+      "direct": {
+        "source_sha256": "fc05c64751c1f1b417ad8de5d888b12ba502df2314e40ffb4b038d6b24820297",
+        "statement_matches": false,
+        "status": "statement_changed"
+      },
+      "name": "ZirenDet.Chips.StoreNarrow.top.postconditions",
+      "regenerated": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "StoreNarrow/regenerated.log",
+        "source_sha256": "867ae276e8484cfc4f7de0ca70b64ffdb58ce94ebcce7660e5d08d0c23fedd22",
+        "statement_matches": true,
+        "status": "accepted"
+      },
+      "remapped": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext",
+          "sorryAx"
+        ],
+        "exit_code": 0,
+        "log": "StoreNarrow/remapped.log",
+        "source_sha256": "cb0ab12ed198a8ce6a1a00151272db8f0e7fe913637be03b73887a88598e60d8",
+        "statement_matches": true,
+        "status": "sorryAx"
+      }
+    },
+    "StoreWord": {
+      "accepted": null,
+      "archived_source": {
+        "file_sha256": "f72848b9314fceca1790ba9ab9571d67262d73d14ed44e68d4b694a9ff76ccad",
+        "theorem_line": 1292,
+        "top_line": 1141
+      },
+      "archived_theorem": "b27d32669e6989df784f7337786c7b46805b3072c8162ba349b0b49437398093",
+      "columns": {
+        "50": "43",
+        "51": "44"
+      },
+      "current_declarations": "b46742702e5fff9edfa2cd046b39e325238867ec6eebe387c26dcf202710d8bb",
+      "current_source": {
+        "file_sha256": "c1bd72b79160dc63685f93aba7c5f8d7226624d2572c81180a3f440dfa2a7685",
+        "theorem_line": 593,
+        "top_line": 452
+      },
+      "current_statement": "17596a92871d735a2d777222111d3ad8a811366de6706a4e00c87cc3f5e3a202",
+      "direct": {
+        "source_sha256": "11074f3e88710de4070f12d3a2a877a652905afa3bf2eb81d2902ea232c60949",
+        "statement_matches": false,
+        "status": "statement_changed"
+      },
+      "name": "ZirenDet.Chips.StoreWord.top.postconditions",
+      "regenerated": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "exit_code": 0,
+        "log": "StoreWord/regenerated.log",
+        "source_sha256": "8a0241aa3f12a20eb6a8a8124faa8747e11ed72551b1da78ae7af2500a3c4b7c",
+        "statement_matches": true,
+        "status": "accepted"
+      },
+      "remapped": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext",
+          "sorryAx"
+        ],
+        "exit_code": 0,
+        "log": "StoreWord/remapped.log",
+        "source_sha256": "f4f82af03c83aac16bd6e7583fe77b21aae4e941775fa0aa09653823701ea8a4",
+        "statement_matches": true,
+        "status": "sorryAx"
+      }
+    }
+  },
+  "totals": {
+    "direct": 10,
+    "regenerated": 8,
+    "relocated": 1,
+    "remapped": 4
+  }
+}

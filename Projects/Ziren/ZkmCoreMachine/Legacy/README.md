@@ -16,7 +16,14 @@ It checks the historical and current files independently under Lean 4.35, then t
 the current relations. A failed axiom audit rejects a transfer even when Lean exits successfully.
 The checks establish conditional row properties. Cross-table consistency and trace existence remain separate obligations.
 
+The [selector audit](Batch/transfer.md) proves all 23 current selector statements with
+historical counterparts. The standard check uses 15 transferred proofs and eight
+fresh Picus proofs. A longer run verifies two additional transfers for the same statements.
+
 ## Reproduction
+
+Run `make check-vm-selectors` for the 23 selector proofs in `make check-all`.
+Use `make check-vm-selector-retry` to repeat four expensive historical attempts.
 
 Run `make check-vm-legacy` to extract base relations, compare fingerprints and audit the three files per revision.
 This target is part of `make check-vm`. The archive is cached under `.work/legacy`.
