@@ -35,8 +35,9 @@ The timeout applies to each selected historical proof.
 | `current` | 56 | Current proof audit only, with no historical reuse claim |
 
 All modes require a matching, successful `current.json` for all 102
-statements. A changed selected proof, failed audit or timeout fails the
-historical gate. There is no fallback to the freshly generated proof.
+statements. The checker enforces the three mode counts above. A changed
+selected proof, failed audit or timeout fails the historical gate. There
+is no fallback to the freshly generated proof.
 
 The `archive` entries in `replay.json` pin each archived file. For each
 claim, `archive_ports` gives input and output counts in that order.
@@ -72,9 +73,14 @@ The checker consumes the local build from `current.py`, including its
 audited support library and individual object digests. It relies on the
 integrity of that local build and its logs. Each historical proof declares
 `archived` in a fresh module. Lean checks equality of its type with
-`deterministic` and scans the newly added declarations for dependencies
-on that theorem. The audit requires a successful exit, a unique dependency
-check and the exact recorded axiom set within `propext`,
+`deterministic` and requires that theorem to belong to `Current`. Starting
+from every new declaration, the checker traverses dependencies in the
+replay module and `Current` once per name. It rejects any path to
+`deterministic`, including paths through imported aliases. Earlier imports
+cannot depend on `Current` under Lean's module ordering.
+
+The audit requires a successful exit, a unique dependency check and
+the exact recorded axiom set within `propext`,
 `Classical.choice` and `Quot.sound`. Current step lemmas and helper
 premises remain part of the proof context. Historical auxiliary lemma
 bodies are outside the reuse count.

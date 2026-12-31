@@ -41,15 +41,29 @@ open ZirenDet
 end {namespace}
 open Lean in
 run_cmd do
-  let env := (← getEnv).checked.get
+  let state ← getEnv
+  let env := state.checked.get
+  let some owner := state.getModuleIdx? `Current
+    | throwError "missing Current module"
   let some (.thmInfo target) := env.find? `{namespace}.deterministic
     | throwError "missing current theorem"
   let some (.thmInfo transferred) := env.find? `{namespace}.archived
     | throwError "missing archived replay"
   unless target.type == transferred.type do throwError "changed proposition"
-  let depends := env.constants.foldStage2 (fun found _ info =>
-    found || info.getUsedConstantsAsSet.contains `{namespace}.deterministic) false
-  if depends then throwError "circular replay"
+  unless state.getModuleIdxFor? target.name == some owner do
+    throwError "unexpected current theorem owner"
+  let mut pending := env.constants.foldStage2 (fun names n _ => n :: names) []
+  let mut visited : NameSet := {{}}
+  while let n :: rest := pending do
+    pending := rest
+    if visited.contains n then continue
+    visited := visited.insert n
+    if n == target.name then throwError "circular replay"
+    if let some idx := state.getModuleIdxFor? n then
+      if idx != owner then continue
+    let some info := env.find? n | throwError "missing dependency"
+    for used in info.getUsedConstantsAsSet do
+      if !visited.contains used then pending := used :: pending
   IO.println "CLOSED_INDEPENDENTLY"
 #print axioms {namespace}.archived
 """
@@ -92,12 +106,19 @@ def context(folder, row, pair):
     return folder
 
 
+def coverage(claims):
+    counts = Counter(entry["mode"] for entry in claims.values())
+    require(counts == Counter(direct=6, adapted=40, current=56), "Changed historical proof coverage")
+    return counts
+
+
 def prepare(root, out, timeout):
     receipt = (root / "current.json").read_bytes()
     require(receipt == (HERE / "current.json").read_bytes(), "Unrecognized current proof receipt")
     actual = json.loads(receipt)["results"]
     plan = json.loads((HERE / "replay.json").read_text())
-    require(len(plan["claims"]) == 102 and len(plan["archive"]) == 55, "Incomplete migration plan")
+    counts = coverage(plan["claims"])
+    require(len(plan["archive"]) == 55, "Incomplete migration plan")
     require({pair.split(".")[0] for pair in plan["claims"]} == plan["archive"].keys(),
             "Missing or extra archive chips")
     names = {f"ZirenDet.Chips.{key}.deterministic" for key in plan["claims"]}
@@ -138,9 +159,7 @@ def prepare(root, out, timeout):
             path.parent.mkdir()
             path.write_text(program)
             jobs.append((path, folder, f"ZirenDet.Chips.{pair}.archived", claim, timeout))
-    counts = Counter(entry["mode"] for entry in plan["claims"].values())
-    require(counts["direct"] and counts["adapted"] and len(jobs) == 102 - counts["current"],
-            "Incomplete migration schedule")
+    require(len(jobs) == 46, "Incomplete migration schedule")
     return sorted(jobs, key=lambda x: -x[0].stat().st_size), counts
 
 

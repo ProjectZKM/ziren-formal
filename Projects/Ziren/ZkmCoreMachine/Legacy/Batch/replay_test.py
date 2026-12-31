@@ -24,6 +24,9 @@ theorem deterministic
     rfl
 
 end UnitCase
+theorem UnitCase.mirror (x : Nat) : x = x := UnitCase.deterministic x
+theorem UnitCase.aliasChain (x : Nat) : x = x := UnitCase.mirror x
+theorem UnitCase.independent (x : Nat) : x = x := rfl
 end ZirenDet.Chips.Example
 """
 HISTORY = adapt.module(EXAMPLE, "UnitCase").replace("    rfl", "  picus_safe (\n    rfl\n  )")
@@ -37,6 +40,15 @@ class ReplayTest(unittest.TestCase):
         for unsafe in ["admit", "native_decide", "exact sorryAx _ false"]:
             with self.assertRaises(ValueError):
                 adapt.theorem(HISTORY.replace("rfl", unsafe), archived=True)
+
+    def test_coverage(self):
+        claims = json.loads((replay.HERE / "replay.json").read_text())["claims"]
+        self.assertEqual(replay.coverage(claims)["direct"], 6)
+        selected = next(entry for entry in claims.values() if entry["mode"] == "direct")
+        for replacement in ("current", "adapted"):
+            selected["mode"] = replacement
+            with self.assertRaisesRegex(ValueError, "Changed historical proof coverage"):
+                replay.coverage(claims)
 
     def test_no_fallback(self):
         with self.assertRaisesRegex(ValueError, "Changed deterministic header"):
@@ -79,13 +91,14 @@ class ReplayTest(unittest.TestCase):
             (Path(root) / "Current.lean").write_text(EXAMPLE)
             subprocess.run(["lean", "-j1", "-o", "Current.olean", "Current.lean"],
                            cwd=root, check=True, env=env)
-            for tactic in ["rfl", "exact deterministic x"]:
+            for tactic in ["rfl", "exact independent x", "exact deterministic x",
+                           "exact mirror x", "exact aliasChain x"]:
                 program = replay.source("Example", "UnitCase", HISTORY.replace("rfl", tactic),
                                         EXAMPLE, "direct")
                 (Path(root) / "Replay.lean").write_text(program)
                 result = subprocess.run(["lean", "-j1", "Replay.lean"], cwd=root, env=env,
                                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-                if tactic == "rfl":
+                if tactic in ["rfl", "exact independent x"]:
                     self.assertEqual(result.returncode, 0, result.stdout)
                     self.assertEqual(replay.audit(0, result.stdout, NAME), [])
                 else:
