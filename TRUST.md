@@ -84,6 +84,12 @@ The [driver](scripts/recursion/logup.rs) runs the [pinned loop](https://github.c
 
 The [proof](Proofs/Ziren/ZkmRecursionCircuit/Logup.lean) uses the partial sumcheck theorem and induction on layers. It includes the empty stack, the equality polynomial and coordinate insertion. Challenges and the initial evaluations are inputs. The ordinary leaf theorem connects these equations to interaction evaluations. Transcript binding remains open.
 
+### Jagged branching program
+
+The [probe](scripts/recursion/branch.rs) reads all 64 entries of the [compiled table](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/jagged_eval_primitives.rs#L43-L85). The [extractor](scripts/complete.py) checks source patterns for the [layer computation](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/jagged_eval_primitives.rs#L138-L201), zero extension, terminal state and branch order. The translation of the loops and the identification of the four coordinates remain trusted.
+
+The [proof](Proofs/Ziren/ZkmRecursionCircuit/Branch.lean) compares every table entry with an arithmetic transition. It exchanges two finite sums to derive the weighted recurrence and verifies the low-digit order. The final equality assumes a primitive sixteenth root of unity and an off-domain first coordinate. The Rust caller requires a row point longer than four entries.
+
 ### Jagged prefix evaluation
 
 The [probe](scripts/recursion/prefix.rs) traces [Compress](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/compiler/src/circuit/builder.rs#L112-L145) and [Shrink](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/jagged_eval_primitives.rs#L284-L318) on symbolic vectors of lengths 2, 4 and 10. It checks the accumulator seeds, the returned product and the register selected at the midpoint.

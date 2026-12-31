@@ -72,3 +72,5 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.committed_areas`|For a shared layout, the commitment checks and the area scan enforce the geometry equations, prefix offsets and per-round field areas.|propext, Classical.choice, Quot.sound|
 |`Formal.compress_prefix`|With linked accumulators the Compress prefix chip checks Boolean inputs, computes their equality polynomial and returns the first half as an MSB-first offset.|propext, Classical.choice, Quot.sound|
 |`Formal.shrink_prefix`|With matching dimensions and nonzero scale factors, the Shrink ratio computation equals the weighted sum of equality polynomials.|propext, Classical.choice, Quot.sound|
+|`Formal.branch_transition`|All 64 compiled table entries implement the carry and comparison transition on the row, index and two prefix bits.|propext, Quot.sound|
+|`Formal.branch_evaluation`|For a primitive sixteenth root and an off-domain row coordinate, the jagged branching program evaluates the weighted sum over the 16 low-digit paths.|propext, Classical.choice, Quot.sound|

@@ -14,7 +14,7 @@ from fold import render_fold
 from logup import render_leaves, render_logup, render_table
 from sumcheck import render_sumcheck
 from zerocheck import render_zero
-from sources import (AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE, KEY_MODULE,
+from sources import (AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE, KEY_MODULE,
                      LEAVES_MODULE, LOGUP_MODULE, P3, PINS, PREFIX_MODULE, PROGRAM_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE, SHRINK_MODULE, SKIP_MODULE,
                      SOURCES, SUMCHECK_MODULE, TABLE_MODULE, WORK, ZERO_MODULE, download, require, unpack)
 
@@ -55,12 +55,14 @@ def extract_complete(tmp):
     zero, heights = zero.split("-- HEIGHT MODULE\n")
     heights, area = heights.split("-- AREA MODULE\n")
     area, prefix = area.split("-- PREFIX MODULE\n")
+    prefix, branch = prefix.split("-- BRANCH MODULE\n")
     return {COMPLETE_MODULE: assertions, CALLER_MODULE: callers, SHRINK_MODULE: shrink,
             FOLD_MODULE: render_fold(fold), KEY_MODULE: render_keys(repo, keys),
             PROGRAM_MODULE: render_programs(repo), BOUNDS_MODULE: render_bounds(bounds),
             SUMCHECK_MODULE: render_sumcheck(repo, events),
             REDUCTION_MODULE: render_reduction(repo),
             BINDING_MODULE: (ROOT / "scripts/recursion/Binding.lean.in").read_text(),
+            BRANCH_MODULE: render_branch(repo, branch),
             PREFIX_MODULE: render_prefix(repo, prefix),
             AREA_MODULE: render_area(area),
             HEIGHTS_MODULE: render_heights(heights),
@@ -71,6 +73,39 @@ def extract_complete(tmp):
             TABLE_MODULE: render_table(repo, table),
             LOGUP_MODULE: render_logup(repo, layers),
             DUPLEX_MODULE: render_duplex(tmp, repo)}
+
+
+def render_branch(repo, trace):
+    src = repo / CIRCUIT.directory / "src"
+    code = (src / "jagged_eval_primitives.rs").read_text()
+    for marker in [
+        "assert!(z_row.len() > SKIP_BITS", "v.get(i).copied().unwrap_or(SymbolicExt::ZERO)",
+        "next.push(*w * (one - *r));", "next.push(*w * *r);",
+        "[SymbolicExt::ZERO, SymbolicExt::ZERO, SymbolicExt::ONE, SymbolicExt::ZERO]",
+        "state = step(&state, layer, lsb(z_row, layer));",
+        "let num_vars = z_row.len().max(z_trace.len());",
+        "for layer in (SKIP_BITS..=num_vars).rev()",
+        "for layer in (0..SKIP_BITS).rev()",
+        "if let Some(ms_out) = TRANSITIONS[ms_in][bs]",
+        "accum[ms_out as usize] += *w;", "sum += *a * *r;",
+        "next.push(step(s, layer, SymbolicExt::ZERO));",
+        "next.push(step(s, layer, SymbolicExt::ONE));",
+        "assert_off_skip_domain(builder, z_row[0]);", "acc + w * s[0]",
+    ]:
+        require(marker in code, f"Unexpected branching step at {marker}")
+    order = "row,lsb(z_trace,layer),lsb(prefix_sum,layer),lsb(next_prefix_sum,layer),"
+    require(order in "".join(code.split()), "Unexpected branching coordinate order")
+    rows = trace.splitlines()
+    require(len(rows) == 4, "Expected four carry/comparison states")
+    cases = ["  fun m b => match m.val with"]
+    for i, row in enumerate(rows):
+        cells = row.split()
+        require(len(cells) == 16 and set(cells) <= set("0123-"), "Invalid transition row")
+        terms = ["none" if cell == "-" else f"some {cell}" for cell in cells]
+        cases.append(f"    | {i} => ([{', '.join(terms)}] : List (Option Memory))[b.val]?.getD none")
+    cases.append("    | _ => none")
+    template = (ROOT / "scripts/recursion/Branch.lean.in").read_text()
+    return template.replace("  -- @table", "\n".join(cases))
 
 
 def render_reduction(repo):
@@ -277,6 +312,12 @@ def instrument_callers(src):
     shutil.copyfile(ROOT / "scripts/recursion/bounds.rs", machine / "formal_callers/bounds.rs")
     shutil.copyfile(ROOT / "scripts/recursion/sumcheck.rs", machine / "formal_callers/sumcheck.rs")
     shutil.copyfile(ROOT / "scripts/recursion/duplex.rs", machine / "formal_callers/duplex.rs")
+    path = src / "jagged_eval_primitives.rs"
+    marker = "const TRANSITIONS: [[Option<u8>; 16]; 4]"
+    source = path.read_text()
+    require(source.count(marker) == 1, "Unexpected jagged transition table")
+    path.write_text(source.replace(marker, "pub(crate) " + marker))
+    shutil.copyfile(ROOT / "scripts/recursion/branch.rs", machine / "formal_callers/branch.rs")
     shutil.copyfile(ROOT / "scripts/recursion/prefix.rs", machine / "formal_callers/prefix.rs")
     shutil.copyfile(ROOT / "scripts/recursion/skip.rs", machine / "formal_callers/skip.rs")
     logup = (ROOT / "scripts/recursion/logup.rs").read_text()

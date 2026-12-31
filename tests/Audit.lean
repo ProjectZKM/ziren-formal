@@ -55,3 +55,5 @@ import Claims
 #print axioms Formal.committed_areas
 #print axioms Formal.compress_prefix
 #print axioms Formal.shrink_prefix
+#print axioms Formal.branch_transition
+#print axioms Formal.branch_evaluation

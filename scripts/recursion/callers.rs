@@ -23,6 +23,7 @@ use zkm_recursion_core::air::{
 mod area;
 mod binding;
 mod bounds;
+mod branch;
 mod duplex;
 mod fold;
 mod keys;
@@ -262,6 +263,7 @@ pub fn run() {
     bounds::heights();
     area::run();
     prefix::run();
+    branch::run();
 }
 
 pub(crate) fn observe(id: u32) {

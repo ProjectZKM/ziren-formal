@@ -12,6 +12,7 @@ public import Proofs.Ziren.ZkmRecursionCircuit.Reduction
 public import Proofs.Ziren.ZkmRecursionCircuit.Area
 public import Proofs.Ziren.ZkmRecursionCircuit.Binding
 public import Proofs.Ziren.ZkmRecursionCircuit.Prefix
+public import Proofs.Ziren.ZkmRecursionCircuit.Branch
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal
@@ -201,5 +202,14 @@ public theorem shrink_prefix (p : List E) (columns : List (E × List E))
     (regular : ∀ y ∈ p, y + y - 1 ≠ 0) :
     aggregatePrefix p columns = (columns.map (fun (w, xs) => w * equality xs p)).sum :=
   prefix_shrink p columns len regular
+
+/-- Each cell implements binary addition and a running comparison. -/
+public theorem branch_transition (m : Memory) (b : Symbol4) :
+    transitions m b = transition m b := transition_eq m b
+
+/-- The four-state computation equals the weighted path expansion. -/
+public theorem branch_evaluation (ω : E) (root : IsPrimitiveRoot ω 16) (p : Inputs E)
+    (off : (p.row.headD 0)^16 ≠ 1) : branchEval ω p = evaluation ω p :=
+  branch_eq ω root p off
 
 end Formal
