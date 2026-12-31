@@ -33,10 +33,13 @@ def audit():
     for repo, spec in PINS.items():
         if repo == "p3":
             continue
-        p3, rev, _ = PINS["p3"][spec["p3"]]
+        relation = "—"
+        if "p3" in spec:
+            p3, rev, _ = PINS["p3"][spec["p3"]]
+            relation = f"[{p3}@{rev[:12]}](https://github.com/{p3}/tree/{rev})"
         project = spec["rev"]
         lines.append(f"|{repo}|[{project[:12]}](https://github.com/{repo}/tree/{project})|"
-                     f"[{p3}@{rev[:12]}](https://github.com/{p3}/tree/{rev})|")
+                     f"{relation}|")
     lines += ["", "## Checked theorems", "", "|Name|Claim in the Lean model|Axioms|",
               "|---|---|---|", *rows]
     return "\n".join(lines) + "\n"

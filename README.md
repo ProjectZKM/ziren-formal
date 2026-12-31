@@ -137,7 +137,7 @@ make proof
 
 ### Source and model checks
 
-On Linux, install curl, rustup and the native build prerequisites for Ziren, including a C++20 compiler. The tool versions follow the pinned [Plonky3-lean configuration](https://github.com/Plonky3/Plonky3-lean/blob/9ca9e91f2ec518fe9f6b02a6e829d028196a1065/toolchain.toml).
+On Linux, install curl, rustup and the native build prerequisites for Ziren, including a C++20 compiler. The default settlement replay also requires [the pinned Forge build](Solidity/README.md). The Rust tool versions follow the pinned [Plonky3-lean configuration](https://github.com/Plonky3/Plonky3-lean/blob/9ca9e91f2ec518fe9f6b02a6e829d028196a1065/toolchain.toml).
 
 ```sh
 rustup toolchain install nightly-2026-09-17 --profile minimal \
@@ -158,9 +158,18 @@ make negative
 - `make check-ir` reproduces completion, Compose, the caller projections and the Shrink tail from [Builder traces](docs/recursion-ir.md). It tests five changes to the pinned Rust source.
 - `make check-complete` builds the recursion claims, runs the [native assertion tests](tests/assert_complete.rs) and reproduces the recursion models from the pinned Ziren source. It requires the pinned Rust toolchain and no Hax installation.
 - `make check-vm` checks [AddSub, Jump, memory and lookup relations](VM/README.md). Run `python3 scripts/test_vm_gate.py` to test failure propagation with an isolated, invalid input.
-- `make check` requires `check-vm` and verifies [source pins](sources.json), runs [native tests](tests/native.rs), reproduces the two [BitVM projections](BitVM/README.md) and 42 other generated Lean modules and compares 18 scalar declarations across three Plonky3 revisions.
+- `make check` covers the VM, Lean claims, [BitVM](BitVM/README.md), [Fleet](Fleet/README.md) including App, composition, settlement and the contract proofs. It verifies [source pins](sources.json), runs [native tests](tests/native.rs), checks the Rust projections and compares 18 scalar declarations across three Plonky3 revisions.
+- `make check-all` also runs native upstream suites, the TLC models, settlement fixtures, [Foundry and Halmos](Solidity/README.md), recursion probes and negative controls. Install the component prerequisites first. Use `make -n check-all` to inspect the commands.
+- `make check-coverage` checks that all component `check.py` entries run by default and that the full suite reaches the native, upstream and negative scripts.
 - `make check-bitvm` runs the [graph and timing checks](BitVM/README.md#reproduction). Separate targets run upstream Rust tests and TLC.
-- `make check-fleet` regenerates and audits [Fleet resource decisions](Fleet/README.md#reproduction). Native and recovery tests run separately.
+- `make check-fleet` regenerates and audits [Fleet resource decisions](Fleet/README.md#reproduction). Run `make check-fleet-app-native` for the App scheduler tests or `make check-fleet-native` for all native Fleet tests.
 - `make negative` checks that each project's proof rejects a deliberate change in its extracted model.
 
 After a reviewed source update, run `python3 scripts/extract.py --write-projects` to regenerate project modules. Inspect the diff and rerun `make check negative`. Run `make status` when the claim registry or source revisions change.
+
+### Comparing proof interfaces
+
+After `make proof`, run `python3 tools/interface.py before.tsv`. Rebuild after a change and run
+`python3 tools/interface.py after.tsv --baseline before.tsv`. The comparison covers public theorem constants
+reachable through `Claims`, including equation lemmas. It records Lean expression hashes under the pinned
+compiler and transitive axiom sets. Standalone chip, App and contract suites have separate audits.

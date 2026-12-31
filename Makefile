@@ -1,6 +1,6 @@
 .PHONY: check check-complete proof status negative check-ir
 
-check: check-vm proof check-bitvm
+check: check-vm check-coverage proof check-bitvm check-fleet check-composition check-settlement check-contract-proofs
 	python3 scripts/native.py
 	python3 scripts/extract.py
 
@@ -71,15 +71,38 @@ check-bitvm-tla:
 	python3 BitVM/upstream.py tla
 
 .PHONY: check-fleet check-fleet-native check-fleet-recovery
-check-fleet:
+check-fleet: check-fleet-app
 	lake build +Claims.Fleet +Claims.Placement
 	lake env python3 Fleet/GPU/check.py
 	lake env python3 Fleet/Leases/check.py
 	lake env python3 Fleet/Quota/check.py
 	lake env python3 Fleet/Policy/check.py
 
-check-fleet-native:
+check-fleet-native: check-fleet-app-native
 	python3 Fleet/upstream.py native
 
 check-fleet-recovery:
 	python3 Fleet/upstream.py recovery
+
+.PHONY: check-fleet-app check-fleet-app-native check-contract-proofs check-contracts
+check-fleet-app:
+	lake env python3 Fleet/App/check.py
+
+check-fleet-app-native:
+	python3 Fleet/App/native.py
+
+check-contract-proofs:
+	lake env python3 Solidity/check.py --proof
+
+check-contracts:
+	lake env python3 Solidity/check.py
+
+.PHONY: check-coverage check-vm-gate check-all
+check-coverage:
+	python3 tools/check_targets.py
+
+check-vm-gate:
+	python3 scripts/test_vm_gate.py
+
+check-all: check negative check-complete check-ir check-vm-gate check-settlement-native \
+           check-bitvm-rust check-bitvm-tla check-fleet-native check-fleet-recovery check-contracts
