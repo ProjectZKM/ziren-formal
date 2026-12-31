@@ -1,0 +1,24 @@
+# Lean proof status
+
+Generated with `make status` from the Lean axiom audit and the pinned input manifest.
+Run `make check` for source extraction and native tests. See [trust boundaries](TRUST.md).
+
+## Inputs
+
+|Project|Revision|Plonky3 revision|
+|---|---|---|
+|Plonky3/Plonky3-lean|[9ca9e91f2ec5](https://github.com/Plonky3/Plonky3-lean/tree/9ca9e91f2ec518fe9f6b02a6e829d028196a1065)|[Plonky3/Plonky3@24c27941fc2b](https://github.com/Plonky3/Plonky3/tree/24c27941fc2b9a498d6bfdac99838183bac16662)|
+|ProjectZKM/Ziren|[72bd054ca8af](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e)|[ProjectZKM/Plonky3@5ccd557f5f1a](https://github.com/ProjectZKM/Plonky3/tree/5ccd557f5f1a21f5a4c4b0bad83da8729ba2f091)|
+|ProjectZKM/ziren-metis|[c81d3a277b15](https://github.com/ProjectZKM/ziren-metis/tree/c81d3a277b15b63262e8b3759a43791074123791)|[ProjectZKM/Plonky3@5ccd557f5f1a](https://github.com/ProjectZKM/Plonky3/tree/5ccd557f5f1a21f5a4c4b0bad83da8729ba2f091)|
+|GOATNetwork/bitcoin-stark-verifier|[82a7b505b668](https://github.com/GOATNetwork/bitcoin-stark-verifier/tree/82a7b505b668038704ef90ddca1bed2191863d14)|[Plonky3/Plonky3@ca4da2daa2e0](https://github.com/Plonky3/Plonky3/tree/ca4da2daa2e0dfdd31419af5c870813083398955)|
+
+## Checked theorems
+
+|Name|Claim in the Lean model|Axioms|
+|---|---|---|
+|`Formal.monty_correct`|On canonical Montgomery words the three P3 operators succeed, preserve canonicality and implement field arithmetic.|propext, Classical.choice, Quot.sound|
+|`Formal.tape_correct`|On canonical u128 inputs the three Bitcoin tape operations succeed and return canonical field results.|propext, Classical.choice, Quot.sound|
+|`Formal.arithmetic_agrees`|The tape and Montgomery operations preserve equality of the represented field elements.|propext, Classical.choice, Quot.sound|
+|`Formal.range_correct`|The Metis projection writes exactly the four specified big-endian u64 fields in order.|propext, Classical.choice, Quot.sound|
+|`Formal.key_agrees`|For any eight u32 words, the Ziren loop and specialized Metis copy sequence succeed and produce the same big-endian bytes.|propext, Classical.choice, Quot.sound|
+|`Formal.canonical_agreement`|On canonical u32 inputs the widened tape operation and P3 construction, operation and decoding return the same integer below the prime.|propext, Classical.choice, Quot.sound|

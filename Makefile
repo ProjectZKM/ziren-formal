@@ -1,0 +1,16 @@
+.PHONY: check proof status negative
+
+check: proof
+	python3 scripts/native.py
+	python3 scripts/extract.py
+
+proof:
+	lake build
+	python3 scripts/status.py
+
+status:
+	lake build
+	python3 scripts/status.py --write
+
+negative: proof
+	python3 scripts/negative.py
