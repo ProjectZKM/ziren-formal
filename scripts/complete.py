@@ -11,8 +11,9 @@ import tomllib
 
 from bounds import render_bounds
 from fold import render_fold
+from sumcheck import render_sumcheck
 from sources import (BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, FOLD_MODULE, KEY_MODULE,
-                     P3, PINS, PROGRAM_MODULE, ROOT, SHRINK_MODULE, SOURCES, WORK, download, require)
+                     P3, PINS, PROGRAM_MODULE, ROOT, SHRINK_MODULE, SOURCES, SUMCHECK_MODULE, WORK, download, require)
 
 
 def extract_complete(tmp):
@@ -43,9 +44,11 @@ def extract_complete(tmp):
     shrink, fold = shrink.split("-- FOLD MODULE\n")
     fold, keys = fold.split("-- KEY MODULE\n")
     keys, bounds = keys.split("-- BOUNDS MODULE\n")
+    bounds, events = bounds.split("-- SUMCHECK MODULE\n")
     return {COMPLETE_MODULE: assertions, CALLER_MODULE: callers, SHRINK_MODULE: shrink,
             FOLD_MODULE: render_fold(fold), KEY_MODULE: render_keys(repo, keys),
-            PROGRAM_MODULE: render_programs(repo), BOUNDS_MODULE: render_bounds(bounds)}
+            PROGRAM_MODULE: render_programs(repo), BOUNDS_MODULE: render_bounds(bounds),
+            SUMCHECK_MODULE: render_sumcheck(repo, events)}
 
 
 def render_programs(repo):
@@ -160,6 +163,7 @@ def instrument_callers(src):
     (machine / "formal_callers/fold.rs").write_text(fold)
     shutil.copyfile(ROOT / "scripts/recursion/keys.rs", machine / "formal_callers/keys.rs")
     shutil.copyfile(ROOT / "scripts/recursion/bounds.rs", machine / "formal_callers/bounds.rs")
+    shutil.copyfile(ROOT / "scripts/recursion/sumcheck.rs", machine / "formal_callers/sumcheck.rs")
     driver = (ROOT / "scripts/recursion/programs.rs").read_text()
     for name, file, start, end in [
         ("compose", "compress_jagged.rs", 343, 350), ("shrink", "wrap.rs", 438, 445)

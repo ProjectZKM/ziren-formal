@@ -60,6 +60,14 @@ The [orchestration model](scripts/recursion/Programs.lean.in) is a reviewed tran
 
 [`linked_programs`](Claims/Programs.lean) quantifies over the two child verifiers and their proof types. It proves results about the program logic given successful child calls. It does not prove LogUp, zerocheck, WHIR, the rest of the transcript, compilation, recursion AIR or the soundness of a child proof. Each remains a separate obligation. The negative controls change the key encoding, observation order and compact mode.
 
+### Partial sumcheck
+
+The [trace driver](scripts/recursion/sumcheck.rs) runs the pinned [partial sumcheck and zerocheck skip verifiers](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/sumcheck.rs#L57-L180) with fresh extension registers. A recording challenger supplies an independent symbol at each sample and records the five observed limbs of each coefficient. The driver checks both Compress and Shrink. Local extension conversions are treated as primitive operations.
+
+The [translator](scripts/sumcheck.py) checks the full equations for one round, three rounds in both orders and a 61-coefficient skip followed by two degree-four rounds. The [model](scripts/recursion/Sumcheck.lean.in) generalizes these loops and groups each message with its sampled challenge. Matching shapes, handling nonempty ordinary proofs and translating the loops are trusted. The [proof](Proofs/Ziren/ZkmRecursionCircuit/Sumcheck.lean) covers arbitrary round counts in that model. It assumes a primitive sixteenth root of unity for the skip identity.
+
+The statements concern the partial verifier's equalities at supplied sample values. They do not derive Fiat–Shamir challenges, enforce a general degree bound, connect the last evaluation to an opening proof or establish protocol soundness.
+
 ## Hax extraction
 
 [The source builder](scripts/sources.py) checks SHA-256 digests, then selects pinned line ranges into four isolated `no_std` crate slices. Package names and Rust editions come from the checked Cargo manifests. The Metis aggregation slice depends on the DA slice. Ziren and Bitcoin retain their original `utils` and `binary_tape` module paths. It checks the three projects' `p3-field`, `p3-monty-31` and `p3-koala-bear` git sources and commits in their Cargo lockfiles. The [input manifest](sources.json) is the trust anchor. Changes to it require review of the new source, dependency revisions, line ranges and any adaptations.

@@ -1,0 +1,26 @@
+module
+
+public import Proofs.Ziren.ZkmRecursionCircuit.Sumcheck
+
+open Spec.Ziren zkm_recursion_circuit.machine
+namespace Formal
+
+variable {E : Type} [Field E]
+
+/-- Ordinary partial sumcheck with the sampled challenges as parameters. -/
+public theorem sumcheck_iff (rev : Bool) (claim y : E) (point : List E) (rs : List (Round E)) :
+    verifySumcheck rev claim y point rs ↔ PartialSumcheck rev claim y point rs :=
+  Proofs.Ziren.ZkmRecursionCircuit.sumcheck_iff rev claim y point rs
+
+/-- The coefficient stride computes the sum on the entire order-16 subgroup. -/
+public theorem skip_domain (ω : E) (primitive : IsPrimitiveRoot ω 16) (cs : List E) :
+    (∑ i ∈ Finset.range 16, powers (ω^i) 0 cs) = stride 0 cs * 16 :=
+  Proofs.Ziren.ZkmRecursionCircuit.skip_domain ω primitive 0 cs
+
+/-- The skipped zerocheck message and all remaining round checks. -/
+public theorem skip_iff (ω : E) (primitive : IsPrimitiveRoot ω 16)
+    (claim y : E) (point : List E) (s : Round E) (rs : List (Round E)) :
+    verifySkip claim y point s rs ↔ SkipSumcheck ω claim y point s rs :=
+  Proofs.Ziren.ZkmRecursionCircuit.skip_iff ω primitive claim y point s rs
+
+end Formal

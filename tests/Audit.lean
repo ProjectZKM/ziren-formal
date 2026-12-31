@@ -24,3 +24,6 @@ import Claims
 #print axioms Formal.shard_iff
 #print axioms Formal.slack_iff
 #print axioms Formal.compose_units
+#print axioms Formal.sumcheck_iff
+#print axioms Formal.skip_domain
+#print axioms Formal.skip_iff

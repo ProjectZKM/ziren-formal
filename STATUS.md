@@ -41,3 +41,6 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.shard_iff`|A 31-bit decomposition with the 15 high bits constrained to zero exists exactly for field values with a 16-bit representation.|propext, Classical.choice, Quot.sound|
 |`Formal.slack_iff`|The lookup slack decomposition admits a witness exactly for field values with a 21-bit representation.|propext, Classical.choice, Quot.sound|
 |`Formal.compose_units`|If each child count is at most 2,080,768, an accepted Compose fold has the exact natural sum of the counts and respects the same bound.|propext, Classical.choice, Quot.sound|
+|`Formal.sumcheck_iff`|Given sampled challenges, partial sumcheck accepts exactly the round equations, final evaluation and challenge point in the selected order.|propext, Quot.sound|
+|`Formal.skip_domain`|For a primitive sixteenth root of unity, the sum of polynomial evaluations over its subgroup equals sixteen times the sum of coefficients at multiples of sixteen.|propext, Classical.choice, Quot.sound|
+|`Formal.skip_iff`|The zerocheck skip verifier enforces the subgroup sum, remaining degree-four rounds, point order and final evaluation.|propext, Classical.choice, Quot.sound|

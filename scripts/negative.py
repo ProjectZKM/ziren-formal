@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 from sources import (AGG, BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, FOLD_MODULE,
-                     KEY_MODULE, PROGRAM_MODULE, PROVER, ROOT, SHRINK_MODULE, WHIR, WORK, require)
+                     KEY_MODULE, PROGRAM_MODULE, PROVER, ROOT, SHRINK_MODULE, SUMCHECK_MODULE, WHIR, WORK, require)
 
 
 # Each target belongs to a distinct Lean module and is built independently.
@@ -69,6 +69,9 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     (root / ".lake").mkdir()
     (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
     # Test dependents before mutating their imports.
+    check_cases(root, [(SUMCHECK_MODULE, "endpoint_eq", "cs.headD 0 + cs.sum", "cs.sum")])
+    check_cases(root, [(SUMCHECK_MODULE, "replay_iff", "r.alpha :: acc", "acc ++ [r.alpha]")])
+    check_cases(root, [(SUMCHECK_MODULE, "skip_domain", "16 ∣ i", "8 ∣ i")])
     check_cases(root, [(BOUNDS_MODULE, "weights", "(weight * 2)", "(weight * 3)")])
     check_cases(root, [(BOUNDS_MODULE, "shard_iff", "bs.drop 16", "bs.drop 15")])
     check_cases(root, [(PROGRAM_MODULE, "hash_agrees", "c.commitment ++ [c.pc]", "c.commitment ++ []")])

@@ -81,7 +81,7 @@ For [`AddSubChip::eval`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a
 
 ### Recursive compression
 
-The [program theorems](Claims/Programs.lean) characterize Compress, native Shrink, compact Shrink, ZK compression and fixed-key ZK Shrink at the child verifier interface. The verifier is a parameter. Its internal proof checks remain a separate obligation.
+The [program theorems](Claims/Programs.lean) characterize Compress, native Shrink, compact Shrink, ZK compression and fixed-key ZK Shrink at the child verifier interface. The verifier is a parameter. The [partial sumcheck proofs](Claims/Shard.lean) cover the round equations, challenge order and zerocheck subgroup sum for supplied challenges. Connecting them to a complete child verifier remains open.
 
 - [Key checks](Proofs/Ziren/ZkmRecursionCircuit/KeyPaths.lean) establish openings to the supplied root for aligned batches with Boolean directions and key comparisons enabled.
 - [Compose](Proofs/Ziren/ZkmRecursionCircuit/Compose.lean) implements ordered segment composition for every list of child rows. It checks continuity, execution shard selection, digest updates and global accumulation. [Range proofs](Proofs/Ziren/ZkmRecursionCircuit/Bounds.lean) show that bounded child counts add exactly as natural numbers.
@@ -132,7 +132,7 @@ make negative
 
 - `make proof` builds the Lean libraries and checks the [claim registry](claims.toml), [axioms](tests/Audit.lean) and [status report](STATUS.md).
 - `make check-complete` builds the recursion claims, runs the [native assertion tests](tests/assert_complete.rs) and reproduces the recursion models from the pinned Ziren source. It requires the pinned Rust toolchain and no Hax installation.
-- `make check` also verifies [source pins](sources.json), runs [native tests](tests/native.rs), reproduces all 23 generated Lean modules and compares 18 scalar declarations across three Plonky3 revisions.
+- `make check` also verifies [source pins](sources.json), runs [native tests](tests/native.rs), reproduces all 24 generated Lean modules and compares 18 scalar declarations across three Plonky3 revisions.
 - `make negative` checks that each project's proof rejects a deliberate change in its extracted model.
 
 After a reviewed source update, run `python3 scripts/extract.py --write-projects` to regenerate project modules. Inspect the diff and rerun `make check negative`. Run `make status` when the claim registry or source revisions change.
