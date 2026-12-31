@@ -103,7 +103,9 @@ PROVER = Crate("ProjectZKM/Ziren", "Ziren", "crates/prover", "zkm-prover")
 DA = Crate("ProjectZKM/ziren-metis", "ZirenMetis", "crates/da", "metis-da")
 AGG = Crate("ProjectZKM/ziren-metis", "ZirenMetis", "crates/aggregation", "metis-aggregation")
 WHIR = Crate("GOATNetwork/bitcoin-stark-verifier", "BitcoinStarkVerifier", "whir-gc", "whir-gc")
-CRATES = (PROVER, DA, AGG, WHIR)
+HAX_CRATES = (PROVER, DA, AGG, WHIR)
+CIRCUIT = Crate("ProjectZKM/Ziren", "Ziren", "crates/recursion/circuit", "zkm-recursion-circuit")
+COMPLETE_MODULE = Path("Extraction", CIRCUIT.project, CIRCUIT.module, "AssertComplete.lean")
 
 
 def metis():
@@ -138,7 +140,7 @@ def metis():
 
 def project():
     with ThreadPoolExecutor(max_workers=3) as pool:
-        list(pool.map(fetch, sorted({crate.repo for crate in CRATES})))
+        list(pool.map(fetch, sorted({crate.repo for crate in HAX_CRATES})))
     PROVER.write({"lib.rs": "#![no_std]\npub mod utils;\n",
                   "utils.rs": PROVER.lines("utils.rs", 170, 177)})
     WHIR.write({"lib.rs": "#![no_std]\npub mod binary_tape;\n",

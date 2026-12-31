@@ -10,8 +10,10 @@
       "Cargo.lock": "ce03c511e90a6eb35595ef9a2745afc0969c079689009c2e5e47487d6cd03e01",
       "Cargo.toml": "8b31c5433345163a6c30fd1bd9af1c01698e5940949acd854898c480a7718ac5",
       "crates/prover/Cargo.toml": "f9b08c402ecfd6f1475921554502036b756bb827be7e0a927453c3276e03fb11",
-      "crates/prover/src/utils.rs": "89745f9dd602b51ef7e5789668e7f9d442c58e030dec7900728507ef7915bd55"
-    }
+      "crates/prover/src/utils.rs": "89745f9dd602b51ef7e5789668e7f9d442c58e030dec7900728507ef7915bd55",
+      "crates/recursion/circuit/src/machine/complete.rs": "f1903866ef939fe9d9ad01dc6f6bbd1dd291a122ac5103345b0b0d6adaeda278"
+    },
+    "archive_sha256": "cf35970388f5ededfcdd9d76e15e3948367ff19268ed05425dbf3eb5e483e177"
   },
   "ProjectZKM/ziren-metis": {
     "rev": "c81d3a277b15b63262e8b3759a43791074123791",

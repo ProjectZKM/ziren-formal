@@ -6,9 +6,21 @@
 
 [Encoding.lean](Claims/Encoding.lean) proves the success and exact byte lists for the extracted Ziren loop, the specialized key encoder and the projected range encoder. The specifications use the Aeneas big-endian byte primitives. The key specification quantifies over every eight-word array, including arbitrary u32 values. The range specification quantifies over every pair of projected records and makes no monotonicity assumption.
 
-The [six audited claims](STATUS.md) depend only on `propext`, `Classical.choice` and `Quot.sound`. The audit checks dependencies of these six declarations. It says nothing about unrelated declarations in upstream libraries. The meaning of the models depends on the Lean kernel, pinned libraries and the trusted components described in [upstream TRUST.md](https://github.com/Plonky3/Plonky3-lean/blob/9ca9e91f2ec518fe9f6b02a6e829d028196a1065/TRUST.md).
+[Recursion.lean](Claims/Recursion.lean) proves a necessary and sufficient condition for the 43 field assertions in the extracted `assert_complete` model. The result holds for all projected inputs and every KoalaBear flag. Zero disables the boundary checks, one enforces [`Complete`](Spec/Ziren/Complete.lean), and every other value fails the Booleanity constraint.
 
-## How the models relate to Rust
+The [audited claims](STATUS.md) depend only on `propext`, `Classical.choice` and `Quot.sound`. The audit checks dependencies of the registered declarations. It says nothing about unrelated declarations in upstream libraries. The meaning of the models depends on the Lean kernel, pinned libraries and the trusted components described in [upstream TRUST.md](https://github.com/Plonky3/Plonky3-lean/blob/9ca9e91f2ec518fe9f6b02a6e829d028196a1065/TRUST.md).
+
+## Recursion builder extraction
+
+The [driver](scripts/recursion/assert_complete.rs) includes the unmodified [Rust function](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/complete.rs#L19-L73) in a temporary copy of the pinned workspace. It uses the actual `Builder<InnerConfig>`, `RecursionProgramType::Compress` and `RecursionPublicValues` layout. Each of the 248 public slots receives a distinct symbolic register. The flag argument is independent of the public `is_complete` slot.
+
+The [extractor](scripts/complete.py) checks the source archive and Cargo lockfile. The driver translates 79 arithmetic instructions into Lean bindings and 43 comparisons into [field assertions](Lib/FeltAssertion.lean) before assembly. It rejects unsupported instructions, unknown inputs and register redefinitions. The source pin, Rust build, register mapping and translation from `DslIr` to Lean are trusted.
+
+[Native tests](tests/assert_complete.rs) evaluate the original instructions over KoalaBear and isolate each assertion with a distinct failing case. They also exercise the inactive flag and both branches of the proof-of-work condition. The [mutation test](scripts/negative.py) reverses the next-shard inequality in a temporary model and requires the completion proof to fail.
+
+The result concerns this local invocation. Establishing that the caller requires completion, commits the checked values and preserves the constraints through compilation requires separate proofs.
+
+## Hax extraction
 
 [The source builder](scripts/sources.py) checks SHA-256 digests, then selects pinned line ranges into four isolated `no_std` crate slices. Package names and Rust editions come from the checked Cargo manifests. The Metis aggregation slice depends on the DA slice. Ziren and Bitcoin retain their original `utils` and `binary_tape` module paths. It checks the three projects' `p3-field`, `p3-monty-31` and `p3-koala-bear` git sources and commits in their Cargo lockfiles. The [input manifest](sources.json) is the trust anchor. Changes to it require review of the new source, dependency revisions, line ranges and any adaptations.
 
@@ -18,7 +30,7 @@ The [six audited claims](STATUS.md) depend only on `propext`, `Classical.choice`
 |DA and fixed bytes|The extraction retains the four u64 fields read by `range_word` and uses `[u8; 32]`. Rust tests check both forms against a shift-based oracle with the other fields defaulted in the full structure.|Projection and Alloy conversion preserve these values for all inputs. ABI serialization is outside the claim.|
 |Key iteration|Aeneas build-41977a5 leaves the original mutable chunk iterator and `zip` as an external function. Only the extraction copy uses eight fixed slice writes. Rust tests compare both versions, the Ziren loop and an independent byte oracle.|Equivalence of the original iterator and the eight writes still needs a universal proof.|
 |Scalar P3 arithmetic|For each hash-checked Plonky3 archive, the extractor compares 13 Montgomery and 5 KoalaBear declarations to the upstream Lean models. This includes the structures, constants, conversion and reduction functions, constructors and operators in [the list](scripts/extract.py). Rust tests independently call the public canonical decoder.|The pinned generator layout, surrounding namespaces, imported definitions, trait resolution and scalar compilation configuration give the matched declarations the same meaning. The comparison covers only the selected text.|
-|Toolchain|The check enforces the Plonky3-lean revision, Hax commit and Charon and Aeneas versions. The project modules are regenerated and compared after relocating Lean imports, adding the DA import to the aggregation module and normalizing final newlines. The generated assumption modules contain no external function definitions.|Rust, Hax, Charon, Aeneas, CoreModels, the upstream stubs and the model of primitive operations faithfully represent the executed code. The extraction build can resolve additional Cargo dependencies. The native test graphs use the committed lockfiles.|
+|Toolchain|The check enforces the Plonky3-lean revision, Hax commit and Charon and Aeneas versions. The Hax modules are regenerated and compared after relocating Lean imports, adding the DA import to the aggregation module and normalizing final newlines. The generated assumption modules contain no external function definitions.|Rust, Hax, Charon, Aeneas, CoreModels, the upstream stubs and the model of primitive operations faithfully represent the executed code. The extraction build can resolve additional Cargo dependencies. The native test graphs use the committed lockfiles.|
 
 The [native tests](tests/native.rs) exercise the same 10,036 canonical pairs across three operations, 10,003 keys and 10,003 ranges on each Plonky3 revision. The byte oracles use shifts independent of the Rust big-endian conversion routines. These finite checks provide evidence for the adaptations. The Lean theorems quantify over the inputs of the extracted models.
 
@@ -26,11 +38,11 @@ The [negative controls](scripts/negative.py) shorten the Ziren loop, substitute 
 
 The scoped Plonky3 extraction starts from named functions and the parameter instance. The full trait graph includes recursive packed types beyond this check. The upstream extractor configuration leaves formatting opaque and excludes serde. The textual comparison skips source-location comments and reads the pinned generator's top-level declaration layout. It does not establish whole-crate equivalence.
 
-Extraction targets `thumbv7em-none-eabi` to select portable scalar paths. On the reference run Charon used rustc's default sysroot after the optional Miri setup was unavailable. The native checks run on the host. Neither method proves equivalence to a specific compiled binary, optimized SIMD implementation or GPU kernel.
+Hax extraction targets `thumbv7em-none-eabi` to select portable scalar paths. On the reference run Charon used rustc's default sysroot after the optional Miri setup was unavailable. The native checks run on the host. Neither method proves equivalence to a specific compiled binary, optimized SIMD implementation or GPU kernel.
 
 ## What remains open
 
-* **Ziren** — AIR constraints, the compression program, recursion and the verifier require further specifications and proofs.
+* **Ziren** — AIR constraints, segment composition, compilation and full verifier correctness remain open.
 * **Metis** — the original iterator, macro expansion, ABI, aggregation and settlement logic remain outside the Lean proof.
 * **Bitcoin** — canonicality is a precondition. How the tape provides canonical operands, binary field operations, gate lowering and the complete verifier remain open.
 
