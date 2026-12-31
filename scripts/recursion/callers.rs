@@ -253,6 +253,7 @@ pub fn run() {
     leaves::run();
     skip::run();
     zero::run();
+    bounds::heights();
 }
 
 pub(crate) fn observe(id: u32) {

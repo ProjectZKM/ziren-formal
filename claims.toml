@@ -47,3 +47,5 @@ allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
 "Formal.ordinary_zerocheck" = "For supplied AIR evaluations, openings, challenges and optional binding, ordinary zerocheck implements the skipped sumcheck and both batched equations."
 "Formal.ordinary_shard" = "For aligned ordinary shards, the two arithmetic verifiers share the LogUp row and chip degrees, and PCS receives the zerocheck point and ordered local openings."
 "Formal.checked_programs" = "With transcript, AIR and PCS interfaces, aligned key batches, digest transport and binding, the linked programs enforce both shard equations, root completion and statement preservation."
+"Formal.row_height" = "For a cube smaller than the KoalaBear modulus, the row guard accepts exactly the counts from zero to the full cube size inclusive."
+"Formal.even_padding" = "When the cube size plus one fits, the height and split checks enforce bounded nonincreasing padding heights with total spread at most one."

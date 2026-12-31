@@ -10,11 +10,11 @@ namespace Proofs.Ziren.ZkmRecursionCircuit
 
 variable {F : Type} [Field F]
 
-private def binary : List F → F
+@[expose] public def binary : List F → F
   | [] => 0
   | b :: bs => b + 2 * binary bs
 
-private theorem weights (a w : F) (bs : List F) :
+public theorem weights (a w : F) (bs : List F) :
     accumulate a w bs = a + binary bs * w := by
   induction bs generalizing a w with
   | nil => simp [accumulate, binary]
@@ -22,10 +22,10 @@ private theorem weights (a w : F) (bs : List F) :
     rw [accumulate, ih, binary]
     ring
 
-private theorem digit_cases (x : F) : x * (x - 1) = 0 ↔ x = 0 ∨ x = 1 := by
+public theorem digit_cases (x : F) : x * (x - 1) = 0 ↔ x = 0 ∨ x = 1 := by
   rw [mul_eq_zero, sub_eq_zero]
 
-private theorem encode (n v : Nat) (h : v < 2^n) : ∃ bs : List F, digits n (v : F) bs := by
+public theorem encode (n v : Nat) (h : v < 2^n) : ∃ bs : List F, digits n (v : F) bs := by
   induction n generalizing v with
   | zero =>
     have : v = 0 := by simp at h; omega
@@ -43,7 +43,7 @@ private theorem encode (n v : Nat) (h : v < 2^n) : ∃ bs : List F, digits n (v 
       rw [binary, body]
       simpa using congrArg (fun w : Nat => (w : F)) (Nat.mod_add_div v 2)
 
-private theorem decode (bs : List F) (boolean : ∀ b ∈ bs, b * (b - 1) = 0) :
+public theorem decode (bs : List F) (boolean : ∀ b ∈ bs, b * (b - 1) = 0) :
     bits bs.length (binary bs) := by
   induction bs with
   | nil => exact ⟨0, by simp, by simp [binary]⟩

@@ -45,3 +45,5 @@ import Claims
 #print axioms Formal.ordinary_zerocheck
 #print axioms Formal.ordinary_shard
 #print axioms Formal.checked_programs
+#print axioms Formal.row_height
+#print axioms Formal.even_padding

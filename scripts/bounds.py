@@ -1,5 +1,5 @@
 """Match the symbolic decomposition checks used for lookup slack and shard numbers."""
-from sources import require
+from sources import ROOT, require
 
 
 def render_bounds(trace):
@@ -48,3 +48,28 @@ def shardChecks (x : F) : Prop := ∃ bs, digits 31 x bs ∧
 
 end zkm_recursion_circuit.machine
 """
+
+
+def render_heights(trace):
+    expected = []
+    for n in (1, 4, 16, 24):
+        expected.append(f"CUBE {n}")
+        expected.extend(f"(b{i} * (b{i} - 1)) = 0" for i in range(n + 1))
+        total = "((b0 * 1) + 0)"
+        low = "0"
+        for i in range(n):
+            low = f"(({low} + (b{i} * {2**i})) + 0)"
+            total = f"({total} + (b{i+1} * {2**(i+1)}))"
+        expected.append(f"{total} = x")
+        expected.append(f"((((x - {low}) + 0) * {low}) + 0) = 0")
+    for n in range(6):
+        expected.append(f"PAD {n}")
+        pairs = [(i, i+1) for i in range(n-1)]
+        if n >= 3:
+            pairs.append((0, n-1))
+        for i, j in pairs:
+            step = f"((x{i} - x{j}) + 0)"
+            expected.append(f"(({step} * (({step} - 1) + 0)) + 0) = 0")
+    require(trace.splitlines() == expected * 2, "Unexpected jagged row or padding guard")
+    print("PASS jagged row heights and padding split in both recursion programs", flush=True)
+    return (ROOT / "scripts/recursion/Heights.lean.in").read_text()

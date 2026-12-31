@@ -84,6 +84,12 @@ The [driver](scripts/recursion/logup.rs) runs the [pinned loop](https://github.c
 
 The [proof](Proofs/Ziren/ZkmRecursionCircuit/Logup.lean) uses the partial sumcheck theorem and induction on layers. It includes the empty stack, the equality polynomial and coordinate insertion. Challenges and the initial evaluations are inputs. The ordinary leaf theorem connects these equations to interaction evaluations. Transcript binding remains open.
 
+### Jagged PCS heights
+
+The [probe](scripts/recursion/bounds.rs) exposes two private [height guards](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/recursive_jagged_pcs.rs#L398-L435) in a disposable checkout. The [checker](scripts/bounds.py) matches symbolic instructions at cube logarithms 1, 4, 16 and 24, and padding lengths zero through five, for both recursion programs. The translation uses the same bit decomposition as the Compose bounds.
+
+The [proof](Proofs/Ziren/ZkmRecursionCircuit/Heights.lean) first characterizes counts over an arbitrary field. Interpreting the count as an integer uses a cube smaller than the KoalaBear modulus. The padding theorem assumes the cube size plus one is below that modulus. This excludes wraparound in the difference checks and gives a pairwise bound across the entire list. The round area and the number of padding columns are separate inputs.
+
 ### Ordinary shard composition
 
 The [driver](scripts/recursion/shard.rs) runs the [opening layout](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/shard.rs#L277-L305) for three symbolic chips, both ordinary callers and both round counts. Their trace layout has no preceding round. The [translation](scripts/recursion/Shard.lean.in) uses aligned chip arrays and shares the LogUp row with zerocheck. It sets each lookup degree and sign from its enclosing chip and send or receive list. This mapping assumes that chip enumeration, widths, the full opening data, metadata and the evaluated lookups correspond to the pinned inputs.

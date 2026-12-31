@@ -9,12 +9,12 @@ import tempfile
 from pathlib import Path
 import tomllib
 
-from bounds import render_bounds
+from bounds import render_bounds, render_heights
 from fold import render_fold
 from logup import render_leaves, render_logup, render_table
 from sumcheck import render_sumcheck
 from zerocheck import render_zero
-from sources import (BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, KEY_MODULE,
+from sources import (BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE, KEY_MODULE,
                      LEAVES_MODULE, LOGUP_MODULE, P3, PINS, PROGRAM_MODULE, ROOT, SHARD_MODULE, SHRINK_MODULE, SKIP_MODULE,
                      SOURCES, SUMCHECK_MODULE, TABLE_MODULE, WORK, ZERO_MODULE, download, require, unpack)
 
@@ -52,10 +52,12 @@ def extract_complete(tmp):
     layers, table = layers.split("-- TOP MODULE\n")
     table, leaves = table.split("-- LEAF MODULE\n")
     leaves, zero = leaves.split("-- ZERO MODULE\n")
+    zero, heights = zero.split("-- HEIGHT MODULE\n")
     return {COMPLETE_MODULE: assertions, CALLER_MODULE: callers, SHRINK_MODULE: shrink,
             FOLD_MODULE: render_fold(fold), KEY_MODULE: render_keys(repo, keys),
             PROGRAM_MODULE: render_programs(repo), BOUNDS_MODULE: render_bounds(bounds),
             SUMCHECK_MODULE: render_sumcheck(repo, events),
+            HEIGHTS_MODULE: render_heights(heights),
             SHARD_MODULE: render_shard(repo),
             ZERO_MODULE: render_zero(repo, zero),
             SKIP_MODULE: render_skip(repo),
@@ -204,6 +206,13 @@ def host_guards(prover):
 
 
 def instrument_callers(src):
+    pcs = src / "recursive_jagged_pcs.rs"
+    code = pcs.read_text()
+    for name in ("assert_row_count_le_cube", "assert_even_padding_split"):
+        marker = f"    fn {name}<C>"
+        require(code.count(marker) == 1, f"Unexpected PCS guard {name}")
+        code = code.replace(marker, f"    pub(crate) fn {name}<C>")
+    pcs.write_text(code)
     machine = src / "machine"
     template = (ROOT / "scripts/recursion/callers.rs").read_text()
     for name, file, first, last in [

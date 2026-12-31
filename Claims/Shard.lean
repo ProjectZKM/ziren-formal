@@ -7,6 +7,7 @@ public import Proofs.Ziren.ZkmRecursionCircuit.Table
 public import Proofs.Ziren.ZkmRecursionCircuit.Leaves
 public import Proofs.Ziren.ZkmRecursionCircuit.Skip
 public import Proofs.Ziren.ZkmRecursionCircuit.Zerocheck
+public import Proofs.Ziren.ZkmRecursionCircuit.Heights
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal
@@ -128,5 +129,19 @@ public theorem ordinary_zerocheck (ω : E) (root : IsPrimitiveRoot ω 16)
     verifyZero ω height (capacity cs) row cs p ↔
       Spec.Ziren.Zero.Ordinary ω height (capacity cs) row cs p :=
   zero_iff ω root height (capacity cs) row cs p rfl
+
+open zkm_recursion_circuit.jagged
+
+/-- Jagged row counts lie in the closed interval from zero to the cube size. -/
+public theorem row_height (n : Nat) (x : KoalaBear.Field) (small : 2^n < KoalaBear.fieldSize) :
+    cube n x ↔ x.val ≤ 2^n :=
+  height_iff n x small
+
+/-- Padding heights decrease by at most one over the entire round. -/
+public theorem even_padding (n : Nat) (xs : List KoalaBear.Field)
+    (small : 2^n + 1 < KoalaBear.fieldSize) :
+    ((∀ x ∈ xs, cube n x) ∧ splitPadding xs) ↔
+      (∀ x ∈ xs, x.val ≤ 2^n) ∧ xs.Pairwise (fun a b => b.val ≤ a.val ∧ a.val ≤ b.val + 1) :=
+  padding_cube n xs small
 
 end Formal

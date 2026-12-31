@@ -62,3 +62,5 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.ordinary_zerocheck`|For supplied AIR evaluations, openings, challenges and optional binding, ordinary zerocheck implements the skipped sumcheck and both batched equations.|propext, Classical.choice, Quot.sound|
 |`Formal.ordinary_shard`|For aligned ordinary shards, the two arithmetic verifiers share the LogUp row and chip degrees, and PCS receives the zerocheck point and ordered local openings.|propext, Classical.choice, Quot.sound|
 |`Formal.checked_programs`|With transcript, AIR and PCS interfaces, aligned key batches, digest transport and binding, the linked programs enforce both shard equations, root completion and statement preservation.|propext, Classical.choice, Quot.sound|
+|`Formal.row_height`|For a cube smaller than the KoalaBear modulus, the row guard accepts exactly the counts from zero to the full cube size inclusive.|propext, Classical.choice, Quot.sound|
+|`Formal.even_padding`|When the cube size plus one fits, the height and split checks enforce bounded nonincreasing padding heights with total spread at most one.|propext, Classical.choice, Quot.sound|
