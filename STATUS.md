@@ -32,3 +32,9 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.compress_shrink`|Under digest transport and instance binding, successful folding, completion checks and Shrink imply the original flag is one, the segment rules hold and Shrink reads the finalized row.|propext, Classical.choice, Quot.sound|
 |`Formal.keys_iff`|For aligned paths and equal batch lengths, both verification modes check openings to the supplied root. Only the enabled mode requires equality with the expected key digests.|propext, Classical.choice, Quot.sound|
 |`Formal.keys_open`|With key comparisons enabled and matching batch lengths, every expected key digest opens to the supplied root along its corresponding path.|propext, Classical.choice, Quot.sound|
+|`Formal.hash_agrees`|For a single commitment root, the circuit and host verifier compute the same key hash.|propext, Quot.sound|
+|`Formal.observations`|The observed child prefix matches the specified key, public values and main commitment order.|propext, Classical.choice, Quot.sound|
+|`Formal.compress_program_iff`|At the shard interface, Compress accepts exactly the key checks, child checks, segment fold, completion conditions and reduce output.|propext, Classical.choice, Quot.sound|
+|`Formal.shrink_program_iff`|Native Shrink, compact Shrink and ZK compression implement their respective output modes given the child verifier interface.|propext, Classical.choice, Quot.sound|
+|`Formal.zk_shrink_iff`|The fixed-key ZK Shrink path checks the expected digest, invokes its verifier and uses the root digest mode.|propext, Classical.choice, Quot.sound|
+|`Formal.linked_programs`|For aligned batches with key comparison enabled, digest transport and binding link Compress and Shrink through the same complete row and preserve the statement and output digest.|propext, Classical.choice, Quot.sound|

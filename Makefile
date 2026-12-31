@@ -5,7 +5,7 @@ check: proof
 	python3 scripts/extract.py
 
 check-complete:
-	lake build +Claims.Recursion
+	lake build +Claims.Recursion +Claims.Programs
 	python3 scripts/complete.py
 
 proof:

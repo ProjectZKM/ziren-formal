@@ -11,7 +11,7 @@ import tomllib
 
 from fold import render_fold
 from sources import (CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, FOLD_MODULE, KEY_MODULE,
-                     P3, PINS, ROOT, SHRINK_MODULE, SOURCES, WORK, download, require)
+                     P3, PINS, PROGRAM_MODULE, ROOT, SHRINK_MODULE, SOURCES, WORK, download, require)
 
 
 def extract_complete(tmp):
@@ -42,7 +42,50 @@ def extract_complete(tmp):
     shrink, fold = shrink.split("-- FOLD MODULE\n")
     fold, keys = fold.split("-- KEY MODULE\n")
     return {COMPLETE_MODULE: assertions, CALLER_MODULE: callers, SHRINK_MODULE: shrink,
-            FOLD_MODULE: render_fold(fold), KEY_MODULE: render_keys(repo, keys)}
+            FOLD_MODULE: render_fold(fold), KEY_MODULE: render_keys(repo, keys),
+            PROGRAM_MODULE: render_programs(repo)}
+
+
+def render_programs(repo):
+    """Check the dispatch and projection sites used by the orchestration model."""
+    machine = repo / CIRCUIT.directory / "src/machine"
+    prover = repo / "crates/prover/src"
+    checks = {
+        machine / "compress_jagged.rs": [
+            "vk_merkle_data, value_assertions);", "public_values.clone();",
+            "_pubvals_for_aggregate\n    });", "whir_verifier.verify_shard::<",
+            "main_commit,\n                Vec::new(),\n                public_values,",
+        ],
+        machine / "wrap.rs": [
+            "let [(vk_legacy, proof_tuple)] = vks_and_proofs.try_into().ok().unwrap();",
+            "vk_merkle_data, value_assertions);", "public_values_raw.clone(),",
+            "whir_verifier.verify_shard::<", "vk.hash(builder).into_iter().zip(key_digest)",
+            "PublicValuesOutputDigest::Root,\n        None,\n        Some(shape),",
+        ],
+        prover / "program_cache.rs": ["PublicValuesOutputDigest::Reduce,"],
+        prover / "types.rs": ["inputs.extend(&cap[0]);\n        inputs.push(self.pc_start);"],
+        repo / "crates/verifier/src/stark/mod.rs": [
+            "self.commit.roots().iter().flat_map(|d| d.iter().copied()).collect();",
+            "inputs.extend(commit_elems);\n        inputs.push(self.pc_start);",
+        ],
+    }
+    for file, markers in checks.items():
+        source = file.read_text()
+        for marker in markers:
+            require(marker in source, f"Unexpected call site in {file.name}: {marker}")
+    modes = []
+    for kind, file, line in [
+        ("native", machine / "programs.rs", 197),
+        ("compact", prover / "shrink/compact.rs", 119),
+        ("zkCompress", prover / "compress/zk.rs", 80),
+    ]:
+        dispatch = file.read_text().splitlines()[line - 1]
+        variant = dispatch.split("PublicValuesOutputDigest::")[1].removesuffix(",")
+        mode = {"Reduce": "reduce", "ReduceToRoot": "reduceToRoot",
+                "ReduceToRootStatement": "statement"}[variant]
+        modes.append(f"  | .{kind} => .{mode}")
+    template = (ROOT / "scripts/recursion/Programs.lean.in").read_text()
+    return template.replace("@MODES@", "\n".join(modes))
 
 
 def render_keys(repo, branches):
@@ -114,6 +157,18 @@ def instrument_callers(src):
         fold = fold.replace(f"// @{name}", "\n".join(lines[first - 1:last]))
     (machine / "formal_callers/fold.rs").write_text(fold)
     shutil.copyfile(ROOT / "scripts/recursion/keys.rs", machine / "formal_callers/keys.rs")
+    driver = (ROOT / "scripts/recursion/programs.rs").read_text()
+    for name, file, start, end in [
+        ("compose", "compress_jagged.rs", 343, 350), ("shrink", "wrap.rs", 438, 445)
+    ]:
+        block = (machine / file).read_text().splitlines()[start-1:end]
+        driver = driver.replace(f"// @{name}_prefix", "\n".join(block))
+    (machine / "formal_callers/programs.rs").write_text(driver)
+    challenger = src / "challenger.rs"
+    lines = challenger.read_text().splitlines(keepends=True)
+    require("fn observe(" in lines[112], "Unexpected duplex implementation")
+    lines.insert(113, "        crate::machine::formal_callers::observe(value.idx);\n")
+    challenger.write_text("".join(lines))
     host = host_guards(src.parents[2] / "prover/src")
     (machine / "formal_callers.rs").write_text(template.replace("    // @host", host))
     with (machine / "mod.rs").open("a") as stream:

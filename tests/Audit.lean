@@ -15,3 +15,9 @@ import Claims
 #print axioms Formal.compress_shrink
 #print axioms Formal.keys_iff
 #print axioms Formal.keys_open
+#print axioms Formal.hash_agrees
+#print axioms Formal.observations
+#print axioms Formal.compress_program_iff
+#print axioms Formal.shrink_program_iff
+#print axioms Formal.zk_shrink_iff
+#print axioms Formal.linked_programs
