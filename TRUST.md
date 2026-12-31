@@ -108,6 +108,17 @@ The [composition](Composition/Ziren/Whir.lean) is a hand-written model of the sc
 
 The layout predicate checks the total dimension and final polynomial length. The domain generator, general correspondence of the Rust control flow, hash binding, backend semantics and protocol soundness remain external.
 
+### WHIR soundness against ArkLib
+
+WHIR soundness is **not proved here**. [`docs/pcs-soundness.md`](docs/pcs-soundness.md) compares the opening with ArkLib's ACFY24 instance at commit `eb55e25`, item by item. The [bridge](Composition/Ziren/ACFY24.lean) proves only field-free facts. A loaded schedule has the shape computed from its configuration. That shape meets the index equations and the `c ≤ n` conditions of `ACFY24Params` and `ACFY24Cert.Secure`, and every index and OOD point has ArkLib's size. It also proves that the KoalaBear quintic extension has 2-adicity 24. `tools/arklib_bridge.py` pins the ArkLib text these facts mirror. It also scans the ArkLib, VCVio, CompPoly, PolyFun and Cslib modules imported by the instance for `sorry`, axioms and similar keywords. It skips when no checkout is present. ArkLib was not built, so its axioms were not printed. The analysis lists what remains open:
+- the OOD sampling, where Ziren draws a multilinear point and ArkLib draws a univariate power point;
+- the multi-commitment first round;
+- grinding;
+- the duplex sponge;
+- Merkle commitments;
+- list-size certificates and numeric bounds;
+- the jagged and stacked layers.
+
 ### WHIR transcript
 
 The [extractor](Projects/Ziren/ZkmRecursionCircuit/extractor/ir/src/bin/whir_events.rs) reads the order of challenger calls in five phases of the [pinned verifier](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8a/crates/recursion/circuit/src/whir_circuit.rs#L463-L653). It checks Rust syntax before macro expansion and type checking. The [proof](Projects/Ziren/ZkmRecursionCircuit/Proofs/Transcript.lean) interprets these instructions over a supplied schedule and compares them with an independent event list. The [composition](Composition/Ziren/Transcript.lean) relates the scalar requests to host duplex outputs and the exit state, using the same schedule for the opening equations.

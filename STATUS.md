@@ -165,3 +165,5 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.whir_stream_children`|Completeness: reading several mirrored proofs from consecutive segments returns them in order.|propext, Classical.choice, Quot.sound|
 |`Formal.whir_stream_lift`|The host conversion succeeds exactly on degree-two messages, single-root caps and later leaves of whole extension values, and its result mirrors each field, root, path and limb of the host proof.|propext, Classical.choice, Quot.sound|
 |`Formal.whir_stream_openings`|For an honestly written stream, the recursive opening check over the proof that was read agrees with the WHIR equations over the mirrored host proof.|propext, Classical.choice, Quot.sound|
+|`Formal.whir_acfy24_shape`|A WHIR schedule loaded by Compress or Shrink has the shape computed from its configuration, which meets the index and bit conditions of ArkLib ACFY24 parameters and sizes every index and OOD point as ArkLib does. Soundness is not proved.|propext, Classical.choice, Quot.sound|
+|`Formal.koalabear_quintic_two_adicity`|The multiplicative group of the KoalaBear quintic extension has 2-adic valuation 24.|propext|

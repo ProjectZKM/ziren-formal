@@ -144,3 +144,5 @@ import Claims
 #print axioms Formal.whir_stream_children
 #print axioms Formal.whir_stream_lift
 #print axioms Formal.whir_stream_openings
+#print axioms Formal.whir_acfy24_shape
+#print axioms Formal.koalabear_quintic_two_adicity

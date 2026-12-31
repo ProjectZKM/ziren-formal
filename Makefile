@@ -168,3 +168,8 @@ check-vm-determinism:
 	lake env python3 $(LEGACY_BATCH)/current.py $(DETERMINISM_ARGS) --timeout $(DETERMINISM_TIMEOUT) $(DETERMINISM_LIMITS) --run-file $(DETERMINISM_RUN)
 	python3 $(LEGACY_BATCH)/split_test.py "$$(cat $(DETERMINISM_RUN))"
 	lake env python3 $(LEGACY_BATCH)/replay.py "$$(cat $(DETERMINISM_RUN))" $(DETERMINISM_ARGS)
+
+.PHONY: check-arklib
+check: check-arklib
+check-arklib:
+	python3 tools/arklib_bridge.py
