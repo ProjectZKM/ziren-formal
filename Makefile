@@ -68,6 +68,11 @@ check-vm-alu:
 check-vm-alu-negative:
 	lake env python3 Projects/Ziren/ZkmCoreMachine/Alu/negative.py
 
+.PHONY: check-vm-rows
+check-all: check-vm-rows
+check-vm-rows: build
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Trace/native.py
+
 proof: build
 	lake build
 	python3 tools/status.py
