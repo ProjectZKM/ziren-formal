@@ -106,6 +106,7 @@ WHIR = Crate("GOATNetwork/bitcoin-stark-verifier", "BitcoinStarkVerifier", "whir
 HAX_CRATES = (PROVER, DA, AGG, WHIR)
 CIRCUIT = Crate("ProjectZKM/Ziren", "Ziren", "crates/recursion/circuit", "zkm-recursion-circuit")
 COMPLETE_MODULE = Path("Extraction", CIRCUIT.project, CIRCUIT.module, "AssertComplete.lean")
+CALLER_MODULE = COMPLETE_MODULE.with_name("Callers.lean")
 
 
 def metis():

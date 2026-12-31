@@ -10,7 +10,7 @@ import tempfile
 import tomllib
 
 from complete import extract_complete
-from sources import (AGG, COMPLETE_MODULE, HAX_CRATES, PROVER, P3, PINS, ROOT,
+from sources import (AGG, HAX_CRATES, PROVER, P3, PINS, ROOT,
                      WORK, project, require, unpack)
 
 
@@ -63,7 +63,7 @@ def generated_modules(crate, output):
 
 
 def check_projects(tmp, write):
-    outputs = {COMPLETE_MODULE: extract_complete(tmp)}
+    outputs = extract_complete(tmp)
     for crate in HAX_CRATES:
         for path, body in generated_modules(crate, tmp / crate.package):
             require(path not in outputs, f"Duplicate output {path}")

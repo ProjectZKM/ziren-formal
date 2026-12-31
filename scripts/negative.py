@@ -5,12 +5,12 @@ import shutil
 import subprocess
 import tempfile
 
-from sources import AGG, CIRCUIT, COMPLETE_MODULE, PROVER, ROOT, WHIR, WORK, require
+from sources import AGG, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, PROVER, ROOT, WHIR, WORK, require
 
 
 # Each target belongs to a distinct Lean module and is built independently.
 CASES = [
-    (CIRCUIT, "active", ".ne (", ".eq ("),
+    (COMPLETE_MODULE, "active", ".ne (", ".eq ("),
     (PROVER, "words_correct", "«end» := 8#usize } words", "«end» := 7#usize } words"),
     (AGG, "range_correct", "first.startHeight", "first.endHeight"),
     (WHIR, "tape_correct", "KbOp.Mul => let i ← a * b", "KbOp.Mul => let i ← a + b"),
@@ -18,8 +18,8 @@ CASES = [
 
 
 def paths(crate):
-    if crate == CIRCUIT:
-        return COMPLETE_MODULE, Path("Proofs", *COMPLETE_MODULE.parts[1:])
+    if isinstance(crate, Path):
+        return crate, Path("Proofs", *crate.parts[1:])
     return (Path("Extraction", crate.project, crate.module, "Funs.lean"),
             Path("Proofs", crate.project, crate.module + ".lean"))
 
@@ -33,7 +33,29 @@ def check_failure(root, crate, theorem, output):
     stop = next(i for i, s in enumerate(lines, 1) if i > start and s.startswith(("theorem ", "end")))
     require(any(start <= int(n) < stop for n in errors),
             f"Expected an error inside {path} ({theorem}). Build output follows.\n" + output)
-    print(f"PASS {crate.package} mutation rejected by {theorem}")
+    package = CIRCUIT.package if isinstance(crate, Path) else crate.package
+    print(f"PASS {package} mutation rejected by {theorem}")
+
+
+def check_cases(root, cases):
+    targets = []
+    for crate, _, original, mutation in cases:
+        extracted, proof = paths(crate)
+        path = root / extracted
+        model = path.read_text()
+        require(model.count(original) == 1, f"Cannot identify mutation site in {path}")
+        path.write_text(model.replace(original, mutation))
+        targets.append("+" + ".".join(proof.with_suffix("").parts))
+
+    proc = subprocess.run(["lake", "build", *targets], cwd=root,
+                          text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    require(proc.returncode != 0, "Mutated project proofs unexpectedly succeeded")
+    for crate, theorem, _, _ in cases:
+        check_failure(root, crate, theorem, proc.stdout)
+
+    for crate, _, _, _ in cases:
+        path, _ = paths(crate)
+        shutil.copy(ROOT / path, root / path)
 
 
 WORK.mkdir(exist_ok=True)
@@ -45,17 +67,8 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
         shutil.copytree(ROOT / directory, root / directory)
     (root / ".lake").mkdir()
     (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
-    targets = []
-    for crate, _, original, mutation in CASES:
-        extracted, proof = paths(crate)
-        path = root / extracted
-        model = path.read_text()
-        require(model.count(original) == 1, f"Cannot identify mutation site in {path}")
-        path.write_text(model.replace(original, mutation))
-        targets.append("+" + ".".join(proof.with_suffix("").parts))
-
-    proc = subprocess.run(["lake", "build", *targets], cwd=root,
-                          text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    require(proc.returncode != 0, "Mutated project proofs unexpectedly succeeded")
-    for crate, theorem, _, _ in CASES:
-        check_failure(root, crate, theorem, proc.stdout)
+    # Test dependents before mutating their imports.
+    check_cases(root, [(CALLER_MODULE, "commit_eq", "i.val < 32", "i.val < 31")])
+    check_cases(root, [(CALLER_MODULE, "guard_iff", "p 237 = 1", "p 238 = 1")])
+    check_cases(root, [(CALLER_MODULE, "flag_eq", ".reduce => p 237", ".reduce => p 238")])
+    check_cases(root, CASES)

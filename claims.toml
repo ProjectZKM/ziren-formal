@@ -8,3 +8,5 @@ allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
 "Formal.range_correct" = "The Metis projection writes exactly the four specified big-endian u64 fields in order."
 "Formal.key_agrees" = "For any eight u32 words, the Ziren loop and specialized Metis copy sequence succeed and produce the same big-endian bytes."
 "Formal.assert_complete_iff" = "The extracted KoalaBear assertions hold exactly when the flag is zero or the flag is one and all completion boundary conditions hold."
+"Formal.caller_commit" = "Normalize and Compose commit the checked row or its specified root projection. Both retain the exact flag passed to assert_complete."
+"Formal.root_complete_iff" = "Given the same completion field, the local assertions and root guard hold exactly when the flag is one and the checked row satisfies Complete."
