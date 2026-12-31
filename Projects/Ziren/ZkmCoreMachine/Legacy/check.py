@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 from archive import NAME, SHA, WORK, rebuild_reference, unpack
 from inventory import GROUPS, HERE, fingerprint, inventory, summarize, totals
 from sources import PINS, SOURCES, download, require
+from vm import detach, zirendet
 
 INPUT = "ProjectZKM/Ziren"
 REFERENCE = "8293a856bf65d7e3caf87739c7f6003e1d7fb0a73ee751413d4300b2a3b23d28"
@@ -32,7 +33,7 @@ def machine(stage):
     download(f"https://codeload.github.com/{INPUT}/tar.gz/{rev}", path, pin["archive_sha256"])
     with tarfile.open(path) as tar:
         tar.extractall(stage, filter="data")
-    return stage / f"Ziren-{rev}"
+    return detach(stage / f"Ziren-{rev}")
 
 
 def base(repo, stage):
@@ -50,7 +51,7 @@ def base(repo, stage):
     return binary
 
 
-def regenerate(repo, stage, tools, binary):
+def regenerate(stage, tools, binary):
     # The current snippets guide explicitly retires the snapshot's Keccak recipe.
     recipes = tools / "recipes.tsv"
     lines = recipes.read_text().splitlines(keepends=True)
@@ -61,7 +62,8 @@ def regenerate(repo, stage, tools, binary):
     out = stage / "derived"
     env = dict(os.environ, SNIPPET_TOOLS=str(tools), PICUS=str(binary),
                RAYON_NUM_THREADS="2", PICUS_BUDGET_S="1800")
-    subprocess.run(["bash", repo / "crates/fv/lean4/check/regen_all.sh", out],
+    # The vendored script reads the snippets next to it. Picus gets every path explicitly.
+    subprocess.run(["bash", zirendet() / "check/regen_all.sh", out],
                    cwd=stage, env=env, check=True)
     return out / "ZirenDet/Chips"
 
@@ -111,7 +113,7 @@ def run(stage, write, full):
     require(sha256((tools / "divrem_reference.txt").read_bytes()).hexdigest() == REFERENCE,
             "Unexpected division reference")
     binary = base(repo, stage)
-    report = inventory(repo, snapshot, stage / "base/ZirenDet/Chips")
+    report = inventory(snapshot, stage / "base/ZirenDet/Chips")
     require(totals(report["archive"])[:3] == (62, 104, 23), "Review historical baseline")
     require(totals(report["current"])[:3] == (72, 131, 29), "Review current baseline")
     compare(HERE / "INVENTORY.md", table(report), write)
@@ -121,7 +123,7 @@ def run(stage, write, full):
     print(f"PASS {NAME} ({SHA[:12]}) and {PINS[INPUT]['rev'][:12]} declaration inventory")
     if full:
         import pin_statements as pins
-        generated = summarize(regenerate(repo, stage, tools, binary), pins)
+        generated = summarize(regenerate(stage, tools, binary), pins)
         require(generated.keys() == report["current"].keys(), "Missing derived chip")
         changes = [c for c in generated if generated[c] != report["current"][c]]
         print("Derived projection changes:", sorted(changes))

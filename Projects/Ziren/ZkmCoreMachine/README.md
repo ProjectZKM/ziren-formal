@@ -10,12 +10,15 @@ The default `make check` requires `make check-vm`. Each target below also runs i
 | `check-vm-memory` | [Memory](Memory/README.md) initialization, ordering and matched local accesses | 31 |
 | `check-vm-lookup` | [Lookup](Lookup/README.md) byte and range tables, registers and selected interactions | 24 |
 
+`check-vm-zirendet` checks the [vendored ZirenDet sources](ZirenDet/README.md) against their manifest and the pinned Ziren tree. It proves no theorem.
+
 The [legacy check](Legacy/README.md) also compares source inventories and audits three chips at two revisions. We report those results separately to avoid double counting.
 
 These counts include supporting lemmas. The machine proof still requires program fetch, cross-table consistency, boundary conditions and full trace construction.
 
 The [shared checker](vm.py) validates import changes and theorem dependencies for
-the Picus-based components. The standalone `make proof` target checks the Lean
+the Picus-based components. It also verifies the vendored library before any check reads it
+and removes `crates/fv/lean4` from each staged Ziren checkout before the extractor runs. The standalone `make proof` target checks the Lean
 libraries without invoking the Rust extractor.
 
 ## Reproduction

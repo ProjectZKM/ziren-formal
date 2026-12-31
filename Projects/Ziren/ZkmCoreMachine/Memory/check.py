@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[3] / "tools"))
 sys.path.insert(0, str(HERE.parent))
 from sources import PINS, ROOT, SOURCES, WORK, download, require
-from vm import audit, imports
+from vm import audit, detach, imports, zirendet
 
 PROOFS = HERE.relative_to(ROOT)
 CHIPS = {
@@ -62,7 +62,7 @@ def extract(stage):
              archive, pin["archive_sha256"])
     with tarfile.open(archive) as tar:
         tar.extractall(stage, filter="data")
-    repo = stage / f"Ziren-{rev}"
+    repo = detach(stage / f"Ziren-{rev}")
     snippets = stage / "empty"
     snippets.mkdir()
     env = dict(os.environ, CARGO_TARGET_DIR=str(WORK / "vm-target"),
@@ -72,7 +72,7 @@ def extract(stage):
                     *args, "--format", "lean", "--lean-out-dir", stage],
                    cwd=repo, env=env, check=True)
     declarations(stage)
-    return repo / "crates/fv/lean4/ZirenDet"
+    return zirendet() / "ZirenDet"
 
 
 def check(stage):

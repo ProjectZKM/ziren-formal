@@ -1,12 +1,52 @@
 """Shared import checks and theorem audits for Ziren machine components."""
+from hashlib import sha256
+import json
+import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tomllib
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
 from sources import ROOT, require
+
+# The hand-written half of Ziren's crates/fv, kept in this repository.
+ZIRENDET = Path(__file__).resolve().parent / "ZirenDet"
+UPSTREAM = "crates/fv/lean4"
+
+
+def record(data, executable):
+    """Git file mode, size and digest. The mode keeps the tree identical to upstream."""
+    return {"mode": "100755" if executable else "100644", "bytes": len(data),
+            "sha256": sha256(data).hexdigest()}
+
+
+def tree(root):
+    """Record of every file below root, by POSIX path. Python caches are not sources."""
+    return {path.relative_to(root).as_posix(): record(path.read_bytes(), os.access(path, os.X_OK))
+            for path in sorted(root.rglob("*"))
+            if path.is_file() and "__pycache__" not in path.parts}
+
+
+def zirendet(root=ZIRENDET):
+    """Return the vendored crates/fv/lean4 tree once every file matches the manifest."""
+    manifest = json.loads((root / "MANIFEST.json").read_text())
+    recorded = manifest["files"] | manifest["licenses"]
+    actual = {f"{UPSTREAM}/{path}": row for path, row in tree(root / "lean4").items()}
+    actual.update({name: record((root / name).read_bytes(), False)
+                   for name in manifest["licenses"]})
+    changed = sorted(k for k in recorded.keys() | actual.keys() if recorded.get(k) != actual.get(k))
+    require(not changed, f"Vendored ZirenDet differs from {root / 'MANIFEST.json'} {changed}")
+    return root / "lean4"
+
+
+def detach(repo):
+    """Delete the staged upstream Lean tree. The extractor has to run without it."""
+    shutil.rmtree(repo / UPSTREAM, ignore_errors=True)
+    require(not (repo / UPSTREAM).exists(), f"Cannot remove {repo / UPSTREAM}")
+    return repo
 
 
 def imports(path, before, after):

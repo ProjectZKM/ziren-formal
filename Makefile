@@ -32,8 +32,13 @@ check-settlement-native: build
 	lake build +Claims.Settlement +Claims.HappySettlement +Claims.DisproveSettlement +Claims.Gateway
 	lake env python3 Composition/BitVM/check.py --native
 
-.PHONY: check-vm check-vm-addsub check-vm-alu check-vm-cpu check-vm-memory check-vm-lookup
-check-vm: check-vm-addsub check-vm-alu check-vm-cpu check-vm-memory check-vm-lookup check-vm-legacy
+.PHONY: check-vm check-vm-addsub check-vm-alu check-vm-cpu check-vm-memory check-vm-lookup check-vm-zirendet
+check-vm: check-vm-addsub check-vm-alu check-vm-cpu check-vm-memory check-vm-lookup check-vm-legacy check-vm-zirendet
+
+# The vendored ZirenDet sources still equal their manifest and the pinned Ziren tree.
+check-vm-zirendet:
+	python3 Projects/Ziren/ZkmCoreMachine/ZirenDet/test_check.py
+	python3 Projects/Ziren/ZkmCoreMachine/ZirenDet/check.py
 
 check-vm-cpu:
 	lake env python3 Projects/Ziren/ZkmCoreMachine/CPU/check.py

@@ -20,11 +20,16 @@ def commands(target):
     return scripts
 
 
+# Upstream tools kept byte for byte. Our checks call them. They are not entry points.
+VENDORED = ROOT / "Projects/Ziren/ZkmCoreMachine/ZirenDet/lean4"
+
+
 def discover():
     for directory in ROOT.iterdir():
         if directory.is_dir() and not directory.name.startswith("."):
             for path in directory.rglob("*.py"):
-                if path.name in {"check.py", "native.py", "upstream.py", "negative.py"}:
+                if path.name in {"check.py", "native.py", "upstream.py", "negative.py"} and \
+                        VENDORED not in path.parents:
                     yield path.relative_to(ROOT)
 
 
