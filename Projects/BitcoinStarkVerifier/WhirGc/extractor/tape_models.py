@@ -7,13 +7,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
 import bitcoin
 import builder
 import gates
-import inventory
+import reviewed
 import library
 from sources import WHIR, fetch, require
 import translate
 
 COMPONENT = Path("Projects", WHIR.project, WHIR.module)
-REVIEWED, GENERATED = inventory.registry(COMPONENT, "tape")
+REVIEWED, GENERATED = reviewed.registry(COMPONENT, "tape")
 # None of the recorders uses Hax or Lean.
 RECORDERS = {
     "bitcoin": lambda tmp: {bitcoin.MODULE: bitcoin.extract_tape(tmp)},

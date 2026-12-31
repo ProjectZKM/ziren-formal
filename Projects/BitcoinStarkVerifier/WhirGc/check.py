@@ -10,7 +10,7 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "extractor"))
 import gates
-import inventory
+import reviewed
 import library
 from sources import ROOT, WORK, require
 import tape_models
@@ -156,7 +156,7 @@ def main():
         for module, text in outputs.items():
             require((ROOT / module).read_text() == text, f"Stale recorded module {module}")
         print(f"PASS {len(outputs)} recorded modules match the Rust source", flush=True)
-        inventory.check_models(tape_models.REVIEWED)
+        reviewed.check_models(tape_models.REVIEWED)
         tape_models.check_sources()
         tape_models.check_evidence(tmp, [translate.check_stand_ins, translate.check_circuits])
         text = outputs[gates.MODULE]

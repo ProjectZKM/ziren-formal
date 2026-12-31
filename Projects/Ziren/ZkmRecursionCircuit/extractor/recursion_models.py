@@ -1,13 +1,13 @@
 """Separate reviewed recursion models from reproducible Lean outputs."""
-import inventory
+import reviewed
 from probe import RUST
 from sources import COMPLETE_MODULE, ROOT, require
 
-REVIEWED, GENERATED = inventory.registry(COMPLETE_MODULE.parent.parent, "recursion")
+REVIEWED, GENERATED = reviewed.registry(COMPLETE_MODULE.parent.parent, "recursion")
 
 
 def check_models(root=ROOT):
-    inventory.check_models(REVIEWED, root)
+    reviewed.check_models(REVIEWED, root)
 
 
 def check_inventory(outputs, root=ROOT, templates=RUST):

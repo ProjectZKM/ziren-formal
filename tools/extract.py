@@ -14,7 +14,7 @@ BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "Projects/BitcoinStarkVerifier/WhirGc/extractor"))
 sys.path.insert(0, str(BASE / "Projects/Ziren/ZkmRecursionCircuit/extractor"))
 from complete import extract_complete
-from inventory import check_models
+from reviewed import check_models
 import recursion_models
 from sources import (AGG, CIRCUIT, HAX_CRATES, PROVER, P3, PINS, ROOT,
                      WORK, project, require, unpack)
