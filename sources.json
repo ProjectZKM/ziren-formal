@@ -1,0 +1,48 @@
+{
+  "Plonky3/Plonky3-lean": {
+    "rev": "9ca9e91f2ec518fe9f6b02a6e829d028196a1065",
+    "p3": "upstream"
+  },
+  "ProjectZKM/Ziren": {
+    "rev": "72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e",
+    "p3": "fork",
+    "sha256": {
+      "Cargo.lock": "ce03c511e90a6eb35595ef9a2745afc0969c079689009c2e5e47487d6cd03e01",
+      "crates/prover/src/utils.rs": "89745f9dd602b51ef7e5789668e7f9d442c58e030dec7900728507ef7915bd55"
+    }
+  },
+  "ProjectZKM/ziren-metis": {
+    "rev": "c81d3a277b15b63262e8b3759a43791074123791",
+    "p3": "fork",
+    "sha256": {
+      "Cargo.lock": "4756e576280ed6287b4668d22f100284d90129206a45ebcaae8707b7e14ca1e1",
+      "crates/aggregation/src/lib.rs": "4580befd4b76e4c88ef56d2adc6e02b6dcac2002c3acbbba39d9726d55fa57f6",
+      "crates/da/src/lib.rs": "9f80296123de7f8e9c4342cd0e6474129de251733f21bc9933e8b3f3278214ba"
+    }
+  },
+  "GOATNetwork/bitcoin-stark-verifier": {
+    "rev": "82a7b505b668038704ef90ddca1bed2191863d14",
+    "p3": "bitcoin",
+    "sha256": {
+      "Cargo.lock": "6671b1f9216a6bb254f6da3444386a4d9d1b610af1ac34e3e250f72be055ddcc",
+      "whir-gc/src/binary_tape.rs": "ec6291dbf2adc889c575e7037b3290d78e741a87a214b3b4795b2ed7298f7265"
+    }
+  },
+  "p3": {
+    "upstream": [
+      "Plonky3/Plonky3",
+      "24c27941fc2b9a498d6bfdac99838183bac16662",
+      "9383d83020e9c985d6bb266b76144bd60f7bb8689362aa3363d10e9f3ba0ffda"
+    ],
+    "fork": [
+      "ProjectZKM/Plonky3",
+      "5ccd557f5f1a21f5a4c4b0bad83da8729ba2f091",
+      "d71768853d173b12069a100df8c7fe025f9e8a2e73ec1f9a55834d445ecabf4c"
+    ],
+    "bitcoin": [
+      "Plonky3/Plonky3",
+      "ca4da2daa2e0dfdd31419af5c870813083398955",
+      "9137389658ac972f6baf08c27e9b748e356c6bc71977d226132ab90cdb9e1075"
+    ]
+  }
+}
