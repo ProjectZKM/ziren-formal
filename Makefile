@@ -1,27 +1,33 @@
 .PHONY: check check-complete proof status negative check-ir
 
+.PHONY: build
+# Parallel targets each call `lake build`. Two cold builds of one module collide on its
+# object files, so one complete build runs first and the later calls only read.
+build:
+	lake build
+
 check: check-vm check-imports check-coverage proof check-bitcoin check-bitvm check-fleet check-composition check-settlement check-contract-proofs
 	python3 tools/native.py
 	python3 tools/extract.py
 
-check-complete:
+check-complete: build
 	python3 Projects/Ziren/ZkmRecursionCircuit/extractor/test_recursion_models.py
 	lake build +Claims.Recursion +Claims.Programs +Claims.Shard
 	python3 Projects/Ziren/ZkmRecursionCircuit/extractor/complete.py
 
 .PHONY: check-composition
-check-composition:
+check-composition: build
 	lake build +Claims.Composition
 	lake env python3 Composition/check.py
 	python3 Composition/Ziren/Normalize/check.py
 
 .PHONY: check-settlement check-settlement-native
-check-settlement:
+check-settlement: build
 	lake build +Claims.Settlement +Claims.HappySettlement
 	lake env python3 Composition/BitVM/check.py
 	lake env python3 Composition/BitVM/Happy/negative.py
 
-check-settlement-native:
+check-settlement-native: build
 	lake build +Claims.Settlement +Claims.HappySettlement
 	lake env python3 Composition/BitVM/check.py --native
 
@@ -48,30 +54,30 @@ check-vm-alu:
 check-vm-alu-negative:
 	lake env python3 Projects/Ziren/ZkmCoreMachine/Alu/negative.py
 
-proof:
+proof: build
 	lake build
 	python3 tools/status.py
 
-status:
+status: build
 	lake build
 	python3 tools/status.py --write
 
 negative: proof
 	python3 tools/negative.py
 
-check-ir:
+check-ir: build
 	lake build +Claims.Recursion +Claims.Programs
 	python3 Projects/Ziren/ZkmRecursionCircuit/extractor/check_ir.py
 
 .PHONY: check-bitvm check-bitvm-take1 check-bitvm-graph check-bitvm-timelocks check-bitvm-rust check-bitvm-tla
-check-bitvm: check-bitvm-graph check-bitvm-timelocks check-bitvm-take1
+check-bitvm: build check-bitvm-graph check-bitvm-timelocks check-bitvm-take1
 	lake build +Claims.BitVM +Claims.Take1
 	lake env python3 Projects/BitVMNode/BitvmGc/negative.py
 
 check-bitvm-graph:
 	lake env python3 Projects/BitVMNode/BitvmGc/Graph/check.py
 
-check-bitvm-take1:
+check-bitvm-take1: build
 	lake env python3 Projects/BitVMNode/BitvmGc/Take1/check.py
 
 check-bitvm-timelocks:
@@ -84,12 +90,12 @@ check-bitvm-tla:
 	python3 Projects/BitVMNode/BitvmGc/upstream.py tla
 
 .PHONY: check-bitcoin
-check-bitcoin:
+check-bitcoin: build
 	lake build +Claims.Gates
 	lake env python3 Projects/BitcoinStarkVerifier/WhirGc/check.py
 
 .PHONY: check-fleet check-fleet-native check-fleet-recovery
-check-fleet: check-fleet-app
+check-fleet: build check-fleet-app
 	lake build +Claims.Fleet +Claims.Placement
 	lake env python3 Projects/ZkmFleet/GPU/check.py
 	lake env python3 Projects/ZkmFleet/Leases/check.py
