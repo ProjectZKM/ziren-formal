@@ -96,11 +96,16 @@ ACFY24 bound does not.
 ## 7. Jagged and stacked layers
 
 ArkLib's tree has no jagged PCS and no stacked PCS. A search for `jagged|stacked` finds nothing
-relevant. Both reductions in Ziren (`Composition/Ziren/Jagged.lean`, `Composition/Ziren/Stream.lean`)
-therefore have no machine-checked soundness on either side. **Gap**, the largest one. The stacked
-reduction is a sum-check over the concatenation of columns. Its soundness is a Schwartz–Zippel
-argument on the stacking challenge plus sum-check soundness. ArkLib's `ProofSystem/Sumcheck`
-could serve as the base, but only under ArkLib's toolchain.
+relevant. The stacked layer is `Stacked` (`Projects/Ziren/ZkmRecursionCircuit/Spec/Stack.lean:20-30`).
+Its checker proof is `Projects/Ziren/ZkmRecursionCircuit/Proofs/Stack.lean`. The jagged
+reduction is specified in `Projects/Ziren/ZkmRecursionCircuit/Spec/Reduction.lean` and composed
+over the recursion tree in `Composition/Ziren/Jagged.lean` (`jagged_tree`). These files prove
+that the circuit checks the specified equations. Neither layer has a soundness proof on either
+side. **Gap.** `Stacked` reads the batch openings at the first `height` coordinates and combines
+the stripe values multilinearly at the remaining coordinates. It also multiplies the claim by
+`Π (1 - e)` over the extra sampled coordinates `e`. The jagged reduction is a sum-check against a
+branching-program evaluation. ArkLib's `ProofSystem/Sumcheck` could serve as a base, but only
+under ArkLib's toolchain.
 
 ## 8. Toolchain
 
@@ -114,8 +119,7 @@ could serve as the base, but only under ArkLib's toolchain.
 A combined build is **not possible** without moving this repo to v4.37.0 and ArkLib's pins. That
 change is not made here. ArkLib was also **not built** on this branch. Building it needs toolchain
 v4.37.0, which is not installed (only v4.37.1 is), and the root disk where elan lives is full.
-Installing it under `.work/elan` and fetching the Mathlib cache was blocked by the session's
-permission policy. As a result, `#print axioms` for ArkLib theorems was **not run**.
+As a result, `#print axioms` for ArkLib theorems was **not run**.
 
 Bridge design: two projects with a checked interface.
 1. `Composition/Ziren/ACFY24.lean` states the field-free mirror `Shape` of `ACFY24Params` and
