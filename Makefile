@@ -197,6 +197,11 @@ check-vm-determinism:
 	python3 $(LEGACY_BATCH)/split_test.py "$$(cat $(DETERMINISM_RUN))"
 	lake env python3 $(LEGACY_BATCH)/replay.py "$$(cat $(DETERMINISM_RUN))" $(DETERMINISM_ARGS)
 
+.PHONY: check-arklib
+check: check-arklib
+check-arklib:
+	python3 tools/arklib_bridge.py
+
 .PHONY: check-recursion-machine check-recursion-machine-negative
 check: check-recursion-machine
 check-recursion-machine:

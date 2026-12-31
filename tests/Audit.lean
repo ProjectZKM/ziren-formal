@@ -178,6 +178,16 @@ import Claims
 #print axioms Formal.whir_stream_children
 #print axioms Formal.whir_stream_lift
 #print axioms Formal.whir_stream_openings
+#print axioms Formal.whir_acfy24_shape
+#print axioms Formal.koalabear_quintic_two_adicity
+#print axioms Formal.sumcheck_sound
+#print axioms Formal.sumcheck_quintic_sound
+#print axioms Formal.stacked_sound
+#print axioms Formal.stacked_deterministic
+#print axioms Formal.multilinear_agree
+#print axioms Formal.ood_collision
+#print axioms Formal.ood_collision_quintic_sound
+#print axioms Formal.lambda_batching
 #print axioms Formal.machine_row
 #print axioms Formal.machine_memory
 #print axioms Formal.machine_exact

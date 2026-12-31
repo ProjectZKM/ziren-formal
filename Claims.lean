@@ -20,4 +20,6 @@ import Claims.Placement
 import Claims.Whir
 import Claims.Transcript
 import Claims.Stream
+import Claims.Pcs
+import Claims.Soundness
 import Claims.Machine
