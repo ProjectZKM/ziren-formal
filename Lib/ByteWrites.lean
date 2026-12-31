@@ -1,4 +1,4 @@
-import Spec.Encoding
+import Lib.Encoding
 import Plonky3Lean.Proofs.Symmetric.Compression
 import Plonky3Lean.Lib.Slice
 

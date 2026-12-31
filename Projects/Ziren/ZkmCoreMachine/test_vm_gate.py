@@ -6,7 +6,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[2] / "scripts"))
+sys.path.insert(0, str(HERE.parents[2] / "tools"))
 from sources import PINS, ROOT, WORK
 
 MACHINE = HERE.relative_to(ROOT)
@@ -15,7 +15,7 @@ WORK.mkdir(exist_ok=True)
 with TemporaryDirectory(dir=WORK) as temp:
     stage = Path(temp)
     for file in ("Makefile", "lakefile.toml", "lake-manifest.json", "lean-toolchain",
-                 "sources.json", "scripts/sources.py", MACHINE / "vm.py", ENTRY):
+                 "sources.json", "tools/sources.py", MACHINE / "vm.py", ENTRY):
         (stage / file).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / file, stage / file)
     (stage / ".lake").mkdir()
@@ -28,6 +28,6 @@ with TemporaryDirectory(dir=WORK) as temp:
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if (result.returncode == 0 or str(ENTRY) not in result.stdout or
             f"Digest mismatch for {cache / name}" not in result.stdout or
-            "check-vm" not in result.stdout or "scripts/native.py" in result.stdout):
+            "check-vm" not in result.stdout or "tools/native.py" in result.stdout):
         raise SystemExit("Unexpected default check result\n" + result.stdout)
     print("PASS make check stopped at the VM archive check")

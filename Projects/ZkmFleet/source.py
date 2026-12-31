@@ -5,7 +5,7 @@ import sys
 import tarfile
 import tomllib
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 from sources import PINS, ROOT, WORK, download, require
 
 REPO = "ProjectZKM/zkm-fleet"

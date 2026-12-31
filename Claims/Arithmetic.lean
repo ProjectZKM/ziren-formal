@@ -1,5 +1,5 @@
-import Proofs.BitcoinStarkVerifier.WhirGc
-import Proofs.Plonky3.P3Monty31
+import Projects.BitcoinStarkVerifier.WhirGc.Proofs
+import Projects.Plonky3.P3Monty31.Proofs
 
 /-! Cross-implementation agreement for canonical and Montgomery representations. -/
 open Aeneas Aeneas.Std CoreModels

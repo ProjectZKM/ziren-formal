@@ -4,7 +4,7 @@ A composition proof connects statements from several implementation modules. A b
 
 ## Ziren
 
-The [segment model](Ziren/Segments.lean) defines a nonempty walk over a list of fragments. A point records the program counter, shard, program key, deferred digest, memory initialization and finalization indices, and global chain digest. These are precisely the coordinates connected by unconditional equality in the [adjacency rule](../Spec/Ziren/Compose.lean). The execution shard index has a conditional rule and is excluded from the point.
+The [segment model](Ziren/Segments.lean) defines a nonempty walk over a list of fragments. A point records the program counter, shard, program key, deferred digest, memory initialization and finalization indices, and global chain digest. These are precisely the coordinates connected by unconditional equality in the [adjacency rule](../Projects/Ziren/ZkmRecursionCircuit/Spec/Compose.lean). The execution shard index has a conditional rule and is excluded from the point.
 
 1. [Core and Normalize](Ziren/Tree.lean) contribute one fragment per leaf. The [Normalize projection](Ziren/Normalize/README.md) proves the frontend correspondence for supplied Core observations. Core validity and the origin of the observations remain hypotheses.
 2. Each internal node checks the Compress program with enabled key comparisons, aligned paths and an ordered sequence of child rows. The tree certificate supplies those children recursively. Its depth parameter is an upper bound, so siblings can have different depths.

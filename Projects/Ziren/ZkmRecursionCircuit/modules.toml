@@ -1,0 +1,30 @@
+# Keys are module names. Lists specify the required interpolation sites.
+[generated]
+AssertComplete = []
+Branch = ["  -- @table"]
+Callers = []
+Compose = []
+Inner = ["-- @args"]
+KeyPaths = ["@LEFT@", "@RIGHT@", "@KEYS@"]
+Programs = ["@MODES@"]
+Shrink = []
+
+# Each model has one source check. Changes to the model require a separate digest review.
+[reviewed]
+Area = { check = "check_area", sha256 = "f2ac15c82106a5ac5bfd5806d0dc87cee93b2dcad17812ba01d7b383d2fcad1d" }
+Binding = { check = "check_binding", sha256 = "b46dc54dda08b6dc9b96f8bf96c389a6a8d88f1275c3b1cc67b25d34ea190db7" }
+Bounds = { check = "check_bounds", sha256 = "257c2c8d22057fadf7cf33b26391e393c0cc6738e071905aa3191a56ced025fd" }
+Duplex = { check = "check_duplex", sha256 = "a5c6ea20163349915a676010df82f3942ebadbf7015f3b02beff7373c65b49fc" }
+Heights = { check = "check_heights", sha256 = "1121846f96f687cb722164c00c2755b4a3479e27838374c1d145e44f9788dfa6" }
+Leaves = { check = "check_leaves", sha256 = "cd765d9663164216d52c44f886aff51a0a3372b623fe26d177e8cdf1d733f3f7" }
+Logup = { check = "check_logup", sha256 = "a215e46286b4e5b9208198fbb70a44436f34b4a811c5f2e4ee3626aac2da6247" }
+Opening = { check = "check_opening", sha256 = "3311a33fd07d28cf352bd2f65ca7793081ddffe20c185801fcd7614a0434ec60" }
+Prefix = { check = "check_prefix", sha256 = "f964f190c99f77f01af9b9e0ca70600868bac5a2561c5b2c0f560077cde46603" }
+Reduction = { check = "check_reduction", sha256 = "d799e87800712621d6d7e0bfc1081c6745e33f66af40fa9244ca3fdb74a5616b" }
+Shard = { check = "check_shard", sha256 = "abb82716f9576a45e7191a1110bcbbce85700cba1a6ba39a27e573db87fab6a7" }
+Skip = { check = "check_skip", sha256 = "d5d9edff30096ec28219760fec2685aa98aba2e67b393044af7b32e07522d7e0" }
+Stack = { check = "check_stack", sha256 = "a5ee6e843580e2c2c4a3b05cd2b4414e25486a10f4ec9efe3d8f12081fc33f39" }
+Sumcheck = { check = "check_sumcheck", sha256 = "c8a730ac980290a9b079dd768afa923dcf2ed235f7bf9633d2a8ac93edbe6749" }
+Table = { check = "check_table", sha256 = "563d8f7452ca8503dfb460ef5505fbe7e04ca76052dd0fe5d4ccb45d4c64de67" }
+Whir = { check = "check_whir", sha256 = "df35568a77451d9bc31de5648a1f34f416cbcb87a6ec1ea7c8c11376f80d4bc4" }
+Zerocheck = { check = "check_zero", sha256 = "8868b1abc7feae61c65481ec3ab258fca89496702bfc0e6d9de677c9681d279b" }

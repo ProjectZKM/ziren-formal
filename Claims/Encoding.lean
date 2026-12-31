@@ -1,5 +1,5 @@
-import Proofs.Ziren.ZkmProver
-import Proofs.ZirenMetis.MetisAggregation
+import Projects.Ziren.ZkmProver.Proofs
+import Projects.ZirenMetis.MetisAggregation.Proofs
 
 /-! Public encoding claims composed over a common byte specification. -/
 open Aeneas Aeneas.Std Spec

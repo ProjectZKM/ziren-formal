@@ -33,12 +33,22 @@ flowchart TD
 
 ### Module boundaries and roadmap
 
+[Projects](Projects) groups each verification by upstream repository and crate or component.
+A component keeps its specification, model, proofs and extraction code together.
+[Shared tools](tools) manage source pins, extraction and audits. [Lib](Lib) provides
+project-independent definitions. [Composition](Composition) connects project results
+and [Claims](Claims.lean) exports the audited statements.
+
+The [recursion inventory](Projects/Ziren/ZkmRecursionCircuit/modules.toml) distinguishes
+eight regenerated modules from seventeen reviewed models. Each reviewed model has a
+source check and a digest. Regeneration cannot overwrite it.
+
 | Module | Current implementation | Next milestone |
 |---|---|---|
-| [Extraction](Extraction) | Translate Rust functions, the [Compose fold](Extraction/Ziren/ZkmRecursionCircuit/Compose.lean) and [Shrink checks](Extraction/Ziren/ZkmRecursionCircuit/Shrink.lean). | Extract the remaining child verifier instructions. |
-| [Spec](Spec) | Specify [field operations](Spec/Arithmetic.lean), [encodings](Spec/Encoding.lean) and [segment composition](Spec/Ziren/Compose.lean). | Specify VM transitions and shard verification. |
+| [Generated](Projects/Ziren/ZkmRecursionCircuit/Generated) | Translate Rust functions, the [Compose fold](Projects/Ziren/ZkmRecursionCircuit/Generated/Compose.lean) and [Shrink checks](Projects/Ziren/ZkmRecursionCircuit/Generated/Shrink.lean). | Extract the remaining child verifier instructions. |
+| [Spec](Projects/Ziren/ZkmRecursionCircuit/Spec) | Specify [field operations](Lib/Arithmetic.lean), [encodings](Lib/Encoding.lean) and [segment composition](Projects/Ziren/ZkmRecursionCircuit/Spec/Compose.lean). | Specify VM transitions and shard verification. |
 | [Lib](Lib) | Provide [byte lemmas](Lib/ByteWrites.lean) and [field assertion semantics](Lib/FeltAssertion.lean). | Prove that the original Metis iterator and its eight fixed writes are equivalent. |
-| [Proofs](Proofs) | Prove each implementation correct against its specification. | Verify Ziren shard checks, add/subtract constraints and Bitcoin Boolean arithmetic gadgets. |
+| [Proofs](Projects/Ziren/ZkmRecursionCircuit/Proofs) | Prove each implementation correct against its specification. | Verify Ziren shard checks, add/subtract constraints and Bitcoin Boolean arithmetic gadgets. |
 | [Composition](Composition/README.md) | Connect ordered Compress trees to Shrink and [Take2](Composition/BitVM/README.md) to Gateway settlement. | Refine Core and Normalize, posting authorization and chain inclusion. |
 | [Claims](Claims.lean) | Audit [arithmetic](Claims/Arithmetic.lean), [encoding](Claims/Encoding.lean), [recursion](Claims/Recursion.lean) and [program](Claims/Programs.lean) results. | Compose segment proofs into an execution theorem under explicit protocol assumptions. |
 
@@ -46,16 +56,18 @@ flowchart TD
 
 | Pinned source | Lean model | Verification scope |
 |---|---|---|
-| Ziren [`zkm-prover`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/prover/src/utils.rs#L170-L177) | [Ziren.ZkmProver](Extraction/Ziren/ZkmProver.lean) | [`words_to_bytes_be`](Proofs/Ziren/ZkmProver.lean) writes eight 32-bit words in big-endian order. |
-| Ziren [`zkm-recursion-circuit`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/complete.rs#L19-L73) | [Ziren.ZkmRecursionCircuit](Extraction/Ziren/ZkmRecursionCircuit/AssertComplete.lean) | [`assert_complete`](Proofs/Ziren/ZkmRecursionCircuit/AssertComplete.lean) enforces the specified boundary conditions when the completion flag is set. |
-| Metis [`metis-da`](https://github.com/ProjectZKM/ziren-metis/blob/c81d3a277b15b63262e8b3759a43791074123791/crates/da/src/lib.rs#L85-L119) | [ZirenMetis.MetisDa](Extraction/ZirenMetis/MetisDa.lean) | The projected `DaPublicValues` supplies the four 64-bit fields read by the range encoder. |
-| Metis [`metis-aggregation`](https://github.com/ProjectZKM/ziren-metis/blob/c81d3a277b15b63262e8b3759a43791074123791/crates/aggregation/src/lib.rs#L300-L323) | [ZirenMetis.MetisAggregation](Extraction/ZirenMetis/MetisAggregation.lean) | [`range_word` and `vkey_commitment`](Proofs/ZirenMetis/MetisAggregation.lean) implement the specified field order and key encoding in the adapted model. |
-| Bitcoin STARK verifier [`whir-gc`](https://github.com/GOATNetwork/bitcoin-stark-verifier/blob/82a7b505b668038704ef90ddca1bed2191863d14/whir-gc/src/binary_tape.rs#L84-L103) | [BitcoinStarkVerifier.WhirGc](Extraction/BitcoinStarkVerifier/WhirGc.lean) | [`KbOp::apply`](Proofs/BitcoinStarkVerifier/WhirGc.lean) agrees with [Plonky3 Montgomery arithmetic](Proofs/Plonky3/P3Monty31.lean) on canonical KoalaBear inputs. |
-| Bitcoin [`TOp::Kb`](https://github.com/GOATNetwork/bitcoin-stark-verifier/blob/82a7b505b668038704ef90ddca1bed2191863d14/whir-gc/src/binary_tape.rs#L771-L806) | [WhirGc.Tape](Extraction/BitcoinStarkVerifier/WhirGc/Tape.lean) | [Accepted traces](Claims/Bitcoin.lean) preserve canonical results and agree with Plonky3 under the [gadget contract](docs/bitcoin-tape.md). |
+| Ziren [`zkm-prover`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/prover/src/utils.rs#L170-L177) | [Ziren.ZkmProver](Projects/Ziren/ZkmProver/Generated.lean) | [`words_to_bytes_be`](Projects/Ziren/ZkmProver/Proofs.lean) writes eight 32-bit words in big-endian order. |
+| Ziren [`zkm-recursion-circuit`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/complete.rs#L19-L73) | [Ziren.ZkmRecursionCircuit](Projects/Ziren/ZkmRecursionCircuit/Generated/AssertComplete.lean) | [`assert_complete`](Projects/Ziren/ZkmRecursionCircuit/Proofs/AssertComplete.lean) enforces the specified boundary conditions when the completion flag is set. |
+| Metis [`metis-da`](https://github.com/ProjectZKM/ziren-metis/blob/c81d3a277b15b63262e8b3759a43791074123791/crates/da/src/lib.rs#L85-L119) | [ZirenMetis.MetisDa](Projects/ZirenMetis/MetisDa/Generated.lean) | The projected `DaPublicValues` supplies the four 64-bit fields read by the range encoder. |
+| Metis [`metis-aggregation`](https://github.com/ProjectZKM/ziren-metis/blob/c81d3a277b15b63262e8b3759a43791074123791/crates/aggregation/src/lib.rs#L300-L323) | [ZirenMetis.MetisAggregation](Projects/ZirenMetis/MetisAggregation/Generated.lean) | [`range_word` and `vkey_commitment`](Projects/ZirenMetis/MetisAggregation/Proofs.lean) implement the specified field order and key encoding in the adapted model. |
+| Bitcoin STARK verifier [`whir-gc`](https://github.com/GOATNetwork/bitcoin-stark-verifier/blob/82a7b505b668038704ef90ddca1bed2191863d14/whir-gc/src/binary_tape.rs#L84-L103) | [BitcoinStarkVerifier.WhirGc](Projects/BitcoinStarkVerifier/WhirGc/Generated.lean) | [`KbOp::apply`](Projects/BitcoinStarkVerifier/WhirGc/Proofs.lean) agrees with [Plonky3 Montgomery arithmetic](Projects/Plonky3/P3Monty31/Proofs.lean) on canonical KoalaBear inputs. |
+| Bitcoin [`TOp::Kb`](https://github.com/GOATNetwork/bitcoin-stark-verifier/blob/82a7b505b668038704ef90ddca1bed2191863d14/whir-gc/src/binary_tape.rs#L771-L806) | [WhirGc.Tape](Projects/BitcoinStarkVerifier/WhirGc/Generated/Tape.lean) | [Accepted traces](Claims/Bitcoin.lean) preserve canonical results and agree with Plonky3 under the [gadget contract](docs/bitcoin-tape.md). |
 | BitVM [`bitvm-gc`](https://github.com/GOATNetwork/bitvm-node/blob/06a5c0159df2d94c66c72f1e8696365521c96aee/crates/bitvm-gc/src/timelocks.rs#L191-L304) | [Graph and timelocks](Projects/BitVMNode/BitvmGc/README.md) | [Competing spends and confirmation windows](Claims/BitVM.lean) under single spending and bounded responses. |
+| Ziren core machine | [AIR and ISA](Projects/Ziren/ZkmCoreMachine/README.md) | AddSub, CPU, memory and lookup obligations. |
+| BitVM L2 contracts | [Stake management](Projects/BitVML2Contracts/README.md) | Stake transitions, rollback and balance bounds. |
 | Fleet [`fleet-bridge`](https://github.com/ProjectZKM/zkm-fleet/blob/479bc4b96d8ff646265ea874faf026bc45c6baa0/bridge/fleet_bridge/ledger.py#L165-L199) | [GPU and lease traces](Projects/ZkmFleet/README.md) | [Exclusive ownership and release evidence](Claims/Fleet.lean) for serialized admissions and individual execution leases. |
 
-Import `Claims` for the audited `Formal.*` theorems. Individual proofs can be built separately, for example with `lake build +Proofs.Ziren.ZkmProver`.
+Import `Claims` for the audited `Formal.*` theorems. Individual proofs can be built separately, for example with `lake build +Projects.Ziren.ZkmProver.Proofs`.
 
 ## Proof obligations
 
@@ -87,7 +99,7 @@ For [`AddSubChip::eval`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a
 
 ### Recursive compression
 
-The [program theorems](Claims/Programs.lean) characterize Compress, native Shrink, compact Shrink, ZK compression and fixed-key ZK Shrink at the child verifier interface. The [ordinary shard model](Spec/Ziren/Shard.lean) instantiates this interface for the arithmetic checks.
+The [program theorems](Claims/Programs.lean) characterize Compress, native Shrink, compact Shrink, ZK compression and fixed-key ZK Shrink at the child verifier interface. The [ordinary shard model](Projects/Ziren/ZkmRecursionCircuit/Spec/Shard.lean) instantiates this interface for the arithmetic checks.
 
 The [shard theorems](Claims/Shard.lean) cover the following components.
 
@@ -95,21 +107,21 @@ The [shard theorems](Claims/Shard.lean) cover the following components.
 - Partial sumcheck checks the round equations, challenge order and zerocheck subgroup sum.
 - Ordinary LogUp relates the table balances and GKR reduction to leaf evaluations.
 - Ordinary zerocheck checks chip shapes, skip interpolation and both batched equations for supplied AIR evaluations.
-- The [jagged PCS height checks](Proofs/Ziren/ZkmRecursionCircuit/Heights.lean) enforce the inclusive row bound and the padding distribution. The [column reduction](Proofs/Ziren/ZkmRecursionCircuit/Reduction.lean) verifies padding order and the two sumchecks. The [geometry proof](Proofs/Ziren/ZkmRecursionCircuit/Binding.lean) relates column offsets, round areas and commitment inputs.
-- The [prefix proof](Proofs/Ziren/ZkmRecursionCircuit/Prefix.lean) derives the equality polynomial and current column offset in Compress. It proves the shared scale factorization in Shrink under nonzero denominator conditions.
-- The [branching program](Proofs/Ziren/ZkmRecursionCircuit/Branch.lean) implements the carry and comparison recurrence and combines the 16 low-digit paths with subgroup interpolation.
-- The [inner evaluation](Proofs/Ziren/ZkmRecursionCircuit/Inner.lean) closes the second sumcheck with the product of the prefix polynomial and the branching program. Both paths use the same column order.
-- The [stacked PCS verifier](Proofs/Ziren/ZkmRecursionCircuit/Stack.lean) extends the point, adjusts the claim for new stack coordinates and checks the padded batch evaluation before the WHIR opening.
-- The [WHIR arithmetic](Proofs/Ziren/ZkmRecursionCircuit/Whir.lean) covers power batching, quadratic sumcheck messages and the final sum of Lagrange and monomial terms.
+- The [jagged PCS height checks](Projects/Ziren/ZkmRecursionCircuit/Proofs/Heights.lean) enforce the inclusive row bound and the padding distribution. The [column reduction](Projects/Ziren/ZkmRecursionCircuit/Proofs/Reduction.lean) verifies padding order and the two sumchecks. The [geometry proof](Projects/Ziren/ZkmRecursionCircuit/Proofs/Binding.lean) relates column offsets, round areas and commitment inputs.
+- The [prefix proof](Projects/Ziren/ZkmRecursionCircuit/Proofs/Prefix.lean) derives the equality polynomial and current column offset in Compress. It proves the shared scale factorization in Shrink under nonzero denominator conditions.
+- The [branching program](Projects/Ziren/ZkmRecursionCircuit/Proofs/Branch.lean) implements the carry and comparison recurrence and combines the 16 low-digit paths with subgroup interpolation.
+- The [inner evaluation](Projects/Ziren/ZkmRecursionCircuit/Proofs/Inner.lean) closes the second sumcheck with the product of the prefix polynomial and the branching program. Both paths use the same column order.
+- The [stacked PCS verifier](Projects/Ziren/ZkmRecursionCircuit/Proofs/Stack.lean) extends the point, adjusts the claim for new stack coordinates and checks the padded batch evaluation before the WHIR opening.
+- The [WHIR arithmetic](Projects/Ziren/ZkmRecursionCircuit/Proofs/Whir.lean) covers power batching, quadratic sumcheck messages and the final sum of Lagrange and monomial terms.
 
-[`jagged_programs`](Claims/Programs.lean) connects the ordinary shard checks to both recursive callers. Within each shard, the [opening witness](Spec/Ziren/Opening.lean) shares the zerocheck point, column data, commitment geometry and raw roots. The remaining interfaces cover transcript derivation, AIR and interaction evaluation, and WHIR batch verification.
+[`jagged_programs`](Claims/Programs.lean) connects the ordinary shard checks to both recursive callers. Within each shard, the [opening witness](Projects/Ziren/ZkmRecursionCircuit/Spec/Opening.lean) shares the zerocheck point, column data, commitment geometry and raw roots. The remaining interfaces cover transcript derivation, AIR and interaction evaluation, and WHIR batch verification.
 
-- [Key checks](Proofs/Ziren/ZkmRecursionCircuit/KeyPaths.lean) establish openings to the supplied root for aligned batches with Boolean directions and key comparisons enabled.
-- [Compose](Proofs/Ziren/ZkmRecursionCircuit/Compose.lean) implements ordered segment composition for every list of child rows. It checks continuity, execution shard selection, digest updates and global accumulation. [Range proofs](Proofs/Ziren/ZkmRecursionCircuit/Bounds.lean) show that bounded child counts add exactly as natural numbers.
-- [Completion](Proofs/Ziren/ZkmRecursionCircuit/AssertComplete.lean) holds exactly when the flag is zero or the flag is one and the checked row satisfies [`Complete`](Spec/Ziren/Complete.lean). [All commit modes](Proofs/Ziren/ZkmRecursionCircuit/Callers.lean) preserve the flag.
-- [Shrink](Proofs/Ziren/ZkmRecursionCircuit/Shrink.lean) requires the flag to be one and checks the child digest and optional key root. Statement mode retains 59 of the 248 slots and zeros the rest.
+- [Key checks](Projects/Ziren/ZkmRecursionCircuit/Proofs/KeyPaths.lean) establish openings to the supplied root for aligned batches with Boolean directions and key comparisons enabled.
+- [Compose](Projects/Ziren/ZkmRecursionCircuit/Proofs/Compose.lean) implements ordered segment composition for every list of child rows. It checks continuity, execution shard selection, digest updates and global accumulation. [Range proofs](Projects/Ziren/ZkmRecursionCircuit/Proofs/Bounds.lean) show that bounded child counts add exactly as natural numbers.
+- [Completion](Projects/Ziren/ZkmRecursionCircuit/Proofs/AssertComplete.lean) holds exactly when the flag is zero or the flag is one and the checked row satisfies [`Complete`](Projects/Ziren/ZkmRecursionCircuit/Spec/Complete.lean). [All commit modes](Projects/Ziren/ZkmRecursionCircuit/Proofs/Callers.lean) preserve the flag.
+- [Shrink](Projects/Ziren/ZkmRecursionCircuit/Proofs/Shrink.lean) requires the flag to be one and checks the child digest and optional key root. Statement mode retains 59 of the 248 slots and zeros the rest.
 
-[`linked_programs`](Proofs/Ziren/ZkmRecursionCircuit/Programs.lean) relates a [Compose output](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/compress_jagged.rs#L657-L695) to a [Shrink input](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/wrap.rs#L521-L576). With aligned batches, key comparisons enabled, digest transport and binding of the two reduce encodings, it derives equality of the rows, completion of the segment and preservation of the statement. A root digest alone covers only 49 fields.
+[`linked_programs`](Projects/Ziren/ZkmRecursionCircuit/Proofs/Programs.lean) relates a [Compose output](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/compress_jagged.rs#L657-L695) to a [Shrink input](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/wrap.rs#L521-L576). With aligned batches, key comparisons enabled, digest transport and binding of the two reduce encodings, it derives equality of the rows, completion of the segment and preservation of the statement. A root digest alone covers only 49 fields.
 
 [Composition](Composition/Ziren/Tree.lean) proves that a certified tree of any finite depth preserves the ordered walk of its normalized fragments. The [root theorem](Composition/Ziren/Root.lean) carries the walk to the final public statement under the stated frontend and digest assumptions.
 
@@ -147,7 +159,7 @@ export RUSTUP_TOOLCHAIN=nightly-2026-09-17
 export PATH="$PWD/.work/tools/bin:$PATH"
 cargo install --locked --root "$PWD/.work/tools" --git https://github.com/cryspen/hax \
   --rev 721d1a2710b1d7020a0b32de7291fe791885d215 cargo-hax
-python3 scripts/sources.py
+python3 tools/sources.py
 (cd .work/projects/Ziren/zkm-prover && cargo hax tools install)
 make check
 make negative
@@ -156,7 +168,7 @@ make negative
 - `make proof` builds the Lean libraries and checks the [claim registry](claims.toml), [axioms](tests/Audit.lean) and [status report](STATUS.md).
 - `make check-composition` builds the [composition theorems](Claims/Composition.lean) and checks changes to child order and the final digest mode.
 - `make check-ir` reproduces completion, Compose, the caller projections and the Shrink tail from [Builder traces](docs/recursion-ir.md). It tests five changes to the pinned Rust source.
-- `make check-complete` builds the recursion claims, runs the [native assertion tests](tests/assert_complete.rs) and reproduces the recursion models from the pinned Ziren source. It requires the pinned Rust toolchain and no Hax installation.
+- `make check-complete` builds the recursion claims, runs the [native assertion tests](Projects/Ziren/ZkmRecursionCircuit/extractor/tests/assert_complete.rs) and reproduces the recursion models from the pinned Ziren source. It requires the pinned Rust toolchain and no Hax installation.
 - `make check-vm` checks [AddSub, Jump, memory and lookup relations](Projects/Ziren/ZkmCoreMachine/README.md). Run `python3 Projects/Ziren/ZkmCoreMachine/test_vm_gate.py` to test failure propagation with an isolated, invalid input.
 - `make check` covers the VM, Lean claims, [BitVM](Projects/BitVMNode/BitvmGc/README.md), [Fleet](Projects/ZkmFleet/README.md) including App, composition, settlement and the contract proofs. It verifies [source pins](sources.json), runs [native tests](tests/native.rs), checks the Rust projections and compares 18 scalar declarations across three Plonky3 revisions.
 - `make check-all` also runs native upstream suites, the TLC models, settlement fixtures, [Foundry and Halmos](Projects/BitVML2Contracts/README.md), recursion probes and negative controls. Install the component prerequisites first. Use `make -n check-all` to inspect the commands.
@@ -165,7 +177,7 @@ make negative
 - `make check-fleet` regenerates and audits [Fleet resource decisions](Projects/ZkmFleet/README.md#reproduction). Run `make check-fleet-app-native` for the App scheduler tests or `make check-fleet-native` for all native Fleet tests.
 - `make negative` checks that each project's proof rejects a deliberate change in its extracted model.
 
-After a reviewed source update, run `python3 scripts/extract.py --write-projects` to regenerate project modules. Inspect the diff and rerun `make check negative`. Run `make status` when the claim registry or source revisions change.
+After a reviewed source update, run `python3 tools/extract.py --write-projects` to regenerate the 25 generated modules. Inspect the diff and rerun `make check negative`. Run `make status` when the claim registry or source revisions change.
 
 ### Comparing proof interfaces
 

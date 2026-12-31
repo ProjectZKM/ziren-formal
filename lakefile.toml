@@ -1,6 +1,6 @@
 name = "ZirenFormal"
 version = "0.1.0"
-defaultTargets = ["Projects", "Extraction", "Spec", "Lib", "Proofs", "Composition", "Claims"]
+defaultTargets = ["Projects", "Lib", "Composition", "Claims"]
 
 [[require]]
 name = "Plonky3Lean"
@@ -8,20 +8,8 @@ git = "https://github.com/Plonky3/Plonky3-lean.git"
 rev = "9ca9e91f2ec518fe9f6b02a6e829d028196a1065"
 
 [[lean_lib]]
-name = "Extraction"
-globs = ["Extraction.+"]
-
-[[lean_lib]]
-name = "Spec"
-globs = ["Spec.+"]
-
-[[lean_lib]]
 name = "Lib"
 globs = ["Lib.+"]
-
-[[lean_lib]]
-name = "Proofs"
-globs = ["Proofs.+"]
 
 [[lean_lib]]
 name = "Composition"
@@ -32,4 +20,7 @@ name = "Claims"
 
 [[lean_lib]]
 name = "Projects"
-globs = ["Projects.BitVMNode.+", "Projects.BitVML2Contracts.+", "Projects.ZkmFleet.+"]
+# The VM checkers stage their own generated AIR and imports.
+globs = ["Projects.BitVMNode.+", "Projects.BitVML2Contracts.+", "Projects.ZkmFleet.+",
+         "Projects.BitcoinStarkVerifier.+", "Projects.Plonky3.+", "Projects.ZirenMetis.+",
+         "Projects.Ziren.ZkmProver.+", "Projects.Ziren.ZkmRecursionCircuit.+"]

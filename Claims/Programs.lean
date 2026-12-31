@@ -1,9 +1,9 @@
 module
 
 public import CompPoly.Fields.KoalaBear.Basic
-public import Proofs.Ziren.ZkmRecursionCircuit.Programs
-public import Proofs.Ziren.ZkmRecursionCircuit.Shard
-public import Proofs.Ziren.ZkmRecursionCircuit.Opening
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Programs
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Shard
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Opening
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal

@@ -1,12 +1,13 @@
 .PHONY: check check-complete proof status negative check-ir
 
 check: check-vm check-coverage proof check-bitvm check-fleet check-composition check-settlement check-contract-proofs
-	python3 scripts/native.py
-	python3 scripts/extract.py
+	python3 tools/native.py
+	python3 tools/extract.py
 
 check-complete:
+	python3 Projects/Ziren/ZkmRecursionCircuit/extractor/test_recursion_models.py
 	lake build +Claims.Recursion +Claims.Programs +Claims.Shard
-	python3 scripts/complete.py
+	python3 Projects/Ziren/ZkmRecursionCircuit/extractor/complete.py
 
 .PHONY: check-composition
 check-composition:
@@ -40,18 +41,18 @@ check-vm-addsub:
 
 proof:
 	lake build
-	python3 scripts/status.py
+	python3 tools/status.py
 
 status:
 	lake build
-	python3 scripts/status.py --write
+	python3 tools/status.py --write
 
 negative: proof
-	python3 scripts/negative.py
+	python3 tools/negative.py
 
 check-ir:
 	lake build +Claims.Recursion +Claims.Programs
-	python3 scripts/check_ir.py
+	python3 Projects/Ziren/ZkmRecursionCircuit/extractor/check_ir.py
 
 .PHONY: check-bitvm check-bitvm-graph check-bitvm-timelocks check-bitvm-rust check-bitvm-tla
 check-bitvm: check-bitvm-graph check-bitvm-timelocks

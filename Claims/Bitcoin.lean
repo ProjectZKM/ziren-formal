@@ -1,5 +1,5 @@
 import Claims.Arithmetic
-import Proofs.BitcoinStarkVerifier.WhirGc.Tape
+import Projects.BitcoinStarkVerifier.WhirGc.Proofs.Tape
 
 /-! Checked execution of the live KoalaBear fragment of the Bitcoin tape. -/
 open Aeneas Aeneas.Std CoreModels

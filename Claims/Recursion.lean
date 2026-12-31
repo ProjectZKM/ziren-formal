@@ -1,8 +1,8 @@
 module
 
 public import CompPoly.Fields.KoalaBear.Basic
-public import Proofs.Ziren.ZkmRecursionCircuit.Bounds
-public import Proofs.Ziren.ZkmRecursionCircuit.KeyPaths
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Bounds
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.KeyPaths
 
 open Spec.Ziren zkm_recursion_circuit.machine
 

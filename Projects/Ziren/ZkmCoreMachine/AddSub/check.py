@@ -9,7 +9,7 @@ import tarfile
 import tempfile
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[3] / "scripts"))
+sys.path.insert(0, str(HERE.parents[3] / "tools"))
 sys.path.insert(0, str(HERE.parent))
 from vm import audit, imports
 from sources import PINS, ROOT, SOURCES, WORK, download, require

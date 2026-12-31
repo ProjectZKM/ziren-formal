@@ -11,8 +11,8 @@ It separates three questions.
    `lower_correct` proves their agreement for every scalar instruction list, including
    the final store and the order of obligations.
 3. **Execution.** When do the obligations hold, and what is the resulting public row?
-   The [completion](../Proofs/Ziren/ZkmRecursionCircuit/AssertComplete.lean) and
-   [composition](../Proofs/Ziren/ZkmRecursionCircuit/Compose.lean) proofs answer this
+   The [completion](../Projects/Ziren/ZkmRecursionCircuit/Proofs/AssertComplete.lean) and
+   [composition](../Projects/Ziren/ZkmRecursionCircuit/Proofs/Compose.lean) proofs answer this
    for the extracted models over a field. Backend assembly and protocol security are separate obligations.
 
 ## Reproduction
@@ -24,31 +24,47 @@ models and compare them byte for byte. The command writes the traces to
 mutations in the disposable workspace. Run `make proof` for the public theorem audit
 and `make negative` for independent changes to the Lean artifacts.
 
+Run `make check-complete` to exercise the broader recursion checks. The
+[module inventory](../Projects/Ziren/ZkmRecursionCircuit/modules.toml) distinguishes two
+forms of source correspondence.
+
+| Modules | Evidence |
+|---|---|
+| AssertComplete, Compose, Callers, Shrink | The Rust probes and trace translators regenerate these four files. |
+| Branch, Inner, KeyPaths, Programs | Reviewed templates receive the compiled transition table, coordinate order, path and selector expressions, and host digest modes respectively. The translator checks each insertion site and regenerates the file. |
+| Reviewed models | A single Lean file defines each model. Its SHA-256 digest fixes the reviewed text. The registered check validates selected source expressions, builder traces or Rust assertions. |
+
+The [trust analysis](../TRUST.md) describes the scope of each observation.
+After changing a reviewed model, verify the source correspondence and update
+the digest in the same review. `python3 tools/extract.py --write-projects`
+updates generated files only. Run `python3 Projects/Ziren/ZkmRecursionCircuit/extractor/test_recursion_models.py`
+to exercise changes to the inventory, digests, observations and templates.
+
 | Input | Builder instructions | Observations |
 |---|---:|---|
 | Completion | 122 | 79 assignments, 42 equalities and one inequality |
 | First child | 4,056 | 1,205 scalar comparisons, three decompositions, one hash and 240 output words |
 | Each subsequent child | 4,049 | Same interface, with access to the previous accumulator |
 
-The [completion probe](../scripts/recursion/assert_complete.rs) calls the original function
+The [completion probe](../Projects/Ziren/ZkmRecursionCircuit/extractor/rust/assert_complete.rs) calls the original function
 on distinct registers for the 248 public words and the independent flag. The export preserves
 register numbers and immediates. Lean reduces symbolic execution of the entire trace to the
 extracted comparisons by definitional equality. `Formal.complete_replay` therefore relates
 concrete execution to `Formal.assert_complete_iff` for every input. The public slot map and
 the translation from the Rust enum to the register trace remain trusted.
 
-The [syntax pass](../scripts/ir/src/main.rs) locates initialization, the enumerated loop
+The [syntax pass](../Projects/Ziren/ZkmRecursionCircuit/extractor/ir/src/main.rs) locates initialization, the enumerated loop
 and the output assignments before the digest. It substitutes a sequence of symbolic rows for
 the parallel shard verifier's output. It copies the output assignments onto a snapshot after
 each iteration. The first-child test is the only supported explicit use of the loop index.
 The pass operates on Rust syntax trees and passes the loop body to the original compiler.
-The [probe](../scripts/recursion/fold.rs) runs the real builder on one, two, three and five
+The [probe](../Projects/Ziren/ZkmRecursionCircuit/extractor/rust/fold.rs) runs the real builder on one, two, three and five
 children. The initializer rejects an empty list. The three-child trace accounts for all 12,154 instructions.
 
-The [decoder](../scripts/builder_ir.py) checks register definitions and instruction counts.
-The [lane grouping pass](../scripts/fold.py) compares every operand and index in each
+The [decoder](../Projects/Ziren/ZkmRecursionCircuit/extractor/builder_ir.py) checks register definitions and instruction counts.
+The [lane grouping pass](../Projects/Ziren/ZkmRecursionCircuit/extractor/fold.py) compares every operand and index in each
 uniform vector or Cartesian product. The decoder checks that subsequent transitions
-coincide after renaming. The [fold driver](../Lib/RecursionFold.lean) supplies the nonempty
+coincide after renaming. The [fold driver](../Projects/Ziren/ZkmRecursionCircuit/Fold.lean) supplies the nonempty
 list structure, the hash interface and the wiring between steps. `Formal.compose_iff`
 holds by induction for arbitrary lists in that model. The finite probes test the Rust
 correspondence. They do not prove the generalization from observed transitions to all Rust
@@ -58,11 +74,11 @@ There is no register-by-register Lean replay of the full Compose trace.
 The hash recognizer checks zero initialization, permutation wiring and the exact 240 input
 slots. The digest function remains a parameter. The bit recognizer rebuilds each gadget
 and compares its operands and instructions before introducing a range predicate.
-[Bounds](../Proofs/Ziren/ZkmRecursionCircuit/Bounds.lean) covers the range interpretation.
+[Bounds](../Projects/Ziren/ZkmRecursionCircuit/Proofs/Bounds.lean) covers the range interpretation.
 The proof assumes the shard interface, the selected field and configuration, and any
 digest transport and binding premises of the downstream claims.
 
-The [source controls](../scripts/check_ir.py) replace the accumulator addition with
+The [source controls](../Projects/Ziren/ZkmRecursionCircuit/extractor/check_ir.py) replace the accumulator addition with
 subtraction and check that exactly the five global sum lanes change in each step.
 Changing the first-child guard to index two fails the syntax pass. Reversing the
 completion inequality fails the native valid witness. Separate Lean controls alter a
@@ -70,10 +86,10 @@ register comparison, a decoded comparison, a continuity check and two output equ
 
 ## Call boundaries and root consumers
 
-The [syntax pass](../scripts/ir/src/tails.rs) selects the tails of `verify_core_jagged`
+The [syntax pass](../Projects/Ziren/ZkmRecursionCircuit/extractor/ir/src/tails.rs) selects the tails of `verify_core_jagged`
 and `verify_compress_jagged` from the assignment of the completion flag. It selects
 the tail of `verify_wrap_jagged_core_with` from the public-value binding after shard
-verification. The [caller probe](../scripts/recursion/callers.rs) exercises both CPU
+verification. The [caller probe](../Projects/Ziren/ZkmRecursionCircuit/extractor/rust/callers.rs) exercises both CPU
 cases of Normalize and all four Compose digest modes. Each trace must account for
 the digest, the completion checks and the unique final public-value commit.
 
@@ -84,7 +100,7 @@ trace. This check establishes agreement on six observed builder configurations.
 guard is equivalent to the prescribed projection, a committed completion flag of one
 and the completion predicate on the pre-commit row. Only the completion slot is linked.
 
-The [Shrink probe](../scripts/recursion/shrink.rs) checks four digest modes, optional
+The [Shrink probe](../Projects/Ziren/ZkmRecursionCircuit/extractor/rust/shrink.rs) checks four digest modes, optional
 verification keys and both commit branches. The guard is read directly from the first
 comparison and must agree across the 16 configurations. The key and digest offsets
 come from the native column map. Moving the guard from `is_complete` to
@@ -102,18 +118,18 @@ the full Shrink program and the compiled backend remain outside this result.
 [Plonky3-lean](https://github.com/Plonky3/Plonky3-lean/blob/9ca9e91f2ec518fe9f6b02a6e829d028196a1065/toolchain.toml)
 pins Hax `721d1a2710b1d7020a0b32de7291fe791885d215`, Charon `nightly-2026.10.17`,
 Aeneas `build-41977a5` and Rust `nightly-2026-09-17`.
-The [experiment driver](../scripts/direct.py) checks those tools and passes the upstream
+The [experiment driver](../Projects/Ziren/ZkmRecursionCircuit/extractor/direct.py) checks those tools and passes the upstream
 Rust flags and Charon scope options to the unmodified circuit crate with default features
 disabled. Each invocation prints the exact command and creates a fresh output directory.
 These are diagnostic commands. Failures on the pinned revision are expected.
 
 ```sh
-python3 scripts/direct.py complete
-python3 scripts/direct.py compose
-python3 scripts/direct.py complete --target host
-python3 scripts/direct.py complete --target host --opaque-builder
-python3 scripts/direct.py compose --target host --llbc-only
-python3 scripts/direct.py shrink --target host --llbc-only
+python3 Projects/Ziren/ZkmRecursionCircuit/extractor/direct.py complete
+python3 Projects/Ziren/ZkmRecursionCircuit/extractor/direct.py compose
+python3 Projects/Ziren/ZkmRecursionCircuit/extractor/direct.py complete --target host
+python3 Projects/Ziren/ZkmRecursionCircuit/extractor/direct.py complete --target host --opaque-builder
+python3 Projects/Ziren/ZkmRecursionCircuit/extractor/direct.py compose --target host --llbc-only
+python3 Projects/Ziren/ZkmRecursionCircuit/extractor/direct.py shrink --target host --llbc-only
 ```
 
 | Charon root under `zkm_recursion_circuit::machine` | Target | LLBC bytes observed | Result |
@@ -163,8 +179,9 @@ Rust generator and the exporter in the trusted base.
 
 Subsequent migrations follow the data dependencies. Each stage must preserve the
 existing theorem statements, account for the supported instructions and include a
-source mutation. The [remaining templates](../scripts/recursion) provide a migration
-inventory. Their presence does not imply an instruction-level correspondence proof.
+source mutation. The [module inventory](../Projects/Ziren/ZkmRecursionCircuit/modules.toml) records
+the current source checks and the interpolation sites that still require a
+reviewed translation.
 
 | Stage | Target | Evidence required |
 |---|---|---|

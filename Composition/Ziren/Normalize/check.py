@@ -7,8 +7,9 @@ import sys
 from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[2] / "scripts"))
+sys.path.insert(0, str(HERE.parents[2] / "tools"))
 
+sys.path.insert(0, str(HERE.parents[2] / "Projects/Ziren/ZkmRecursionCircuit/extractor"))
 from builder_ir import Node
 from fold import FIELDS
 from probe import RUST, run, unpack_ziren

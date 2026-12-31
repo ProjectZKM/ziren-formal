@@ -1,21 +1,21 @@
 module
 
-public import Proofs.Ziren.ZkmRecursionCircuit.Sumcheck
-public import Proofs.Ziren.ZkmRecursionCircuit.Duplex
-public import Proofs.Ziren.ZkmRecursionCircuit.Logup
-public import Proofs.Ziren.ZkmRecursionCircuit.Table
-public import Proofs.Ziren.ZkmRecursionCircuit.Leaves
-public import Proofs.Ziren.ZkmRecursionCircuit.Skip
-public import Proofs.Ziren.ZkmRecursionCircuit.Zerocheck
-public import Proofs.Ziren.ZkmRecursionCircuit.Heights
-public import Proofs.Ziren.ZkmRecursionCircuit.Reduction
-public import Proofs.Ziren.ZkmRecursionCircuit.Area
-public import Proofs.Ziren.ZkmRecursionCircuit.Binding
-public import Proofs.Ziren.ZkmRecursionCircuit.Prefix
-public import Proofs.Ziren.ZkmRecursionCircuit.Branch
-public import Proofs.Ziren.ZkmRecursionCircuit.Inner
-public import Proofs.Ziren.ZkmRecursionCircuit.Stack
-public import Proofs.Ziren.ZkmRecursionCircuit.Whir
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Sumcheck
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Duplex
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Logup
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Table
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Leaves
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Skip
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Zerocheck
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Heights
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Reduction
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Area
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Binding
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Prefix
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Branch
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Inner
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Stack
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Whir
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal
