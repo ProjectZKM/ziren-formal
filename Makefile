@@ -1,6 +1,6 @@
 .PHONY: check check-complete proof status negative check-ir
 
-check: proof
+check: proof check-bitvm
 	python3 scripts/native.py
 	python3 scripts/extract.py
 
@@ -26,3 +26,20 @@ negative: proof
 check-ir:
 	lake build +Claims.Recursion +Claims.Programs
 	python3 scripts/check_ir.py
+
+.PHONY: check-bitvm check-bitvm-graph check-bitvm-timelocks check-bitvm-rust check-bitvm-tla
+check-bitvm: check-bitvm-graph check-bitvm-timelocks
+	lake build +Claims.BitVM
+	lake env python3 BitVM/negative.py
+
+check-bitvm-graph:
+	lake env python3 BitVM/Graph/check.py
+
+check-bitvm-timelocks:
+	lake env python3 BitVM/Timelocks/check.py
+
+check-bitvm-rust:
+	python3 BitVM/upstream.py rust
+
+check-bitvm-tla:
+	python3 BitVM/upstream.py tla

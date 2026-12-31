@@ -71,3 +71,6 @@ import Claims
 #print axioms Formal.whir_batch
 #print axioms Formal.whir_messages
 #print axioms Formal.whir_terminal
+#print axioms Formal.bitvm_competitors
+#print axioms Formal.bitvm_delays
+#print axioms Formal.bitvm_take2

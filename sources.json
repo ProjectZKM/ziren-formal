@@ -38,6 +38,21 @@
       "whir-gc/src/koala_ref.rs": "a47c9f9ee5a61260b44ccbb99419077e65dbdc358cad0cd3f8f81c60b8d0bcc5"
     }
   },
+  "GOATNetwork/bitvm-node": {
+    "rev": "06a5c0159df2d94c66c72f1e8696365521c96aee",
+    "p3": "fork",
+    "sha256": {
+      "Cargo.lock": "fc6ce0952cf978d5337f1cbb9b5b496d9474c56fe1054ecad11bfc08cc9ba6b6",
+      "Cargo.toml": "110dd315a8c451e33ef9bf47a52db3bc23e40e675df5afb91d0a81bdb989cad1",
+      "crates/bitvm-gc/src/operator/api.rs": "afa6d1efed800e9d98b0afb121ef36375133648d3af8985cd13d0f02d5484734",
+      "crates/bitvm-gc/src/timelocks.rs": "88c82535ca80f64b590724dcfa1c534b8e16ca8a4e47988a417f7b0073ceee18",
+      "crates/bitvm-gc/tests/transaction_graph_invariants.rs": "bb36fb89baf52a0a031ee4aa517529c34170a5e5e330fbcf298b5c7ae49f9d63",
+      "crates/bitvm-gc/tests/tla_shipped_values.rs": "488d7e97ce9ff694bb516739972a4a64b78eddf009b8867583af957dde664848",
+      "audit/tla/TransactionGraph.tla": "ed87b28adfa1f3e9c93d85a9890ca99120a7d9d31da583afb5d3c846f7adaf33",
+      "audit/tla/BridgeSafety.tla": "674c4266251be7f05d1a283397cbddb6a66a75c39c8cfff27a1cc7b6b9910474"
+    },
+    "archive_sha256": "6fd812fef36b4e8d6665f183b0878dbe24a6a705456d518be28497971da54069"
+  },
   "p3": {
     "upstream": [
       "Plonky3/Plonky3",

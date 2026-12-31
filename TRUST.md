@@ -190,10 +190,14 @@ The scoped Plonky3 extraction starts from named functions and the parameter inst
 
 Hax extraction targets `thumbv7em-none-eabi` to select portable scalar paths. On the reference run Charon used rustc's default sysroot after the optional Miri setup was unavailable. The native checks run on the host. Neither method proves equivalence to a specific compiled binary, optimized SIMD implementation or GPU kernel.
 
+## BitVM
+
+The [graph extractor](BitVM/Graph/src/main.rs) resolves transaction roles and input indices. The [timelock extractor](BitVM/Timelocks/src/main.rs) translates the validator and its helpers. Both trust Rust syntax resolution and the correspondence between their projected operations and the source. The [composition theorem](Claims/BitVM.lean) assumes preservation of outpoints, single spending, relative lock enforcement and explicit confirmation bounds. The [upstream checks](BitVM/README.md#reproduction) exercise concrete constructors and finite models. The Lean argument uses neither TLC output nor test results as axioms.
+
 ## What remains open
 
 * **Ziren** — AIR constraints, the interpretation of segments as VM executions, compilation and full verifier correctness remain open.
 * **Metis** — the original iterator, macro expansion, ABI, aggregation and settlement logic remain outside the Lean proof.
 * **Bitcoin** — the [live KoalaBear fragment](docs/bitcoin-tape.md) assumes valid wire origins, numerical semantics for the two guard gadgets and arithmetic correctness on canonical inputs. Gate equivalence, input-width inference, liveness, other instructions and the full verifier remain open.
 
-The cross-project result supports reuse of the selected field lemmas and the Rust extraction workflow. It provides no end-to-end proof of any of the three systems.
+The cross-project result supports reuse of the selected field lemmas and the Rust extraction workflow. It provides no end-to-end proof of any of the systems.

@@ -25,3 +25,7 @@ globs = ["Proofs.+"]
 
 [[lean_lib]]
 name = "Claims"
+
+[[lean_lib]]
+name = "BitVM"
+globs = ["BitVM.+"]

@@ -73,3 +73,6 @@ allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
 "Formal.whir_batch" = "The iterative WHIR batch accumulator evaluates a coefficient expansion at successive powers from the indicated exponent."
 "Formal.whir_messages" = "Every WHIR folding step checks the sum at zero and one and updates the claim at its supplied challenge."
 "Formal.whir_terminal" = "The closing equality sums the Lagrange and monomial contributions with the specified slice of the folding challenges."
+"Formal.bitvm_competitors" = "Take1 and Take2 have exactly the specified direct rivals in the extracted graph. Single-spend histories exclude co-confirmation with each rival."
+"Formal.bitvm_delays" = "Every accepted BitVM configuration satisfies the window policy and all eight CSV delays lie in the block range 1 through 65535."
+"Formal.bitvm_take2" = "Given a confirmed spend of connector D within either response budget, single-spend and CSV enforcement preclude Take2 in the same history."
