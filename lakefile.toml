@@ -1,6 +1,6 @@
 name = "ZirenFormal"
 version = "0.1.0"
-defaultTargets = ["Extraction", "Spec", "Lib", "Proofs", "Claims"]
+defaultTargets = ["Extraction", "Spec", "Lib", "Proofs", "Composition", "Claims"]
 
 [[require]]
 name = "Plonky3Lean"
@@ -22,6 +22,10 @@ globs = ["Lib.+"]
 [[lean_lib]]
 name = "Proofs"
 globs = ["Proofs.+"]
+
+[[lean_lib]]
+name = "Composition"
+globs = ["Composition.+"]
 
 [[lean_lib]]
 name = "Claims"

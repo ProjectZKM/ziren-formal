@@ -8,6 +8,11 @@ check-complete:
 	lake build +Claims.Recursion +Claims.Programs +Claims.Shard
 	python3 scripts/complete.py
 
+.PHONY: check-composition
+check-composition:
+	lake build +Claims.Composition
+	lake env python3 Composition/check.py
+
 .PHONY: check-vm
 check-vm:
 	lake env python3 scripts/vm.py
