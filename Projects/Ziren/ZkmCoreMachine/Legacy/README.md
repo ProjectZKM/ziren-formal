@@ -41,6 +41,9 @@ in the [migration plan](Batch/replay.md). This target is part of `make check-all
 the pinned AIR, ports and statements, builds the generated proofs and imports each result in
 a fresh Lean process for axiom inspection. It then checks the selected historical proofs
 independently in those same contexts. Each statement counts once.
+The [mutation checks](Batch/split_test.py) require the interface checker to reject
+12 edits to the split Keccak relation, including a stronger premise, a weaker
+conclusion, an added axiom and a duplicate statement.
 
 The [current receipt](Batch/current.json) records the hypotheses, interface hashes and
 axioms per statement. A helper premise remains an obligation even if its use introduces
