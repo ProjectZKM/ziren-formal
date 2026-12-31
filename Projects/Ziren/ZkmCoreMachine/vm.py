@@ -68,10 +68,12 @@ def audit(stage, env, path, expected, negative=False):
     result.check_returncode()
     allowed = set(tomllib.loads((ROOT / "claims.toml").read_text())["allowed_axioms"])
     entries = re.findall(r"^'([^']+)' depends on axioms: \[([^\]]*)\]$", output, re.MULTILINE)
+    entries += [(name, "") for name in
+                re.findall(r"^'([^']+)' does not depend on any axioms$", output, re.MULTILINE)]
     require(len(entries) == len(expected) and set(dict(entries)) == expected,
             "Incomplete VM audit")
     for name, axioms in entries:
-        extra = {a.strip() for a in axioms.split(",")} - allowed
+        extra = {a.strip() for a in axioms.split(",") if axioms} - allowed
         if negative:
             require(extra == {"sorryAx"}, f"Review the upstream proof of {name}")
             print(f"PASS rejected upstream {name} with sorryAx")
