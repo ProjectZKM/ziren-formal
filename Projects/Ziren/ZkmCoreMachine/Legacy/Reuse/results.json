@@ -1,0 +1,199 @@
+{
+  "archive_rev": "f20eafb2",
+  "archive_sha256": "a2ade9f757ee2b8cf3104bafcee836ef5554648e2f25cdf8e3f0289d533e6393",
+  "chips": {
+    "AddSubImm": {
+      "archive": {
+        "deterministic": 2,
+        "postconditions": 1,
+        "sha256": "cc1d95e5373b7a082b0b249fa92986b000b79ce5ab554e963d872127fdc2ce86",
+        "steps": 40,
+        "theorems": 43
+      },
+      "current": {
+        "deterministic": 2,
+        "postconditions": 1,
+        "sha256": "13a24cd2f4a3bf8b1dacdc4d216cdd4a1fdd893997082227e83ae09583947b01",
+        "steps": 38,
+        "theorems": 41
+      },
+      "interfaces": {
+        "AddSubImm_is_add.deterministic": {
+          "archive_inputs": 20,
+          "assumed": [],
+          "changes": [
+            "constraints",
+            "inputs",
+            "witness"
+          ],
+          "current_inputs": 19,
+          "helper_hypotheses": [],
+          "outputs": 14,
+          "removed": [
+            "program.opcode"
+          ],
+          "statement_sha256": "4d55f9e64984bc4891c7a5ddfc42c532ac2cce9c7aed3e67c22c0201b314fb3c"
+        },
+        "AddSubImm_is_sub.deterministic": {
+          "archive_inputs": 20,
+          "assumed": [],
+          "changes": [
+            "constraints",
+            "inputs",
+            "witness"
+          ],
+          "current_inputs": 19,
+          "helper_hypotheses": [],
+          "outputs": 14,
+          "removed": [
+            "program.opcode"
+          ],
+          "statement_sha256": "4d55f9e64984bc4891c7a5ddfc42c532ac2cce9c7aed3e67c22c0201b314fb3c"
+        },
+        "top.postconditions": {
+          "archive_inputs": 0,
+          "assumed": [],
+          "changes": [
+            "constraints",
+            "witness"
+          ],
+          "current_inputs": 0,
+          "helper_hypotheses": [],
+          "outputs": 2,
+          "removed": [],
+          "statement_sha256": "a37f050698e496f375540276eac74cd2b9466446b9f0e23d7c97fc7379ef9754"
+        }
+      },
+      "rejected": [],
+      "reused": [
+        "AddSubImm.top.postconditions"
+      ]
+    },
+    "BitwiseImm": {
+      "archive": {
+        "deterministic": 3,
+        "postconditions": 1,
+        "sha256": "f613cf69617f7440f8ba750575411cc8683e1de54d1c73fb9eebbd08095aa059",
+        "steps": 54,
+        "theorems": 58
+      },
+      "current": {
+        "deterministic": 3,
+        "postconditions": 1,
+        "sha256": "72a6905bdcc5dc32931c2cffc29898ea45f99a6270e56d930e7ce8d9df544639",
+        "steps": 51,
+        "theorems": 55
+      },
+      "interfaces": {
+        "BitwiseImm_is_and.deterministic": {
+          "archive_inputs": 20,
+          "assumed": [],
+          "changes": [
+            "constraints",
+            "inputs",
+            "witness"
+          ],
+          "current_inputs": 19,
+          "helper_hypotheses": [
+            "h_byte_and"
+          ],
+          "outputs": 14,
+          "removed": [
+            "program.opcode"
+          ],
+          "statement_sha256": "e9e33d7e948671c601870c5ec4225e01f208fc2feb62e0ccef3efdc1c0af5b32"
+        },
+        "BitwiseImm_is_or.deterministic": {
+          "archive_inputs": 20,
+          "assumed": [],
+          "changes": [
+            "constraints",
+            "inputs",
+            "witness"
+          ],
+          "current_inputs": 19,
+          "helper_hypotheses": [
+            "h_byte_or"
+          ],
+          "outputs": 14,
+          "removed": [
+            "program.opcode"
+          ],
+          "statement_sha256": "9991f38c64eace72af53023f7997f81f27247ffd2d695fac5e0ea3df26cb496a"
+        },
+        "BitwiseImm_is_xor.deterministic": {
+          "archive_inputs": 20,
+          "assumed": [],
+          "changes": [
+            "constraints",
+            "inputs",
+            "witness"
+          ],
+          "current_inputs": 19,
+          "helper_hypotheses": [
+            "h_byte_xor"
+          ],
+          "outputs": 14,
+          "removed": [
+            "program.opcode"
+          ],
+          "statement_sha256": "5cc33217316716a19defbe6ac9829829d989bbfad000842094b19aef09381630"
+        },
+        "top.postconditions": {
+          "archive_inputs": 0,
+          "assumed": [],
+          "changes": [
+            "constraints",
+            "witness"
+          ],
+          "current_inputs": 0,
+          "helper_hypotheses": [],
+          "outputs": 3,
+          "removed": [],
+          "statement_sha256": "419a051cb08decf1cedcdf35301e9e9d2c92822e84c10eb53c40f5c5ef153deb"
+        }
+      },
+      "rejected": [
+        "BitwiseImm.top.postconditions"
+      ],
+      "reused": []
+    },
+    "ShiftLeftImm": {
+      "archive": {
+        "deterministic": 1,
+        "postconditions": 0,
+        "sha256": "d0d6cdf40783390826d70f5c5ce75d9002f6866900d3fa1b998d7377a9181dbe",
+        "steps": 27,
+        "theorems": 28
+      },
+      "current": {
+        "deterministic": 1,
+        "postconditions": 0,
+        "sha256": "7b45a78b429a38351dd120a53f2756f10c925d05f2767c1c5d4eecc2eef8f999",
+        "steps": 26,
+        "theorems": 27
+      },
+      "interfaces": {
+        "ShiftLeftImm.deterministic": {
+          "archive_inputs": 17,
+          "assumed": [],
+          "changes": [
+            "constraints",
+            "inputs",
+            "witness"
+          ],
+          "current_inputs": 16,
+          "helper_hypotheses": [],
+          "outputs": 14,
+          "removed": [
+            "program.opcode"
+          ],
+          "statement_sha256": "4d55f9e64984bc4891c7a5ddfc42c532ac2cce9c7aed3e67c22c0201b314fb3c"
+        }
+      },
+      "rejected": [],
+      "reused": []
+    }
+  },
+  "current_rev": "72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e"
+}

@@ -9,6 +9,8 @@ The default `make check` requires `make check-vm`. Each target below also runs i
 | `check-vm-memory` | [Memory](Memory/README.md) initialization, ordering and matched local accesses | 31 |
 | `check-vm-lookup` | [Lookup](Lookup/README.md) byte and range tables, registers and selected interactions | 24 |
 
+The [legacy check](Legacy/README.md) also compares source inventories and audits three chips at two revisions. We report those results separately to avoid double counting.
+
 These counts include supporting lemmas. The machine proof still requires program fetch, cross-table consistency, boundary conditions and full trace construction.
 
 The [shared checker](vm.py) validates import changes and theorem dependencies for
@@ -19,7 +21,7 @@ libraries without invoking the Rust extractor.
 
 Use the [repository prerequisites](../../../README.md#reproduction), including the native Ziren
 build dependencies. The VM target requires Cargo and the pinned Lean environment.
-It has no Hax or external snippet dependency.
+The legacy suite fetches the digest-pinned proof archive on its first run.
 
 ```sh
 lake exe cache get

@@ -25,7 +25,7 @@ check-settlement-native:
 	lake env python3 Composition/BitVM/check.py --native
 
 .PHONY: check-vm check-vm-addsub check-vm-cpu check-vm-memory check-vm-lookup
-check-vm: check-vm-addsub check-vm-cpu check-vm-memory check-vm-lookup
+check-vm: check-vm-addsub check-vm-cpu check-vm-memory check-vm-lookup check-vm-legacy
 
 check-vm-cpu:
 	lake env python3 Projects/Ziren/ZkmCoreMachine/CPU/check.py
@@ -112,3 +112,10 @@ check-all: check negative check-complete check-ir check-vm-gate check-settlement
 check-imports:
 	lake env python3 tools/check_imports.py --strict-lib
 	lake env python3 tools/test_check_imports.py
+
+.PHONY: check-vm-legacy check-vm-legacy-full
+check-all check-vm-legacy-full: LEGACY_ARGS := --full
+check-vm-legacy-full: check-vm-legacy
+check-vm-legacy:
+	python3 Projects/Ziren/ZkmCoreMachine/Legacy/check.py $(LEGACY_ARGS)
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Legacy/Reuse/check.py
