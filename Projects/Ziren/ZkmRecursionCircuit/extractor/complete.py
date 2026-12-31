@@ -2,6 +2,7 @@
 import os
 import re
 import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 import tomllib
@@ -16,7 +17,7 @@ from probe import install_complete, install_fold, run, unpack_ziren
 from recursion_models import REVIEWED, check_inventory, check_models, interpolate
 from sources import (AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CALLER_MODULE,
                      CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE,
-                     INNER_MODULE, KEY_MODULE, LEAVES_MODULE, LOGUP_MODULE, OPENING_MODULE,
+                     INNER_MODULE, KEY_MODULE, LEAVES_MODULE, LOGUP_MODULE, MIXING_MODULE, OPENING_MODULE,
                      P3, PINS, PREFIX_MODULE, PROGRAM_MODULE, QUERY_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
                      SHRINK_MODULE, SKIP_MODULE, STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE,
                      WHIR_MODULE, WORK, ZERO_MODULE, require, unpack)
@@ -24,9 +25,17 @@ from sumcheck import check_sumcheck
 from zerocheck import check_zero
 
 
+def extract_mix(path, *, stderr=None):
+    command = ["cargo", "run", "--locked", "--quiet", "--manifest-path",
+               str(Path(__file__).parent / "ir/Cargo.toml"), "--bin", "whir_mix", "--", str(path)]
+    return subprocess.check_output(command, text=True, cwd=ROOT, stderr=stderr,
+                                   env=dict(os.environ, CARGO_TARGET_DIR=str(WORK / "ir-tools")))
+
+
 def extract_complete(tmp):
     check_models()
     repo = unpack_ziren(tmp)
+    mix = extract_mix(repo / CIRCUIT.directory / "src/whir_circuit.rs")
     # Add a binary only in the disposable tree. The original function and its
     # imports use the pinned compiler's own dependency graph and public values.
     install_complete(repo)
@@ -82,6 +91,7 @@ def extract_complete(tmp):
         SHRINK_MODULE: shrink,
         FOLD_MODULE: render_fold(fold),
         KEY_MODULE: render_keys(repo, keys),
+        MIXING_MODULE: mix,
         PROGRAM_MODULE: render_programs(repo),
         INNER_MODULE: render_inner(repo),
         BRANCH_MODULE: render_branch(repo, branch),

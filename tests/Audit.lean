@@ -98,3 +98,6 @@ import Claims
 #print axioms Formal.whir_answer
 #print axioms Formal.whir_query
 #print axioms Formal.whir_queries
+#print axioms Formal.whir_mix
+#print axioms Formal.whir_batch_checks
+#print axioms Formal.whir_programs

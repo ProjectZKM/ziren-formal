@@ -9,9 +9,10 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
 from builder_ir import check_callers, lower, normalized, render_complete
+from complete import extract_mix
 from fold import render_fold
 from probe import install_complete, install_fold, isolated_fold, run as run_probe, unpack_ziren
-from sources import (CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, FOLD_MODULE, P3, ROOT,
+from sources import (CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, FOLD_MODULE, MIXING_MODULE, P3, ROOT,
                      SHRINK_MODULE, WORK, require)
 
 
@@ -24,6 +25,25 @@ def mutate(source, mutation):
            str(ROOT / "Projects/Ziren/ZkmRecursionCircuit/extractor/ir/Cargo.toml"), "--bin", "mutate", "--", mutation]
     return subprocess.run(cmd, input=source, text=True, stdout=subprocess.PIPE, check=True,
                           env=dict(os.environ, CARGO_TARGET_DIR=str(WORK / "ir-tools"))).stdout
+
+
+def mix_controls(repo):
+    source = (repo / CIRCUIT.directory / "src/whir_circuit.rs").read_text()
+    baseline = (ROOT / MIXING_MODULE).read_text()
+    expected = baseline.replace("s.coeff * rho", "s.coeff + rho", 1)
+    require(expected != baseline, "Missing WHIR coefficient update")
+    with tempfile.TemporaryDirectory(dir=WORK) as directory:
+        path = Path(directory) / "mix.rs"
+        path.write_text(mutate(source, "mix"))
+        require(extract_mix(path) == expected, "Incorrect WHIR coefficient translation")
+        path.write_text(mutate(source, "mix-unsupported"))
+        try:
+            extract_mix(path, stderr=subprocess.PIPE)
+        except subprocess.CalledProcessError as err:
+            require("unsupported WHIR operation" in err.stderr, "Unexpected WHIR diagnostic")
+        else:
+            raise AssertionError("Accepted an unsupported WHIR operator")
+    print("PASS WHIR coefficient change translated and unsupported operator rejected")
 
 
 def trace_fold(repo, children=None):
@@ -152,6 +172,7 @@ def main():
     (WORK / "ir").mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=WORK) as directory:
         repo = unpack_ziren(Path(directory))
+        mix_controls(repo)
         install_complete(repo)
         complete = run(repo, "zkm-recursion-compiler", "formal-complete")
         check(complete, "complete", COMPLETE_MODULE, render_complete)

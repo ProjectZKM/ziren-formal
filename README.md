@@ -40,7 +40,7 @@ project-independent definitions. [Composition](Composition) connects project res
 and [Claims](Claims.lean) exports the audited statements.
 
 The [recursion inventory](Projects/Ziren/ZkmRecursionCircuit/modules.toml) distinguishes
-eight regenerated modules from eighteen reviewed models. Each reviewed model has a
+nine regenerated modules from eighteen reviewed models. Each reviewed model has a
 source check and a digest. Regeneration cannot overwrite it.
 
 | Module | Current implementation | Next milestone |
@@ -115,7 +115,7 @@ The [shard theorems](Claims/Shard.lean) cover the following components.
 - The [WHIR arithmetic](Projects/Ziren/ZkmRecursionCircuit/Proofs/Whir.lean) covers power batching, quadratic sumcheck messages and the final sum of Lagrange and monomial terms.
 - The [WHIR query proof](Projects/Ziren/ZkmRecursionCircuit/Proofs/Query.lean) relates flat leaf positions, authenticated paths, folded answers and final polynomial comparisons to the same sampled indices.
 
-[`jagged_programs`](Claims/Programs.lean) connects the ordinary shard checks to both recursive callers. Within each shard, the [opening witness](Projects/Ziren/ZkmRecursionCircuit/Spec/Opening.lean) shares the zerocheck point, column data, commitment geometry and raw roots. The remaining interfaces cover transcript derivation, AIR and interaction evaluation, and WHIR batch verification.
+[`jagged_programs`](Claims/Programs.lean) connects the ordinary shard checks to both recursive callers. Within each shard, the [opening witness](Projects/Ziren/ZkmRecursionCircuit/Spec/Opening.lean) shares the zerocheck point, column data, commitment geometry and raw roots. [WHIR composition](Composition/Ziren/Whir.lean) connects the same roots, point and ordered batches to the round equations and terminal check. The [exported theorem](Claims/Whir.lean) assumes admissible transcripts, supported shapes and digest binding. Transcript derivation, AIR and interaction evaluation remain open.
 
 - [Key checks](Projects/Ziren/ZkmRecursionCircuit/Proofs/KeyPaths.lean) establish openings to the supplied root for aligned batches with Boolean directions and key comparisons enabled.
 - [Compose](Projects/Ziren/ZkmRecursionCircuit/Proofs/Compose.lean) implements ordered segment composition for every list of child rows. It checks continuity, execution shard selection, digest updates and global accumulation. [Range proofs](Projects/Ziren/ZkmRecursionCircuit/Proofs/Bounds.lean) show that bounded child counts add exactly as natural numbers.
@@ -168,7 +168,7 @@ make negative
 
 - `make proof` builds the Lean libraries and checks the [claim registry](claims.toml), [axioms](tests/Audit.lean) and [status report](STATUS.md).
 - `make check-composition` builds the [composition theorems](Claims/Composition.lean) and checks changes to child order and the final digest mode.
-- `make check-ir` reproduces completion, Compose, the caller projections and the Shrink tail from [Builder traces](docs/recursion-ir.md). It tests five changes to the pinned Rust source.
+- `make check-ir` reproduces completion, Compose, the caller projections and the Shrink tail from [Builder traces](docs/recursion-ir.md). It also checks WHIR loop translation. Seven mutations test the pinned Rust source.
 - `make check-complete` builds the recursion claims, runs the [native assertion tests](Projects/Ziren/ZkmRecursionCircuit/extractor/tests/assert_complete.rs) and reproduces the recursion models from the pinned Ziren source. It requires the pinned Rust toolchain and no Hax installation.
 - `make check-vm` checks [AddSub, Jump, memory and lookup relations](Projects/Ziren/ZkmCoreMachine/README.md) and [historical proof reuse](Projects/Ziren/ZkmCoreMachine/Legacy/README.md). Run `python3 Projects/Ziren/ZkmCoreMachine/test_vm_gate.py` to test failure propagation with an isolated, invalid input.
 - `make check` covers the VM, Lean claims, [BitVM](Projects/BitVMNode/BitvmGc/README.md), [Fleet](Projects/ZkmFleet/README.md) including App, composition, settlement and the contract proofs. It verifies [source pins](sources.json), runs [native tests](tests/native.rs), checks the Rust projections and compares 18 scalar declarations across three Plonky3 revisions.
@@ -179,7 +179,7 @@ make negative
 - `make check-fleet` regenerates and audits [Fleet resource decisions](Projects/ZkmFleet/README.md#reproduction). Run `make check-fleet-app-native` for the App scheduler tests or `make check-fleet-native` for all native Fleet tests.
 - `make negative` checks that each project's proof rejects a deliberate change in its extracted model.
 
-After a reviewed source update, run `python3 tools/extract.py --write-projects` to regenerate the 25 generated modules. Inspect the diff and rerun `make check negative`. Run `make status` when the claim registry or source revisions change.
+After a reviewed source update, run `python3 tools/extract.py --write-projects` to refresh the generated modules. Inspect the diff and rerun `make check negative`. Run `make status` when the claim registry or source revisions change.
 
 ### Comparing proof interfaces
 

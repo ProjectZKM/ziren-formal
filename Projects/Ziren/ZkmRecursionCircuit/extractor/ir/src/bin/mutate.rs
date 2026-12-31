@@ -26,6 +26,17 @@ impl VisitMut for Mutation {
         syn::visit_mut::visit_expr_method_call_mut(self, e)
     }
     fn visit_expr_binary_mut(&mut self, e: &mut ExprBinary) {
+        if self.1 == 0
+            && matches!(self.0.as_str(), "mix" | "mix-unsupported")
+            && *e == parse_quote!(cc * round_batch)
+        {
+            e.op = if self.0 == "mix" {
+                parse_quote!(+)
+            } else {
+                parse_quote!(/)
+            };
+            self.1 += 1;
+        }
         if self.0 == "sum"
             && matches!(e.op, BinOp::Add(_))
             && matches!(&*e.right, Expr::Path(x) if x.path.is_ident("current"))

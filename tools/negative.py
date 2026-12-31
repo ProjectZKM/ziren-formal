@@ -10,7 +10,7 @@ BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "Projects/BitcoinStarkVerifier/WhirGc/extractor"))
 from bitcoin import MODULE as TAPE_MODULE
 from sources import (AGG, AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE,
-                     HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE, LEAVES_MODULE, LOGUP_MODULE, OPENING_MODULE, PREFIX_MODULE, PROGRAM_MODULE, PROVER, QUERY_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
+                     HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE, LEAVES_MODULE, LOGUP_MODULE, MIXING_MODULE, OPENING_MODULE, PREFIX_MODULE, PROGRAM_MODULE, PROVER, QUERY_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
                      SHRINK_MODULE, SKIP_MODULE,
                      STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, WHIR, WHIR_MODULE, WORK, ZERO_MODULE, require)
 
@@ -76,6 +76,8 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     (root / ".lake").mkdir()
     (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
     # Test dependents before mutating their imports.
+    check_cases(root, [(MIXING_MODULE, "mix_eq", "⟨.monomial, z.2", "⟨.lagrange, z.2")])
+    check_cases(root, [(MIXING_MODULE, "mix_eq", "⟨claim, rho, terms⟩", "⟨claim, 1, terms⟩")])
     check_cases(root, [(QUERY_MODULE, "leaf_iff", "bits.zip path", "bits.reverse.zip path")])
     check_cases(root, [(QUERY_MODULE, "exponent", "(g*g) bs", "(g+g) bs")])
     check_cases(root, [(QUERY_MODULE, "virtual_eq", "batch x 1 0", "batch x x 0")])

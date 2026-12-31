@@ -118,3 +118,6 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.whir_answer`|Batching initial stripes by consecutive powers and folding at the round challenges gives the query answer for either leaf source.|propext, Classical.choice, Quot.sound|
 |`Formal.whir_query`|Final WHIR queries compare the folded leaf with the monomial expansion at successive squares of the LSB-indexed generator power.|propext, Quot.sound|
 |`Formal.whir_queries`|A flat opening buffer is consumed exactly in sampled-index order. Each authenticated answer uses its own index and is compared with the revealed polynomial in the last round.|propext, Classical.choice, Quot.sound|
+|`Formal.whir_mix`|Both WHIR contribution loops use consecutive powers of one round challenge, with Lagrange terms before monomial terms.|propext, Quot.sound|
+|`Formal.whir_batch_checks`|The composed batch checks agree with the message, query and terminal equations for an arbitrary number of rounds with a supplied transcript.|propext, Classical.choice, Quot.sound|
+|`Formal.whir_programs`|With linked digests and the stated transcript and AIR interfaces, ordinary Compress and Shrink enforce the WHIR equations and preserve the completed root statement.|propext, Classical.choice, Quot.sound|
