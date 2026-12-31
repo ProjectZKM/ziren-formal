@@ -2,6 +2,7 @@ module
 
 public import Composition.Ziren.Transcript
 public import Composition.Ziren.Caller
+public import Composition.Ziren.Encoded
 
 open Spec.Ziren Spec.Ziren.Whir Spec.Ziren.Jagged
 open Proofs.Ziren.ZkmRecursionCircuit.Whir
@@ -115,5 +116,43 @@ public theorem whir_caller_programs (gen : Nat → Base) (n : Fin 249) (k : Dige
     stored out = h.H (outputWords (expectedMode kind) out) :=
   caller_programs h π gen n k auth ω root groups ordered l r lc rc ls rs sn sa kind cs flag acc
     compressed c out count single lok rok hc hs link binding
+
+end Formal
+
+open Proofs.Ziren.ZkmRecursionCircuit.Challenger zkm_recursion_circuit.challenger
+
+namespace Formal
+
+public theorem canonical_bits (x : Base) (bs : List Base) :
+    canonical x bs ↔ bs = (lowBits x 31).map bit :=
+  canonical_iff x bs
+
+variable {E : Type} [Field E] [Algebra Base E] (β : Module.Basis (Fin 5) Base E)
+variable (π : Permute Base)
+
+public theorem challenger_helpers (s t : Duplex Base) (es : List (Event E)) :
+    performAll π β s t es ↔ circuit π s t (es.flatMap (scalarize (coords β))) :=
+  perform_all β π s t es
+
+public theorem quintic_encoding (i : Fin 5) (cs : Fin 5 → Base) :
+    quintic i = AdjoinRoot.root KoalaBear.quinticPoly ^ i.val ∧
+    coords quintic (KoalaBear.ofQuinticCoeffs (List.ofFn cs)) = List.ofFn cs :=
+  ⟨quintic_power i, quintic_coeffs cs⟩
+
+variable (h : Hashing E)
+
+public theorem whir_encoded_openings (limbs : h.limbs = coords β) (gen : Nat → Base)
+    (cfg : Nat → Config) (supply : Supply E) :
+    checkBatches h gen (bindTrace (callerContext π cfg supply) (replayHelpers β π)) =
+    Opened h π gen cfg supply :=
+  encoded_openings β h π limbs gen cfg supply
+
+public theorem whir_encoded_unique (limbs : h.limbs = coords β) (cfg : Config) (n : Nat)
+    (p : ProofData E) (batches : List (List E)) (a b : Schedule E) (v w : Parameters)
+    (s t u : Duplex Base) (room : s.pending.length < 8) (ha : load cfg n p a v)
+    (hb : load cfg n p b w) (ea : replayHelpers β π batches a v s t)
+    (eb : replayHelpers β π batches b w s u) :
+    a = b ∧ v = w ∧ t = u :=
+  encoded_unique β h π limbs cfg n p batches a b v w s t u room ha hb ea eb
 
 end Formal

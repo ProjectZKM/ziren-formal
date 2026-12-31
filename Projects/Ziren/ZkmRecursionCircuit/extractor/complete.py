@@ -9,13 +9,13 @@ import tomllib
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
-from bounds import check_area, check_bounds, check_heights, check_prefix
+from bounds import check_area, check_bounds, check_encoding, check_heights, check_prefix
 from builder_ir import check_callers, render_complete
 from fold import render_fold
 from logup import check_leaves, check_logup, check_table
 from probe import install_complete, install_fold, run, unpack_ziren
 from recursion_models import REVIEWED, check_inventory, check_models, interpolate
-from sources import (AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CALLER_MODULE,
+from sources import (AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CALLER_MODULE, CHALLENGER_MODULE,
                      CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE,
                      INNER_MODULE, KEY_MODULE, LAYOUT_MODULE, LEAVES_MODULE, LOGUP_MODULE, MIXING_MODULE, OPENING_MODULE,
                      P3, PINS, PREFIX_MODULE, PROGRAM_MODULE, QUERY_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
@@ -59,11 +59,13 @@ def extract_complete(tmp):
     prefix, branch = prefix.split("-- BRANCH MODULE\n")
     branch, stack = branch.split("-- STACK MODULE\n")
     stack, whir = stack.split("-- WHIR MODULE\n")
+    whir, encoding = whir.split("-- ENCODING MODULE\n")
     check_whir_callers(repo)
     checks = {
         AREA_MODULE: (check_area, area),
         BINDING_MODULE: (check_binding, observed),
         BOUNDS_MODULE: (check_bounds, bounds),
+        CHALLENGER_MODULE: (check_encoding, encoding, observed),
         DUPLEX_MODULE: (check_duplex, tmp, repo),
         HEIGHTS_MODULE: (check_heights, heights),
         LEAVES_MODULE: (check_leaves, repo, leaves),
@@ -436,6 +438,7 @@ def instrument_callers(src):
     shutil.copyfile(ROOT / "Projects/Ziren/ZkmRecursionCircuit/extractor/rust/bounds.rs", machine / "formal_callers/bounds.rs")
     shutil.copyfile(ROOT / "Projects/Ziren/ZkmRecursionCircuit/extractor/rust/sumcheck.rs", machine / "formal_callers/sumcheck.rs")
     shutil.copyfile(ROOT / "Projects/Ziren/ZkmRecursionCircuit/extractor/rust/duplex.rs", machine / "formal_callers/duplex.rs")
+    shutil.copyfile(Path(__file__).parent / "rust/encoding.rs", machine / "formal_callers/encoding.rs")
     path = src / "jagged_eval_primitives.rs"
     marker = "const TRANSITIONS: [[Option<u8>; 16]; 4]"
     source = path.read_text()

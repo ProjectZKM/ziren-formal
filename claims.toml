@@ -119,3 +119,9 @@ allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
 "Formal.whir_caller_openings" = "For a configuration determined by the stack height and one supplied proof per opening, the recursive check agrees with host replay and the WHIR equations. The entry state follows from the preceding requests."
 "Formal.whir_caller_programs" = "Under the interfaces of the WHIR program theorem, Compress and Shrink can take every schedule from their own configurations and proofs."
 "Formal.whir_caller_unique" = "For an injective extension encoding of fixed length, the configuration, proof, evaluations and entry state determine all challenges, query indices and the exit state."
+
+"Formal.canonical_bits" = "The 31-bit decomposition with the top-seven guard has exactly one solution, the binary digits of the canonical KoalaBear representative."
+"Formal.challenger_helpers" = "Replaying the challenger helpers with hinted limbs and bits agrees with the scalar transcript requests for every event sequence and every five-element basis."
+"Formal.quintic_encoding" = "The extension by X^5 + X^2 - 1 has the powers of its root as basis, and the coordinates of a stored coefficient list are that list in ascending order."
+"Formal.whir_encoded_openings" = "With the coordinate encoding, the WHIR opening check replayed through the challenger helpers agrees with host replay for the configured schedule."
+"Formal.whir_encoded_unique" = "With the coordinate encoding, configuration, proof, evaluations and entry state determine the schedule and exit state without a separate injectivity premise."

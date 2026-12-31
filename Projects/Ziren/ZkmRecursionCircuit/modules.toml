@@ -17,6 +17,7 @@ Transcript = []
 Area = { check = "check_area", sha256 = "f2ac15c82106a5ac5bfd5806d0dc87cee93b2dcad17812ba01d7b383d2fcad1d" }
 Binding = { check = "check_binding", sha256 = "b46dc54dda08b6dc9b96f8bf96c389a6a8d88f1275c3b1cc67b25d34ea190db7" }
 Bounds = { check = "check_bounds", sha256 = "257c2c8d22057fadf7cf33b26391e393c0cc6738e071905aa3191a56ced025fd" }
+Challenger = { check = "check_encoding", sha256 = "57da23d239beb27c684752803ddff13392486fdc2cdcda68163bca5dd7942893" }
 Duplex = { check = "check_duplex", sha256 = "a5c6ea20163349915a676010df82f3942ebadbf7015f3b02beff7373c65b49fc" }
 Heights = { check = "check_heights", sha256 = "1121846f96f687cb722164c00c2755b4a3479e27838374c1d145e44f9788dfa6" }
 Leaves = { check = "check_leaves", sha256 = "cd765d9663164216d52c44f886aff51a0a3372b623fe26d177e8cdf1d733f3f7" }

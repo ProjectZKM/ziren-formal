@@ -2,21 +2,38 @@
 from sources import require
 
 
+def decomposition(n):
+    """Boolean checks, the top-seven guard at 31 bits and the weighted sum."""
+    lines = [f"(b{i} * (b{i} - 1)) = 0" for i in range(n)]
+    if n == 31:
+        product = "(b30 * 1)"
+        for i in range(29, 23, -1):
+            product = f"({product} * b{i})"
+        lines.extend(f"(b{i} * ({product} + 0)) = 0" for i in range(24))
+    total = "((b0 * 1) + 0)"
+    for i in range(1, n):
+        total = f"({total} + (b{i} * {2**i}))"
+    return lines + [f"{total} = x"]
+
+
+def check_encoding(trace, observed):
+    marker = "PASS extension limbs in observation and sampling order on both stages"
+    require(observed.count(marker) == 1, "Missing extension limb check")
+    expected = []
+    for n in (0, 1, 22, 31):
+        expected += [f"BITS {n}", *decomposition(31)]
+    for n in (1, 22):
+        expected += [f"WORK {n}", *decomposition(31), *(f"b{i} = 0" for i in range(n))]
+    require(trace.splitlines() == expected * 2, "Unexpected sampled bit constraints")
+    print("PASS canonical sampled bits and zero work bits in both recursion programs", flush=True)
+
+
 def check_bounds(trace):
     lines = trace.splitlines()
     expected = []
     for n in (21, 31):
         expected.append(f"WIDTH {n}")
-        expected.extend(f"(b{i} * (b{i} - 1)) = 0" for i in range(n))
-        if n == 31:
-            product = "(b30 * 1)"
-            for i in range(29, 23, -1):
-                product = f"({product} * b{i})"
-            expected.extend(f"(b{i} * ({product} + 0)) = 0" for i in range(24))
-        total = "((b0 * 1) + 0)"
-        for i in range(1, n):
-            total = f"({total} + (b{i} * {2**i}))"
-        expected.append(f"{total} = x")
+        expected.extend(decomposition(n))
         if n == 31:
             expected.extend(f"b{i} = 0" for i in range(16, 31))
     require(lines == expected, "Unrecognized bit decomposition trace")

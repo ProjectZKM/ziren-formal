@@ -112,3 +112,8 @@ import Claims
 #print axioms Formal.whir_caller_openings
 #print axioms Formal.whir_caller_programs
 #print axioms Formal.whir_caller_unique
+#print axioms Formal.canonical_bits
+#print axioms Formal.challenger_helpers
+#print axioms Formal.quintic_encoding
+#print axioms Formal.whir_encoded_openings
+#print axioms Formal.whir_encoded_unique

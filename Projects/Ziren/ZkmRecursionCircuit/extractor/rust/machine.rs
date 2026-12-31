@@ -4,6 +4,7 @@ mod binding;
 mod bounds;
 mod branch;
 mod duplex;
+mod encoding;
 mod fold;
 mod keys;
 mod leaves;
@@ -43,6 +44,7 @@ pub fn run() {
     branch::run();
     stack::run();
     whir::run();
+    encoding::run();
     query::run();
     query_rounds::run();
 }

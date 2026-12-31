@@ -138,6 +138,7 @@ LEAVES_MODULE = RECURSION / "Model/Leaves.lean"
 TABLE_MODULE = RECURSION / "Model/Table.lean"
 LOGUP_MODULE = RECURSION / "Model/Logup.lean"
 DUPLEX_MODULE = RECURSION / "Model/Duplex.lean"
+CHALLENGER_MODULE = RECURSION / "Model/Challenger.lean"
 
 
 def metis():

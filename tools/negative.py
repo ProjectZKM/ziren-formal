@@ -9,7 +9,7 @@ import sys
 BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "Projects/BitcoinStarkVerifier/WhirGc/extractor"))
 from bitcoin import MODULE as TAPE_MODULE
-from sources import (AGG, AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE,
+from sources import (AGG, AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CHALLENGER_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE,
                      HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE, LAYOUT_MODULE, LEAVES_MODULE, LOGUP_MODULE, MIXING_MODULE, OPENING_MODULE, PREFIX_MODULE, PROGRAM_MODULE, PROVER, QUERY_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
                      SHRINK_MODULE, SKIP_MODULE,
                      STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, TRANSCRIPT_MODULE, WHIR, WHIR_MODULE, WORK, ZERO_MODULE, require)
@@ -154,6 +154,15 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     check_cases(root, [(LOGUP_MODULE, "layer_iff", "r.n₀ * r.d₁", "r.n₀ * r.d₀")])
     check_cases(root, [(LOGUP_MODULE, "advance_eq", "r.t :: r.point.drop k", "r.t :: r.point.drop 0")])
     check_cases(root, [(LOGUP_MODULE, "eq_eval", "(1 - y) + x * y", "(1 - y) - x * y")])
+    for lemma, before, after in [
+        ("canonical_iff", "bs.take 24", "bs.take 23"),
+        ("canonical_iff", "bs.drop 24", "bs.drop 25"),
+        ("combine_sum", "* basis i) 0", "* basis i) 1"),
+        ("perform_iff", "bs.take w.bits", "bs.drop w.bits"),
+        ("perform_iff", "if w.bits = 0 then t = s else", "if w.bits = 1 then t = s else"),
+        ("perform_iff", "[.observe w.witness, .sample]", "[.sample, .observe w.witness]"),
+    ]:
+        check_cases(root, [(CHALLENGER_MODULE, lemma, before, after)])
     check_cases(root, [(DUPLEX_MODULE, "prepare_eq", "i.val = 8", "i.val = 9")])
     check_cases(root, [(DUPLEX_MODULE, "step_eq", "next.ready.getLast?", "next.ready.head?")])
     check_cases(root, [(SUMCHECK_MODULE, "endpoint_eq", "cs.headD 0 + cs.sum", "cs.sum")])
