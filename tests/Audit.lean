@@ -1,6 +1,8 @@
 import Claims
 #print axioms Formal.monty_correct
 #print axioms Formal.tape_correct
+#print axioms Formal.tape_operands
+#print axioms Formal.tape_execution
 #print axioms Formal.arithmetic_agrees
 #print axioms Formal.range_correct
 #print axioms Formal.key_agrees

@@ -194,6 +194,6 @@ Hax extraction targets `thumbv7em-none-eabi` to select portable scalar paths. On
 
 * **Ziren** — AIR constraints, the interpretation of segments as VM executions, compilation and full verifier correctness remain open.
 * **Metis** — the original iterator, macro expansion, ABI, aggregation and settlement logic remain outside the Lean proof.
-* **Bitcoin** — canonicality is a precondition. How the tape provides canonical operands, binary field operations, gate lowering and the complete verifier remain open.
+* **Bitcoin** — the [live KoalaBear fragment](docs/bitcoin-tape.md) assumes valid wire origins, numerical semantics for the two guard gadgets and arithmetic correctness on canonical inputs. Gate equivalence, input-width inference, liveness, other instructions and the full verifier remain open.
 
 The cross-project result supports reuse of the selected field lemmas and the Rust extraction workflow. It provides no end-to-end proof of any of the three systems.

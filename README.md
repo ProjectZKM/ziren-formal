@@ -36,7 +36,7 @@ flowchart TD
 | [Extraction](Extraction) | Translate Rust functions, the [Compose fold](Extraction/Ziren/ZkmRecursionCircuit/Compose.lean) and [Shrink checks](Extraction/Ziren/ZkmRecursionCircuit/Shrink.lean). | Extract the remaining child verifier instructions. |
 | [Spec](Spec) | Specify [field operations](Spec/Arithmetic.lean), [encodings](Spec/Encoding.lean) and [segment composition](Spec/Ziren/Compose.lean). | Specify VM transitions and shard verification. |
 | [Lib](Lib) | Provide [byte lemmas](Lib/ByteWrites.lean) and [field assertion semantics](Lib/FeltAssertion.lean). | Prove that the original Metis iterator and its eight fixed writes are equivalent. |
-| [Proofs](Proofs) | Prove each implementation correct against its specification. | Verify Ziren shard checks, add/subtract constraints and Bitcoin tape operand bounds. |
+| [Proofs](Proofs) | Prove each implementation correct against its specification. | Verify Ziren shard checks, add/subtract constraints and Bitcoin Boolean arithmetic gadgets. |
 | [Claims](Claims.lean) | Audit [arithmetic](Claims/Arithmetic.lean), [encoding](Claims/Encoding.lean), [recursion](Claims/Recursion.lean) and [program](Claims/Programs.lean) results. | Compose segment proofs into an execution theorem under explicit protocol assumptions. |
 
 ### Projects and crates
@@ -48,6 +48,7 @@ flowchart TD
 | Metis [`metis-da`](https://github.com/ProjectZKM/ziren-metis/blob/c81d3a277b15b63262e8b3759a43791074123791/crates/da/src/lib.rs#L85-L119) | [ZirenMetis.MetisDa](Extraction/ZirenMetis/MetisDa.lean) | The projected `DaPublicValues` supplies the four 64-bit fields read by the range encoder. |
 | Metis [`metis-aggregation`](https://github.com/ProjectZKM/ziren-metis/blob/c81d3a277b15b63262e8b3759a43791074123791/crates/aggregation/src/lib.rs#L300-L323) | [ZirenMetis.MetisAggregation](Extraction/ZirenMetis/MetisAggregation.lean) | [`range_word` and `vkey_commitment`](Proofs/ZirenMetis/MetisAggregation.lean) implement the specified field order and key encoding in the adapted model. |
 | Bitcoin STARK verifier [`whir-gc`](https://github.com/GOATNetwork/bitcoin-stark-verifier/blob/82a7b505b668038704ef90ddca1bed2191863d14/whir-gc/src/binary_tape.rs#L84-L103) | [BitcoinStarkVerifier.WhirGc](Extraction/BitcoinStarkVerifier/WhirGc.lean) | [`KbOp::apply`](Proofs/BitcoinStarkVerifier/WhirGc.lean) agrees with [Plonky3 Montgomery arithmetic](Proofs/Plonky3/P3Monty31.lean) on canonical KoalaBear inputs. |
+| Bitcoin [`TOp::Kb`](https://github.com/GOATNetwork/bitcoin-stark-verifier/blob/82a7b505b668038704ef90ddca1bed2191863d14/whir-gc/src/binary_tape.rs#L771-L806) | [WhirGc.Tape](Extraction/BitcoinStarkVerifier/WhirGc/Tape.lean) | [Accepted traces](Claims/Bitcoin.lean) preserve canonical results and agree with Plonky3 under the [gadget contract](docs/bitcoin-tape.md). |
 
 Import `Claims` for the audited `Formal.*` theorems. Individual proofs can be built separately, for example with `lake build +Proofs.Ziren.ZkmProver`.
 
@@ -147,7 +148,7 @@ make negative
 
 - `make proof` builds the Lean libraries and checks the [claim registry](claims.toml), [axioms](tests/Audit.lean) and [status report](STATUS.md).
 - `make check-complete` builds the recursion claims, runs the [native assertion tests](tests/assert_complete.rs) and reproduces the recursion models from the pinned Ziren source. It requires the pinned Rust toolchain and no Hax installation.
-- `make check` also verifies [source pins](sources.json), runs [native tests](tests/native.rs), reproduces all 41 generated Lean modules and compares 18 scalar declarations across three Plonky3 revisions.
+- `make check` also verifies [source pins](sources.json), runs [native tests](tests/native.rs), reproduces all 42 generated Lean modules and compares 18 scalar declarations across three Plonky3 revisions.
 - `make negative` checks that each project's proof rejects a deliberate change in its extracted model.
 
 After a reviewed source update, run `python3 scripts/extract.py --write-projects` to regenerate project modules. Inspect the diff and rerun `make check negative`. Run `make status` when the claim registry or source revisions change.
