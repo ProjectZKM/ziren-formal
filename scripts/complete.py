@@ -15,7 +15,7 @@ from logup import render_leaves, render_logup, render_table
 from sumcheck import render_sumcheck
 from zerocheck import render_zero
 from sources import (AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE,
-                     LEAVES_MODULE, LOGUP_MODULE, P3, PINS, PREFIX_MODULE, PROGRAM_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE, SHRINK_MODULE, SKIP_MODULE,
+                     LEAVES_MODULE, LOGUP_MODULE, OPENING_MODULE, P3, PINS, PREFIX_MODULE, PROGRAM_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE, SHRINK_MODULE, SKIP_MODULE,
                      SOURCES, STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, WORK, ZERO_MODULE, download, require, unpack)
 
 
@@ -63,6 +63,7 @@ def extract_complete(tmp):
             SUMCHECK_MODULE: render_sumcheck(repo, events),
             REDUCTION_MODULE: render_reduction(repo),
             BINDING_MODULE: (ROOT / "scripts/recursion/Binding.lean.in").read_text(),
+            OPENING_MODULE: render_opening(repo),
             STACK_MODULE: render_stack(repo, stack),
             INNER_MODULE: render_inner(repo),
             BRANCH_MODULE: render_branch(repo, branch),
@@ -76,6 +77,29 @@ def extract_complete(tmp):
             TABLE_MODULE: render_table(repo, table),
             LOGUP_MODULE: render_logup(repo, layers),
             DUPLEX_MODULE: render_duplex(tmp, repo)}
+
+
+def render_opening(repo):
+    src = repo / CIRCUIT.directory / "src"
+    shard = "".join((src / "shard.rs").read_text().split())
+    pcs = "".join((src / "recursive_jagged_pcs.rs").read_text().split())
+    for marker in [
+        "*state+=round_cols.iter().sum::<usize>();Some(*state)",
+        "bind_round_commitments::<C,HV,P::Proof>(builder,evaluation_proof);",
+        "letcommitments=evaluation_proof.original_commitments.clone();",
+        "builder,&commitments,&zerocheck_proof.point_and_eval.0,&evaluation_claims,",
+    ]:
+        require(marker in shard, f"Unexpected shard PCS call at {marker}")
+    for marker in [
+        "row_counts.iter().chain(padding_row_heights.iter())",
+        "Self::assert_even_padding_split::<C>(builder,heights);",
+        "ifcps.len()>=2{", "cps[cps.len()-1].as_slice()", "cps[cps.len()-2].as_slice()",
+        "builder.eval(last_ps-prev_ps)", "builder.eval(high_part*low)",
+        "pcs_proof.batch_evaluations[round_idx].len()", "builder.assert_felt_eq(acc,final_area)",
+        "builder,original_commitments,&evaluation_point,pcs_proof,expected_eval_sym,challenger,",
+    ]:
+        require(marker in pcs, f"Unexpected opening step at {marker}")
+    return (ROOT / "scripts/recursion/Opening.lean.in").read_text()
 
 
 def render_stack(repo, events):

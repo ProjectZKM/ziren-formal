@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 from sources import (AGG, AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE,
-                     HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE, LEAVES_MODULE, LOGUP_MODULE, PREFIX_MODULE, PROGRAM_MODULE, PROVER, REDUCTION_MODULE, ROOT, SHARD_MODULE,
+                     HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE, LEAVES_MODULE, LOGUP_MODULE, OPENING_MODULE, PREFIX_MODULE, PROGRAM_MODULE, PROVER, REDUCTION_MODULE, ROOT, SHARD_MODULE,
                      SHRINK_MODULE, SKIP_MODULE,
                      STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, WHIR, WORK, ZERO_MODULE, require)
 
@@ -71,6 +71,9 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     (root / ".lake").mkdir()
     (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
     # Test dependents before mutating their imports.
+    check_cases(root, [(OPENING_MODULE, "heights_iff", "cube n x.1", "cube (n+1) x.1")])
+    check_cases(root, [(OPENING_MODULE, "opening_iff", "o.raw o.stack", "o.modified o.stack")])
+    check_cases(root, [(OPENING_MODULE, "opening_iff", "dropLast.map", "tail.map")])
     check_cases(root, [(STACK_MODULE, "batch_dim", "count ≤ 1", "count ≤ 2")])
     check_cases(root, [(STACK_MODULE, "stack_adjust_eq", "y * (1 - x)", "y * (1 + x)")])
     check_cases(root, [(STACK_MODULE, "stack_eq", "q.drop s.height", "q.drop (s.height + 1)")])

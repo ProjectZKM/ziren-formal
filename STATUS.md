@@ -78,3 +78,5 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.jagged_inner`|The jagged reduction checks both sumchecks, the prefix and branch product, and the off-domain guard, with a parameterized stacked opening.|propext, Classical.choice, Quot.sound|
 |`Formal.stack_capacity`|The exact number of extra samples yields a full stack point and enough batch coordinates for every stripe.|propext, Classical.choice, Quot.sound|
 |`Formal.stacked_opening`|The stacked verifier checks the zero-padded stripe polynomial against the adjusted claim and forwards the original commitments and batches to the underlying verifier.|propext, Classical.choice, Quot.sound|
+|`Formal.opening_shard`|On supported inputs the ordinary shard equations use one opening witness from zerocheck through the stacked PCS batch call.|propext, Classical.choice, Quot.sound|
+|`Formal.jagged_programs`|For aligned ordinary shards the Compress and Shrink program theorem includes geometry binding, heights, areas, both sumchecks and the stacked opening through the WHIR interface.|propext, Classical.choice, Quot.sound|

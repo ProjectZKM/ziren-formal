@@ -95,7 +95,7 @@ The [shard theorems](Claims/Shard.lean) cover the following components.
 - The [inner evaluation](Proofs/Ziren/ZkmRecursionCircuit/Inner.lean) closes the second sumcheck with the product of the prefix polynomial and the branching program. Both paths use the same column order.
 - The [stacked PCS verifier](Proofs/Ziren/ZkmRecursionCircuit/Stack.lean) extends the point, adjusts the claim for new stack coordinates and checks the padded batch evaluation before the WHIR opening.
 
-[`checked_programs`](Claims/Programs.lean) connects the ordinary shard checks to both recursive callers. Each shard uses a common row point, chip degrees and openings. The remaining interfaces cover transcript derivation, AIR and interaction evaluation, and polynomial commitment verification.
+[`jagged_programs`](Claims/Programs.lean) connects the ordinary shard checks to both recursive callers. Within each shard, the [opening witness](Spec/Ziren/Opening.lean) shares the zerocheck point, column data, commitment geometry and raw roots. The remaining interfaces cover transcript derivation, AIR and interaction evaluation, and WHIR batch verification.
 
 - [Key checks](Proofs/Ziren/ZkmRecursionCircuit/KeyPaths.lean) establish openings to the supplied root for aligned batches with Boolean directions and key comparisons enabled.
 - [Compose](Proofs/Ziren/ZkmRecursionCircuit/Compose.lean) implements ordered segment composition for every list of child rows. It checks continuity, execution shard selection, digest updates and global accumulation. [Range proofs](Proofs/Ziren/ZkmRecursionCircuit/Bounds.lean) show that bounded child counts add exactly as natural numbers.
@@ -146,7 +146,7 @@ make negative
 
 - `make proof` builds the Lean libraries and checks the [claim registry](claims.toml), [axioms](tests/Audit.lean) and [status report](STATUS.md).
 - `make check-complete` builds the recursion claims, runs the [native assertion tests](tests/assert_complete.rs) and reproduces the recursion models from the pinned Ziren source. It requires the pinned Rust toolchain and no Hax installation.
-- `make check` also verifies [source pins](sources.json), runs [native tests](tests/native.rs), reproduces all 39 generated Lean modules and compares 18 scalar declarations across three Plonky3 revisions.
+- `make check` also verifies [source pins](sources.json), runs [native tests](tests/native.rs), reproduces all 40 generated Lean modules and compares 18 scalar declarations across three Plonky3 revisions.
 - `make negative` checks that each project's proof rejects a deliberate change in its extracted model.
 
 After a reviewed source update, run `python3 scripts/extract.py --write-projects` to regenerate project modules. Inspect the diff and rerun `make check negative`. Run `make status` when the claim registry or source revisions change.

@@ -84,6 +84,12 @@ The [driver](scripts/recursion/logup.rs) runs the [pinned loop](https://github.c
 
 The [proof](Proofs/Ziren/ZkmRecursionCircuit/Logup.lean) uses the partial sumcheck theorem and induction on layers. It includes the empty stack, the equality polynomial and coordinate insertion. Challenges and the initial evaluations are inputs. The ordinary leaf theorem connects these equations to interaction evaluations. Transcript binding remains open.
 
+### Ordinary shard openings
+
+The [translator](scripts/complete.py) checks the [shard call](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/shard.rs#L593-L612) and the [jagged guards](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/recursive_jagged_pcs.rs#L290-L383). The [model](Spec/Ziren/Opening.lean) represents each chip array twice, by chip and by commitment round. `InputsMatch` and `Grouped` identify these views and require cumulative cuts, aligned batches and nonempty rounds. These are representation restrictions. The layout offsets come from decoding the prefixes of the same opening. All arithmetic on areas is in the base field.
+
+The [composition](Claims/Programs.lean) assumes a supported domain in every child, a primitive sixteenth root, ordered parallel collection, key comparisons, digest transport and binding for the linked rows. The domain requires a common positive prefix width, twice that many inner coordinates, room for the height bound in KoalaBear and regular Shrink denominators. The two stages have separate batch verifiers. Transcript derivation, AIR evaluation, WHIR verification and the relation of proof metadata to the machine configuration remain separate obligations.
+
 ### Stacked PCS opening
 
 The [driver](scripts/recursion/stack.rs) executes the [stacked verifier](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/recursive_stacked_pcs.rs#L100-L171) with a recording batch verifier. It checks zero, one and multiple stripes for both programs, including short and extended points. It compares symbolic arithmetic, sample counts, forward order and the exact registers at the batch interface.
