@@ -59,6 +59,13 @@ public theorem duplex_eq (s : Duplex F) (reqs : List (Request F)) (h : s.pending
   | cons req reqs ih =>
     simp only [runDuplex, step_eq π s req h, ih _ (room π s req h)]
 
+/-- A duplex that starts below capacity stays below capacity. -/
+public theorem run_room (s : Duplex F) (reqs : List (Request F)) (h : s.pending.length < 8) :
+    (runDuplex (hostStep π) s reqs).1.pending.length < 8 := by
+  induction reqs generalizing s with
+  | nil => exact h
+  | cons req reqs ih => exact ih _ (room π s req h)
+
 private theorem can_sample (s : Duplex F) : (hostStep π s .sample).2 ≠ none := by
   simp only [hostStep]
   split

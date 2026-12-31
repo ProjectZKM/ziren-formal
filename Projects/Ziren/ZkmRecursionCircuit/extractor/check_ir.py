@@ -9,10 +9,10 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
 from builder_ir import check_callers, lower, normalized, render_complete
-from complete import extract_whir
+from complete import check_whir_callers, extract_whir
 from fold import render_fold
 from probe import install_complete, install_fold, isolated_fold, run as run_probe, unpack_ziren
-from sources import (CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, FOLD_MODULE, MIXING_MODULE, P3, ROOT,
+from sources import (CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, FOLD_MODULE, LAYOUT_MODULE, MIXING_MODULE, P3, ROOT,
                      SHRINK_MODULE, TRANSCRIPT_MODULE, WORK, require)
 
 
@@ -84,6 +84,63 @@ def transcript_controls(repo):
                 raise AssertionError(f"Accepted a changed WHIR transcript in {case}")
     print("PASS WHIR observation order and four witness parameters translated, "
           f"{len(unsupported)} unsupported edits rejected")
+
+
+# Source text, replacement, and the only definition whose value may change.
+LAYOUT_EDITS = [
+    ("folding_factor) + round_cfg.log_inv_rate;", "folding_factor) - round_cfg.log_inv_rate;",
+     "nextDomain", "(rem - next.fold) - c.rate"),
+    ("(lsh - ff) + self.config.starting_log_inv_rate;", "lsh + self.config.starting_log_inv_rate;",
+     "firstDomain", "n + cfg.startRate"),
+    ("let rem = n - folded_vars;", "let rem = folded_vars - n;", "remaining", "folded - n"),
+    ("1usize << final_log, \"whir final_poly len\"", "2usize << final_log, \"whir final_poly len\"",
+     "polyLength", "2 <<< final"),
+    ("&proof.round_sumcheck_polys[r]", "&proof.round_sumcheck_polys[r + 1]", "messageEntry", "r + 1"),
+    ("&proof.round_commitments[r - 1]", "&proof.round_commitments[r]", "previousRoot", "r"),
+    ("(0..self.config.final_queries)", "(0..self.config.final_queries + 1)",
+     "lastQueries", "cfg.finalQueries + 1"),
+    ("self.config.final_pow_bits, proof.final_pow", "self.config.batch_pow_bits, proof.final_pow",
+     "finalWork", "⟨cfg.batchPow, p.finalWitness⟩"),
+]
+LAYOUT_REJECTED = [
+    ("let num_rounds =", "let _unused = &proof.final_poly; let num_rounds ="),
+    ("assert_eq!(evals.len(), cnt, \"whir stripe count\");", ""),
+    ("assert_eq!(msgs.len(), round_cfg.folding_factor, \"whir round messages\");", ""),
+    ("&counts,\n            stack_point,", "&[],\n            stack_point,"),
+    ("|rp| rp.folding_factor", "|rp| rp.num_queries"),
+    ("&proof.round_ood_answers[r]", "&proof.round_ood_answers[num_rounds]"),
+]
+
+
+def layout_controls(repo):
+    source = (repo / CIRCUIT.directory / "src/whir_circuit.rs").read_text()
+    baseline = (ROOT / LAYOUT_MODULE).read_text()
+
+    def edited(before, after):
+        require(source.count(before) == 1, f"Cannot identify WHIR layout site {before}")
+        return source.replace(before, after)
+
+    with tempfile.TemporaryDirectory(dir=WORK) as directory:
+        path = Path(directory) / "layout.rs"
+        path.write_text(source)
+        require(extract_whir(path, "whir_layout") == baseline, "Stale WHIR layout")
+        for before, after, name, value in LAYOUT_EDITS:
+            path.write_text(edited(before, after))
+            generated = extract_whir(path, "whir_layout")
+            delta = [(a, b) for a, b in zip(baseline.splitlines(), generated.splitlines(), strict=True)
+                     if a != b]
+            require(len(delta) == 1 and delta[0][1].startswith(f"def {name} ")
+                    and delta[0][1].endswith(" := " + value), f"Incorrect WHIR layout for {name}: {delta}")
+        for before, after in LAYOUT_REJECTED:
+            path.write_text(edited(before, after))
+            try:
+                extract_whir(path, "whir_layout", stderr=subprocess.PIPE)
+            except subprocess.CalledProcessError as err:
+                require("WHIR layout:" in err.stderr, f"Unexpected WHIR diagnostic for {before}")
+            else:
+                raise AssertionError(f"Accepted a changed WHIR layout at {before}")
+    check_whir_callers(repo)
+    print(f"PASS {len(LAYOUT_EDITS)} WHIR layout edits translated, {len(LAYOUT_REJECTED)} rejected")
 
 
 def trace_fold(repo, children=None):
@@ -214,6 +271,7 @@ def main():
         repo = unpack_ziren(Path(directory))
         mix_controls(repo)
         transcript_controls(repo)
+        layout_controls(repo)
         install_complete(repo)
         complete = run(repo, "zkm-recursion-compiler", "formal-complete")
         check(complete, "complete", COMPLETE_MODULE, render_complete)

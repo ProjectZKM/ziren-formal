@@ -113,3 +113,9 @@ allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
 "Formal.whir_witness_count" = "For aligned round configurations the indexed WHIR read succeeds exactly when the flat array covers every message and every nonterminal query phase."
 "Formal.whir_witness_order" = "The extracted cursor gives the same work values and widths as consuming the required witness prefix in event order."
 "Formal.whir_witness_openings" = "Checking openings with indexed folding witnesses agrees with host replay on the same proof prefix under the supplied context."
+
+"Formal.whir_caller_load" = "Walking the configured rounds with the extracted sizes, domains and proof indices reads the same schedule and grinding inputs as the index-based specification."
+"Formal.whir_caller_shape" = "Every loaded schedule has the stack dimension, and each query index has exactly the bit length of the domain used in its round equation."
+"Formal.whir_caller_openings" = "For a configuration determined by the stack height and one supplied proof per opening, the recursive check agrees with host replay and the WHIR equations. The entry state follows from the preceding requests."
+"Formal.whir_caller_programs" = "Under the interfaces of the WHIR program theorem, Compress and Shrink can take every schedule from their own configurations and proofs."
+"Formal.whir_caller_unique" = "For an injective extension encoding of fixed length, the configuration, proof, evaluations and entry state determine all challenges, query indices and the exit state."

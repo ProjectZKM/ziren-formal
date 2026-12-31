@@ -107,3 +107,8 @@ import Claims
 #print axioms Formal.whir_witness_count
 #print axioms Formal.whir_witness_order
 #print axioms Formal.whir_witness_openings
+#print axioms Formal.whir_caller_load
+#print axioms Formal.whir_caller_shape
+#print axioms Formal.whir_caller_openings
+#print axioms Formal.whir_caller_programs
+#print axioms Formal.whir_caller_unique

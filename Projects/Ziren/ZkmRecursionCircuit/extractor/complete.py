@@ -17,7 +17,7 @@ from probe import install_complete, install_fold, run, unpack_ziren
 from recursion_models import REVIEWED, check_inventory, check_models, interpolate
 from sources import (AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CALLER_MODULE,
                      CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE,
-                     INNER_MODULE, KEY_MODULE, LEAVES_MODULE, LOGUP_MODULE, MIXING_MODULE, OPENING_MODULE,
+                     INNER_MODULE, KEY_MODULE, LAYOUT_MODULE, LEAVES_MODULE, LOGUP_MODULE, MIXING_MODULE, OPENING_MODULE,
                      P3, PINS, PREFIX_MODULE, PROGRAM_MODULE, QUERY_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
                      SHRINK_MODULE, SKIP_MODULE, STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE,
                      WHIR_MODULE, WORK, TRANSCRIPT_MODULE, ZERO_MODULE, require, unpack)
@@ -59,6 +59,7 @@ def extract_complete(tmp):
     prefix, branch = prefix.split("-- BRANCH MODULE\n")
     branch, stack = branch.split("-- STACK MODULE\n")
     stack, whir = stack.split("-- WHIR MODULE\n")
+    check_whir_callers(repo)
     checks = {
         AREA_MODULE: (check_area, area),
         BINDING_MODULE: (check_binding, observed),
@@ -93,6 +94,7 @@ def extract_complete(tmp):
         KEY_MODULE: render_keys(repo, keys),
         MIXING_MODULE: extract_whir(verifier, "whir_mix"),
         TRANSCRIPT_MODULE: extract_whir(verifier, "whir_events"),
+        LAYOUT_MODULE: extract_whir(verifier, "whir_layout"),
         PROGRAM_MODULE: render_programs(repo),
         INNER_MODULE: render_inner(repo),
         BRANCH_MODULE: render_branch(repo, branch),
@@ -105,6 +107,27 @@ def check_binding(observed):
     # The compiled probe checks both rings directly and emits no Lean text.
     marker = "PASS geometry hash, conditional round binding and both inner rings"
     require(observed.count(marker) == 1, "Missing geometry binding check")
+
+
+def check_whir_callers(repo):
+    """Both callers size the configuration, the verifier and the stack with one height."""
+    machine = repo / CIRCUIT.directory / "src/machine"
+    config = ("zkm_pcs::whir::jagged::whir_config_for_profile("
+              "<SCascrate::KoalaBearFriParameters>::WHIR_PROFILE,lshasusize,)")
+    stack = ("crate::recursive_stacked_pcs::RecursiveStackedPcsVerifier::new("
+             "crate::whir_circuit::RecursiveStackedWhirVerifier::<SC>{config:" + config +
+             ",log_stacking_height:lsh,_hasher:core::marker::PhantomData,},lsh,)")
+    for name in ("compress_jagged", "wrap"):
+        code = "".join((machine / f"{name}.rs").read_text().split())
+        require(code.count(stack) == 1, f"Unexpected WHIR configuration in {name}")
+    code = "".join((repo / CIRCUIT.directory / "src/recursive_stacked_pcs.rs").read_text().split())
+    for marker in [
+        "let(stack_point,batch_point)=padded_point.split_at(stack_dim);",
+        "letstack_dim=self.log_stacking_heightasusize;",
+        "builder,commitments,stack_point,&proof.batch_evaluations,&proof.pcs_proof,challenger,",
+    ]:
+        require(code.count(marker) == 1, f"Unexpected stacked opening at {marker}")
+    print("PASS WHIR configuration, stack height and forwarded evaluations in both callers", flush=True)
 
 
 QUERY_MARKERS = (

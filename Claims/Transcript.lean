@@ -1,6 +1,7 @@
 module
 
 public import Composition.Ziren.Transcript
+public import Composition.Ziren.Caller
 
 open Spec.Ziren Spec.Ziren.Whir Spec.Ziren.Jagged
 open Proofs.Ziren.ZkmRecursionCircuit.Whir
@@ -48,5 +49,71 @@ public theorem whir_witness_openings [Field E] (h : Hashing E) (π : Permute Bas
     Batches h gen (bindTrace
       (fun roots p bs tr w s t => ctx roots p bs tr w s t ∧ Assigned tr cfg tape w) (expected h π)) :=
   flat_open_iff h π gen ctx cfg tape
+
+end Formal
+
+namespace Formal
+variable {E : Type}
+
+public theorem whir_caller_load (cfg : Config) (n : Nat) (p : ProofData E) (tr : Schedule E)
+    (w : Parameters) : load cfg n p tr w ↔ Loaded cfg n p tr w :=
+  load_iff cfg n p tr w
+
+public theorem whir_caller_shape (cfg : Config) (n : Nat) (p : ProofData E) (tr : Schedule E)
+    (w : Parameters) (loaded : load cfg n p tr w) :
+    LayoutOK n tr ∧ Sized tr tr.layers tr.firstRate :=
+  loaded_shape ((load_iff cfg n p tr w).mp loaded)
+
+variable [Field E] (h : Hashing E) (π : Permute Base)
+
+public theorem whir_caller_openings (gen : Nat → Base) (cfg : Nat → Config) (supply : Supply E) :
+    checkBatches h gen (bindTrace (callerContext π cfg supply) (replay h π)) =
+    Opened h π gen cfg supply :=
+  caller_iff h π gen cfg supply
+
+public theorem whir_caller_unique (cfg : Config) (n : Nat) (p : ProofData E)
+    (batches : List (List E)) (size : ∀ x y, (h.limbs x).length = (h.limbs y).length)
+    (inj : Function.Injective h.limbs) (a b : Schedule E) (v w : Parameters)
+    (s t u : Duplex Base) (ha : load cfg n p a v) (hb : load cfg n p b w)
+    (ea : expected h π batches a v s t) (eb : expected h π batches b w s u) :
+    a = b ∧ v = w ∧ t = u :=
+  caller_unique h π cfg n p batches size inj a b v w s t u ha hb ea eb
+
+end Formal
+
+open Spec.Ziren.Shard zkm_recursion_circuit.machine zkm_recursion_circuit.shard
+open zkm_recursion_circuit.jagged
+
+namespace Formal
+variable {E : Type} [Field E] (h : Hashing E) (π : Permute Base)
+
+public theorem whir_caller_programs (gen : Nat → Base) (n : Fin 249) (k : Digest Base) (auth : Admission Base)
+    (ω : E) (root : IsPrimitiveRoot ω 16) (groups : List E → List (List E))
+    (ordered : ∀ xs, (groups xs).flatten = xs) (l r : Remaining E)
+    (lc rc : Nat → Config) (ls rs : Supply E) (sn : Fin 249) (sa : Admission Base)
+    (kind : ShrinkKind) (cs : List (OrdinaryChild E))
+    (flag : Base) (acc compressed : Row Base) (c : OrdinaryChild E) (out : Row Base)
+    (count : auth.paths.length = cs.length) (single : sa.paths.length = 1)
+    (lok : ∀ child ∈ cs, Supported true child) (rok : Supported false c)
+    (hc : compressProgram h.H h.C (checkShard ω (withOpenings l (checkOpening
+      ⟨h.cast, true, h.H, h.C, checkBatches h gen (bindTrace (callerContext π lc ls) (replay h π))⟩
+      groups ω))) n true k auth cs flag acc compressed)
+    (hs : shrinkProgram h.H h.C (checkShard ω (withOpenings r (checkOpening
+      ⟨h.cast, false, h.H, h.C, checkBatches h gen (bindTrace (callerContext π rc rs) (replay h π))⟩
+      groups ω))) sn true k sa kind c out)
+    (link : stored compressed = stored c.row)
+    (binding : h.H (reduceWords compressed) = h.H (reduceWords c.row) →
+      reduceWords compressed = reduceWords c.row) :
+    Children h.H h.C (Accepted ω (withOpenings l (ChecksOpening
+      ⟨h.cast, true, h.H, h.C, Opened h π gen lc ls⟩ ω))) n true k auth cs ∧
+    Children h.H h.C (Accepted ω (withOpenings r (ChecksOpening
+      ⟨h.cast, false, h.H, h.C, Opened h π gen rc rs⟩ ω))) sn true k sa [c] ∧
+    flag = 1 ∧ Compose summary h.H k flag (summary acc) (cs.map Child.row) ∧
+    c.row = compressed ∧ Complete (zkm_recursion_circuit.machine.boundary c.row) ∧
+    Shrink h.H (expectedMode kind) (some k) c.row out ∧
+    out completionSlot = 1 ∧ rootWords out = rootWords compressed ∧
+    stored out = h.H (outputWords (expectedMode kind) out) :=
+  caller_programs h π gen n k auth ω root groups ordered l r lc rc ls rs sn sa kind cs flag acc
+    compressed c out count single lok rok hc hs link binding
 
 end Formal

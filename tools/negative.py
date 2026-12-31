@@ -10,7 +10,7 @@ BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "Projects/BitcoinStarkVerifier/WhirGc/extractor"))
 from bitcoin import MODULE as TAPE_MODULE
 from sources import (AGG, AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE,
-                     HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE, LEAVES_MODULE, LOGUP_MODULE, MIXING_MODULE, OPENING_MODULE, PREFIX_MODULE, PROGRAM_MODULE, PROVER, QUERY_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
+                     HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE, LAYOUT_MODULE, LEAVES_MODULE, LOGUP_MODULE, MIXING_MODULE, OPENING_MODULE, PREFIX_MODULE, PROGRAM_MODULE, PROVER, QUERY_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
                      SHRINK_MODULE, SKIP_MODULE,
                      STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, TRANSCRIPT_MODULE, WHIR, WHIR_MODULE, WORK, ZERO_MODULE, require)
 
@@ -76,6 +76,15 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     (root / ".lake").mkdir()
     (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
     # Test dependents before mutating their imports.
+    for lemma, before, after in [
+        ("walk_iff", "(rem - next.fold) + c.rate", "rem + c.rate"),
+        ("walk_iff", "def previousRoot (r : Nat) : Nat := r - 1", "def previousRoot (r : Nat) : Nat := r"),
+        ("walk_iff", "rounds - 2", "rounds - 1"),
+        ("walk_iff", "def openingEntry (r : Nat) : Nat := r", "def openingEntry (r : Nat) : Nat := r + 1"),
+        ("load_iff", "(n - first.fold) + cfg.startRate", "n + cfg.startRate"),
+        ("load_iff", "⟨cfg.finalPow, p.finalWitness⟩", "⟨cfg.finalPow, p.batchWitness⟩"),
+    ]:
+        check_cases(root, [(LAYOUT_MODULE, lemma, before, after)])
     for field, before, after, lemma in [
         ("powStart", 0, 7, "work_start"),
         ("messageStep", 1, 2, "read_work_eq"),
