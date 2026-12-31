@@ -1,5 +1,5 @@
-import BitVM.Graph.Proofs
-import BitVM.Timelocks.Maturity
+import Projects.BitVMNode.BitvmGc.Graph.Proofs
+import Projects.BitVMNode.BitvmGc.Timelocks.Maturity
 
 /-! The transaction graph and timing budget meet at the spend of connector D.
 Heights and inclusion are external inputs. Each transaction role denotes one

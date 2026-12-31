@@ -61,7 +61,7 @@ the test harness. No live chain or deployment is used.
 ## Reproduction
 
 Use the project Lean and Rust toolchains, Python 3.11+, and Forge 1.5.0
-at the [pinned revision](../../Solidity/sources.py). The source staging
+at the [pinned revision](../../Projects/BitVML2Contracts/sources.py). The source staging
 code checks archive and compiler digests. From the repository root run
 
 ```sh
@@ -71,5 +71,5 @@ lake env python3 Composition/BitVM/check.py --native
 
 Both runs compare the extracted Lean data, replay eight transactions, build
 the claims and audit six theorem dependencies. The second also requires
-the [BitVM native prerequisites](../../BitVM/README.md#reproduction). Use
+the [BitVM native prerequisites](../../Projects/BitVMNode/BitvmGc/README.md#reproduction). Use
 `--write` to regenerate the projection when reviewing a source update.

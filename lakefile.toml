@@ -1,6 +1,6 @@
 name = "ZirenFormal"
 version = "0.1.0"
-defaultTargets = ["Extraction", "Spec", "Lib", "Proofs", "Composition", "Claims"]
+defaultTargets = ["Projects", "Extraction", "Spec", "Lib", "Proofs", "Composition", "Claims"]
 
 [[require]]
 name = "Plonky3Lean"
@@ -31,9 +31,5 @@ globs = ["Composition.+"]
 name = "Claims"
 
 [[lean_lib]]
-name = "BitVM"
-globs = ["BitVM.+"]
-
-[[lean_lib]]
-name = "Fleet"
-globs = ["Fleet.+"]
+name = "Projects"
+globs = ["Projects.BitVMNode.+", "Projects.BitVML2Contracts.+", "Projects.ZkmFleet.+"]

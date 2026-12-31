@@ -12,8 +12,8 @@ import tomllib
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
-from BitVM.source import ROOT, WORK, unpack_bitvm
-from Solidity.sources import FORGE, check, stage
+from Projects.BitVMNode.BitvmGc.source import ROOT, WORK, unpack_bitvm
+from Projects.BitVML2Contracts.sources import FORGE, check, stage
 from extract import project
 
 VECTORS = HERE / "vectors.json"

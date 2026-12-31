@@ -1,4 +1,4 @@
-import BitVM.Graph.Proofs
+import Projects.BitVMNode.BitvmGc.Graph.Proofs
 
 /-! Types for the Rust to Solidity settlement boundary. The projection retains
 scalar transaction identifiers, transaction components and successful calls. -/

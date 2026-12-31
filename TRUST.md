@@ -196,7 +196,7 @@ Hax extraction targets `thumbv7em-none-eabi` to select portable scalar paths. On
 
 ## BitVM
 
-The [graph extractor](BitVM/Graph/src/main.rs) resolves transaction roles and input indices. The [timelock extractor](BitVM/Timelocks/src/main.rs) translates the validator and its helpers. Both trust Rust syntax resolution and the correspondence between their projected operations and the source. The [composition theorem](Claims/BitVM.lean) assumes preservation of outpoints, single spending, relative lock enforcement and explicit confirmation bounds. The [upstream checks](BitVM/README.md#reproduction) exercise concrete constructors and finite models. The Lean argument uses neither TLC output nor test results as axioms.
+The [graph extractor](Projects/BitVMNode/BitvmGc/Graph/src/main.rs) resolves transaction roles and input indices. The [timelock extractor](Projects/BitVMNode/BitvmGc/Timelocks/src/main.rs) translates the validator and its helpers. Both trust Rust syntax resolution and the correspondence between their projected operations and the source. The [composition theorem](Claims/BitVM.lean) assumes preservation of outpoints, single spending, relative lock enforcement and explicit confirmation bounds. The [upstream checks](Projects/BitVMNode/BitvmGc/README.md#reproduction) exercise concrete constructors and finite models. The Lean argument uses neither TLC output nor test results as axioms.
 
 ## What remains open
 
@@ -208,4 +208,4 @@ The cross-project result supports reuse of the selected field lemmas and the Rus
 
 ## Fleet
 
-[Resource traces](Fleet/README.md) assume serialized ledger updates, stable device identifiers, a valid initial ledger and accurate observations at the admission point. Adoption restores an existing assignment and needs independent evidence of ownership. For a single lease, the bridge observes process cleanup and the controller persists matching reports. These are separate events. The Lean statements assume the projected event correspondence. The finite recovery model assumes durable state survives restart and requires eventual connectivity and fair cleanup for progress.
+[Resource traces](Projects/ZkmFleet/README.md) assume serialized ledger updates, stable device identifiers, a valid initial ledger and accurate observations at the admission point. Adoption restores an existing assignment and needs independent evidence of ownership. For a single lease, the bridge observes process cleanup and the controller persists matching reports. These are separate events. The Lean statements assume the projected event correspondence. The finite recovery model assumes durable state survives restart and requires eventual connectivity and fair cleanup for progress.
