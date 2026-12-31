@@ -84,11 +84,17 @@ The [driver](scripts/recursion/logup.rs) runs the [pinned loop](https://github.c
 
 The [proof](Proofs/Ziren/ZkmRecursionCircuit/Logup.lean) uses the partial sumcheck theorem and induction on layers. It includes the empty stack, the equality polynomial and coordinate insertion. Challenges and the initial evaluations are inputs. The ordinary leaf theorem connects these equations to interaction evaluations. Transcript binding remains open.
 
+### Jagged geometry binding
+
+The [driver](scripts/recursion/binding.rs) executes the [commitment check](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/shard.rs#L310-L357) with both inner hash implementations. It checks the inputs to every sponge permutation, the raw and geometry digest order, and all eight output comparisons on a single-block, empty and multi-block round.
+
+The [proof](Proofs/Ziren/ZkmRecursionCircuit/Binding.lean) relates the paired loop to an indexed equation on all rounds with nonempty widths. Missing widths default to an empty vector. The area theorem uses one layout for both checks. It assumes that layout is supplied to both call sites. The hash and compression functions remain parameters. The outer BN254 configuration has a separate binding policy.
+
 ### Jagged PCS areas
 
 The [driver](scripts/recursion/area.rs) runs the [prefix scan](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/recursive_jagged_pcs.rs#L330-L372) with symbolic heights, offsets and the final prefix. It checks two rounds with repeated heights, three padding columns and cumulative areas 16 and 40 for both programs.
 
-The [model](scripts/recursion/Area.lean.in) partitions the flat scan at the recorded round ends. This translation assumes aligned column widths, heights, padding, offsets and stripe counts, a nonempty first round and successful host shifts and additions. The [proof](Proofs/Ziren/ZkmRecursionCircuit/Area.lean) cancels the preceding committed area at each boundary. Field equality yields an integer equality only under the stated bounds on both areas. The source of the prefix bits and the geometry hash require separate arguments.
+The [model](scripts/recursion/Area.lean.in) partitions the flat scan at the recorded round ends. This translation assumes aligned column widths, heights, padding, offsets and stripe counts, a nonempty first round and successful host shifts and additions. The [proof](Proofs/Ziren/ZkmRecursionCircuit/Area.lean) cancels the preceding committed area at each boundary. Field equality yields an integer equality only under the stated bounds on both areas. The source of the prefix bits requires a separate argument.
 
 ### Jagged PCS column reduction
 

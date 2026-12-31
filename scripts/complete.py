@@ -14,7 +14,7 @@ from fold import render_fold
 from logup import render_leaves, render_logup, render_table
 from sumcheck import render_sumcheck
 from zerocheck import render_zero
-from sources import (AREA_MODULE, BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE, KEY_MODULE,
+from sources import (AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE, KEY_MODULE,
                      LEAVES_MODULE, LOGUP_MODULE, P3, PINS, PROGRAM_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE, SHRINK_MODULE, SKIP_MODULE,
                      SOURCES, SUMCHECK_MODULE, TABLE_MODULE, WORK, ZERO_MODULE, download, require, unpack)
 
@@ -59,6 +59,7 @@ def extract_complete(tmp):
             PROGRAM_MODULE: render_programs(repo), BOUNDS_MODULE: render_bounds(bounds),
             SUMCHECK_MODULE: render_sumcheck(repo, events),
             REDUCTION_MODULE: render_reduction(repo),
+            BINDING_MODULE: (ROOT / "scripts/recursion/Binding.lean.in").read_text(),
             AREA_MODULE: render_area(area),
             HEIGHTS_MODULE: render_heights(heights),
             SHARD_MODULE: render_shard(repo),
@@ -296,6 +297,10 @@ def instrument_callers(src):
     (machine / "formal_callers/zero.rs").write_text(zero)
     shard = (ROOT / "scripts/recursion/shard.rs").read_text()
     lines = (src / "shard.rs").read_text().splitlines()
+    binding = (ROOT / "scripts/recursion/binding.rs").read_text()
+    require("jagged_hash_bind_in_circuit" in lines[319], "Unexpected geometry binding")
+    (machine / "formal_callers/binding.rs").write_text(
+        binding.replace("    // @bind", "\n".join(lines[317:356])))
     require("let has_prep_round" in lines[293], "Unexpected shard opening layout")
     (machine / "formal_callers/shard.rs").write_text(
         shard.replace("    // @claims", "\n".join(lines[293:304])))

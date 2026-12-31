@@ -10,6 +10,7 @@ public import Proofs.Ziren.ZkmRecursionCircuit.Zerocheck
 public import Proofs.Ziren.ZkmRecursionCircuit.Heights
 public import Proofs.Ziren.ZkmRecursionCircuit.Reduction
 public import Proofs.Ziren.ZkmRecursionCircuit.Area
+public import Proofs.Ziren.ZkmRecursionCircuit.Binding
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal
@@ -171,5 +172,18 @@ public theorem round_area_nat (n : Nat) (r : Layout)
     (rhs : r.area n < KoalaBear.fieldSize)
     (eq : r.heights.sum = (r.area n : Base)) : (r.heights.map ZMod.val).sum = r.area n :=
   area_nat n r lhs rhs eq
+
+/-- The inner commitment check applies at precisely the nonempty column rounds. -/
+public theorem round_binding (H : HashWords E) (C : CompressPair E)
+    (g : Geometry E) (raw modified : List (Digest E)) :
+    bindRounds H C g raw modified ↔ Bound H C g raw modified :=
+  binding_iff H C g raw modified
+
+/-- Hashing and the area scan use the same per-round row counts and multiplicities. -/
+public theorem committed_areas (H : HashWords Base) (C : CompressPair Base)
+    (raw modified : List (Digest Base)) (n : Nat) (rs : List Layout) (bs : List Base) :
+    (bindRounds H C (geometry rs) raw modified ∧ checkAreas n 0 0 rs (decodeEnd bs)) ↔
+      Bound H C (geometry rs) raw modified ∧ Aligned n 0 rs (binary bs.reverse) := by
+  rw [binding_iff, jagged_areas]
 
 end Formal

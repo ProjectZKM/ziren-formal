@@ -21,6 +21,7 @@ use zkm_recursion_core::air::{
 };
 
 mod area;
+mod binding;
 mod bounds;
 mod duplex;
 mod fold;
@@ -247,6 +248,7 @@ pub fn run() {
     keys::run();
     programs::run();
     shard::run();
+    binding::run();
     reduction::run();
     bounds::run();
     sumcheck::run();

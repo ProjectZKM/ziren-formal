@@ -51,3 +51,5 @@ import Claims
 #print axioms Formal.jagged_reduction
 #print axioms Formal.jagged_areas
 #print axioms Formal.round_area_nat
+#print axioms Formal.round_binding
+#print axioms Formal.committed_areas

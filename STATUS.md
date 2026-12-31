@@ -68,3 +68,5 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.jagged_reduction`|For aligned column rounds and supplied prefix and stacked interfaces, the unmasked reduction enforces both sumchecks in their respective orders and the final product.|propext, Quot.sound|
 |`Formal.jagged_areas`|For aligned jagged rounds the scan checks every column offset, each round area in the field and the final MSB-first prefix.|propext, Classical.choice, Quot.sound|
 |`Formal.round_area_nat`|A round area equation gives equality of the integer areas if both are below the KoalaBear modulus.|propext, Classical.choice, Quot.sound|
+|`Formal.round_binding`|The inner geometry checks enforce equal commitment counts and the exact encoded digest equation for every nonempty column round.|propext, Classical.choice, Quot.sound|
+|`Formal.committed_areas`|For a shared layout, the commitment checks and the area scan enforce the geometry equations, prefix offsets and per-round field areas.|propext, Classical.choice, Quot.sound|
