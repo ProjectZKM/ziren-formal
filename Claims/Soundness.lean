@@ -2,6 +2,7 @@ module
 
 public import Composition.Ziren.Soundness.Sumcheck
 public import Composition.Ziren.Soundness.Stack
+public import Composition.Ziren.Soundness.Ood
 
 open Spec.Ziren Composition.Ziren.Soundness Finset
 
@@ -44,5 +45,28 @@ public theorem stacked_deterministic (V value : F) (T : (Fin 0 → F) → F)
     (truth : ∀ e, T e = V * ((List.ofFn e).map (1 - ·)).prod) (e : Fin 0 → F)
     (accept : T e = value * ((List.ofFn e).map (1 - ·)).prod) : value = V :=
   stacked_exact V value T truth e accept
+
+open scoped Classical in
+public theorem multilinear_agree {m : Nat} (p q : MvPolynomial (Fin m) F) (ne : p ≠ q)
+    (hp : ∀ i, p.degreeOf i ≤ 1) (hq : ∀ i, q.degreeOf i ≤ 1) :
+    #{x | MvPolynomial.eval x p = MvPolynomial.eval x q} ≤ m * Fintype.card F ^ (m - 1) :=
+  multilinear_agree_count p q ne hp hq
+
+open scoped Classical in
+public theorem ood_collision {m L s : Nat} (P : Fin L → MvPolynomial (Fin m) F)
+    (inj : Function.Injective P) (ml : ∀ a i, (P a).degreeOf i ≤ 1) :
+    #{z : Fin s → Fin m → F | ∃ a b, a ≠ b ∧
+      ∀ j, MvPolynomial.eval (z j) (P a) = MvPolynomial.eval (z j) (P b)} ≤
+      L.choose 2 * (m * Fintype.card F ^ (m - 1)) ^ s :=
+  ood_collision_count P inj ml
+
+open scoped Classical in
+public theorem ood_collision_quintic_sound {m L s : Nat} (vars : m ≤ 32)
+    (card : Fintype.card F = 2130706433 ^ 5) (P : Fin L → MvPolynomial (Fin m) F)
+    (inj : Function.Injective P) (ml : ∀ a i, (P a).degreeOf i ≤ 1) :
+    #{z : Fin s → Fin m → F | ∃ a b, a ≠ b ∧
+      ∀ j, MvPolynomial.eval (z j) (P a) = MvPolynomial.eval (z j) (P b)} * 2 ^ (149 * s) ≤
+      L.choose 2 * Fintype.card F ^ (m * s) :=
+  ood_collision_quintic vars card P inj ml
 
 end Formal

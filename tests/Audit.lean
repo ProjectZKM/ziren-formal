@@ -150,3 +150,6 @@ import Claims
 #print axioms Formal.sumcheck_quintic_sound
 #print axioms Formal.stacked_sound
 #print axioms Formal.stacked_deterministic
+#print axioms Formal.multilinear_agree
+#print axioms Formal.ood_collision
+#print axioms Formal.ood_collision_quintic_sound

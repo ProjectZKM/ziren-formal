@@ -171,3 +171,6 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.sumcheck_quintic_sound`|Over a field of KoalaBear^5 elements with at most 32 rounds of three coefficients, a wrong claimed sum passes on less than a 2^-148 fraction of challenge vectors.|propext, Classical.choice, Quot.sound|
 |`Formal.stacked_sound`|If the honest stacked check is V times the product of (1 - e) over the k extra coordinates, a false value passes for at most k*|F|^(k-1) of the extra vectors.|propext, Classical.choice, Quot.sound|
 |`Formal.stacked_deterministic`|With no extra coordinates the stacked check accepts only the true value.|propext, Classical.choice, Quot.sound|
+|`Formal.multilinear_agree`|Two distinct polynomials of degree at most one in each of m variables agree on at most m*|F|^(m-1) points.|propext, Classical.choice, Quot.sound|
+|`Formal.ood_collision`|For L distinct multilinear candidates and s uniform multilinear OOD samples, some pair agrees on every sample for at most choose(L,2)*(m*|F|^(m-1))^s sample vectors.|propext, Classical.choice, Quot.sound|
+|`Formal.ood_collision_quintic_sound`|Over a field of KoalaBear^5 elements with at most 32 variables, the OOD collision count is at most choose(L,2)*|F|^(m*s)/2^(149*s).|propext, Classical.choice, Quot.sound|
