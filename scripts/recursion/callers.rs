@@ -21,6 +21,7 @@ use zkm_recursion_core::air::{
 };
 
 mod fold;
+mod keys;
 mod shrink;
 
 type Reg = Felt<KoalaBear>;
@@ -231,4 +232,5 @@ pub fn run() {
     );
     shrink::render(&modes);
     fold::run();
+    keys::run();
 }

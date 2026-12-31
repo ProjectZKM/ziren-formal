@@ -15,3 +15,5 @@ allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
 "Formal.compose_shrink" = "For a linked and binding reduce digest, successful Compose completion checks and Shrink checks imply equality of all 248 slots and a completed segment boundary."
 "Formal.compose_iff" = "For every ordered list of child rows, the extracted Compose fold accepts exactly the specified segment transitions and output. Empty lists are rejected."
 "Formal.compress_shrink" = "Under digest transport and instance binding, successful folding, completion checks and Shrink imply the original flag is one, the segment rules hold and Shrink reads the finalized row."
+"Formal.keys_iff" = "For aligned paths and equal batch lengths, both verification modes check openings to the supplied root. Only the enabled mode requires equality with the expected key digests."
+"Formal.keys_open" = "With key comparisons enabled and matching batch lengths, every expected key digest opens to the supplied root along its corresponding path."

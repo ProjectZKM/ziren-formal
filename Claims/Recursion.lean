@@ -2,6 +2,7 @@ module
 
 public import CompPoly.Fields.KoalaBear.Basic
 public import Proofs.Ziren.ZkmRecursionCircuit.Compose
+public import Proofs.Ziren.ZkmRecursionCircuit.KeyPaths
 
 open Spec.Ziren zkm_recursion_circuit.machine
 
@@ -80,5 +81,21 @@ public theorem compress_shrink (m : DigestMode) (reduce : m ≠ .root)
     Shrink H m (some k) seen (shrinkCommit H m seen) :=
   Proofs.Ziren.ZkmRecursionCircuit.compress_shrink k flag H m reduce xs r seen
     fold checks link binding shrink
+
+variable (C : CompressPair KoalaBear.Field) (root : Digest KoalaBear.Field)
+  (paths : List (KeyPath KoalaBear.Field)) (values keys : List (Digest KoalaBear.Field))
+
+/-- A batch of aligned paths checks its leaf values and, when enabled,
+compares those leaves with the supplied verification key digests. -/
+public theorem keys_iff (enabled : Bool) (hv : paths.length = values.length)
+    (hk : paths.length = keys.length) :
+    keyChecks C enabled root paths values keys ↔ KeyBatch C enabled root paths values keys :=
+  Proofs.Ziren.ZkmRecursionCircuit.keys_iff C enabled root paths values keys hv hk
+
+/-- Every expected key digest opens to the supplied root in the enabled mode. -/
+public theorem keys_open (hv : paths.length = values.length) (hk : paths.length = keys.length)
+    (ok : keyChecks C true root paths values keys) :
+    List.Forall₂ (fun path key => keyRootOf C path key = root) paths keys :=
+  Proofs.Ziren.ZkmRecursionCircuit.keys_open C root paths values keys hv hk ok
 
 end Formal

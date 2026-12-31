@@ -1,6 +1,7 @@
 """Extract completion checks and their callers by running the actual Ziren recursion builder."""
 from hashlib import sha256
 import os
+import re
 import shutil
 import subprocess
 import tarfile
@@ -9,7 +10,8 @@ from pathlib import Path
 import tomllib
 
 from fold import render_fold
-from sources import CALLER_MODULE, FOLD_MODULE, CIRCUIT, COMPLETE_MODULE, P3, PINS, ROOT, SHRINK_MODULE, SOURCES, WORK, download, require
+from sources import (CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, FOLD_MODULE, KEY_MODULE,
+                     P3, PINS, ROOT, SHRINK_MODULE, SOURCES, WORK, download, require)
 
 
 def extract_complete(tmp):
@@ -38,8 +40,29 @@ def extract_complete(tmp):
     callers = run(repo, CIRCUIT.package, "formal-callers")
     callers, shrink = callers.split("-- SHRINK MODULE\n")
     shrink, fold = shrink.split("-- FOLD MODULE\n")
+    fold, keys = fold.split("-- KEY MODULE\n")
     return {COMPLETE_MODULE: assertions, CALLER_MODULE: callers, SHRINK_MODULE: shrink,
-            FOLD_MODULE: render_fold(fold)}
+            FOLD_MODULE: render_fold(fold), KEY_MODULE: render_keys(repo, keys)}
+
+
+def render_keys(repo, branches):
+    src = repo / CIRCUIT.directory / "src"
+    require("proof.path.iter().zip(proof.index.iter().rev())" in
+            (src / "merkle_tree.rs").read_text(), "Unexpected path order")
+    require("vk_merkle_proofs.into_iter().zip(values).zip(digests)" in
+            (src / "machine/vkey_proof.rs").read_text(), "Unexpected batch order")
+    model = (ROOT / "scripts/recursion/KeyPaths.lean.in").read_text()
+    chip = repo / "crates/recursion/core/src/chips/select.rs"
+    lines = chip.read_text().splitlines()
+    inputs = {"in1": "node i", "in2": "sibling i"}
+    for slot, marker in enumerate(["@LEFT@", "@RIGHT@"], 1):
+        offset = 235 + (slot - 1) * 4
+        require(lines[offset].strip() == f"local.vals.out{slot},", "Unexpected Select output")
+        expr = lines[offset + 1].strip().replace("local.vals.", "").replace("AB::Expr::ONE", "1")
+        match = re.fullmatch(r"bit \* (in[12]) \+ \(1 - bit\) \* (in[12]),", expr)
+        require(match, "Unexpected Select constraints")
+        model = model.replace(marker, f"bit * {inputs[match[1]]} + (1 - bit) * {inputs[match[2]]}")
+    return model.replace("@KEYS@", branches.rstrip())
 
 
 def host_guards(prover):
@@ -90,6 +113,7 @@ def instrument_callers(src):
     for name, first, last in [("init", 136, 161), ("loop", 395, 654), ("snapshot", 657, 672)]:
         fold = fold.replace(f"// @{name}", "\n".join(lines[first - 1:last]))
     (machine / "formal_callers/fold.rs").write_text(fold)
+    shutil.copyfile(ROOT / "scripts/recursion/keys.rs", machine / "formal_callers/keys.rs")
     host = host_guards(src.parents[2] / "prover/src")
     (machine / "formal_callers.rs").write_text(template.replace("    // @host", host))
     with (machine / "mod.rs").open("a") as stream:

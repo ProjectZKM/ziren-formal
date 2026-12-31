@@ -109,6 +109,7 @@ COMPLETE_MODULE = Path("Extraction", CIRCUIT.project, CIRCUIT.module, "AssertCom
 CALLER_MODULE = COMPLETE_MODULE.with_name("Callers.lean")
 SHRINK_MODULE = COMPLETE_MODULE.with_name("Shrink.lean")
 FOLD_MODULE = COMPLETE_MODULE.with_name("Compose.lean")
+KEY_MODULE = COMPLETE_MODULE.with_name("KeyPaths.lean")
 
 
 def metis():

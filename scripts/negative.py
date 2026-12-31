@@ -5,7 +5,8 @@ import shutil
 import subprocess
 import tempfile
 
-from sources import AGG, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, FOLD_MODULE, PROVER, ROOT, SHRINK_MODULE, WHIR, WORK, require
+from sources import (AGG, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, FOLD_MODULE,
+                     KEY_MODULE, PROVER, ROOT, SHRINK_MODULE, WHIR, WORK, require)
 
 
 # Each target belongs to a distinct Lean module and is built independently.
@@ -68,6 +69,9 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     (root / ".lake").mkdir()
     (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
     # Test dependents before mutating their imports.
+    check_cases(root, [(KEY_MODULE, "select_eq", "bit * sibling i", "bit * node i")])
+    check_cases(root, [(KEY_MODULE, "path_eq", "p.index.reverse.zip", "p.index.zip")])
+    check_cases(root, [(KEY_MODULE, "compare_eq", "true => expected", "true => value")])
     check_cases(root, [(FOLD_MODULE, "step_iff", "a.nextPC = b.startPC", "a.nextPC = b.nextPC")])
     check_cases(root, [(FOLD_MODULE, "step_output", "a.globalSum i + b.globalSum i",
                         "a.globalSum i - b.globalSum i")])

@@ -13,3 +13,5 @@ import Claims
 #print axioms Formal.compose_shrink
 #print axioms Formal.compose_iff
 #print axioms Formal.compress_shrink
+#print axioms Formal.keys_iff
+#print axioms Formal.keys_open
