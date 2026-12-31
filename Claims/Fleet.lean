@@ -1,4 +1,4 @@
-import Fleet.Traces
+import Projects.ZkmFleet.Traces
 
 open Fleet.GPU Fleet.Leases Lib.StateMachine
 

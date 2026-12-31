@@ -56,46 +56,46 @@ check-ir:
 .PHONY: check-bitvm check-bitvm-graph check-bitvm-timelocks check-bitvm-rust check-bitvm-tla
 check-bitvm: check-bitvm-graph check-bitvm-timelocks
 	lake build +Claims.BitVM
-	lake env python3 BitVM/negative.py
+	lake env python3 Projects/BitVMNode/BitvmGc/negative.py
 
 check-bitvm-graph:
-	lake env python3 BitVM/Graph/check.py
+	lake env python3 Projects/BitVMNode/BitvmGc/Graph/check.py
 
 check-bitvm-timelocks:
-	lake env python3 BitVM/Timelocks/check.py
+	lake env python3 Projects/BitVMNode/BitvmGc/Timelocks/check.py
 
 check-bitvm-rust:
-	python3 BitVM/upstream.py rust
+	python3 Projects/BitVMNode/BitvmGc/upstream.py rust
 
 check-bitvm-tla:
-	python3 BitVM/upstream.py tla
+	python3 Projects/BitVMNode/BitvmGc/upstream.py tla
 
 .PHONY: check-fleet check-fleet-native check-fleet-recovery
 check-fleet: check-fleet-app
 	lake build +Claims.Fleet +Claims.Placement
-	lake env python3 Fleet/GPU/check.py
-	lake env python3 Fleet/Leases/check.py
-	lake env python3 Fleet/Quota/check.py
-	lake env python3 Fleet/Policy/check.py
+	lake env python3 Projects/ZkmFleet/GPU/check.py
+	lake env python3 Projects/ZkmFleet/Leases/check.py
+	lake env python3 Projects/ZkmFleet/Quota/check.py
+	lake env python3 Projects/ZkmFleet/Policy/check.py
 
 check-fleet-native: check-fleet-app-native
-	python3 Fleet/upstream.py native
+	python3 Projects/ZkmFleet/upstream.py native
 
 check-fleet-recovery:
-	python3 Fleet/upstream.py recovery
+	python3 Projects/ZkmFleet/upstream.py recovery
 
 .PHONY: check-fleet-app check-fleet-app-native check-contract-proofs check-contracts
 check-fleet-app:
-	lake env python3 Fleet/App/check.py
+	lake env python3 Projects/ZkmFleet/App/check.py
 
 check-fleet-app-native:
-	python3 Fleet/App/native.py
+	python3 Projects/ZkmFleet/App/native.py
 
 check-contract-proofs:
-	lake env python3 Solidity/check.py --proof
+	lake env python3 Projects/BitVML2Contracts/check.py --proof
 
 check-contracts:
-	lake env python3 Solidity/check.py
+	lake env python3 Projects/BitVML2Contracts/check.py
 
 .PHONY: check-coverage check-vm-gate check-all
 check-coverage:
