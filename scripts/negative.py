@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 from sources import (AGG, BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE,
-                     KEY_MODULE, LOGUP_MODULE, PROGRAM_MODULE, PROVER, ROOT, SHRINK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, WHIR, WORK, require)
+                     KEY_MODULE, LEAVES_MODULE, LOGUP_MODULE, PROGRAM_MODULE, PROVER, ROOT, SHRINK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, WHIR, WORK, require)
 
 
 # Each target belongs to a distinct Lean module and is built independently.
@@ -69,6 +69,9 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     (root / ".lake").mkdir()
     (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
     # Test dependents before mutating their imports.
+    check_cases(root, [(LEAVES_MODULE, "geq_eq", "x * (1 - h)", "x * h")])
+    check_cases(root, [(LEAVES_MODULE, "adjust_eq", "then n else -n", "then n else n")])
+    check_cases(root, [(LEAVES_MODULE, "leaves_iff", "0 :: trace.reverse", "0 :: trace")])
     check_cases(root, [(TABLE_MODULE, "weights_eq", "w - w * x", "w + w * x")])
     check_cases(root, [(TABLE_MODULE, "sums_eq", "i % cols", "i % (cols + 1)")])
     check_cases(root, [(TABLE_MODULE, "table_iff", "totals.1 = -t.digest", "totals.1 = t.digest")])

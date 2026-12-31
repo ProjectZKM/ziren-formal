@@ -33,3 +33,6 @@ import Claims
 #print axioms Formal.logup_dimension
 #print axioms Formal.mle_eq
 #print axioms Formal.logup_table
+#print axioms Formal.degree_mask
+#print axioms Formal.ordinary_logup
+#print axioms Formal.recursive_balance

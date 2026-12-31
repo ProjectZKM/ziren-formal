@@ -4,6 +4,7 @@ public import Proofs.Ziren.ZkmRecursionCircuit.Sumcheck
 public import Proofs.Ziren.ZkmRecursionCircuit.Duplex
 public import Proofs.Ziren.ZkmRecursionCircuit.Logup
 public import Proofs.Ziren.ZkmRecursionCircuit.Table
+public import Proofs.Ziren.ZkmRecursionCircuit.Leaves
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal
@@ -64,5 +65,22 @@ public interaction digest and the global ratios sum to the returned value. -/
 public theorem logup_table (k : Nat) (t : Table E) (g : E) (rs : List (Layer E)) (out : State E) :
     runTable k t g rs out ↔ Balanced k t g ∧ Reduction k t.start rs out :=
   run_table_iff k t g rs out
+
+/-- On Boolean rows, the padding mask compares MSB-first words. -/
+public theorem degree_mask (hs xs : List Bool) (hlen : hs.length = xs.length) :
+    fullGeq (bits E hs) (bits E xs) = if geWord hs xs then 1 else 0 :=
+  geq_bits hs xs hlen
+
+/-- Ordinary recursive LogUp arithmetic with supplied interaction evaluations. -/
+public theorem ordinary_logup (k height : Nat) (t : Table E) (g : E) (rs : List (Layer E))
+    (row : List E) (es : List (Lookup E)) :
+    verifyOrdinary k height t g rs row es ↔ Ordinary k height t g rs row es :=
+  ordinary_iff k height t g rs row es
+
+/-- The recursive call has no global challenge and the public folder contributes zero. -/
+public theorem recursive_balance {k height : Nat} {t : Table E} {g : E} {rs : List (Layer E)}
+    {row : List E} {es : List (Lookup E)} (h : verifyOrdinary k height t g rs row es) :
+    t.amount false = 0 ∧ ∀ e ∈ es, e.isGlobal = false :=
+  local_only h
 
 end Formal

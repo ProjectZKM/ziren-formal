@@ -11,10 +11,10 @@ import tomllib
 
 from bounds import render_bounds
 from fold import render_fold
-from logup import render_logup, render_table
+from logup import render_leaves, render_logup, render_table
 from sumcheck import render_sumcheck
 from sources import (BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, KEY_MODULE,
-                     LOGUP_MODULE, P3, PINS, PROGRAM_MODULE, ROOT, SHRINK_MODULE, SOURCES, SUMCHECK_MODULE, TABLE_MODULE, WORK, download, require, unpack)
+                     LEAVES_MODULE, LOGUP_MODULE, P3, PINS, PROGRAM_MODULE, ROOT, SHRINK_MODULE, SOURCES, SUMCHECK_MODULE, TABLE_MODULE, WORK, download, require, unpack)
 
 
 def extract_complete(tmp):
@@ -48,10 +48,12 @@ def extract_complete(tmp):
     bounds, events = bounds.split("-- SUMCHECK MODULE\n")
     events, layers = events.split("-- LOGUP MODULE\n")
     layers, table = layers.split("-- TOP MODULE\n")
+    table, leaves = table.split("-- LEAF MODULE\n")
     return {COMPLETE_MODULE: assertions, CALLER_MODULE: callers, SHRINK_MODULE: shrink,
             FOLD_MODULE: render_fold(fold), KEY_MODULE: render_keys(repo, keys),
             PROGRAM_MODULE: render_programs(repo), BOUNDS_MODULE: render_bounds(bounds),
             SUMCHECK_MODULE: render_sumcheck(repo, events),
+            LEAVES_MODULE: render_leaves(repo, leaves),
             TABLE_MODULE: render_table(repo, table),
             LOGUP_MODULE: render_logup(repo, layers),
             DUPLEX_MODULE: render_duplex(tmp, repo)}
@@ -200,6 +202,10 @@ def instrument_callers(src):
     require("let columns =" in lines[555] and "evaluate_mle_ext" in lines[589], "Unexpected LogUp input")
     (machine / "formal_callers/top.rs").write_text(
         top.replace("    // @digest", lines[548]).replace("    // @top", "\n".join(lines[555:590])))
+    leaves = (ROOT / "scripts/recursion/leaves.rs").read_text()
+    require("let numerator_eval_i" in lines[424], "Unexpected LogUp leaf correction")
+    (machine / "formal_callers/leaves.rs").write_text(
+        leaves.replace("    // @update", "\n".join(lines[424:430])))
     driver = (ROOT / "scripts/recursion/programs.rs").read_text()
     for name, file, start, end in [
         ("compose", "compress_jagged.rs", 343, 350), ("shrink", "wrap.rs", 438, 445)

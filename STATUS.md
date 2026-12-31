@@ -50,3 +50,6 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.logup_dimension`|An accepted LogUp-GKR stack increases the point dimension by exactly the number of layers.|propext, Quot.sound|
 |`Formal.mle_eq`|The dense multilinear evaluation loop computes the dot product with the Boolean hypercube basis in least-significant-bit-first order.|propext, Quot.sound|
 |`Formal.logup_table`|The LogUp output checks and layers implement the table shape, nonzero denominators, local and global balances and reduction from both multilinear evaluations.|propext, Classical.choice, Quot.sound|
+|`Formal.degree_mask`|On equal-length Boolean words, the padding mask is the indicator of lexicographic greater-than-or-equal with the most significant bit first.|propext, Classical.choice, Quot.sound|
+|`Formal.ordinary_logup`|Given challenges and ordered evaluations on real and padding rows, ordinary recursive LogUp implements the balances, GKR reduction and signed, padded leaf equations.|propext, Classical.choice, Quot.sound|
+|`Formal.recursive_balance`|The ordinary recursive LogUp interface forces all interactions to be local and their table balance to be zero.|propext, Classical.choice, Quot.sound|

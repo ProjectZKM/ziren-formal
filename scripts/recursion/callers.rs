@@ -24,6 +24,7 @@ mod bounds;
 mod duplex;
 mod fold;
 mod keys;
+mod leaves;
 mod logup;
 mod programs;
 mod shrink;
@@ -245,6 +246,7 @@ pub fn run() {
     duplex::run();
     logup::run();
     top::run();
+    leaves::run();
 }
 
 pub(crate) fn observe(id: u32) {

@@ -71,3 +71,36 @@ def render_table(repo, events):
     require(events.splitlines() == expected, "Unexpected LogUp table evaluation")
     print("PASS LogUp-GKR output, local/global sums and multilinear evaluations", flush=True)
     return (ROOT / "scripts/recursion/Table.lean.in").read_text()
+
+
+def leaf(dim, send):
+    mask = "1"
+    for i in reversed(range(dim)):
+        factor = f"(((1-x{i})*(1-h{i}))+(x{i}*h{i}))"
+        mask = f"(({factor}*{mask})+(x{i}*(1-h{i})))"
+    n = f"(n-(pn*{mask}))"
+    return [f"{n}=N" if send else f"(-{n})=N", f"(d+((1-pd)*{mask}))=D", "END"]
+
+
+def render_leaves(repo, events):
+    src = repo / "crates/recursion/circuit/src"
+    for name, line, padding in [("compress_jagged", 382, "_"), ("wrap", 480, "")]:
+        code = (src / f"machine/{name}.rs").read_text().splitlines()
+        require(any("noop_eval_public_values_fn::<C>()" in row for row in code[:line]),
+                "Unexpected public-values folder")
+        require([row.strip() for row in code[line - 1:line + 2]] ==
+                [padding + "eval_public_values_fn,", padding + "jagged_evaluator_fn,", "None,"],
+                "Unexpected recursive shard interface")
+    code = (src / "logup_gkr.rs").read_text()
+    for marker in ["round_proofs.len() + 1,", "eval_point.split_at(log_num_interactions)",
+                   "builder.assert_ext_eq(*claimed, *expected);", "point_extended.push(SymbolicExt::ZERO)",
+                   "trace_point.iter().rev()", "None => geq_eval", "lookup.is_global()",
+                   "numerator_values.resize(1usize << interaction_point.len(), SymbolicExt::ZERO)",
+                   "denominator_values.resize(1usize << interaction_point.len(), SymbolicExt::ONE)",
+                   "builder.assert_ext_eq(numerator_eval, expected_numerator)",
+                   "builder.assert_ext_eq(denominator_eval, expected_denominator)"]:
+        require(marker in code, f"Unexpected LogUp leaf interface at {marker}")
+    expected = [row for dim in (1, 3, 5) for send in (False, True) for row in leaf(dim, send)]
+    require(events.splitlines() == expected, "Unexpected LogUp leaf adjustments")
+    print("PASS ordinary LogUp folder, degree masks and leaf equations on both stages", flush=True)
+    return (ROOT / "scripts/recursion/Leaves.lean.in").read_text()
