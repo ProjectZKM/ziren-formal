@@ -248,6 +248,10 @@ The scoped Plonky3 extraction starts from named functions and the parameter inst
 
 Hax extraction targets `thumbv7em-none-eabi` to select portable scalar paths. On the reference run Charon used rustc's default sysroot after the optional Miri setup was unavailable. The native checks run on the host. Neither method proves equivalence to a specific compiled binary, optimized SIMD implementation or GPU kernel.
 
+## Ziren ALU rows
+
+The [ALU proofs](Projects/Ziren/ZkmCoreMachine/Alu/README.md) cover the register forms of SLT, SLTU, AND, OR, XOR, NOR and SLL. They trust the pinned Picus extractor for selector specialization, port identification and translation of the Rust AIR. The checker replaces four opaque byte relations with membership in the extracted Byte table. The proofs use the byte bounds that Picus attaches to register reads. Balanced buses, sound lookups and program fetch must justify those bounds, table membership and the opcode, register indices and register-zero flag. The existence theorems choose one frame for each operand pair and leave trace generation open.
+
 ## BitVM
 
 The [graph extractor](Projects/BitVMNode/BitvmGc/Graph/src/main.rs) resolves transaction roles and input indices. The [timelock extractor](Projects/BitVMNode/BitvmGc/Timelocks/src/main.rs) translates the validator and its helpers. Both trust Rust syntax resolution and the correspondence between their projected operations and the source. The [composition theorem](Claims/BitVM.lean) assumes preservation of outpoints, single spending, relative lock enforcement and explicit confirmation bounds. The [upstream checks](Projects/BitVMNode/BitvmGc/README.md#reproduction) exercise concrete constructors and finite models. The Lean argument uses neither TLC output nor test results as axioms.
@@ -256,7 +260,7 @@ The [Take1 claims](Claims/Take1.lean) take BIP68 enforcement of the [extracted s
 
 ## What remains open
 
-* **Ziren** — AIR constraints, the interpretation of segments as VM executions, compilation and full verifier correctness remain open.
+* **Ziren** — AIR constraints outside the listed row theorems, the interpretation of segments as VM executions, compilation and full verifier correctness remain open.
 * **Metis** — the original iterator, macro expansion, ABI, aggregation and settlement logic remain outside the Lean proof.
 * **Bitcoin** — the [live KoalaBear fragment](docs/bitcoin-tape.md) assumes valid wire origins, numerical semantics for the two guard gadgets and arithmetic correctness on canonical inputs. Gate equivalence, input-width inference, liveness, other instructions and the full verifier remain open.
 

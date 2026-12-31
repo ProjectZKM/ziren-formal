@@ -25,8 +25,8 @@ check-settlement-native:
 	lake build +Claims.Settlement +Claims.HappySettlement
 	lake env python3 Composition/BitVM/check.py --native
 
-.PHONY: check-vm check-vm-addsub check-vm-cpu check-vm-memory check-vm-lookup
-check-vm: check-vm-addsub check-vm-cpu check-vm-memory check-vm-lookup check-vm-legacy
+.PHONY: check-vm check-vm-addsub check-vm-alu check-vm-cpu check-vm-memory check-vm-lookup
+check-vm: check-vm-addsub check-vm-alu check-vm-cpu check-vm-memory check-vm-lookup check-vm-legacy
 
 check-vm-cpu:
 	lake env python3 Projects/Ziren/ZkmCoreMachine/CPU/check.py
@@ -39,6 +39,14 @@ check-vm-lookup:
 
 check-vm-addsub:
 	lake env python3 Projects/Ziren/ZkmCoreMachine/AddSub/check.py
+
+.PHONY: check-vm-alu-negative
+check-all: check-vm-alu-negative
+check-vm-alu:
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Alu/check.py
+
+check-vm-alu-negative:
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Alu/negative.py
 
 proof:
 	lake build

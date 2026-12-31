@@ -5,6 +5,7 @@ The default `make check` requires `make check-vm`. Each target below also runs i
 | Target | Checked scope | Declarations |
 |---|---|---:|
 | `check-vm-addsub` | [AddSub](AddSub/README.md) determinism, ISA arithmetic and local witnesses | 11 |
+| `check-vm-alu` | [SLT, SLTU, AND, OR, XOR, NOR and SLL](Alu/README.md) results, opcodes, table lookups and local witnesses | 41 |
 | `check-vm-cpu` | [Jump](CPU/README.md) selection, delayed PC and state transitions | 5 |
 | `check-vm-memory` | [Memory](Memory/README.md) initialization, ordering and matched local accesses | 31 |
 | `check-vm-lookup` | [Lookup](Lookup/README.md) byte and range tables, registers and selected interactions | 24 |
