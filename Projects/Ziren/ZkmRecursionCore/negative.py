@@ -43,6 +43,22 @@ BATCHES = [
         (COMPILER, "f(self.ext_alu(DivEAssert, out, Imm::EF(C::EF::ONE), diff));",
          "f(self.ext_alu(DivE, out, Imm::EF(C::EF::ONE), diff));", "assert_ext_ne"),
     ]),
+    # The model of the compiler must return what the changed compiler returns.
+    ("Compiled", [
+        (COMPILER, "DslIr::NegE(dst, src) => f(self.ext_alu(SubE, dst, Imm::EF(C::EF::ZERO), src))",
+         "DslIr::NegE(dst, src) => f(self.ext_alu(SubE, dst, Imm::EF(C::EF::ONE), src))", "coverage_eq"),
+    ]),
+    ("Compiled", [
+        (COMPILER, "out2: dst2.write(self),\n                in1: lhs.read(self),\n                in2: rhs.read(self),",
+         "out2: dst2.write(self),\n                in1: rhs.read(self),\n                in2: lhs.read(self),",
+         "coverage_eq"),
+    ]),
+    # The completion checks use this operation, so both samples change.
+    ("Compiled", [
+        (COMPILER, "DslIr::SubFI(dst, lhs, rhs) => f(self.base_alu(SubF, dst, lhs, Imm::F(rhs)))",
+         "DslIr::SubFI(dst, lhs, rhs) => f(self.base_alu(SubF, dst, Imm::F(rhs), lhs))",
+         "coverage_eq completion_eq"),
+    ]),
 ]
 MACHINE = "crates/recursion/core/src/machine.rs"
 # Altered statements. Each must fail in its own proof.
@@ -50,6 +66,10 @@ CLAIMS = [
     ("Memory", "memory_exists", "∀ a ∈ R, a.mult ≠ 0 → mem", "∀ a ∈ R, mem"),
     ("Programs", "select_iff", "single (mem bit 0 * mem in2 0", "single (mem bit 0 * mem in1 0"),
     ("Programs", "chain_values", "x + 2 * a) (mem felt 0)", "2 * x + a) (mem felt 0)"),
+    ("Lowering", "compile_demand", "≤ out.state.log.length", "< out.state.log.length"),
+    ("Lowering", "compile_sound", "(out.values mem) out.live", "(out.values mem) fun _ => True"),
+    ("Scalar", "scalar_sat", "Sat bits (fun j => ρ j 0) i", "Sat bits (fun j => ρ j 1) i"),
+    ("Linked", "completion_lowered", "p ⟨240 + i.val", "p ⟨232 + i.val"),
     ("HashSample", "sample_eq", "sampleOutput.map Nat.cast := by", "sampleOutput.reverse.map Nat.cast := by"),
 ]
 
@@ -104,7 +124,7 @@ def main():
                 replace(repo / file, before, after)
             for path, text in render(probe(repo)).items():
                 (root / path).write_text(text)
-            reject(root, module, [theorem for *_, theorem in cases], only=True)
+            reject(root, module, [name for *_, theorem in cases for name in theorem.split()], only=True)
             for file, _, _, theorem in cases:
                 print(f"PASS {Path(file).name} mutation rejected by {theorem}", flush=True)
             for file, text in originals.items():

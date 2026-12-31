@@ -1,10 +1,11 @@
-"""Compare statements and AIR coordinates with Ziren's own pin_statements scanner."""
+"""Compare statements and AIR coordinates with the vendored Ziren pin_statements scanner."""
 from collections import Counter
 import json
 from pathlib import Path
 import sys
 
 from archive import require
+from vm import zirendet
 
 HERE = Path(__file__).resolve().parent
 GROUPS = ("AIR", "ports", "assumptions", "statement")
@@ -49,9 +50,18 @@ def totals(source):
                            for field in ("deterministic", "selectors", "opaque")))
 
 
-def inventory(repo, snapshot, chips):
-    sys.path.insert(0, str(repo / "crates/fv/lean4/check"))
+def scanner():
+    """Load pin_statements.py from the vendored tree, never from a Ziren checkout."""
+    source = zirendet() / "check"
+    sys.path.insert(0, str(source))
     import pin_statements as pins
+    require(Path(pins.__file__).resolve() == source / "pin_statements.py",
+            "Unexpected Picus statement scanner")
+    return pins
+
+
+def inventory(snapshot, chips):
+    pins = scanner()
     old = summarize(snapshot / "generated", pins)
     new = summarize(chips, pins)
     print("chips, determinism, selectors, opaque helpers", flush=True)
@@ -60,5 +70,5 @@ def inventory(repo, snapshot, chips):
 
 
 if __name__ == "__main__":
-    repo, snapshot, chips, out = map(Path, sys.argv[1:])
-    out.write_text(json.dumps(inventory(repo, snapshot, chips), indent=2, sort_keys=True) + "\n")
+    snapshot, chips, out = map(Path, sys.argv[1:])
+    out.write_text(json.dumps(inventory(snapshot, chips), indent=2, sort_keys=True) + "\n")

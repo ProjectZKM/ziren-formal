@@ -1,6 +1,8 @@
 import Claims.Arithmetic
 import Claims.Bitcoin
 import Claims.Gates
+import Claims.Builder
+import Claims.Tape
 import Claims.Encoding
 import Claims.Recursion
 import Claims.Programs
@@ -18,5 +20,8 @@ import Claims.Placement
 import Claims.Whir
 import Claims.Transcript
 import Claims.Stream
+import Claims.Pcs
+import Claims.Soundness
 import Claims.Machine
 import Claims.Circuits
+import Claims.Lowering

@@ -35,7 +35,7 @@ Each revision has eight interface claims. The other 121 historical and
 audited against the project axiom list. The two revisions describe
 different AIRs, so their totals are reported separately.
 
-The pinned `crates/fv/lean4/check/pin_statements.py` scanner reports equal
+The vendored [pin_statements.py](../../ZirenDet/lean4/check/pin_statements.py) scanner reports equal
 theorem headers, ordered outputs and port aliases. Each opcode has 14
 outputs. Input arities fell from 20 to 19 for AddSubImm and BitwiseImm
 and from 17 to 16 for ShiftLeftImm. The current input origins omit

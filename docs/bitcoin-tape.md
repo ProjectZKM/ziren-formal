@@ -1,4 +1,72 @@
-# KoalaBear operations in the Bitcoin tape
+# The Bitcoin tape
+
+The Bitcoin STARK verifier records its checks as a tape of operations and [translates](https://github.com/GOATNetwork/bitcoin-stark-verifier/blob/82a7b505b668038704ef90ddca1bed2191863d14/whir-gc/src/binary_tape.rs#L559) the tape into one Boolean circuit. The output bit of the circuit is the verdict. This page describes two results. [Formal.tape_translation](../Claims/Tape.lean) covers complete tapes with all sixteen operations. The later sections treat the KoalaBear operations on their own, which was the first step.
+
+## Complete tapes
+
+A [tape](../Projects/BitcoinStarkVerifier/WhirGc/Spec/Program.lean) is a list of operations. Each one reads earlier variables or literals and either fails or defines new 128-bit values. `Accepts` states that no operation fails. The [translator](../Projects/BitcoinStarkVerifier/WhirGc/Model/Translate.lean) follows the Rust function, including liveness, input widths, the omission of trivial checks and the order of the gates.
+
+For every well-formed tape $T$, every input assignment $x$ and every assignment $v$ of the wires that satisfies the circuit,
+
+```math
+v(\mathrm{out}) = 1 \iff \mathrm{Accepts}\bigl(T,\ n \mapsto x_n \bmod 2^{w_n}\bigr).
+```
+
+Here $w_n$ is the inferred width of input $n$, which is the number of its circuit inputs. `Formal.tape_assignment` gives such an assignment for each $x$. `Formal.tape_circuit` shows that the gates and the output wire do not depend on $x$. A tape is well formed if operands name earlier variables and the limits asserted or presupposed by the translator hold. These limits are canonical KoalaBear literals, at most 16 operands of `FromBytes`, at most 128 of `Transpose` and enough slots for a `Blake3Slots` message.
+
+### Builder
+
+The pinned [circuit builders](https://github.com/GOATNetwork/bitvm-gc/blob/10083d4a63eb08a344dc40ee84bc11394b218a89/garbled-snark-verifier/src/circuits/sect233k1/builder.rs#L434-L496) return a constant or an operand instead of some requested gates. The [rules](../Projects/BitcoinStarkVerifier/WhirGc/Generated/Builder.lean) are recorded from `CircuitAdapter`, `Count`, `Eval`, `Plan` and `Streaming`, which agree on all 30 combinations of operation and operand class. `Formal.builder_request` proves that the returned wire carries the value of the requested gate in every satisfying assignment. `Formal.builder_gadget` extends this to a recorded gadget on arbitrary host wires. `Formal.builder_evaluation` shows that a circuit has exactly one satisfying assignment on its wires for the given input bits.
+
+`Formal.output_conjunction` proves that folding checks into the output wire yields the conjunction of the old output and all new checks.
+
+### Operations
+
+`Formal.tape_operation` treats each operation on any wires that carry its operands. The new checks are all one exactly when the operation succeeds, and then the new variables carry its results.
+
+| Operation | Meaning | Evidence for the gates |
+|---|---|---|
+| `Input` | The low $w_n$ bits of input $n$ | Input wires, zero padding |
+| `Add` | XOR, addition in $\mathbb F_{2^{128}}$ | Lean model |
+| `Mul`, `Square` | Product and square in $\mathbb F_{2^{128}}$ | Recorded gates, all inputs |
+| `Inv` | Inverse, fails on zero | Recorded call chain of the two gadgets above |
+| `AssertEq`, `AssertNonZero` | Fails unless equal, or on zero | Lean model |
+| `ToBytes`, `FromBytes`, `ByteBits` | Little-endian split and join, operands below 256 | Wiring and range checks |
+| `Transpose` | Bit matrix read by column | Wiring |
+| `Select` | One of two values, selector below 2 | Lean model |
+| `Blake3`, `Blake3Slots` | Digest of the bytes, zero padding after the message | Recorded mixing gates and schedule |
+| `MerkleNode` | Digest of two pairs in the order given by a bit | As above, with a multiplexer |
+| `Kb` | KoalaBear Add, Sub and Mul on canonical operands | Recorded gates, see below |
+
+The field is the [Wiedemann tower](../Projects/BitcoinStarkVerifier/WhirGc/Spec/Tower.lean) that Plonky3 uses. Level $k+1$ adjoins a root of $X^2+\alpha_kX+1$, where $\alpha_k$ is the root adjoined before. Lean proves that each polynomial is irreducible, so the top level is a field with $2^{128}$ elements. The operations therefore need no assumption about the field.
+
+The [hash specification](../Projects/BitcoinStarkVerifier/WhirGc/Spec/Blake3.lean) follows the Blake3 paper with its compression function, chunk chain and binary tree. `Formal.blake3_circuit` holds for messages of every length. It includes a proof that the chaining-value stack of the reference implementation evaluates the tree. `Formal.blake3_vectors` checks three published test vectors in the Lean kernel. The circuit result concerns the function computed. It makes no statement about collision resistance.
+
+### Liveness and widths
+
+`Formal.tape_liveness` shows that dead operations and unread inputs do not affect the verdict. `Formal.tape_widths` shows that an accepted run loses no input bit, under one condition. The byte inference marks both data operands of a selection whose output must be a byte, although the run only constrains the selected one. The condition requires a byte on both sides of these selections. `Formal.tape_completeness` concludes that the circuit accepts such a run.
+
+The condition is necessary. The last example in [Tape.lean](../Claims/Tape.lean) has an accepted run whose first input is 300. The selection does not take it, and the circuit has only eight wires for it. This affects which honest proofs have a circuit and leaves soundness intact. Upstream states the rule in the [module description](https://github.com/GOATNetwork/bitcoin-stark-verifier/blob/82a7b505b668038704ef90ddca1bed2191863d14/whir-gc/src/binary_tape.rs#L30-L37) and asserts that the recorded honest value is a byte, so translation stops instead of dropping bits.
+
+### Correspondence with the source
+
+The theorems concern the Lean translator with recorded gadgets. Two comparisons connect it with the Rust function.
+
+* The [recorder](../Projects/BitcoinStarkVerifier/WhirGc/extractor/translate.rs) compiles the pinned `translate` with its analyses and the pinned builder. Stand-ins replace the large gadgets and log each argument and result wire. For 32 tapes `Formal.translator_cases` proves that the Lean translator emits the same number of rows, the same fingerprint and the same output wire. The tapes cover every operation, operand source and inference rule. A fingerprint consists of two polynomial hashes of all rows.
+* `make check-bitcoin` evaluates the Lean translator on 200 pseudorandom tapes and 14 hash lengths up to 7000 bytes. It also compares the 32 circuits with all original gadgets, 958848 rows in total. These are tests in the Lean interpreter.
+
+The [inventory](../Projects/BitcoinStarkVerifier/WhirGc/modules.toml) registers each file of the component's `Generated` and `Model` directories. Recorders reproduce the generated modules byte for byte. The five hand-written [models](../Projects/BitcoinStarkVerifier/WhirGc/Model) of Rust code are the builder, the small gadgets, the hasher, the assembled library and the translator. Each has a digest of the reviewed text, a digest of the Rust ranges it follows and one of the two comparisons above in its interpreter form. The [specifications](../Projects/BitcoinStarkVerifier/WhirGc/Spec) of the tower, Blake3 and the tape operations are independent of the circuit.
+
+Agreement on all other tapes rests on these tests and on inspection. The same holds for the uniformity of the recorded gadgets over all wirings.
+
+The remaining limits of the tape result are as follows.
+
+* The meaning of the operations is transcribed from the documentation of the translator and the [`run` function](https://github.com/ProjectZKM/Ziren/blob/80af2779c17d4aa40ba2cafdea21734812892b4e/crates/binary-recursion/src/tape.rs#L353) of the recorder in Ziren. Tape versions 1 and 3 have no counterpart there. The tower basis follows the documentation of `tower.rs`. Upstream tests compare that module with Plonky3, and this repository does not repeat the comparison.
+* The translator creates separate circuit inputs if a tape reads one input twice. The theorem gives both groups the same bits. Ziren numbers each read of the proof once, and Lean does not check this for a given tape.
+* The parser, the release of wires after their last use, value checking, gate counts and early termination are outside the model. Reuse of wire slots by `Streaming` and garbling are open.
+* No recorded tape of the complete verifier is part of the check. That the tape expresses the STARK verifier remains open.
+
+## KoalaBear operations
 
 The [translator](https://github.com/GOATNetwork/bitcoin-stark-verifier/blob/82a7b505b668038704ef90ddca1bed2191863d14/whir-gc/src/binary_tape.rs#L771-L806) builds a Boolean circuit for each live `TOp::Kb`. It calls the [KoalaBear gadgets](https://github.com/GOATNetwork/bitcoin-stark-verifier/blob/82a7b505b668038704ef90ddca1bed2191863d14/whir-gc/src/koala.rs#L280-L358). The [Hax extraction](../Projects/BitcoinStarkVerifier/WhirGc/Generated/Funs.lean) of `KbOp::apply` serves as the scalar reference. Its direct callers in this revision are [upstream tests](https://github.com/GOATNetwork/bitcoin-stark-verifier/blob/82a7b505b668038704ef90ddca1bed2191863d14/whir-gc/tests/koalabear_ops.rs#L80-L85).
 
@@ -45,18 +113,20 @@ The link from the gate lists to the Rust source rests on the recorder. By inspec
 
 The following remain trusted or open.
 
-* The source slices, the recorder and rustc are trusted. The uniformity of the requests over all wirings and the correctness of the builder simplifications have finite tests and no Lean proof.
-* The production translator is generic over `ValuedBuilder`. Its streaming builders are outside the check.
-* The conjunction of the checks into the output bit comes from the tape extraction.
-* Garbling, parsing, input-width inference, liveness, register allocation, other tape operations and the complete verifier remain open.
+* The source slices, the recorder and rustc are trusted. The uniformity of the requests over all wirings has finite tests and no Lean proof.
+* The traces of this section contain live KoalaBear operations only. Builder simplifications, the conjunction of the checks and all other operations are covered by [complete tapes](#complete-tapes), with the limits stated there.
 
 ## Reproduction
 
-With the [repository toolchain](../README.md), run the focused checks below. The repository-wide `make check` also regenerates the scalar Hax modules. The `make negative` target checks changes to the high-bit guard, the arithmetic dispatch and the recorded gates. The `make check-bitcoin` target compares both generated modules with the pinned source. It also alters five Rust fragments and requires the corresponding comparison in Lean to fail.
+With the [repository toolchain](../README.md), run the focused checks below. The repository-wide `make check` also regenerates the scalar Hax modules. The `make negative` target checks changes to the high-bit guard, the arithmetic dispatch, the folding rules, the analyses and the recorded gates. The `make check-bitcoin` target compares all generated modules with the pinned source. It alters nine gadget fragments and requires the corresponding comparison in Lean to fail. It also alters fifteen fragments of the translator and requires a recorded circuit to change.
 
 ```sh
 python3 Projects/BitcoinStarkVerifier/WhirGc/extractor/bitcoin.py
 python3 Projects/BitcoinStarkVerifier/WhirGc/extractor/gates.py
+python3 Projects/BitcoinStarkVerifier/WhirGc/extractor/builder.py
+python3 Projects/BitcoinStarkVerifier/WhirGc/extractor/library.py
+python3 Projects/BitcoinStarkVerifier/WhirGc/extractor/translate.py
+python3 Projects/BitcoinStarkVerifier/WhirGc/extractor/test_tape_models.py
 make check-bitcoin
 make proof
 ```

@@ -13,7 +13,7 @@ ROOT = HERE.parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(HERE.parent))
 from sources import PINS, SOURCES, WORK, download, require
-from vm import audit, imports
+from vm import audit, detach, imports, zirendet
 
 SHA = "579be1a9aeb10567331eb2d7a687cda16c08392abe808b1c57dceec42bd6fc3b"
 CHIP = Path("ZirenDet/Chips/Jump.lean")
@@ -31,7 +31,7 @@ def extract(stage):
              archive, pin["archive_sha256"])
     with tarfile.open(archive) as tar:
         tar.extractall(stage, filter="data")
-    repo = stage / f"Ziren-{rev}"
+    repo = detach(stage / f"Ziren-{rev}")
     snippets = stage / "empty"
     snippets.mkdir()
     env = dict(os.environ, CARGO_TARGET_DIR=str(WORK / "vm-target"),
@@ -48,7 +48,7 @@ def extract(stage):
                     "".join("".join(lines[a - 1:b]) for a, b in parts))
     field = Path("ZirenDet/Spec/Field.lean")
     (stage / field.parent).mkdir(exist_ok=True, parents=True)
-    shutil.copyfile(repo / "crates/fv/lean4" / field, stage / field)
+    shutil.copyfile(zirendet() / field, stage / field)
     imports(stage / field, ["Mathlib"], ["Mathlib.Algebra.Field.ZMod", "Mathlib.Tactic.NormNum.Prime"])
     opcode = subprocess.check_output(["cargo", "run", "--quiet", "--locked", "--", repo],
                                      cwd=HERE, env=env, text=True)

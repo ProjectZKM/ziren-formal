@@ -17,7 +17,7 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE.parents[1]))
 from archive import SHA, unpack
 from sources import PINS, ROOT, WORK, require
-from vm import imports
+from vm import imports, zirendet
 
 # These archived proofs are required negative controls. For each of them
 # we also check the current Picus proof of the very same declaration.
@@ -307,20 +307,20 @@ def prepare(stage):
     base(repo, stage)
     lean = stage / "base"
     current = lean / "ZirenDet/Chips"
-    index = inventory(repo, snapshot, current)
+    index = inventory(snapshot, current)
     pins = {rev: {name: fingerprint(row) for name, row in chips.items()}
             for rev, chips in index.items()}
     require(pins == json.loads((legacy_dir / "pins.json").read_text()),
             "Review the legacy inventory first")
 
-    # inventory() loaded this scanner from repo/crates/fv/lean4/check.
+    # inventory() loaded this scanner from the vendored ZirenDet/lean4/check.
     import pin_statements as scanner
     for chip in select(index):
         old = interface(snapshot / f"generated/{chip}.lean", scanner)
         new = interface(current / f"{chip}.lean", scanner)
         compare_interfaces(chip, old, new)
 
-    upstream = repo / "crates/fv/lean4/ZirenDet"
+    upstream = zirendet() / "ZirenDet"
     env = prelude(lean, upstream)
     helper = Path("ZirenDet/Proof/OneHot.lean")
     (lean / helper).write_bytes((upstream / "Proof/OneHot.lean").read_bytes())

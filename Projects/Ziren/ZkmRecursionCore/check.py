@@ -2,12 +2,13 @@
 import argparse
 import os
 from pathlib import Path
+import re
 import sys
 from tempfile import TemporaryDirectory
 import tomllib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "extractor"))
-from render import probe, render
+from render import MODULE, probe, render
 from probe import unpack_ziren
 from sources import CIRCUIT, P3, ROOT, WORK, require
 
@@ -25,6 +26,21 @@ def check_layers(repo):
     print("PASS the Keccak layers are entered only for a layered chip", flush=True)
 
 
+def check_kinds(repo, outputs):
+    """The model has one operation for each kind the pinned compiler accepts, and the sample uses every one."""
+    model = (ROOT / MODULE / "Model/Compiler.lean").read_text()
+    start = model.index("inductive Ir where")
+    kinds = set(re.findall(r"\| (\w+)", model[start:model.index("\n\n", start)]))
+    compiler = (repo / "crates/recursion/compiler/src/circuit/compiler.rs").read_text()
+    accepted = set(re.findall(r"DslIr::(\w+)", compiler)) - {"Parallel"}
+    require(kinds == accepted, f"The model and the compiler differ in {sorted(kinds ^ accepted)}")
+    sample = outputs[MODULE / "Generated/Compiled.lean"]
+    sample = sample[sample.index("def coverageIr"):sample.index("def coverageOps")]
+    used = set(re.findall(r"^  \.(\w+)", sample, re.M))
+    require(used == kinds, f"The coverage program lacks {sorted(kinds - used)}")
+    print(f"PASS the model and the coverage program have the {len(kinds)} kinds the compiler accepts", flush=True)
+
+
 def main(write):
     toolchain()
     WORK.mkdir(exist_ok=True)
@@ -32,6 +48,7 @@ def main(write):
         repo = unpack_ziren(Path(directory))
         check_layers(repo)
         outputs = render(probe(repo))
+        check_kinds(repo, outputs)
     for path, text in outputs.items():
         if write:
             (ROOT / path).write_text(text)

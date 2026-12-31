@@ -1,7 +1,7 @@
 """Build the exact ZirenDet import closure for the generated chip files.
 
-Run in the pinned Lake environment. The caller supplies a verified
-crates/fv/lean4 tree and a separate writable directory. All imports, tactics
+Run in the pinned Lake environment. The caller supplies the vendored
+ZirenDet/lean4 tree and a separate writable directory. All imports, tactics
 and proof bodies are copied byte for byte.
 """
 import argparse
@@ -91,7 +91,7 @@ def audit(build, graph):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path, help="pinned crates/fv/lean4 directory")
+    parser.add_argument("source", type=Path, help="vendored ZirenDet/lean4 directory")
     parser.add_argument("build", type=Path, help="isolated destination for Lean sources and oleans")
     parser.add_argument("--jobs", type=int, default=2)
     actions = parser.add_mutually_exclusive_group()

@@ -1,0 +1,316 @@
+diff -ruN a/crates/fv/picus/src/lean.rs b/crates/fv/picus/src/lean.rs
+--- a/crates/fv/picus/src/lean.rs
++++ b/crates/fv/picus/src/lean.rs
+@@ -2901,3 +2901,55 @@
+     }
+     Ok(())
+ }
++
++/// Writes `<out_dir>/ZirenDet/Forms/<Chip>.json`: the column layout of the chip and, for every
++/// module, the provenance of each conjunct of its Lean `constraints`.  The conjuncts are
++/// rendered by the functions that write the Lean file.  Metadata only.
++pub fn write_forms(
++    program: &PicusProgram,
++    chip: &str,
++    out_dir: &Path,
++    info: &zkm_pcs::PicusInfo,
++    layout: &crate::lower::VarLayout,
++) -> io::Result<PathBuf> {
++    let esc = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
++    let dir = out_dir.join("ZirenDet").join("Forms");
++    fs::create_dir_all(&dir)?;
++    let path = dir.join(format!("{}.json", lean_ident(chip)));
++    let mut f = fs::File::create(&path)?;
++    let mut fields: Vec<(usize, usize, &String)> =
++        info.name_to_colrange.iter().map(|(n, (s, e))| (*s, *e, n)).collect();
++    fields.sort();
++    let fields: Vec<String> =
++        fields.iter().map(|(s, e, n)| format!("[\"{}\",{s},{e}]", esc(n))).collect();
++    let selectors: Vec<String> = info
++        .selector_indices
++        .iter()
++        .map(|(c, n)| format!("[{c},\"{}\"]", esc(n)))
++        .collect();
++    let is_real = info.is_real_index.map_or("null".to_string(), |i| i.to_string());
++    writeln!(f, "{{\"chip\":\"{}\",\"width\":{},\"prep_width\":{},\"num_public\":{},\"fresh_base\":{},",
++        esc(chip), layout.main_width, layout.prep_width, layout.num_public, layout.fresh_base())?;
++    writeln!(f, "\"fields\":[{}],\"selectors\":[{}],\"is_real\":{is_real},", fields.join(","), selectors.join(","))?;
++    writeln!(f, "\"modules\":[")?;
++    let forms = crate::picus_builder::MODULE_FORMS.lock().unwrap();
++    let modules: Vec<&PicusModule> = program.modules().values().filter(|m| !is_abstract(m)).collect();
++    for (k, m) in modules.iter().enumerate() {
++        let form = forms.get(&m.name).cloned().unwrap_or_default();
++        assert_eq!(form.constraint_origins.len(), m.constraints.len(), "origins of {}", m.name);
++        assert_eq!(form.call_origins.len(), m.calls.len(), "call origins of {}", m.name);
++        let env: Vec<String> = form.env.iter().map(|(c, v)| format!("[{c},{v}]")).collect();
++        writeln!(f, "{{\"name\":\"{}\",\"ident\":\"{}\",\"env\":[{}],\"conjuncts\":[",
++            esc(&m.name), esc(&lean_ident(&m.name)), env.join(","))?;
++        let rendered = m.constraints.iter().map(render_constraint).chain(m.calls.iter().map(render_call));
++        let origins = form.constraint_origins.iter().chain(&form.call_origins);
++        let rows: Vec<String> = rendered
++            .zip(origins)
++            .map(|(c, o)| format!("[\"{}\",{o}]", esc(&c)))
++            .collect();
++        writeln!(f, "{}", rows.join(",\n"))?;
++        writeln!(f, "]}}{}", if k + 1 == modules.len() { "" } else { "," })?;
++    }
++    writeln!(f, "]}}")?;
++    Ok(path)
++}
+diff -ruN a/crates/fv/picus/src/main.rs b/crates/fv/picus/src/main.rs
+--- a/crates/fv/picus/src/main.rs
++++ b/crates/fv/picus/src/main.rs
+@@ -174,7 +174,10 @@
+ 
+ /// Extracts one chip into a program: one module per (allowed) selector, or a single module when
+ /// the chip has no selectors, plus the `top` selector-shape module.
+-fn extract_chip<A>(chip: &Chip<Felt, A>, args: &Args) -> (PicusProgram, HashMap<usize, String>)
++fn extract_chip<A>(
++    chip: &Chip<Felt, A>,
++    args: &Args,
++) -> (PicusProgram, HashMap<usize, String>, PicusInfo, VarLayout)
+ where
+     A: MachineAir<Felt> + BaseAir<Felt> + Air<PicusBuilder>,
+ {
+@@ -233,7 +236,7 @@
+         program.add_modules(&mut aux);
+         program.add_module("top", top);
+     }
+-    (program, names)
++    (program, names, picus_info, layout)
+ }
+ 
+ fn format_env(env: &BTreeMap<usize, u64>, names: &HashMap<usize, String>) -> String {
+@@ -290,7 +293,7 @@
+         println!("Extracting {} .....", chip.name());
+         let result =
+             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| extract_chip(chip, &args)));
+-        let (program, names) = match result {
++        let (program, names, info, layout) = match result {
+             Ok(x) => x,
+             Err(_) => {
+                 failures.push(chip.name());
+@@ -344,6 +347,12 @@
+             let path = lean::write_chip(&program, &chip.name(), &args.lean_out_dir, &names)
+                 .unwrap_or_else(|e| panic!("write lean for {}: {e}", chip.name()));
+             println!("  wrote {}", path.display());
++            if zkm_picus::picus_builder::forms_enabled() {
++                let path =
++                    lean::write_forms(&program, &chip.name(), &args.lean_out_dir, &info, &layout)
++                        .unwrap_or_else(|e| panic!("write forms for {}: {e}", chip.name()));
++                println!("  wrote {}", path.display());
++            }
+         }
+     }
+     if matches!(args.format, Format::Lean | Format::Both) {
+diff -ruN a/crates/fv/picus/src/picus_builder.rs b/crates/fv/picus/src/picus_builder.rs
+--- a/crates/fv/picus/src/picus_builder.rs
++++ b/crates/fv/picus/src/picus_builder.rs
+@@ -94,8 +94,66 @@
+     pub receives: Vec<(AirLookup<SymbolicExpression<Felt>>, LookupScope)>,
+     /// Gadgets the AIR marked, in evaluation order (see `MessageBuilder::annotate`).
+     pub gadgets: Vec<(&'static str, Vec<AirLookup<SymbolicExpression<Felt>>>)>,
++    /// Rust call sites of `constraints`, `sends` and `receives` (see [`site`]).
++    pub constraint_sites: Vec<String>,
++    pub send_sites: Vec<String>,
++    pub receive_sites: Vec<String>,
+ }
+ 
++/// Whether the provenance sidecar is requested (`PICUS_FORMS=1`).
++pub fn forms_enabled() -> bool {
++    std::env::var_os("PICUS_FORMS").is_some()
++}
++
++/// The Rust call chain of the AIR statement being evaluated, outermost frame first, as a JSON
++/// array of `[function, "file:line"]`.  Only frames of the machine crates are kept.  Metadata only: nothing the extraction emits depends on it.
++fn site() -> String {
++    if !forms_enabled() {
++        return "[]".to_string();
++    }
++    let text = std::backtrace::Backtrace::force_capture().to_string();
++    let mut frames: Vec<(String, String)> = Vec::new();
++    for line in text.lines() {
++        let t = line.trim_start();
++        if let Some(at) = t.strip_prefix("at ") {
++            if let Some(last) = frames.last_mut() {
++                if last.1.is_empty() {
++                    let at = at.rsplit_once(':').map_or(at, |(a, _)| a);
++                    last.1 = match at.find("/crates/") {
++                        Some(i) => at[i + 1..].to_string(),
++                        None => at.to_string(),
++                    };
++                }
++            }
++        } else if let Some((n, symbol)) = t.split_once(": ") {
++            if !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()) {
++                frames.push((symbol.to_string(), String::new()));
++            }
++        }
++    }
++    let esc = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
++    let kept: Vec<String> = frames
++        .iter()
++        .rev()
++        .filter(|(_, at)| at.starts_with("crates/") && !at.starts_with("crates/fv/"))
++        .map(|(f, at)| format!("[\"{}\",\"{}\"]", esc(f), esc(at)))
++        .collect();
++    format!("[{}]", kept.join(","))
++}
++
++/// Provenance of one extracted module: for every conjunct of the Lean `constraints`
++/// (the constraints, then the calls), the AIR statement it was lowered from.
++#[derive(Clone, Debug, Default)]
++pub struct ModuleForm {
++    pub env: BTreeMap<usize, u64>,
++    pub constraint_origins: Vec<String>,
++    pub call_origins: Vec<String>,
++}
++
++/// The [`ModuleForm`] of every module extracted in this process, by module name.
++pub static MODULE_FORMS: std::sync::Mutex<BTreeMap<String, ModuleForm>> =
++    std::sync::Mutex::new(BTreeMap::new());
++
+ impl PicusBuilder {
+     pub fn new(main_width: usize, preprocessed_width: usize) -> Self {
+         let prep_width = preprocessed_width.max(1);
+@@ -126,6 +184,9 @@
+             sends: Vec::new(),
+             receives: Vec::new(),
+             gadgets: Vec::new(),
++            constraint_sites: Vec::new(),
++            send_sites: Vec::new(),
++            receive_sites: Vec::new(),
+         }
+     }
+ }
+@@ -160,6 +221,7 @@
+     }
+ 
+     fn assert_zero<I: Into<Self::Expr>>(&mut self, x: I) {
++        self.constraint_sites.push(site());
+         self.constraints.push(x.into());
+     }
+ 
+@@ -170,10 +232,12 @@
+ 
+ impl MessageBuilder<AirLookup<SymbolicExpression<Felt>>> for PicusBuilder {
+     fn send(&mut self, message: AirLookup<SymbolicExpression<Felt>>, scope: LookupScope) {
++        self.send_sites.push(site());
+         self.sends.push((message, scope));
+     }
+ 
+     fn receive(&mut self, message: AirLookup<SymbolicExpression<Felt>>, scope: LookupScope) {
++        self.receive_sites.push(site());
+         self.receives.push((message, scope));
+     }
+ 
+@@ -289,6 +353,10 @@
+     output_origins: Vec<String>,
+     mem_reads: usize,
+     mem_writes: usize,
++    /// Origin of the statement being lowered, and of every constraint and call pushed so far.
++    origin: String,
++    constraint_origins: Vec<String>,
++    call_origins: Vec<String>,
+ }
+ 
+ impl<'a> Emitter<'a> {
+@@ -301,6 +369,7 @@
+     }
+ 
+     fn push_constraint(&mut self, c: PicusConstraint) {
++        self.constraint_origins.push(self.origin.clone());
+         self.module.constraints.push(c);
+     }
+ 
+@@ -365,6 +434,7 @@
+         }
+         let outputs: Vec<PicusExpr> =
+             if outputs.is_empty() { vec![fresh_picus_expr()] } else { outputs.to_vec() };
++        self.call_origins.push(self.origin.clone());
+         self.module.calls.push(PicusCall::new(name.to_string(), &outputs, inputs));
+     }
+ 
+@@ -880,6 +950,25 @@
+         })
+         .collect();
+     drop(plain);
++    let lookup_origin = |dir: &str, i: usize, l: &AirLookup<PicusExpr>, scope: LookupScope, at: &str| {
++        format!(
++            "{{\"kind\":\"{dir}\",\"index\":{i},\"bus\":\"{:?}\",\"scope\":\"{:?}\",\"site\":{at}}}",
++            l.kind, scope
++        )
++    };
++    let send_origins: Vec<String> = sends
++        .iter()
++        .zip(&builder.send_sites)
++        .enumerate()
++        .map(|(i, ((l, scope), at))| lookup_origin("send", i, l, *scope, at))
++        .collect();
++    let receive_origins: Vec<String> = receives
++        .iter()
++        .zip(&builder.receive_sites)
++        .enumerate()
++        .map(|(i, ((l, scope), at))| lookup_origin("receive", i, l, *scope, at))
++        .collect();
++    let constraint_sites = std::mem::take(&mut builder.constraint_sites);
+     drop(builder.constraints);
+     drop(builder.sends);
+     drop(builder.receives);
+@@ -895,15 +984,20 @@
+         output_origins: Vec::new(),
+         mem_reads: 0,
+         mem_writes: 0,
++        origin: String::new(),
++        constraint_origins: Vec::new(),
++        call_origins: Vec::new(),
+     };
+ 
+-    for c in constraints {
++    for (i, c) in constraints.into_iter().enumerate() {
+         let c = em.specialize(c);
+         if c.is_const_zero() {
+             continue;
+         }
++        em.origin = format!("{{\"kind\":\"assert\",\"index\":{i},\"site\":{}}}", constraint_sites[i]);
+         em.push_constraint(PicusConstraint::Eq(Box::new(c)));
+     }
++    em.origin = "{\"kind\":\"reify\"}".to_string();
+     for b in bindings {
+         let b = match b {
+             PicusConstraint::Eq(e) => PicusConstraint::Eq(Box::new(em.specialize(*e))),
+@@ -926,14 +1020,17 @@
+             &format!("preprocessed[{col}]"),
+         );
+     }
+-    for (l, scope) in sends {
++    for ((l, scope), origin) in sends.into_iter().zip(send_origins) {
+         let l = specialize_lookup(&em, l);
++        em.origin = origin;
+         em.handle_lookup(&l, scope, true);
+     }
+-    for (l, scope) in receives {
++    for ((l, scope), origin) in receives.into_iter().zip(receive_origins) {
+         let l = specialize_lookup(&em, l);
++        em.origin = origin;
+         em.handle_lookup(&l, scope, false);
+     }
++    em.origin = "{\"kind\":\"hint\"}".to_string();
+ 
+     let info = chip.picus_info();
+     let width = builder.layout.main_width;
+@@ -1036,6 +1133,14 @@
+         })
+         .collect();
+     CHOSEN_RELATION_HYPS.lock().unwrap().insert(em.module.name.clone(), relations);
++    MODULE_FORMS.lock().unwrap().insert(
++        em.module.name.clone(),
++        ModuleForm {
++            env: env.clone(),
++            constraint_origins: std::mem::take(&mut em.constraint_origins),
++            call_origins: std::mem::take(&mut em.call_origins),
++        },
++    );
+     (em.module, em.aux_modules)
+ }
+ 

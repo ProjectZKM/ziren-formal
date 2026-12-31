@@ -8,9 +8,9 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
 from bounds import check_bounds
 from complete import QUERY_MARKERS, check_binding, check_query
-from extract import sync_outputs
+from extract import REVIEWED as ALL_REVIEWED, sync_outputs
 from probe import RUST
-from recursion_models import GENERATED, REVIEWED, check_inventory, check_models, interpolate
+from recursion_models import GENERATED, check_inventory, check_models, interpolate
 from sources import AREA_MODULE, BRANCH_MODULE, ROOT
 
 
@@ -19,7 +19,7 @@ class ModelTests(unittest.TestCase):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        for module in REVIEWED:
+        for module in ALL_REVIEWED:
             path = self.root / module
             path.parent.mkdir(exist_ok=True, parents=True)
             shutil.copyfile(ROOT / module, path)

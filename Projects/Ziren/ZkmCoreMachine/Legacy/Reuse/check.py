@@ -18,7 +18,7 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE.parents[1]))
 from archive import SHA, unpack
 from sources import PINS, SOURCES, WORK, download, require
-from vm import audit, imports
+from vm import audit, detach, imports, zirendet
 
 CHIPS = ("AddSubImm", "BitwiseImm", "ShiftLeftImm")
 RESULTS = HERE / "results.json"
@@ -36,7 +36,7 @@ def regenerate(stage):
              archive, pin["archive_sha256"])
     with tarfile.open(archive) as tar:
         tar.extractall(stage, filter="data")
-    repo = stage / f"Ziren-{rev}"
+    repo = detach(stage / f"Ziren-{rev}")
     snippets = stage / "empty"
     snippets.mkdir()
     env = dict(os.environ, CARGO_TARGET_DIR=str(WORK / "legacy/target"),
@@ -46,7 +46,7 @@ def regenerate(stage):
                     "profile.dev.package.zkm-picus.opt-level=3", "--", *args,
                     "--derive", "--format", "lean", "--lean-out-dir", stage],
                    cwd=repo, env=env, check=True)
-    return repo / "crates/fv/lean4/ZirenDet"
+    return zirendet() / "ZirenDet"
 
 
 def prelude(stage, upstream):
@@ -70,7 +70,7 @@ def prelude(stage, upstream):
 
 
 def inspect_module(path, pins):
-    """Use the pinned Ziren statement scanner. Audit every numbered step as well."""
+    """Use the vendored Ziren statement scanner. Audit every numbered step as well."""
     chip, modules, axioms, _ = pins.scan_file(path)
     require(chip == path.stem and not axioms, f"Unexpected chip or axioms in {path}")
     entries, names = {}, set()

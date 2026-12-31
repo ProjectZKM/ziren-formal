@@ -6,6 +6,10 @@ from tempfile import TemporaryDirectory
 
 from split_interface import verify
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from archive import require
+from vm import zirendet
+
 
 def mutate(text, before, after):
     if before not in text:
@@ -63,8 +67,10 @@ def check(root, pins):
 
 if __name__ == "__main__":
     run_dir = Path(sys.argv[1])
-    [scanner] = run_dir.glob("Ziren-*/crates/fv/lean4/check")
+    scanner = zirendet() / "check"
     sys.path.insert(0, str(scanner))
     import pin_statements
+    require(Path(pin_statements.__file__).resolve() == scanner / "pin_statements.py",
+            "Unexpected Picus statement scanner")
 
     check(run_dir, pin_statements)
