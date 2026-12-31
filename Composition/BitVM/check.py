@@ -76,7 +76,7 @@ def replay(probe, path):
 
 def audit():
     subprocess.run(["lake", "build", "+Claims.Settlement"], cwd=ROOT, check=True)
-    output = subprocess.check_output(["lean", HERE / "Audit.lean"], cwd=ROOT, text=True)
+    output = subprocess.check_output(["lean", ROOT / "tests/Settlement.lean"], cwd=ROOT, text=True)
     print(output, end="")
     expected = set()
     for ns, path in [("Composition.BitVM", HERE / "Proofs.lean"),

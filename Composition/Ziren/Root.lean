@@ -1,6 +1,7 @@
 module
 
 public import Composition.Ziren.Tree
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Callers
 
 @[expose] public section
 namespace Composition.Ziren
@@ -41,7 +42,7 @@ theorem finish (kind : ShrinkKind) (cs : List (Child F W)) (flag : F)
     rw [emit, reduceRow, digest_view]
     exact compose_walk (forest.map (tree_walk f H C V n k front d)) fold
   · intro g bits
-    exact (Formal.root_replay_iff .reduce g seen out bits
+    exact (Proofs.Ziren.ZkmRecursionCircuit.root_replay_iff .reduce g seen out bits
       (finalFlag.trans shrink.1.symm)).mpr ⟨rfl, shrink.1, complete⟩
 
 theorem linked_tree (S : VerifyChild F U) (sn : Fin 249) (sa : Admission F)
@@ -57,7 +58,7 @@ theorem linked_tree (S : VerifyChild F U) (sn : Fin 249) (sa : Admission F)
     (forest : Blocks (Tree f H C V n k d) (cs.map Child.row) xs) :
     Children H C V n true k auth cs ∧ Children H C S sn true k sa [c] ∧
       Statement f H kind flag compressed out xs := by
-  obtain ⟨left, right, post⟩ := Formal.linked_programs H C V n k auth S sn sa
+  obtain ⟨left, right, post⟩ := Proofs.Ziren.ZkmRecursionCircuit.linked_programs H C V n k auth S sn sa
     kind cs flag r compressed c out count single hc hs link binding
   exact ⟨left, right, finish f H C V n k kind cs flag r compressed c.row out front d xs
     forest hc.2.2.2 post⟩

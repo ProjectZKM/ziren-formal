@@ -1,7 +1,7 @@
 module
 
-public import Claims.Programs
-public import Claims.Recursion
+public import CompPoly.Fields.KoalaBear.Basic
+public import Projects.Ziren.ZkmRecursionCircuit.Generated.Compose
 
 @[expose] public section
 namespace Composition.Ziren

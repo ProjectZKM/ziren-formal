@@ -1,6 +1,7 @@
 module
 
 public import Composition.Ziren.Root
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Linked
 
 @[expose] public section
 namespace Composition.Ziren
@@ -35,7 +36,7 @@ theorem jagged_tree (cast : Base →+* E) (l r : Remaining E)
       n true k auth cs ∧
     Children H C (Accepted ω (withOpenings r (ChecksOpening ⟨cast, false, H, C, rv⟩ ω)))
       sn true k sa [c] ∧ Statement f H kind flag compressed out xs := by
-  obtain ⟨left, right, post⟩ := Formal.jagged_programs H C n k auth ω root groups ordered
+  obtain ⟨left, right, post⟩ := Proofs.Ziren.ZkmRecursionCircuit.jagged_programs H C n k auth ω root groups ordered
     cast l r lv rv sn sa kind cs flag acc compressed c out count single lc rc hc hs link binding
   exact ⟨left, right, finish f H C _ n k kind cs flag acc compressed c.row out front d xs
     forest hc.2.2.2 post⟩

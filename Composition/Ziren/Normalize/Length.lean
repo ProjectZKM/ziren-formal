@@ -1,6 +1,7 @@
 module
 
 public import Composition.Ziren.Normalize.Proofs
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Bounds
 
 @[expose] public section
 namespace Composition.Ziren.Normalize
@@ -68,7 +69,7 @@ private theorem tree_count {d : Nat} {p : Row F} {xs : List A}
     rcases tree with leaf | ⟨auth, cs, flag, r, size, ok, parts⟩
     · exact leaf_count leaf
     obtain ⟨_, fold, _, rfl⟩ :=
-      (Formal.compress_program_iff H C V n true k auth cs flag r p size).mp ok
+      (Proofs.Ziren.ZkmRecursionCircuit.compress_program_iff H C V n true k auth cs flag r p size).mp ok
     intro _
     unfold reduceRow
     rw [digest_view]

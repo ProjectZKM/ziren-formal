@@ -1,6 +1,6 @@
 .PHONY: check check-complete proof status negative check-ir
 
-check: check-vm check-coverage proof check-bitvm check-fleet check-composition check-settlement check-contract-proofs
+check: check-vm check-imports check-coverage proof check-bitvm check-fleet check-composition check-settlement check-contract-proofs
 	python3 tools/native.py
 	python3 tools/extract.py
 
@@ -107,3 +107,8 @@ check-vm-gate:
 
 check-all: check negative check-complete check-ir check-vm-gate check-settlement-native \
            check-bitvm-rust check-bitvm-tla check-fleet-native check-fleet-recovery check-contracts
+
+.PHONY: check-imports
+check-imports:
+	lake env python3 tools/check_imports.py --strict-lib
+	lake env python3 tools/test_check_imports.py

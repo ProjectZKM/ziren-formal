@@ -35,8 +35,7 @@ statement mode publishes exactly the specified projection. -/
 public theorem caller_commit (m : Caller) (p : Row KoalaBear.Field) :
     commit m p = published m p ∧ checkedFlag m p = p completionSlot ∧
       commit m p completionSlot = checkedFlag m p :=
-  ⟨Proofs.Ziren.ZkmRecursionCircuit.commit_eq m p,
-   Proofs.Ziren.ZkmRecursionCircuit.flag_eq m p⟩
+  Proofs.Ziren.ZkmRecursionCircuit.caller_commit m p
 
 /-- Exact condition for the local assertions together with a linked root guard. -/
 public theorem root_complete_iff (m : Caller) (g : RootCheck) (p seen : Row KoalaBear.Field)

@@ -1,6 +1,7 @@
 module
 
 public import Composition.Ziren.Segments
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Programs
 
 @[expose] public section
 namespace Composition.Ziren
@@ -48,7 +49,7 @@ theorem tree_walk (front : f.Refines) (d : Nat) (p : Row F) (xs : List A)
     rcases tree with leaf | ⟨auth, cs, flag, r, size, ok, children⟩
     · exact leaf_walk f front leaf
     obtain ⟨_, fold, _, rfl⟩ :=
-      (Formal.compress_program_iff H C V n true k auth cs flag r p size).mp ok
+      (Proofs.Ziren.ZkmRecursionCircuit.compress_program_iff H C V n true k auth cs flag r p size).mp ok
     unfold Spans reduceRow
     rw [digest_view]
     exact compose_walk (children.map ih) fold

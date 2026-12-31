@@ -1,9 +1,7 @@
 module
 
 public import CompPoly.Fields.KoalaBear.Basic
-public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Programs
-public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Shard
-public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Opening
+public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Linked
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal
@@ -89,10 +87,9 @@ public theorem checked_programs (sn : Fin 249) (sa : Admission KoalaBear.Field)
     c.row = compressed ∧ Complete (boundary c.row) ∧
     Shrink H (expectedMode kind) (some k) c.row out ∧
     out completionSlot = 1 ∧ rootWords out = rootWords compressed ∧
-    stored out = H (outputWords (expectedMode kind) out) := by
-  rw [Proofs.Ziren.ZkmRecursionCircuit.shard_eq ω root] at hc hs
-  exact Proofs.Ziren.ZkmRecursionCircuit.linked_programs H C _ n k auth _ sn sa kind cs
-    flag r compressed c out count single hc hs link binding
+    stored out = H (outputWords (expectedMode kind) out) :=
+  Proofs.Ziren.ZkmRecursionCircuit.checked_programs H C n k auth ω root left right
+    sn sa kind cs flag r compressed c out count single hc hs link binding
 
 open Spec.Ziren.Jagged zkm_recursion_circuit.jagged
   Proofs.Ziren.ZkmRecursionCircuit
@@ -130,11 +127,8 @@ public theorem jagged_programs (cast : Base →+* E) (l r : Remaining E)
     c.row = compressed ∧ Complete (boundary c.row) ∧
     Shrink H (expectedMode kind) (some k) c.row out ∧
     out completionSlot = 1 ∧ rootWords out = rootWords compressed ∧
-    stored out = H (outputWords (expectedMode kind) out) := by
-  obtain ⟨a,b,post⟩ := Proofs.Ziren.ZkmRecursionCircuit.linked_programs H C _ n k auth _ sn sa
-    kind cs flag acc compressed c out count single hc hs link binding
-  exact ⟨(opening_children ⟨cast, true, H, C, lv⟩ groups ordered ω root l n k auth cs lc).mp a,
-    (opening_children ⟨cast, false, H, C, rv⟩ groups ordered ω root r sn k sa [c]
-      (by simpa using rc)).mp b, post⟩
+    stored out = H (outputWords (expectedMode kind) out) :=
+  Proofs.Ziren.ZkmRecursionCircuit.jagged_programs H C n k auth ω root groups ordered
+    cast l r lv rv sn sa kind cs flag acc compressed c out count single lc rc hc hs link binding
 
 end Formal

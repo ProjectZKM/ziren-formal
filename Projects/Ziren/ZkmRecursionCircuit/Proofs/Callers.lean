@@ -17,6 +17,13 @@ public theorem flag_eq (m : Caller) (p : Row F) :
     checkedFlag m p = p completionSlot ∧ commit m p completionSlot = checkedFlag m p := by
   cases m <;> constructor <;> rfl
 
+/-- The argument, the checked field and the committed field agree. The
+statement mode publishes exactly the specified projection. -/
+public theorem caller_commit (m : Caller) (p : Row F) :
+    commit m p = published m p ∧ checkedFlag m p = p completionSlot ∧
+      commit m p completionSlot = checkedFlag m p :=
+  ⟨commit_eq m p, flag_eq m p⟩
+
 public theorem guard_iff (g : RootCheck) (p : Row F) :
     rootGuard g p ↔ p completionSlot = 1 := by
   cases g <;> simp [rootGuard, shrinkGuard, completionSlot]
