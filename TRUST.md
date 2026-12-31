@@ -84,6 +84,12 @@ The [driver](scripts/recursion/logup.rs) runs the [pinned loop](https://github.c
 
 The [proof](Proofs/Ziren/ZkmRecursionCircuit/Logup.lean) uses the partial sumcheck theorem and induction on layers. It includes the empty stack, the equality polynomial and coordinate insertion. Challenges and the initial evaluations are inputs. The ordinary leaf theorem connects these equations to interaction evaluations. Transcript binding remains open.
 
+### Zerocheck skip interpolation
+
+The [probe](scripts/recursion/skip.rs) checks the [domain guard](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/univariate_skip.rs#L12-L103) symbolically in both programs, verifies the order of the concrete root and compares three off-domain evaluations with the host. It exercises all sixteen digits below, on and above the boundary block. The [translation](scripts/recursion/Skip.lean.in) models the adjacent-pair reduction by indexing the table at twice the index and its successor. The implementation uses a table of size sixteen and four Boolean low bits.
+
+The [proof](Proofs/Ziren/ZkmRecursionCircuit/Skip.lean) derives the polynomial formula from the guard and a primitive sixteenth root. Its interpolation result assumes that 16 is invertible. The boundary theorem uses Boolean low bits and equal-length high coordinates. It is independent of challenge generation.
+
 ### Partial sumcheck
 
 The [trace driver](scripts/recursion/sumcheck.rs) runs the pinned [partial sumcheck and zerocheck skip verifiers](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/sumcheck.rs#L57-L180) with fresh extension registers. A recording challenger supplies an independent symbol at each sample and records the five observed limbs of each coefficient. The driver checks both Compress and Shrink. Local extension conversions are treated as primitive operations.

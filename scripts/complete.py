@@ -14,7 +14,8 @@ from fold import render_fold
 from logup import render_leaves, render_logup, render_table
 from sumcheck import render_sumcheck
 from sources import (BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, KEY_MODULE,
-                     LEAVES_MODULE, LOGUP_MODULE, P3, PINS, PROGRAM_MODULE, ROOT, SHRINK_MODULE, SOURCES, SUMCHECK_MODULE, TABLE_MODULE, WORK, download, require, unpack)
+                     LEAVES_MODULE, LOGUP_MODULE, P3, PINS, PROGRAM_MODULE, ROOT, SHRINK_MODULE, SKIP_MODULE,
+                     SOURCES, SUMCHECK_MODULE, TABLE_MODULE, WORK, download, require, unpack)
 
 
 def extract_complete(tmp):
@@ -53,10 +54,24 @@ def extract_complete(tmp):
             FOLD_MODULE: render_fold(fold), KEY_MODULE: render_keys(repo, keys),
             PROGRAM_MODULE: render_programs(repo), BOUNDS_MODULE: render_bounds(bounds),
             SUMCHECK_MODULE: render_sumcheck(repo, events),
+            SKIP_MODULE: render_skip(repo),
             LEAVES_MODULE: render_leaves(repo, leaves),
             TABLE_MODULE: render_table(repo, table),
             LOGUP_MODULE: render_logup(repo, layers),
             DUPLEX_MODULE: render_duplex(tmp, repo)}
+
+
+def render_skip(repo):
+    code = (repo / CIRCUIT.directory / "src/univariate_skip.rs").read_text()
+    for marker in [
+        "for _ in 0..SKIP_BITS", "zp = zp * zp;", "builder.assert_ext_ne(zp,",
+        "let inv16 = C::F::from_usize(SKIP_SIZE).inverse()", "vanish * c / d",
+        "(b >> i) & 1 == 1", "acc += e * w", "sums[k] = sums[k] + sums[k + 1]",
+        "for &bit in lo_bits.iter().rev()", "pair[0] + bit * (pair[1] - pair[0])",
+        "full_geq::<C>(hi_bits, z_extended)", "rho) * eq_eval::<C>(hi_bits, z_extended)",
+    ]:
+        require(marker in code, f"Unrecognized skip computation at {marker}")
+    return (ROOT / "scripts/recursion/Skip.lean.in").read_text()
 
 
 def render_duplex(tmp, repo):
@@ -193,6 +208,7 @@ def instrument_callers(src):
     shutil.copyfile(ROOT / "scripts/recursion/bounds.rs", machine / "formal_callers/bounds.rs")
     shutil.copyfile(ROOT / "scripts/recursion/sumcheck.rs", machine / "formal_callers/sumcheck.rs")
     shutil.copyfile(ROOT / "scripts/recursion/duplex.rs", machine / "formal_callers/duplex.rs")
+    shutil.copyfile(ROOT / "scripts/recursion/skip.rs", machine / "formal_callers/skip.rs")
     logup = (ROOT / "scripts/recursion/logup.rs").read_text()
     lines = (src / "logup_gkr.rs").read_text().splitlines()
     require(lines[591].strip() == "for round_proof in round_proofs.iter() {", "Unexpected LogUp loop")

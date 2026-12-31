@@ -53,3 +53,7 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.degree_mask`|On equal-length Boolean words, the padding mask is the indicator of lexicographic greater-than-or-equal with the most significant bit first.|propext, Classical.choice, Quot.sound|
 |`Formal.ordinary_logup`|Given challenges and ordered evaluations on real and padding rows, ordinary recursive LogUp implements the balances, GKR reduction and signed, padded leaf equations.|propext, Classical.choice, Quot.sound|
 |`Formal.recursive_balance`|The ordinary recursive LogUp interface forces all interactions to be local and their table balance to be zero.|propext, Classical.choice, Quot.sound|
+|`Formal.skip_weights`|For a primitive sixteenth root, the circuit guard excludes every interpolation pole and its weights equal the polynomial weights.|propext, Classical.choice, Quot.sound|
+|`Formal.skip_cardinal`|If 16 is nonzero, the polynomial weights on the sixteen subgroup nodes form the identity matrix.|propext, Classical.choice, Quot.sound|
+|`Formal.skip_sharp`|The low-coordinate equality calculation is the dense multilinear evaluation in least-significant-bit-first order.|propext, Quot.sound|
+|`Formal.skip_boundary`|The low Boolean digit selects the exact suffix weight in the padding correction at the boundary block.|propext, Classical.choice, Quot.sound|

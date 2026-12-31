@@ -36,3 +36,7 @@ import Claims
 #print axioms Formal.degree_mask
 #print axioms Formal.ordinary_logup
 #print axioms Formal.recursive_balance
+#print axioms Formal.skip_weights
+#print axioms Formal.skip_cardinal
+#print axioms Formal.skip_sharp
+#print axioms Formal.skip_boundary

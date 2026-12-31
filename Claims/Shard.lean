@@ -5,6 +5,7 @@ public import Proofs.Ziren.ZkmRecursionCircuit.Duplex
 public import Proofs.Ziren.ZkmRecursionCircuit.Logup
 public import Proofs.Ziren.ZkmRecursionCircuit.Table
 public import Proofs.Ziren.ZkmRecursionCircuit.Leaves
+public import Proofs.Ziren.ZkmRecursionCircuit.Skip
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal
@@ -82,5 +83,30 @@ public theorem recursive_balance {k height : Nat} {t : Table E} {g : E} {rs : Li
     {row : List E} {es : List (Lookup E)} (h : verifyOrdinary k height t g rs row es) :
     t.amount false = 0 ∧ ∀ e ∈ es, e.isGlobal = false :=
   local_only h
+
+open Spec.Ziren.Skip zkm_recursion_circuit.skip
+
+/-- The circuit guard excludes every pole of the Lagrange formula. -/
+public theorem skip_weights (ω z : E) (root : IsPrimitiveRoot ω 16)
+    (off : square4 z ≠ 1) (j : Nat) :
+    z ≠ ω ^ j ∧ lagrange ω z j = polynomial ω z j :=
+  lagrange_eq ω z root off j
+
+/-- The polynomial weights select their own node on the skip domain. -/
+public theorem skip_cardinal (ω : E) (root : IsPrimitiveRoot ω 16) (unit : (16 : E) ≠ 0)
+    (i j : Nat) (hi : i < 16) (hj : j < 16) :
+    polynomial ω (ω ^ i) j = if i = j then 1 else 0 :=
+  cardinal ω root unit i j hi hj
+
+/-- The four low coordinates use the same bit order as dense evaluation. -/
+public theorem skip_sharp (ws xs : List E) (len : xs.length = 4) :
+    sharp ws xs = multilinear ws xs :=
+  sharp_eq ws xs len
+
+/-- Boolean low digits select the corresponding suffix on the boundary block. -/
+public theorem skip_boundary (ws hs xs : List E) (lo : List Bool)
+    (h : hs.length = xs.length) :
+    skipGeq ws hs xs (bits E lo.reverse) = boundary ws hs xs lo :=
+  boundary_eq ws hs xs lo h
 
 end Formal

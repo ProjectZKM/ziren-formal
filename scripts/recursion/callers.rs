@@ -28,6 +28,7 @@ mod leaves;
 mod logup;
 mod programs;
 mod shrink;
+mod skip;
 mod sumcheck;
 mod top;
 
@@ -247,6 +248,7 @@ pub fn run() {
     logup::run();
     top::run();
     leaves::run();
+    skip::run();
 }
 
 pub(crate) fn observe(id: u32) {
