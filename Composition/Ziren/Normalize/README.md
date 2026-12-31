@@ -16,13 +16,15 @@ The target is [`verify_core_jagged` at 72bd054](https://github.com/ProjectZKM/Zi
 
 The projection assumes correspondence between an accepted fragment and the supplied 200 Core words, flags, key digest and chain endpoints. It relies on the AST slice, Builder register freshness, scalar trace decoder and field layout. It describes output data flow for successful calls. It does not establish Core execution validity, satisfiability of the emitted assertions, hash correctness, correctness of the final eight digest registers, or compiler and backend refinement.
 
+[The linked root](Root.lean) instantiates the program composition theorem with this frontend. It preserves the public words and completion checks, and establishes that the final compressed shard coordinate equals one plus the number of contributing fragments in natural arithmetic.
+
 ## Reproduction
 
 Use the repository's pinned Rust and Lean environments. From the repository root run
 
 ```sh
 python3 Composition/Ziren/Normalize/check.py
-lake build +Composition.Ziren.Normalize.Length
+lake build +Claims.Normalize
 ```
 
 The checker verifies the Ziren archive from `sources.json` and rebuilds its probe in a temporary directory. The baseline register trace and compiler log are under `.work/normalize/`.

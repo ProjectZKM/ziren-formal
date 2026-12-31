@@ -5,6 +5,7 @@ import Claims.Recursion
 import Claims.Programs
 import Claims.Shard
 import Claims.Composition
+import Claims.Normalize
 import Claims.BitVM
 import Claims.Settlement
 import Claims.Fleet
