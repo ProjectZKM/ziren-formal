@@ -1,4 +1,4 @@
-"""Reproduce the Hax and recursion-builder models and compare scoped Plonky3 definitions."""
+"""Reproduce the Hax, recursion builder and tape models and compare Plonky3 definitions."""
 import argparse
 import difflib
 import os
@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import tomllib
 
+from bitcoin import MODULE as TAPE_MODULE, extract_tape
 from complete import extract_complete
 from sources import (AGG, HAX_CRATES, PROVER, P3, PINS, ROOT,
                      WORK, project, require, unpack)
@@ -64,6 +65,7 @@ def generated_modules(crate, output):
 
 def check_projects(tmp, write):
     outputs = extract_complete(tmp)
+    outputs[TAPE_MODULE] = extract_tape(tmp)
     for crate in HAX_CRATES:
         for path, body in generated_modules(crate, tmp / crate.package):
             require(path not in outputs, f"Duplicate output {path}")
@@ -83,7 +85,8 @@ def check_projects(tmp, write):
                                             fromfile=str(rel), tofile="fresh/" + str(rel))
                 raise SystemExit("Stale extraction. Review these changes.\n" + "".join(diff))
     action = "wrote" if write else "matched"
-    print(f"PASS {len(HAX_CRATES)} Hax crates and the recursion builder {action} {len(outputs)} Lean modules", flush=True)
+    print(f"PASS {len(HAX_CRATES)} Hax crates, the recursion builder and Bitcoin tape "
+          f"{action} {len(outputs)} Lean modules", flush=True)
 
 
 def declarations(path):

@@ -3,6 +3,8 @@ allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
 [claims]
 "Formal.monty_correct" = "On canonical Montgomery words the three P3 operators succeed, preserve canonicality and implement field arithmetic."
 "Formal.tape_correct" = "On canonical u128 inputs the three Bitcoin tape operations succeed and return canonical field results."
+"Formal.tape_operands" = "For valid wire origins the extracted live KoalaBear checks accept exactly canonical operands."
+"Formal.tape_execution" = "Under the gadget contract and valid initial registers, every accepted live KoalaBear trace preserves canonical results and agrees with decoded Plonky3 at each step."
 "Formal.arithmetic_agrees" = "The tape and Montgomery operations preserve equality of the represented field elements."
 "Formal.canonical_agreement" = "On canonical u32 inputs the widened tape operation and P3 construction, operation and decoding return the same integer below the prime."
 "Formal.range_correct" = "The Metis projection writes exactly the four specified big-endian u64 fields in order."

@@ -33,7 +33,9 @@
       "Cargo.lock": "6671b1f9216a6bb254f6da3444386a4d9d1b610af1ac34e3e250f72be055ddcc",
       "Cargo.toml": "8e610cfa1393047fc84ce63907bded023e8bd6e34937fe6b8a32e6d11646e5c9",
       "whir-gc/Cargo.toml": "4c80a91445ed5e6104bdc75c8312dd8c3f12d629d28c135047608c1e75f36cfa",
-      "whir-gc/src/binary_tape.rs": "ec6291dbf2adc889c575e7037b3290d78e741a87a214b3b4795b2ed7298f7265"
+      "whir-gc/src/binary_tape.rs": "ec6291dbf2adc889c575e7037b3290d78e741a87a214b3b4795b2ed7298f7265",
+      "whir-gc/src/koala.rs": "66ab18be1e7f5d45018dfae36f6821efaf393f72bc427f4f7c8b43614b812a42",
+      "whir-gc/src/koala_ref.rs": "a47c9f9ee5a61260b44ccbb99419077e65dbdc358cad0cd3f8f81c60b8d0bcc5"
     }
   },
   "p3": {

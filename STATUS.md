@@ -18,6 +18,8 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |---|---|---|
 |`Formal.monty_correct`|On canonical Montgomery words the three P3 operators succeed, preserve canonicality and implement field arithmetic.|propext, Classical.choice, Quot.sound|
 |`Formal.tape_correct`|On canonical u128 inputs the three Bitcoin tape operations succeed and return canonical field results.|propext, Classical.choice, Quot.sound|
+|`Formal.tape_operands`|For valid wire origins the extracted live KoalaBear checks accept exactly canonical operands.|propext, Quot.sound|
+|`Formal.tape_execution`|Under the gadget contract and valid initial registers, every accepted live KoalaBear trace preserves canonical results and agrees with decoded Plonky3 at each step.|propext, Classical.choice, Quot.sound|
 |`Formal.arithmetic_agrees`|The tape and Montgomery operations preserve equality of the represented field elements.|propext, Classical.choice, Quot.sound|
 |`Formal.range_correct`|The Metis projection writes exactly the four specified big-endian u64 fields in order.|propext, Classical.choice, Quot.sound|
 |`Formal.key_agrees`|For any eight u32 words, the Ziren loop and specialized Metis copy sequence succeed and produce the same big-endian bytes.|propext, Classical.choice, Quot.sound|
