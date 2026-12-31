@@ -113,6 +113,15 @@ check-imports:
 	lake env python3 tools/check_imports.py --strict-lib
 	lake env python3 tools/test_check_imports.py
 
+.PHONY: check-vm-selectors check-vm-selector-retry
+check-all: check-vm-selectors
+check-vm-selectors:
+	python3 Projects/Ziren/ZkmCoreMachine/Legacy/Batch/transfer_test.py
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Legacy/Batch/transfer.py
+
+check-vm-selector-retry:
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Legacy/Batch/transfer.py --retry --timeout 900
+
 .PHONY: check-vm-legacy check-vm-legacy-full
 check-all check-vm-legacy-full: LEGACY_ARGS := --full
 check-vm-legacy-full: check-vm-legacy
