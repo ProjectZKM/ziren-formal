@@ -1,4 +1,5 @@
 """Run upstream's pinned Hax frontend, check project output and compare scoped P3 definitions."""
+import argparse
 import difflib
 import os
 from pathlib import Path
@@ -8,7 +9,7 @@ import subprocess
 import tempfile
 import tomllib
 
-from sources import P3, PINS, ROOT, WORK, project, require, unpack
+from sources import AGG, CRATES, PROVER, P3, PINS, ROOT, WORK, project, require, unpack
 
 
 def run(cmd, cwd):
@@ -25,25 +26,62 @@ def hax(crate, out, args):
         subprocess.run(cmd, cwd=crate, env=env, stdout=stream, stderr=subprocess.STDOUT, check=True)
 
 
-def check_project(out):
-    hax(WORK / "kernels", out, TARGET)
-    proc = out / "Kernels"
-    expected = {"Extraction.lean", "Assumptions/FunsExternal.lean",
-                "Extraction/FunsExternal.lean", "Extraction/Types.lean", "Extraction/Funs.lean"}
-    for base in (proc, ROOT / "Kernels"):
-        actual = {str(p.relative_to(base)) for p in base.rglob("*.lean")
-                  if "Verification" not in p.parts and not p.name.endswith("_Template.lean")}
-        require(actual == expected, f"Unexpected module set {actual}")
-    for rel in sorted(expected):
-        fresh = (proc / rel).read_text().rstrip("\n") + "\n"
-        require(not re.search(r"\b(sorry|admit|axiom|opaque)\b", fresh),
-                f"Unproved or external definition in {rel}")
-        stored = (ROOT / "Kernels" / rel).read_text()
-        if fresh != stored:
-            diff = difflib.unified_diff(stored.splitlines(True), fresh.splitlines(True),
-                                        fromfile="Kernels/" + rel, tofile="fresh/" + rel)
-            raise SystemExit("Stale extraction. Review these changes.\n" + "".join(diff))
-    print("PASS project extraction matches all five Lean files", flush=True)
+def generated_modules(crate, output):
+    """Keep Hax definitions unchanged, adapting only imports and the module paths."""
+    hax(crate.path(), output, TARGET)
+    base = output / crate.module
+    files = {p.relative_to(base) for p in base.rglob("*.lean")
+             if "Verification" not in p.parts and not p.name.endswith("_Template.lean")}
+    expected = {"Extraction.lean", "Extraction/Types.lean", "Extraction/Funs.lean"}
+    if crate in (PROVER, AGG):
+        expected |= {"Assumptions/FunsExternal.lean", "Extraction/FunsExternal.lean"}
+    require({str(p) for p in files} == expected, f"Unexpected Hax output for {crate.package}: {files}")
+
+    prefix = Path("Extraction", crate.project, crate.module)
+    namespace = ".".join(prefix.parts)
+    for path in sorted(files):
+        body = (base / path).read_text().rstrip("\n") + "\n"
+        require(not re.search(r"\b(sorry|admit|axiom|opaque)\b", body),
+                f"Unproved declaration in {crate.package}/{path}")
+        body = body.replace(f"public import {crate.module}.Extraction.", f"public import {namespace}.")
+        body = body.replace(f"public import {crate.module}.Assumptions.",
+                            f"public import {namespace}.Assumptions.")
+        # Hax leaves this cross-crate type reference qualified but omits the import.
+        if crate == AGG and path == Path("Extraction/Funs.lean"):
+            require("metis_da.DaPublicValues" in body, "Unexpected DA reference")
+            body = body.replace("public import CoreModels\n",
+                                "public import CoreModels\npublic import Extraction.ZirenMetis.MetisDa\n")
+        if path == Path("Extraction.lean"):
+            target = prefix.with_suffix(".lean")
+        elif path.parent.name == "Extraction":
+            target = prefix / path.name
+        else:
+            target = prefix / path
+        yield target, body
+
+
+def check_projects(tmp, write):
+    outputs = {}
+    for crate in CRATES:
+        for path, body in generated_modules(crate, tmp / crate.package):
+            require(path not in outputs, f"Duplicate output {path}")
+            outputs[path] = body
+    stored = {p.relative_to(ROOT) for p in (ROOT / "Extraction").rglob("*.lean")}
+    require(not stored - outputs.keys(), f"Obsolete extraction files {stored - outputs.keys()}")
+    for rel, fresh in outputs.items():
+        path = ROOT / rel
+        if write:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(fresh)
+        else:
+            require(path.is_file(), f"Missing module {rel}")
+            old = path.read_text()
+            if old != fresh:
+                diff = difflib.unified_diff(old.splitlines(True), fresh.splitlines(True),
+                                            fromfile=str(rel), tofile="fresh/" + str(rel))
+                raise SystemExit("Stale extraction. Review these changes.\n" + "".join(diff))
+    action = "wrote" if write else "matched"
+    print(f"PASS {len(CRATES)} crates {action} {len(outputs)} Lean modules", flush=True)
 
 
 def declarations(path):
@@ -102,6 +140,10 @@ def check_arithmetic(tag, tmp):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--write-projects", action="store_true",
+                        help="Regenerate the project modules for review and skip the P3 comparison")
+    args = parser.parse_args()
     project()
     pin = PINS["Plonky3/Plonky3-lean"]["rev"]
     require(run(["git", "rev-parse", "HEAD"], P3).strip() == pin, "Wrong Plonky3-lean checkout")
@@ -111,11 +153,12 @@ if __name__ == "__main__":
     TC = tomllib.loads((P3 / "toolchain.toml").read_text())["extractor"]
     TARGET = ["--targets", TC["target"]]
     os.environ["RUSTUP_TOOLCHAIN"] = TC["rust_toolchain"]
-    require(TC["hax_commit"] in run(["cargo", "hax", "--version"], WORK / "kernels"),
+    require(TC["hax_commit"] in run(["cargo", "hax", "--version"], PROVER.path()),
             "Wrong Hax commit")
-    tools = run(["cargo", "hax", "tools", "show"], WORK / "kernels")
+    tools = run(["cargo", "hax", "tools", "show"], PROVER.path())
     require(all(TC[k] in tools for k in ["charon", "aeneas"]), "Wrong backend versions")
     with tempfile.TemporaryDirectory(dir=WORK) as directory:
-        check_project(Path(directory) / "projects")
-        for tag in PINS["p3"]:
-            check_arithmetic(tag, Path(directory))
+        check_projects(Path(directory), args.write_projects)
+        if not args.write_projects:
+            for tag in PINS["p3"]:
+                check_arithmetic(tag, Path(directory))

@@ -1,5 +1,6 @@
-"""Build the four-function Rust slice from immutable, hash-checked project inputs."""
+"""Construct isolated, hash-checked Rust slices with the upstream crate boundaries."""
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -56,51 +57,94 @@ def unpack(tag, dest):
     return dest / f"Plonky3-{rev}"
 
 
-def project():
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        list(pool.map(fetch, [r for r, v in PINS.items() if "sha256" in v]))
-    def lines(path, first, last):
-        return "\n".join((SOURCES / path).read_text().splitlines()[first-1:last])
+@dataclass(frozen=True)
+class Crate:
+    repo: str
+    project: str
+    directory: str
+    package: str
 
-    # Keep the code under test unchanged. Project the four fields read from the
-    # sol! type and use the byte array representation of alloy's FixedBytes<32>.
-    da = lines("ziren-metis/crates/da/src/lib.rs", 89, 107)
+    @property
+    def module(self):
+        return "".join(word.capitalize() for word in self.package.split("-"))
+
+    @property
+    def source(self):
+        return SOURCES / self.repo.split("/")[1] / self.directory
+
+    def path(self, original=False):
+        return WORK / ("native" if original else "projects") / self.project / self.package
+
+    def lines(self, file, first, last):
+        data = (self.source / "src" / file).read_text().splitlines()
+        return "\n".join(data[first - 1:last]) + "\n"
+
+    def write(self, files, dependencies="", original=False):
+        package = tomllib.loads((self.source / "Cargo.toml").read_text())["package"]
+        require(package["name"] == self.package, f"Wrong package in {self.directory}")
+        edition = package["edition"]
+        if edition == {"workspace": True}:
+            root = SOURCES / self.repo.split("/")[1] / "Cargo.toml"
+            edition = tomllib.loads(root.read_text())["workspace"]["package"]["edition"]
+        # Two local versions let Cargo link both Metis variants in the same test binary.
+        version = "0.1.0-original" if original else "0.1.0"
+        manifest = (f'[package]\nname = "{self.package}"\nversion = "{version}"\n'
+                    f'edition = "{edition}"\n')
+        if dependencies:
+            manifest += "\n[dependencies]\n" + dependencies
+        root = self.path(original)
+        (root / "src").mkdir(parents=True, exist_ok=True)
+        (root / "Cargo.toml").write_text(manifest)
+        for name, content in files.items():
+            (root / "src" / name).write_text(content)
+
+
+PROVER = Crate("ProjectZKM/Ziren", "Ziren", "crates/prover", "zkm-prover")
+DA = Crate("ProjectZKM/ziren-metis", "ZirenMetis", "crates/da", "metis-da")
+AGG = Crate("ProjectZKM/ziren-metis", "ZirenMetis", "crates/aggregation", "metis-aggregation")
+WHIR = Crate("GOATNetwork/bitcoin-stark-verifier", "BitcoinStarkVerifier", "whir-gc", "whir-gc")
+CRATES = (PROVER, DA, AGG, WHIR)
+
+
+def metis():
+    # Only the original DA crate depends on the Solidity macro.
+    alloy = 'alloy-primitives = {version = "=1.7.3", default-features = false}\n'
+    sol = 'alloy-sol-types = {version = "=1.7.3", default-features = false}\n'
+    da = DA.lines("lib.rs", 85, 119)
+    DA.write({"lib.rs": "#![no_std]\nuse alloy_sol_types::sol;\n" + da}, sol, original=True)
     fields = ["startHeight", "endHeight", "startExecutionTime", "endExecutionTime"]
     require(all(f"uint64 {name};" in da for name in fields), "DA layout changed")
-    header = ("#![no_std]\n#![allow(non_snake_case)]\n\npub struct DaPublicValues {\n"
-              + "".join(f"    pub {name}: u64,\n" for name in fields)
-              + "}\n\npub type B256 = [u8; 32];")
-    agg = "ziren-metis/crates/aggregation/src/lib.rs"
-    native_header = ("#![no_std]\nuse alloy_primitives::B256;\nuse alloy_sol_types::sol;\n"
-                     + lines("ziren-metis/crates/da/src/lib.rs", 85, 119))
-    functions = "\n\n".join([
-        lines("Ziren/crates/prover/src/utils.rs", 170, 177),
-        lines(agg, 300, 307), lines(agg, 317, 323),
-        lines("bitcoin-stark-verifier/whir-gc/src/binary_tape.rs", 84, 103),
-    ]) + "\n"
-    raw = header + "\n\n" + functions
-    original = native_header + "\n\n" + functions
+    projection = ("#![no_std]\n#![allow(non_snake_case)]\n\npub struct DaPublicValues {\n"
+                  + "".join(f"    pub {name}: u64,\n" for name in fields) + "}\n")
+    DA.write({"lib.rs": projection})
+
+    header = "#![no_std]\nuse metis_da::DaPublicValues;\n"
+    dependency = 'metis-da = {path = "../metis-da"}\n'
+    functions = AGG.lines("lib.rs", 300, 307) + "\n" + AGG.lines("lib.rs", 317, 323)
+    AGG.write({"lib.rs": header + "use alloy_primitives::B256;\n\n" + functions},
+              dependency + alloy, original=True)
     # Aeneas build-41977a5 leaves the mutable chunk iterator as an external.
-    # Unroll just that fixed loop. The original stays in the native test.
     old = """    for (chunk, word) in bytes.as_chunks_mut::<4>().0.iter_mut().zip(vkey) {
         *chunk = word.to_be_bytes();
     }
 """
-    require(raw.count(old) == 1, "Unexpected vkey_commitment implementation")
+    require(functions.count(old) == 1, "Unexpected vkey_commitment implementation")
     unrolled = "".join(
         f"    bytes[{4*i}..{4*i+4}].copy_from_slice(&vkey[{i}].to_be_bytes());\n"
         for i in range(8))
-    for name, code in [("original", original), ("kernels", raw.replace(old, unrolled))]:
-        crate = WORK / name
-        (crate / "src").mkdir(parents=True, exist_ok=True)
-        manifest = f'[package]\nname = "{name}"\nversion = "0.1.0"\nedition = "2021"\n'
-        if name == "original":
-            manifest += '[dependencies]\n'
-            for dep in ("alloy-primitives", "alloy-sol-types"):
-                manifest += f'{dep} = {{version = "=1.7.3", default-features = false}}\n'
-        (crate / "Cargo.toml").write_text(manifest)
-        (crate / "src/lib.rs").write_text(code)
-    print("Verified project source hashes and Cargo.lock pins. Built both Rust slices.")
+    AGG.write({"lib.rs": header + "pub type B256 = [u8; 32];\n\n"
+               + functions.replace(old, unrolled)}, dependency)
+
+
+def project():
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        list(pool.map(fetch, sorted({crate.repo for crate in CRATES})))
+    PROVER.write({"lib.rs": "#![no_std]\npub mod utils;\n",
+                  "utils.rs": PROVER.lines("utils.rs", 170, 177)})
+    WHIR.write({"lib.rs": "#![no_std]\npub mod binary_tape;\n",
+                "binary_tape.rs": WHIR.lines("binary_tape.rs", 84, 103)})
+    metis()
+    print("Verified the project sources and built four Rust crate slices.", flush=True)
 
 
 if __name__ == "__main__":

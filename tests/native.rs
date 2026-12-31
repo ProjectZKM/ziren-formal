@@ -1,26 +1,23 @@
 // Compare the original Rust bodies, the projected Hax input and independent byte oracles.
 use p3_field::PrimeField32;
 use p3_koala_bear::KoalaBear as F;
-use {kernels as model, original as src};
+use whir_gc::binary_tape::{KbOp, KB_PRIME};
+use zkm_prover::utils::words_to_bytes_be;
 
 fn arithmetic(a: u32, b: u32) {
     let (x, y) = (F::new(a), F::new(b));
-    for (op, value) in [
-        (src::KbOp::Add, x + y),
-        (src::KbOp::Sub, x - y),
-        (src::KbOp::Mul, x * y),
-    ] {
+    for (op, value) in [(KbOp::Add, x + y), (KbOp::Sub, x - y), (KbOp::Mul, x * y)] {
         let got = op.apply(u128::from(a), u128::from(b));
         assert_eq!(got, u128::from(value.as_canonical_u32()));
-        assert!(got < src::KB_PRIME);
+        assert!(got < KB_PRIME);
     }
 }
 
 fn encoding(key: [u32; 8], heights: [u64; 8]) {
     let oracle = std::array::from_fn(|i| (key[i / 4] >> (24 - (i % 4) * 8)) as u8);
-    assert_eq!(src::words_to_bytes_be(&key), oracle);
-    assert_eq!(src::vkey_commitment(&key).0, oracle);
-    assert_eq!(model::vkey_commitment(&key), oracle);
+    assert_eq!(words_to_bytes_be(&key), oracle);
+    assert_eq!(original_metis_aggregation::vkey_commitment(&key).0, oracle);
+    assert_eq!(metis_aggregation::vkey_commitment(&key), oracle);
 
     let selected = [heights[0], heights[5], heights[2], heights[7]];
     let expected = std::array::from_fn(|i| (selected[i / 8] >> (56 - (i % 8) * 8)) as u8);
@@ -37,7 +34,7 @@ fn encoding(key: [u32; 8], heights: [u64; 8]) {
     }
     let native = |i: usize| {
         record!(
-            src,
+            original_metis_da,
             i,
             network,
             scheduleCommitment,
@@ -51,15 +48,18 @@ fn encoding(key: [u32; 8], heights: [u64; 8]) {
             blobCount
         )
     };
-    assert_eq!(src::range_word(&native(0), &native(4)).0, expected);
     assert_eq!(
-        model::range_word(&record!(model, 0,), &record!(model, 4,)),
+        original_metis_aggregation::range_word(&native(0), &native(4)).0,
+        expected
+    );
+    assert_eq!(
+        metis_aggregation::range_word(&record!(metis_da, 0,), &record!(metis_da, 4,)),
         expected
     );
 }
 
 fn main() {
-    let p = src::KB_PRIME as u32;
+    let p = KB_PRIME as u32;
     let edges = [0, 1, 2, p / 2, p - 2, p - 1];
     for a in edges {
         for b in edges {

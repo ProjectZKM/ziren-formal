@@ -8,6 +8,8 @@
     "p3": "fork",
     "sha256": {
       "Cargo.lock": "ce03c511e90a6eb35595ef9a2745afc0969c079689009c2e5e47487d6cd03e01",
+      "Cargo.toml": "8b31c5433345163a6c30fd1bd9af1c01698e5940949acd854898c480a7718ac5",
+      "crates/prover/Cargo.toml": "f9b08c402ecfd6f1475921554502036b756bb827be7e0a927453c3276e03fb11",
       "crates/prover/src/utils.rs": "89745f9dd602b51ef7e5789668e7f9d442c58e030dec7900728507ef7915bd55"
     }
   },
@@ -16,7 +18,9 @@
     "p3": "fork",
     "sha256": {
       "Cargo.lock": "4756e576280ed6287b4668d22f100284d90129206a45ebcaae8707b7e14ca1e1",
+      "crates/aggregation/Cargo.toml": "6bb069500f555b6e382b176d6d12d827d1ebb96009d8db222826c05d82823280",
       "crates/aggregation/src/lib.rs": "4580befd4b76e4c88ef56d2adc6e02b6dcac2002c3acbbba39d9726d55fa57f6",
+      "crates/da/Cargo.toml": "2c508f3a575421d4c424e4216c29051ca4b0b14b2e7656421c32024d22f5d9e0",
       "crates/da/src/lib.rs": "9f80296123de7f8e9c4342cd0e6474129de251733f21bc9933e8b3f3278214ba"
     }
   },
@@ -25,6 +29,8 @@
     "p3": "bitcoin",
     "sha256": {
       "Cargo.lock": "6671b1f9216a6bb254f6da3444386a4d9d1b610af1ac34e3e250f72be055ddcc",
+      "Cargo.toml": "8e610cfa1393047fc84ce63907bded023e8bd6e34937fe6b8a32e6d11646e5c9",
+      "whir-gc/Cargo.toml": "4c80a91445ed5e6104bdc75c8312dd8c3f12d629d28c135047608c1e75f36cfa",
       "whir-gc/src/binary_tape.rs": "ec6291dbf2adc889c575e7037b3290d78e741a87a214b3b4795b2ed7298f7265"
     }
   },

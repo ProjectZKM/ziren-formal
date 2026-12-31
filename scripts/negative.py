@@ -1,33 +1,51 @@
-"""Mutation control for the Lean proof, using a private copy of the local modules."""
+"""Require a local proof failure for a semantic change in each project's extracted code."""
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import tempfile
 
-from sources import ROOT, WORK, require
+from sources import AGG, PROVER, ROOT, WHIR, WORK, require
+
+
+# Each target belongs to a distinct Lean module and is built independently.
+CASES = [
+    (PROVER, "words_correct", "«end» := 8#usize } words", "«end» := 7#usize } words"),
+    (AGG, "range_correct", "first.startHeight", "first.endHeight"),
+    (WHIR, "tape_correct", "KbOp.Mul => let i ← a * b", "KbOp.Mul => let i ← a + b"),
+]
+
+
+def check_failure(root, crate, theorem, output):
+    path = Path("Proofs", crate.project, crate.module + ".lean")
+    errors = re.findall(rf"error: {re.escape(str(path))}:(\d+):", output)
+    lines = (root / path).read_text().splitlines()
+    start = next(i for i, s in enumerate(lines, 1) if s.startswith(f"theorem {theorem} "))
+    stop = next(i for i, s in enumerate(lines, 1) if i > start and s.startswith(("theorem ", "end")))
+    require(any(start <= int(n) < stop for n in errors),
+            f"Expected an error inside {path} ({theorem}). Build output follows.\n" + output)
+    print(f"PASS {crate.package} mutation rejected by {theorem}")
 
 
 WORK.mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     root = Path(tmp)
-    for file in ("lakefile.toml", "lake-manifest.json", "lean-toolchain", "Formal.lean"):
+    for file in ("lakefile.toml", "lake-manifest.json", "lean-toolchain"):
         shutil.copy(ROOT / file, root)
-    for directory in ("Formal", "Kernels"):
+    for directory in ("Extraction", "Spec", "Lib", "Proofs"):
         shutil.copytree(ROOT / directory, root / directory)
     (root / ".lake").mkdir()
     (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
-    target = root / "Kernels/Extraction/Funs.lean"
-    model = target.read_text()
-    original = "KbOp.Mul => let i ← a * b"
-    require(model.count(original) == 1, "Cannot identify the extracted multiplication")
-    target.write_text(model.replace(original, original.replace("*", "+")))
-    proc = subprocess.run(["lake", "build", "+Formal.Arithmetic"], cwd=root,
+    targets = []
+    for crate, _, original, mutation in CASES:
+        path = root / "Extraction" / crate.project / crate.module / "Funs.lean"
+        model = path.read_text()
+        require(model.count(original) == 1, f"Cannot identify mutation site in {path}")
+        path.write_text(model.replace(original, mutation))
+        targets.append(f"+Proofs.{crate.project}.{crate.module}")
+
+    proc = subprocess.run(["lake", "build", *targets], cwd=root,
                           text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    errors = re.findall(r"error: Formal/Arithmetic\.lean:(\d+):", proc.stdout)
-    proof = (root / "Formal/Arithmetic.lean").read_text().splitlines()
-    start = next(i for i, s in enumerate(proof, 1) if s.startswith("theorem tape_correct "))
-    stop = next(i for i, s in enumerate(proof, 1) if s.startswith("theorem arithmetic_agrees "))
-    require(proc.returncode != 0 and any(start <= int(n) < stop for n in errors),
-            "Expected an error inside tape_correct. Build output follows.\n" + proc.stdout)
-    print("PASS tape_correct rejects replacing multiplication with addition")
+    require(proc.returncode != 0, "Mutated project proofs unexpectedly succeeded")
+    for crate, theorem, _, _ in CASES:
+        check_failure(root, crate, theorem, proc.stdout)
