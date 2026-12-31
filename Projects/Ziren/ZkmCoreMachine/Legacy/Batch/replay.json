@@ -1,0 +1,867 @@
+{
+  "archive": {
+    "AddSub": "3712e563ce2e71ae3cf285186976355df84633a205db80c28f734c22c0ee1fcb",
+    "AddSubImm": "cc1d95e5373b7a082b0b249fa92986b000b79ce5ab554e963d872127fdc2ce86",
+    "Bitwise": "f59b4c83f0777fd668041224e745f08d26a26dab1692552494967e071c4ede45",
+    "BitwiseImm": "f613cf69617f7440f8ba750575411cc8683e1de54d1c73fb9eebbd08095aa059",
+    "Bls12381AddAssign": "2ff78241241c7912a270138ee742a00469f424c534c32552819c00f9a0d66c45",
+    "Bls12381Decompress": "f37f0b3e2fcde7bef8197f88d996eb123f206bf3d14b7a64e2d89c3cadbb6b95",
+    "Bls12381DoubleAssign": "6afca34df74f23db5db5f2df0efdda6589407e8f26ee049188998cae3f9d23a3",
+    "Bls12381FpOpAssign": "8380470b35bc57e82a36a24c29116bfc78b39e8a8423701bf701aa8bdae8a781",
+    "Bls12831Fp2AddSubAssign": "ec6f4b79f4056519fda68332769135e2e71e74102fe6495f49c546cb38eb0a08",
+    "Bls12831Fp2MulAssign": "d251de6be83f7c92a0ff5eddb70173187dfa29ec3f6207ca81b8dff128b338e7",
+    "Bn254AddAssign": "db6d9bc6a66568e7e3255dca815a2882bc60791ec03ce845246771b3d5348fd6",
+    "Bn254DoubleAssign": "0868c85eaf2570ba9c962ad1eca3ec66fa495ec67ccb6690f6012abac02657bf",
+    "Bn254Fp2AddSubAssign": "a50c1f828814a5bbb596ed68758e0ded44ae89e81681480e2e3578ddf444f872",
+    "Bn254Fp2MulAssign": "8382c1fea652301171f981df710b09dc258ba3e506d82ce3de621302b045ffae",
+    "Bn254FpOpAssign": "9d889297573c6d4e6ec89ffe65024f4e1f5bfc870efa317020a3722291a0b6fc",
+    "Branch": "f782a7b91bd43fcd05c909a08fa6b1aa8961f26b6695dce152359d7a10e38063",
+    "CloClz": "2d0c22c32c80ee53a31f64ef2bb8f5c88e055a667db61d87bf60b9448f0572a1",
+    "DivRem": "408376a3c4da3c4b67098cd1fe2f5b0eb78e76e77563d09b7265c32b9f7d0429",
+    "EdAddAssign": "14211523fd0ecbc84a24a0dbb09fea6d67d264ad70f89a50d53a7ee5f39cec3e",
+    "EdDecompress": "58c5a5dadc2ecadd7e26f1488296e5217afb13342f770bfb73177638ace71419",
+    "Jump": "1d7e6b03ab957d463d3f1c208b093cfb10bd7cf9ea90a0a97c7f612c01c9bfa2",
+    "KeccakSpongeControl": "b5571b1ea2073dbbd1738d6d82c87940dfa1aaeee44930e86c229dabaf6a380e",
+    "LoadNarrow": "bfaa0e1b8ee1633dd2860e58a10df61070dda056de56d33404440ff71c4a57ca",
+    "LoadWord": "d2882aa7f271302822461143355bb01bf4d450b507d1f1fda2c781254f70845b",
+    "Lt": "69d70e081b7a1d80db32e55b1381ee60d855868f46e618e27957e13220bae861",
+    "LtImm": "bc4c1c8dd772464000d70229dea5ff13e0e0ce8e837d5c9c8ef5dcc9929ad9fa",
+    "MemoryBump": "37c510c93790e3e96d1e5fdc357cf142b50e68bab0299284c490040e2cf2b402",
+    "MemoryGlobalFinalize": "640922c85d1c409cdaede50d1da580a1b3a56523e8e7b3e8ce6b2af50c5d1a9d",
+    "MemoryGlobalInit": "c927c5e789f6a05a5b24fb93ef5738e5be16d505fc65defee3ef4ff14ab5f77c",
+    "MemoryLocal": "23545741f23417778327235ac3b03ef583b45e4b7ff39c48363956b5f73d9ea7",
+    "MemoryUnaligned": "7556300d28cab1c678046f15762cb7ec8b0913ea04a860658b02d4da7130d4c8",
+    "MiscInstrs": "35f6aadb9bec52c3eca0dbc4869a8065475540815ec41ef822ceb0913ddf0ac1",
+    "MovCond": "4b9ff50346646ff86c58ff81d893eab142791fd8fb40521dd0b2e27a1e55e5be",
+    "Mul": "01a137fe22289cec736e474fdddb577608b320d23a99a78215bbe274d9a32a14",
+    "Poseidon2Permute": "b1afa4145193b2a53198ac98d9703e20d5174fd127eb16958ec9952b89b87145",
+    "Secp256k1AddAssign": "e117b04f54d0f53229ae2ade48102f13d6273933066365932b65b0f094bd1714",
+    "Secp256k1Decompress": "b01c4b975003f9f296cab0b906f02a3739887d60c890ec7d7c0bc8bd12e58630",
+    "Secp256k1DoubleAssign": "b26abc8128cd02130b2d5cfcb1e13c4557256c6c3fb97db5af6cf7896033229f",
+    "Secp256r1AddAssign": "62f903b34dada189fcf2ac4785a29caed08c441d2d2e719640b4b3c5a53f8b3c",
+    "Secp256r1Decompress": "3126216bf4e9a21e686cf4b93118b13ce492e70326be35f5e8b8b848f19fa85f",
+    "Secp256r1DoubleAssign": "ad5d0b320b2290099d0cfe0fd0e5b74d0b89507ee40e16c87973ca80eddffff8",
+    "ShaCompress": "d2e0a68df4978499d396728e47f529acaae5a4b48995c22ed3e39036bc24f8c9",
+    "ShaExtend": "cfa310da224b94ccde275d592d42f17423bda303b11997d1ed6bd89a279262b7",
+    "ShiftLeft": "ab069dedbcdc79e5b35e4f3cfe9a6e9f096a136d8c05a90eb42ba4fb041d793f",
+    "ShiftLeftImm": "d0d6cdf40783390826d70f5c5ce75d9002f6866900d3fa1b998d7377a9181dbe",
+    "ShiftRight": "12f66a47dd504a34150872525e1114f990ea74da8153579d7e6a1d2f97946e93",
+    "ShiftRightImm": "2455bacbbbf41ebab8e7876dfda13286d74163547f6c1d8d2414eeee394ecc36",
+    "StoreNarrow": "9b1856080d5510d26d70a7a52aec4942548cbe4cf2d12a07766d4752b7fe1c83",
+    "StoreWord": "f72848b9314fceca1790ba9ab9571d67262d73d14ed44e68d4b694a9ff76ccad",
+    "SysLinux": "efaf49f61345dff2e416b304e6aed7e099041e55c838aea7bd4971c9e287e690",
+    "SyscallCore": "433490a3f36100b31ace2cfdf7bbf41e787466984091273344e0d82b5c16dc3a",
+    "SyscallInstrs": "aef399890fe6a0d0e564b26edbc6f51657c00eff4ec203b8fc1b07938a0782db",
+    "SyscallPrecompile": "04fcffe4cf3775e9872c88c1efdc2d91099b068beea749b9ea53a32c71315f8e",
+    "U256XU2048Mul": "0decca7bc32f2065b1d7b1438864616ec21f849da98edd85e2c265d2df88d57e",
+    "Uint256MulMod": "dcad7011e0bbaa76f12a78e196eb5a60a4875bb86f684c1f85b19dee47d81635"
+  },
+  "claims": {
+    "AddSub.AddSub_is_add": {
+      "archive_ports": [21, 19],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "440e65d1386541c8144c750d9e667323907622c5fc86de34c9959b66f7650a85",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "AddSub.AddSub_is_sub": {
+      "archive_ports": [21, 19],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "01ef30958e9df19e869d18a897817c9fc8bab29fc43d86f23b7694f068a86011",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "AddSubImm.AddSubImm_is_add": {
+      "archive_ports": [20, 14],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "bde6a3c77afd2eca35b5c17b5a938bc32ae48e2c45e4202d73e4e89560c609b3",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "AddSubImm.AddSubImm_is_sub": {
+      "archive_ports": [20, 14],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "b76f1577231c8d10b29aaeb6e00fed8fb6d2c721b366d3339a5fb2ff105e753b",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "Bitwise.Bitwise_is_and": {
+      "archive_ports": [21, 19],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "8474da95f9187f1e5c27c98ff60234a27931f23f16ac8a16c88314757e440527",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "Bitwise.Bitwise_is_nor": {
+      "archive_ports": [21, 19],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "962560e877ce9030d5fdd9381068f91358c6e1e13520a69316556675423a01b6",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "Bitwise.Bitwise_is_or": {
+      "archive_ports": [21, 19],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "877f2124a41956baa766c51956d3a3377f3959509c468b19be54bc30c2370455",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "Bitwise.Bitwise_is_xor": {
+      "archive_ports": [21, 19],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "b39efffb16e8dde1bf212318434276db90ab2580be78980da9354e9313d16e70",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "BitwiseImm.BitwiseImm_is_and": {
+      "archive_ports": [20, 14],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "d613468dce5dec08241f75e706552730e27cceec40de37271699c7d0cab260f9",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "BitwiseImm.BitwiseImm_is_or": {
+      "archive_ports": [20, 14],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "81a5d5a305a32b50184f37152e0f028035b0db8186fc1ca5359c0320c5cc85eb",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "BitwiseImm.BitwiseImm_is_xor": {
+      "archive_ports": [20, 14],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "d31c170de6c2062c8478189b3fd66603319bac0dfd6d0b0bd848fd2ff06e992e",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "Bls12381AddAssign.Bls12381AddAssign": {
+      "archive_ports": [242, 240],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Bls12381Decompress.Bls12381Decompress": {
+      "archive_ports": [123, 120],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Bls12381DoubleAssign.Bls12381DoubleAssign": {
+      "archive_ports": [122, 120],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Bls12381FpOpAssign.Bls12381FpOpAssign_is_add": {
+      "archive_ports": [123, 120],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Bls12381FpOpAssign.Bls12381FpOpAssign_is_mul": {
+      "archive_ports": [123, 120],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Bls12831Fp2AddSubAssign.Bls12831Fp2AddSubAssign": {
+      "archive_ports": [243, 240],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Bls12831Fp2MulAssign.Bls12831Fp2MulAssign": {
+      "archive_ports": [242, 240],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Bn254AddAssign.Bn254AddAssign": {
+      "archive_ports": [162, 160],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Bn254DoubleAssign.Bn254DoubleAssign": {
+      "archive_ports": [82, 80],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Bn254Fp2AddSubAssign.Bn254Fp2AddSubAssign": {
+      "archive_ports": [163, 160],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Bn254Fp2MulAssign.Bn254Fp2MulAssign": {
+      "archive_ports": [162, 160],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Bn254FpOpAssign.Bn254FpOpAssign_is_add": {
+      "archive_ports": [83, 80],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Bn254FpOpAssign.Bn254FpOpAssign_is_mul": {
+      "archive_ports": [83, 80],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Branch.Branch_is_beq": {
+      "archive_ports": [20, 14],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "Branch.Branch_is_bgez": {
+      "archive_ports": [20, 14],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "Branch.Branch_is_bgtz": {
+      "archive_ports": [20, 14],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "Branch.Branch_is_blez": {
+      "archive_ports": [20, 14],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "Branch.Branch_is_bltz": {
+      "archive_ports": [20, 14],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "Branch.Branch_is_bne": {
+      "archive_ports": [20, 14],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "CloClz.CloClz_is_clz": {
+      "archive_ports": [20, 14],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "405b37e80302de57938957311553095050a9a1118e06945320782361b2dc5d07",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "DivRem.DivRem_is_div": {
+      "archive_ports": [25, 23],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "6b70c91756899da06a76daebdf3f96f818333d9123ad9c0b90bf14ccf3d5e713",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "DivRem.DivRem_is_divu": {
+      "archive_ports": [25, 23],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "174244b69b94727bdbd026e8e18bf795e94fb105cf30bfca74f10c917456233f",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "DivRem.DivRem_is_mod": {
+      "archive_ports": [21, 19],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "6f16a306683ea69340dc9a9e43b10a54aac2e97fd3132fe0c2d3982cbd2c9f05",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "DivRem.DivRem_is_modu": {
+      "archive_ports": [21, 19],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "f1c2d8a6c229351453b1ddbcf5bb8831185aae03df35cf46e22df8e3bfac3cd8",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "EdAddAssign.EdAddAssign": {
+      "archive_ports": [162, 160],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "EdDecompress.EdDecompress": {
+      "archive_ports": [83, 80],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Jump.Jump_is_jump": {
+      "archive_ports": [31, 19],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "Jump.Jump_is_jumpdirect": {
+      "archive_ports": [31, 19],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "Jump.Jump_is_jumpi": {
+      "archive_ports": [31, 19],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "KeccakSpongeControl.KeccakSpongeControl": {
+      "archive_ports": [478, 472],
+      "changed_origins": ["inputs", "outputs"],
+      "mode": "current",
+      "relink": "unavailable",
+      "trial": "unavailable"
+    },
+    "LoadNarrow.LoadNarrow_is_lb": {
+      "archive_ports": [25, 19],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "LoadNarrow.LoadNarrow_is_lbu": {
+      "archive_ports": [25, 19],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "LoadNarrow.LoadNarrow_is_lh": {
+      "archive_ports": [25, 19],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "LoadNarrow.LoadNarrow_is_lhu": {
+      "archive_ports": [25, 19],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "LoadWord.LoadWord_is_ll": {
+      "archive_ports": [25, 19],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "LoadWord.LoadWord_is_lw": {
+      "archive_ports": [25, 19],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "Lt.Lt_is_slt": {
+      "archive_ports": [21, 19],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "58159b2281f982190f0677b98fa3d1d2723462cca6a4fa3ecaa805c65a5de1d9",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "Lt.Lt_is_sltu": {
+      "archive_ports": [21, 19],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "c35713ff1af7a2426d92d0939199af36ef875b43993d3b6911b34e104669e412",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "LtImm.LtImm_is_slt": {
+      "archive_ports": [20, 14],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "dcfb751b3b057068274f9969098d96bb5cab4471ae28b76ad372f1e466a21a72",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "LtImm.LtImm_is_sltu": {
+      "archive_ports": [20, 14],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "1722ae0e78e3fd0b173d02e1df810db6bb3dd7eb79c0f72df0908ef0cbb9d66a",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "MemoryBump.MemoryBump": {
+      "archive_ports": [5, 5],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": [],
+      "mode": "direct",
+      "proof": "aecbb7ecbf3bb0e69d93bef2f6e76c0765e06907e5245bdbd8b32539b0bdf46a",
+      "relink": "not_needed",
+      "trial": "pass"
+    },
+    "MemoryGlobalFinalize.MemoryGlobalFinalize": {
+      "archive_ports": [10, 3],
+      "changed_origins": ["inputs", "outputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "MemoryGlobalInit.MemoryGlobalInit": {
+      "archive_ports": [8, 3],
+      "changed_origins": ["inputs", "outputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "MemoryLocal.MemoryLocal": {
+      "archive_ports": [60, 56],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "MemoryUnaligned.MemoryUnaligned_is_lwl": {
+      "archive_ports": [25, 19],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "MemoryUnaligned.MemoryUnaligned_is_lwr": {
+      "archive_ports": [25, 19],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "MemoryUnaligned.MemoryUnaligned_is_swl": {
+      "archive_ports": [25, 19],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "MemoryUnaligned.MemoryUnaligned_is_swr": {
+      "archive_ports": [25, 19],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "MiscInstrs.MiscInstrs_is_ext": {
+      "archive_ports": [31, 19],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "a9e5185e8bc47c6c389de923b5beacfb55cbbce4cc8737820582d6dea6b60008",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "MiscInstrs.MiscInstrs_is_ins": {
+      "archive_ports": [31, 19],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "MiscInstrs.MiscInstrs_is_madd": {
+      "archive_ports": [35, 23],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "47e7748a18c29beef7b1be7106164c739f5a43bb640ef5014f2dd2f2f22e19cf",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "MiscInstrs.MiscInstrs_is_maddu": {
+      "archive_ports": [35, 23],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "b78ea57915b0bb5c40f8ca28f06e514a2b9bd4c3691ad05e21abf00730a08dfc",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "MiscInstrs.MiscInstrs_is_msub": {
+      "archive_ports": [35, 23],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "5dfaa9a9cbb900d0221859ee8a6634f9ab7b68c18c992753d6abdeda6bed0915",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "MiscInstrs.MiscInstrs_is_msubu": {
+      "archive_ports": [35, 23],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "514a6cdb9bb2d609716619a967904aae46c8821c29a313eb58813ff3e09d666d",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "MiscInstrs.MiscInstrs_is_sext": {
+      "archive_ports": [31, 19],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "error",
+      "trial": "error"
+    },
+    "MiscInstrs.MiscInstrs_is_teq": {
+      "archive_ports": [31, 19],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "af6ce2ce6f636cf6cfbb8c7a67df65398bacbe4391153f492dc61854ff05f995",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "MovCond.MovCond_is_meq": {
+      "archive_ports": [31, 19],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "3e6aaf32dff2889ad18559af0d5e9ddd10424f3ab8922e634b5ba68e12c7b77b",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "MovCond.MovCond_is_mne": {
+      "archive_ports": [31, 19],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "37f24da922ecae0fcc0fa647285547f3476833c5cd572fb374b9881cc5ee5d02",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "MovCond.MovCond_is_wsbh": {
+      "archive_ports": [31, 19],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "7757156436fb975e0b18d66a758843b806ce091b6c76aee4a749e381d8f11e6e",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "Mul.Mul_is_mul": {
+      "archive_ports": [25, 23],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "eceda08f60f58e429b2da1a72c6432c9711ffc118c4228bba20d35b7d7f4ca23",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "Mul.Mul_is_mult": {
+      "archive_ports": [25, 23],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "98da75067a240b92dfa845ab558eaf8b3a6a8f439cea581a4bda6812e5fb63f4",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "Mul.Mul_is_multu": {
+      "archive_ports": [25, 23],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "f87998ff3b77d92e951dfebb98e66cebf62795a635d908a3542f3effcbbd2d34",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "Poseidon2Permute.Poseidon2Permute": {
+      "archive_ports": [82, 80],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Secp256k1AddAssign.Secp256k1AddAssign": {
+      "archive_ports": [162, 160],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Secp256k1Decompress.Secp256k1Decompress": {
+      "archive_ports": [83, 80],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Secp256k1DoubleAssign.Secp256k1DoubleAssign": {
+      "archive_ports": [82, 80],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Secp256r1AddAssign.Secp256r1AddAssign": {
+      "archive_ports": [162, 160],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Secp256r1Decompress.Secp256r1Decompress": {
+      "archive_ports": [83, 80],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Secp256r1DoubleAssign.Secp256r1DoubleAssign": {
+      "archive_ports": [82, 80],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "ShaCompress.ShaCompress_is_compression": {
+      "archive_ports": [42, 42],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "ShaCompress.ShaCompress_is_finalize": {
+      "archive_ports": [42, 42],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": [],
+      "mode": "direct",
+      "proof": "1408154ebc0b04235ff46cc2863c1c98d53854dcf41dcc8bf1097f024f753da6",
+      "relink": "not_needed",
+      "trial": "pass"
+    },
+    "ShaCompress.ShaCompress_is_initialize": {
+      "archive_ports": [42, 42],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": [],
+      "mode": "direct",
+      "proof": "952f32858cc8215a7e3f641a2b65922bfd57fb91c1eb493edb36ca25d3bf6078",
+      "relink": "not_needed",
+      "trial": "pass"
+    },
+    "ShaExtend.ShaExtend": {
+      "archive_ports": [29, 29],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": [],
+      "mode": "direct",
+      "proof": "047d3d947d0476192ac72db05561c5b5465e42fe3e1b712c276e9c3deee14f34",
+      "relink": "not_needed",
+      "trial": "pass"
+    },
+    "ShiftLeft.ShiftLeft": {
+      "archive_ports": [21, 19],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "2d5eb4a1b66054765a80f7b58f12e1353ee810a57c5bcb78da7124a1f4d9d039",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "ShiftLeftImm.ShiftLeftImm": {
+      "archive_ports": [17, 14],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "5e0bada9d68405d755923a471775e8901fa2117714b9a82c0ff87415f09ae0cd",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "ShiftRight.ShiftRight_is_ror": {
+      "archive_ports": [21, 19],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "322c52fe53095a34daabdd9200a83cc6809a8d04c942f94e653d15fa45f9414a",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "ShiftRight.ShiftRight_is_sra": {
+      "archive_ports": [21, 19],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "38c5c18095869bc750924e59c2d1ffae16f6989123d0859be275fdda000bcc14",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "ShiftRight.ShiftRight_is_srl": {
+      "archive_ports": [21, 19],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "9433b0425222787dc0153d59ab4ede2cedffabc88f41c499032a00f5256978b8",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "ShiftRightImm.ShiftRightImm_is_ror": {
+      "archive_ports": [17, 14],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "00c7e931ecf977794f7bb4e67b1b4b9d9f1b039b9cd63c76ca8e741fb4ca2589",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "ShiftRightImm.ShiftRightImm_is_sra": {
+      "archive_ports": [17, 14],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "70326474bc3a612f477794803d056ba8a7e940874679d9050ea73fc345bc8e51",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "ShiftRightImm.ShiftRightImm_is_srl": {
+      "archive_ports": [17, 14],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": ["inputs"],
+      "mode": "adapted",
+      "proof": "eb7fa89e03ecc3fe126044a6ce174b1498ebbd9e85a348e18d534a865096e0c1",
+      "relink": "pass",
+      "trial": "error"
+    },
+    "StoreNarrow.StoreNarrow_is_sb": {
+      "archive_ports": [25, 19],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "StoreNarrow.StoreNarrow_is_sh": {
+      "archive_ports": [25, 19],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "StoreWord.StoreWord_is_sc": {
+      "archive_ports": [25, 19],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "StoreWord.StoreWord_is_sw": {
+      "archive_ports": [25, 19],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "error"
+    },
+    "SysLinux.SysLinux": {
+      "archive_ports": [25, 18],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "unavailable",
+      "trial": "unavailable"
+    },
+    "SyscallCore.SyscallCore": {
+      "archive_ports": [16, 9],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": [],
+      "mode": "direct",
+      "proof": "b74737353c664d3022343db4a1ce977dce7444d59c9e71dd1a280b11bf101c5c",
+      "relink": "not_needed",
+      "trial": "pass"
+    },
+    "SyscallInstrs.SyscallInstrs": {
+      "archive_ports": [33, 27],
+      "changed_origins": ["inputs"],
+      "mode": "current",
+      "relink": "unmapped",
+      "trial": "timeout"
+    },
+    "SyscallPrecompile.SyscallPrecompile": {
+      "archive_ports": [15, 7],
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "changed_origins": [],
+      "mode": "direct",
+      "proof": "f12f1f59107e01deb5b04419ca5272f82435376f74047138ba64a981779c5a14",
+      "relink": "not_needed",
+      "trial": "pass"
+    },
+    "U256XU2048Mul.U256XU2048Mul": {
+      "archive_ports": [730, 728],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    },
+    "Uint256MulMod.Uint256MulMod": {
+      "archive_ports": [122, 120],
+      "changed_origins": [],
+      "mode": "current",
+      "relink": "not_tested",
+      "trial": "not_tested"
+    }
+  }
+}
