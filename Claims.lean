@@ -1,6 +1,8 @@
 import Claims.Arithmetic
 import Claims.Bitcoin
 import Claims.Gates
+import Claims.Builder
+import Claims.Tape
 import Claims.Encoding
 import Claims.Recursion
 import Claims.Programs

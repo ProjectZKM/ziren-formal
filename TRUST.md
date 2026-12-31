@@ -294,7 +294,7 @@ The [lifecycle extractor](Projects/BitVML2Contracts/lifecycle.py) translates all
 
 * **Ziren** — AIR constraints outside the listed row theorems, the balance of the memory argument, the interpretation of segments as VM executions, compilation and full verifier correctness remain open.
 * **Metis** — the original iterator, macro expansion, ABI, aggregation and settlement logic remain outside the Lean proof.
-* **Bitcoin** — the [live KoalaBear fragment](docs/bitcoin-tape.md) assumes valid wire origins. The [recorded gates](docs/bitcoin-tape.md#gate-level-results) discharge the numerical semantics of the two operand checks and the arithmetic contract for Add, Sub and Mul. The recorder, the uniformity of the emitted requests over all operand wirings and the simplifications of the circuit builder remain trusted. Garbling, input-width inference, liveness, other instructions and the full verifier remain open.
+* **Bitcoin** — the [tape translation](docs/bitcoin-tape.md#complete-tapes) is proved for a Lean translator with recorded gadgets. Its agreement with the Rust function rests on 32 circuits compared in Lean, further interpreter tests and inspection. The meaning of the operations is transcribed from the source. The recorder and the uniformity of the emitted requests over all operand wirings remain trusted. A circuit rejects some accepted runs whose unselected operand exceeds an inferred byte width. The parser, slot reuse, garbling, repeated reads of one input with different bits and the relation between a tape and the STARK verifier remain open.
 
 The cross-project result supports reuse of the selected field lemmas and the Rust extraction workflow. It provides no end-to-end proof of any of the systems.
 

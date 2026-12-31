@@ -35,13 +35,17 @@
       "whir-gc/Cargo.toml": "4c80a91445ed5e6104bdc75c8312dd8c3f12d629d28c135047608c1e75f36cfa",
       "whir-gc/src/binary_tape.rs": "ec6291dbf2adc889c575e7037b3290d78e741a87a214b3b4795b2ed7298f7265",
       "whir-gc/src/koala.rs": "66ab18be1e7f5d45018dfae36f6821efaf393f72bc427f4f7c8b43614b812a42",
-      "whir-gc/src/koala_ref.rs": "a47c9f9ee5a61260b44ccbb99419077e65dbdc358cad0cd3f8f81c60b8d0bcc5"
+      "whir-gc/src/koala_ref.rs": "a47c9f9ee5a61260b44ccbb99419077e65dbdc358cad0cd3f8f81c60b8d0bcc5",
+      "whir-gc/src/tower.rs": "edcda8973f783ba42c8fc44b87c42d840d073a81d111d9be074e204b63e57519",
+      "whir-gc/src/ziren.rs": "89cb172f101a4cf88b5163bee612cc721d32a920ee3248b3101469bfacde55a4"
     }
   },
   "GOATNetwork/bitvm-gc": {
     "rev": "10083d4a63eb08a344dc40ee84bc11394b218a89",
     "sha256": {
-      "garbled-snark-verifier/src/circuits/sect233k1/builder.rs": "194a87dee24302d65f96db281cdbff1a0907205b827368111e30b3791b6d1ded"
+      "garbled-snark-verifier/src/circuits/sect233k1/builder.rs": "194a87dee24302d65f96db281cdbff1a0907205b827368111e30b3791b6d1ded",
+      "garbled-snark-verifier/src/circuits/sect233k1/stream.rs": "42922906d8ec887c6c83a251ec89e1ae44d9c20a943a830ffe16efafe8371b7c",
+      "garbled-snark-verifier/src/circuits/sect233k1/blake3_ckt.rs": "93311c6069e0426b5e56db28e431f84e9fe54f882e07077e829577ecb3755100"
     }
   },
   "GOATNetwork/bitvm-node": {

@@ -33,6 +33,26 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.gates_implement`|The evaluated recorded gates satisfy the arithmetic contract of tape_execution for Add, Sub and Mul.|propext, Classical.choice, Quot.sound|
 |`Formal.gate_operands`|For valid wire origins the evaluated operand checks accept exactly canonical operands.|propext, Classical.choice, Quot.sound|
 |`Formal.tape_gates`|With valid initial registers and all checks and results computed by the recorded gates, every accepted live KoalaBear trace preserves canonical results and agrees with decoded Plonky3 at each step.|propext, Classical.choice, Quot.sound|
+|`Formal.builder_request`|In every assignment satisfying the emitted gates, the wire returned by the circuit builder carries the value of the requested gate, for constant, repeated and distinct operands.|propext|
+|`Formal.builder_gadget`|A recorded gadget placed on any host wires satisfies all of its recorded gates through the wire map, although the builder folds some of them.|propext, Classical.choice, Quot.sound|
+|`Formal.builder_evaluation`|A well-formed circuit has a satisfying assignment, and all satisfying assignments agree on its wires.|propext, Classical.choice, Quot.sound|
+|`Formal.builder_arithmetic`|The emitted KoalaBear gadgets compute modular Add, Sub and Mul on any two groups of 31 host wires with canonical values.|propext, Classical.choice, Quot.sound|
+|`Formal.output_conjunction`|Folding checks into the output wire gives a wire that is one exactly when it was one before and every check is one.|propext, Quot.sound|
+|`Formal.tower_field`|The top level of the Wiedemann tower is a field with 2^128 elements, and the bits of a tape value determine its element bijectively.|propext, Classical.choice, Quot.sound|
+|`Formal.tower_product`|In every assignment satisfying the recorded tower multiplier, the output is the product of its operands in GF(2^128).|propext, Classical.choice, Quot.sound|
+|`Formal.tower_square`|In every assignment satisfying the recorded tower squaring gates, the output is the square of the operand.|propext, Classical.choice, Quot.sound|
+|`Formal.tower_inverse`|The inversion circuit built from the recorded call chain returns the field inverse, and zero for zero.|propext, Classical.choice, Quot.sound|
+|`Formal.blake3_circuit`|For a message of any length on existing wires, the hash circuit returns the wires of its Blake3 tree-mode digest.|propext, Classical.choice, Quot.sound|
+|`Formal.blake3_vectors`|The Blake3 specification gives the published digests of the test inputs of 0, 1 and 1025 bytes.|propext, Classical.choice, Quot.sound|
+|`Formal.tape_koalabear`|On canonical operands the value of a KoalaBear tape operation equals the result of the extracted Rust function KbOp::apply.|propext, Classical.choice, Quot.sound|
+|`Formal.tape_operation`|For every operation except an input, on any wires carrying its operands, the emitted checks hold exactly when the operation succeeds and the defined wires then carry its results.|propext, Classical.choice, Quot.sound|
+|`Formal.tape_liveness`|Omitting dead operations and unread inputs preserves whether a tape accepts.|propext, Classical.choice, Quot.sound|
+|`Formal.tape_widths`|On an accepted run every input fits its inferred width, provided that both data operands of each selection forced to a byte hold one.|propext, Classical.choice, Quot.sound|
+|`Formal.tape_translation`|For every well-formed tape and every satisfying assignment of its circuit, the output wire is one exactly when the tape accepts the values on the input wires.|propext, Classical.choice, Quot.sound|
+|`Formal.tape_assignment`|Every input assignment of a well-formed tape extends to a satisfying assignment of its circuit.|propext, Classical.choice, Quot.sound|
+|`Formal.tape_circuit`|The output wire, the gates and the numbering of the wires of a tape do not depend on the input values.|propext, Quot.sound|
+|`Formal.tape_completeness`|The circuit accepts every accepted run in which both data operands of each selection forced to a byte hold one.|propext, Classical.choice, Quot.sound|
+|`Formal.translator_cases`|On 32 recorded tapes the Lean translator and the pinned Rust translator emit circuits with the same number of rows, fingerprint and output wire.|propext|
 |`Formal.arithmetic_agrees`|The tape and Montgomery operations preserve equality of the represented field elements.|propext, Classical.choice, Quot.sound|
 |`Formal.range_correct`|The Metis projection writes exactly the four specified big-endian u64 fields in order.|propext, Classical.choice, Quot.sound|
 |`Formal.key_agrees`|For any eight u32 words, the Ziren loop and specialized Metis copy sequence succeed and produce the same big-endian bytes.|propext, Classical.choice, Quot.sound|

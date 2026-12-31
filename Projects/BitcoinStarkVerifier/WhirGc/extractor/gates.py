@@ -18,11 +18,11 @@ NAMES = {"Zero": "zeroTest", "Canonical": "canonicalTest", "Add": "adder", "Sub"
 CHUNK = 128
 
 
-def builder():
+def builder(name="builder.rs"):
     spec = PINS[BUILDER]
-    (path, digest), = spec["sha256"].items()
+    path = "garbled-snark-verifier/src/circuits/sect233k1/" + name
     dest = SOURCES / "bitvm-gc" / path
-    download(f"https://raw.githubusercontent.com/{BUILDER}/{spec['rev']}/{path}", dest, digest)
+    download(f"https://raw.githubusercontent.com/{BUILDER}/{spec['rev']}/{path}", dest, spec["sha256"][path])
     lock = tomllib.loads((WHIR.source.parent / "Cargo.lock").read_text())["package"]
     found = [p["source"] for p in lock if p["name"] == "garbled-snark-verifier"]
     require(len(found) == 1 and found[0].endswith("#" + spec["rev"]), "Wrong circuit builder revision")
@@ -46,17 +46,17 @@ def slices():
     }
 
 
-def record(tmp, files, native=True):
+def record(tmp, files, native=True, source=Path(__file__).with_suffix(".rs"), args=(), flags=()):
     tmp.mkdir(parents=True, exist_ok=True)
-    shutil.copy(Path(__file__).with_suffix(".rs"), tmp / "main.rs")
+    shutil.copy(source, tmp / "main.rs")
     for name, text in files.items():
         (tmp / name).write_text(text)
     rust = tomllib.loads((P3 / "toolchain.toml").read_text())["extractor"]["rust_toolchain"]
     subprocess.run(["rustc", "--edition=2021", "-O", "-C", "debug-assertions=yes",
-                    "main.rs", "-o", "probe"], cwd=tmp, check=True,
+                    *flags, "main.rs", "-o", "probe"], cwd=tmp, check=True,
                    env=dict(os.environ, RUSTUP_TOOLCHAIN=rust))
-    args = [] if native else ["--record-only"]
-    return subprocess.check_output([tmp / "probe", *args], text=True).splitlines()
+    mode = [] if native else ["--record-only"]
+    return subprocess.check_output([tmp / "probe", *mode, *args], text=True).splitlines()
 
 
 def parse(rows, cases=1170):

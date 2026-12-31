@@ -118,7 +118,7 @@ check-bitvm-tla:
 
 .PHONY: check-bitcoin
 check-bitcoin: build
-	lake build +Claims.Gates
+	lake build +Claims.Tape
 	lake env python3 Projects/BitcoinStarkVerifier/WhirGc/check.py
 
 .PHONY: check-fleet check-fleet-native check-fleet-recovery
