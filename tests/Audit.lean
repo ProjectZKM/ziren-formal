@@ -153,3 +153,4 @@ import Claims
 #print axioms Formal.multilinear_agree
 #print axioms Formal.ood_collision
 #print axioms Formal.ood_collision_quintic_sound
+#print axioms Formal.lambda_batching

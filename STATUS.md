@@ -174,3 +174,4 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.multilinear_agree`|Two distinct polynomials of degree at most one in each of m variables agree on at most m*|F|^(m-1) points.|propext, Classical.choice, Quot.sound|
 |`Formal.ood_collision`|For L distinct multilinear candidates and s uniform multilinear OOD samples, some pair agrees on every sample for at most choose(L,2)*(m*|F|^(m-1))^s sample vectors.|propext, Classical.choice, Quot.sound|
 |`Formal.ood_collision_quintic_sound`|Over a field of KoalaBear^5 elements with at most 32 variables, the OOD collision count is at most choose(L,2)*|F|^(m*s)/2^(149*s).|propext, Classical.choice, Quot.sound|
+|`Formal.lambda_batching`|If the claimed stripe values differ from the true ones, their lambda-power batches agree for at most (number of stripes - 1) values of lambda. The proximity-gap step is not covered.|propext, Classical.choice, Quot.sound|

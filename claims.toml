@@ -132,6 +132,7 @@ allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
 "Formal.multilinear_agree" = "Two distinct polynomials of degree at most one in each of m variables agree on at most m*|F|^(m-1) points."
 "Formal.ood_collision" = "For L distinct multilinear candidates and s uniform multilinear OOD samples, some pair agrees on every sample for at most choose(L,2)*(m*|F|^(m-1))^s sample vectors."
 "Formal.ood_collision_quintic_sound" = "Over a field of KoalaBear^5 elements with at most 32 variables, the OOD collision count is at most choose(L,2)*|F|^(m*s)/2^(149*s)."
+"Formal.lambda_batching" = "If the claimed stripe values differ from the true ones, their lambda-power batches agree for at most (number of stripes - 1) values of lambda. The proximity-gap step is not covered."
 
 "Formal.whir_event_order" = "The extracted WHIR event order agrees with the prescribed batch, folding, query and final phases for the supplied schedule."
 "Formal.whir_transcript" = "For aligned grinding inputs and an admissible initial buffer, circuit replay checks the same scalar outputs and final state as the host duplex for every folding message."

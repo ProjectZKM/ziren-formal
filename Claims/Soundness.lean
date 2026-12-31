@@ -3,6 +3,7 @@ module
 public import Composition.Ziren.Soundness.Sumcheck
 public import Composition.Ziren.Soundness.Stack
 public import Composition.Ziren.Soundness.Ood
+public import Composition.Ziren.Soundness.Lambda
 
 open Spec.Ziren Composition.Ziren.Soundness Finset
 
@@ -68,5 +69,10 @@ public theorem ood_collision_quintic_sound {m L s : Nat} (vars : m ≤ 32)
       ∀ j, MvPolynomial.eval (z j) (P a) = MvPolynomial.eval (z j) (P b)} * 2 ^ (149 * s) ≤
       L.choose 2 * Fintype.card F ^ (m * s) :=
   ood_collision_quintic vars card P inj ml
+
+open scoped Classical in
+public theorem lambda_batching (cs ts : List F) (len : cs.length = ts.length) (ne : cs ≠ ts) :
+    #{x | powers x 0 cs = powers x 0 ts} ≤ cs.length - 1 :=
+  lambda_count cs ts len ne
 
 end Formal
