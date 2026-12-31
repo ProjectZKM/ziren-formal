@@ -114,3 +114,7 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.fleet_report`|Matching the effective job state and held bit relates the lease release guard to quota reconciliation.|propext, Classical.choice, Quot.sound|
 |`Formal.fleet_preemption`|A prefix of any reordering of the eligible pool selects only qualifying same-node candidates.|propext, Classical.choice, Quot.sound|
 |`Formal.fleet_retry`|The retry decision consumes one eligible budget and preserves the other under the projected attempt and state.|propext, Classical.choice, Quot.sound|
+|`Formal.whir_leaf`|WHIR queries authenticate the initial row-major leaves or the single folded extension leaf against the indexed roots.|propext, Classical.choice, Quot.sound|
+|`Formal.whir_answer`|Batching initial stripes by consecutive powers and folding at the round challenges gives the query answer for either leaf source.|propext, Classical.choice, Quot.sound|
+|`Formal.whir_query`|Final WHIR queries compare the folded leaf with the monomial expansion at successive squares of the LSB-indexed generator power.|propext, Quot.sound|
+|`Formal.whir_queries`|A flat opening buffer is consumed exactly in sampled-index order. Each authenticated answer uses its own index and is compared with the revealed polynomial in the last round.|propext, Classical.choice, Quot.sound|
