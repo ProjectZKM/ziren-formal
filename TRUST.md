@@ -24,6 +24,14 @@ The driver extracts the [Shrink comparison](https://github.com/ProjectZKM/Ziren/
 
 Negative controls change a retained slot, the Shrink guard and the Compose flag argument independently. Each must invalidate the corresponding Lean theorem.
 
+### Shrink public values
+
+The [Shrink driver](scripts/recursion/shrink.rs) runs the [public-value tail](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/wrap.rs#L521-L576) with symbolic registers. It exercises four digest modes with and without a key root, using both settings of the inner commit switch. It checks the guard, key and digest comparisons, commit registers and trailing zero. The full cross product includes combinations that the host does not select. The model begins after shard verification and assumes the supplied key root when present. Child proof verification, key authorization and host dispatch require separate proofs.
+
+The driver recognizes an initially zero 16-lane sponge with up to eight input lanes per permutation and checks the register flow of untouched lanes. It records the ordered input slots and checks all eight output registers. This recognition and the mapping of the digest and key slots are trusted. Lean treats the hash as an arbitrary function of the recorded words. The [Shrink proof](Proofs/Ziren/ZkmRecursionCircuit/Shrink.lean) establishes the mode-specific input and output conditions independently of hash security.
+
+`compose_shrink` assumes the Compose digest was computed as extracted and that the consumer received the eight committed digest elements. Its binding premise applies only to the two 240-element inputs in that execution. The proof derives equality of all 248 fields before applying the root theorem. This argument excludes a child authenticated solely by the root digest, which omits the completion flag. The proof gives no probability bound. Negative controls change the child hash span, key offset and published statement.
+
 ## Hax extraction
 
 [The source builder](scripts/sources.py) checks SHA-256 digests, then selects pinned line ranges into four isolated `no_std` crate slices. Package names and Rust editions come from the checked Cargo manifests. The Metis aggregation slice depends on the DA slice. Ziren and Bitcoin retain their original `utils` and `binary_tape` module paths. It checks the three projects' `p3-field`, `p3-monty-31` and `p3-koala-bear` git sources and commits in their Cargo lockfiles. The [input manifest](sources.json) is the trust anchor. Changes to it require review of the new source, dependency revisions, line ranges and any adaptations.

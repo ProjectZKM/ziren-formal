@@ -107,6 +107,7 @@ HAX_CRATES = (PROVER, DA, AGG, WHIR)
 CIRCUIT = Crate("ProjectZKM/Ziren", "Ziren", "crates/recursion/circuit", "zkm-recursion-circuit")
 COMPLETE_MODULE = Path("Extraction", CIRCUIT.project, CIRCUIT.module, "AssertComplete.lean")
 CALLER_MODULE = COMPLETE_MODULE.with_name("Callers.lean")
+SHRINK_MODULE = COMPLETE_MODULE.with_name("Shrink.lean")
 
 
 def metis():

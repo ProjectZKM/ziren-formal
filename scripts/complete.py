@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 import tomllib
 
-from sources import CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, P3, PINS, ROOT, SOURCES, WORK, download, require
+from sources import CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, P3, PINS, ROOT, SHRINK_MODULE, SOURCES, WORK, download, require
 
 
 def extract_complete(tmp):
@@ -35,7 +35,8 @@ def extract_complete(tmp):
     assertions = run(repo, "zkm-recursion-compiler", "formal-complete")
     instrument_callers(repo / CIRCUIT.directory / "src")
     callers = run(repo, CIRCUIT.package, "formal-callers")
-    return {COMPLETE_MODULE: assertions, CALLER_MODULE: callers}
+    callers, shrink = callers.split("-- SHRINK MODULE\n")
+    return {COMPLETE_MODULE: assertions, CALLER_MODULE: callers, SHRINK_MODULE: shrink}
 
 
 def host_guards(prover):
@@ -75,6 +76,11 @@ def instrument_callers(src):
         marker = f"    // @{name}"
         require(template.count(marker) == 1, f"Missing {marker}")
         template = template.replace(marker, "\n".join(lines[first - 1:last]))
+    shrink = (ROOT / "scripts/recursion/shrink.rs").read_text()
+    body = (machine / "wrap.rs").read_text().splitlines()[520:576]
+    (machine / "formal_callers").mkdir()
+    (machine / "formal_callers/shrink.rs").write_text(
+        shrink.replace("    // @tail", "\n".join(body)))
     host = host_guards(src.parents[2] / "prover/src")
     (machine / "formal_callers.rs").write_text(template.replace("    // @host", host))
     with (machine / "mod.rs").open("a") as stream:
