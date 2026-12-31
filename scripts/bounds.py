@@ -90,3 +90,29 @@ def render_area(trace):
     require(trace.splitlines() == expected * 2, "Unexpected jagged prefix or round-end scan")
     print("PASS jagged column prefixes, both round boundaries and final area", flush=True)
     return (ROOT / "scripts/recursion/Area.lean.in").read_text()
+
+
+def render_prefix(repo, trace):
+    core = repo / "crates/recursion/core/src"
+    chip = (core / "chips/prefix_sum_checks.rs").read_text()
+    runtime = (core / "runtime/mod.rs").read_text()
+    for marker in ["builder.assert_bool(local.x1);", "one - sum + prod.clone() + prod",
+                   "local.felt_new_acc, local.x1 + two * local.felt_acc"]:
+        require(marker in chip, f"Unexpected prefix chip equation {marker}")
+    for marker in ["EF::ONE - x1_f - x2_ef + product + product", "x1_f + field_acc * F::TWO"]:
+        require(marker in runtime, f"Unexpected prefix runtime equation {marker}")
+    rows = trace.splitlines()
+    require(len(rows) == 6, "Unexpected prefix probe count")
+    for k, n in enumerate([2, 4, 10]):
+        label, *bits = rows[2*k].split()
+        require(label == "BITS" and len(set(bits)) == len(bits) == n, "Unexpected prefix inputs")
+        scale, product = "1", "1"
+        for i, bit in enumerate(bits):
+            den = f"(((p{i}+p{i})-1)+0)"
+            ratio = f"((((1-p{i})+0)/{den})+0)"
+            term = f"({ratio}+{bit})"
+            product = f"({product}*{term})" if i else f"({term}*1)"
+            scale = f"(({scale}*{den})+0)"
+        require(rows[2*k+1] == f"({product}*{scale})=y", "Unexpected Shrink scale or ratio")
+    print("PASS prefix chip equations, Shrink ratios and shared scale", flush=True)
+    return (ROOT / "scripts/recursion/Prefix.lean.in").read_text()

@@ -84,6 +84,12 @@ The [driver](scripts/recursion/logup.rs) runs the [pinned loop](https://github.c
 
 The [proof](Proofs/Ziren/ZkmRecursionCircuit/Logup.lean) uses the partial sumcheck theorem and induction on layers. It includes the empty stack, the equality polynomial and coordinate insertion. Challenges and the initial evaluations are inputs. The ordinary leaf theorem connects these equations to interaction evaluations. Transcript binding remains open.
 
+### Jagged prefix evaluation
+
+The [probe](scripts/recursion/prefix.rs) traces [Compress](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/compiler/src/circuit/builder.rs#L112-L145) and [Shrink](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/jagged_eval_primitives.rs#L284-L318) on symbolic vectors of lengths 2, 4 and 10. It checks the accumulator seeds, the returned product and the register selected at the midpoint.
+
+The [proof](Proofs/Ziren/ZkmRecursionCircuit/Prefix.lean) assumes that memory links the [chip transitions](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/core/src/chips/prefix_sum_checks.rs#L199-L232) in [execution order](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/core/src/runtime/mod.rs#L711-L740). For equal nonempty halves the midpoint is the MSB-first decoding of the first half in the base field. Shrink requires equal dimensions and a nonzero factor `2y − 1` at each point coordinate. Instruction lowering and memory consistency remain assumptions.
+
 ### Jagged geometry binding
 
 The [driver](scripts/recursion/binding.rs) executes the [commitment check](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/shard.rs#L310-L357) with both inner hash implementations. It checks the inputs to every sponge permutation, the raw and geometry digest order, and all eight output comparisons on a single-block, empty and multi-block round.

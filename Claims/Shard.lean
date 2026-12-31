@@ -11,6 +11,7 @@ public import Proofs.Ziren.ZkmRecursionCircuit.Heights
 public import Proofs.Ziren.ZkmRecursionCircuit.Reduction
 public import Proofs.Ziren.ZkmRecursionCircuit.Area
 public import Proofs.Ziren.ZkmRecursionCircuit.Binding
+public import Proofs.Ziren.ZkmRecursionCircuit.Prefix
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal
@@ -185,5 +186,20 @@ public theorem committed_areas (H : HashWords Base) (C : CompressPair Base)
     (bindRounds H C (geometry rs) raw modified ∧ checkAreas n 0 0 rs (decodeEnd bs)) ↔
       Bound H C (geometry rs) raw modified ∧ Aligned n 0 rs (binary bs.reverse) := by
   rw [binding_iff, jagged_areas]
+
+/-- Arithmetic of the prefix chip given its two accumulator chains. -/
+public theorem compress_prefix (cast : Base →+* E) (bs : List Base) (p : List E) (v : E) (off : Base) :
+    chipCheck cast bs p v off ↔
+      bs.length = p.length ∧ 2 ≤ bs.length ∧ bs.length % 2 = 0 ∧
+      (∀ x ∈ bs, x = 0 ∨ x = 1) ∧
+      equality (bs.map cast) p = v ∧ binary (bs.take (bs.length / 2)).reverse = off :=
+  prefix_chip cast bs p v off
+
+/-- Factoring the common scale preserves the weighted sum of equality polynomials. -/
+public theorem shrink_prefix (p : List E) (columns : List (E × List E))
+    (len : ∀ c ∈ columns, c.2.length = p.length)
+    (regular : ∀ y ∈ p, y + y - 1 ≠ 0) :
+    aggregatePrefix p columns = (columns.map (fun (w, xs) => w * equality xs p)).sum :=
+  prefix_shrink p columns len regular
 
 end Formal

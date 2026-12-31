@@ -70,3 +70,5 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.round_area_nat`|A round area equation gives equality of the integer areas if both are below the KoalaBear modulus.|propext, Classical.choice, Quot.sound|
 |`Formal.round_binding`|The inner geometry checks enforce equal commitment counts and the exact encoded digest equation for every nonempty column round.|propext, Classical.choice, Quot.sound|
 |`Formal.committed_areas`|For a shared layout, the commitment checks and the area scan enforce the geometry equations, prefix offsets and per-round field areas.|propext, Classical.choice, Quot.sound|
+|`Formal.compress_prefix`|With linked accumulators the Compress prefix chip checks Boolean inputs, computes their equality polynomial and returns the first half as an MSB-first offset.|propext, Classical.choice, Quot.sound|
+|`Formal.shrink_prefix`|With matching dimensions and nonzero scale factors, the Shrink ratio computation equals the weighted sum of equality polynomials.|propext, Classical.choice, Quot.sound|

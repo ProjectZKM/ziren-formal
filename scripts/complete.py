@@ -9,13 +9,13 @@ import tempfile
 from pathlib import Path
 import tomllib
 
-from bounds import render_area, render_bounds, render_heights
+from bounds import render_area, render_bounds, render_heights, render_prefix
 from fold import render_fold
 from logup import render_leaves, render_logup, render_table
 from sumcheck import render_sumcheck
 from zerocheck import render_zero
 from sources import (AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE, KEY_MODULE,
-                     LEAVES_MODULE, LOGUP_MODULE, P3, PINS, PROGRAM_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE, SHRINK_MODULE, SKIP_MODULE,
+                     LEAVES_MODULE, LOGUP_MODULE, P3, PINS, PREFIX_MODULE, PROGRAM_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE, SHRINK_MODULE, SKIP_MODULE,
                      SOURCES, SUMCHECK_MODULE, TABLE_MODULE, WORK, ZERO_MODULE, download, require, unpack)
 
 
@@ -54,12 +54,14 @@ def extract_complete(tmp):
     leaves, zero = leaves.split("-- ZERO MODULE\n")
     zero, heights = zero.split("-- HEIGHT MODULE\n")
     heights, area = heights.split("-- AREA MODULE\n")
+    area, prefix = area.split("-- PREFIX MODULE\n")
     return {COMPLETE_MODULE: assertions, CALLER_MODULE: callers, SHRINK_MODULE: shrink,
             FOLD_MODULE: render_fold(fold), KEY_MODULE: render_keys(repo, keys),
             PROGRAM_MODULE: render_programs(repo), BOUNDS_MODULE: render_bounds(bounds),
             SUMCHECK_MODULE: render_sumcheck(repo, events),
             REDUCTION_MODULE: render_reduction(repo),
             BINDING_MODULE: (ROOT / "scripts/recursion/Binding.lean.in").read_text(),
+            PREFIX_MODULE: render_prefix(repo, prefix),
             AREA_MODULE: render_area(area),
             HEIGHTS_MODULE: render_heights(heights),
             SHARD_MODULE: render_shard(repo),
@@ -275,6 +277,7 @@ def instrument_callers(src):
     shutil.copyfile(ROOT / "scripts/recursion/bounds.rs", machine / "formal_callers/bounds.rs")
     shutil.copyfile(ROOT / "scripts/recursion/sumcheck.rs", machine / "formal_callers/sumcheck.rs")
     shutil.copyfile(ROOT / "scripts/recursion/duplex.rs", machine / "formal_callers/duplex.rs")
+    shutil.copyfile(ROOT / "scripts/recursion/prefix.rs", machine / "formal_callers/prefix.rs")
     shutil.copyfile(ROOT / "scripts/recursion/skip.rs", machine / "formal_callers/skip.rs")
     logup = (ROOT / "scripts/recursion/logup.rs").read_text()
     lines = (src / "logup_gkr.rs").read_text().splitlines()

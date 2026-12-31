@@ -125,6 +125,9 @@ pub(super) fn expressions(
             SubEIN(z, k, x) if *k == zkm_pcs::InnerChallenge::ZERO => {
                 (z, format!("(0-{})", get(x)))
             }
+            AddEF(z, x, y) => (z, format!("({}+f{})", get(x), y.idx)),
+            SubEI(z, x, k) if *k == zkm_pcs::InnerChallenge::ONE => (z, format!("({}-1)", get(x))),
+            ImmE(z, k) if *k == zkm_pcs::InnerChallenge::ONE => (z, "1".to_string()),
             SubE(z, x, y) => (z, format!("({}-{})", get(x), get(y))),
             SubEIN(z, k, x) if *k == zkm_pcs::InnerChallenge::ONE => (z, format!("(1-{})", get(x))),
             MulEI(z, x, k) if *k == zkm_pcs::InnerChallenge::ONE => (z, format!("({}*1)", get(x))),

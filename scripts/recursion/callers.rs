@@ -28,6 +28,7 @@ mod fold;
 mod keys;
 mod leaves;
 mod logup;
+mod prefix;
 mod programs;
 mod reduction;
 mod shard;
@@ -260,6 +261,7 @@ pub fn run() {
     zero::run();
     bounds::heights();
     area::run();
+    prefix::run();
 }
 
 pub(crate) fn observe(id: u32) {

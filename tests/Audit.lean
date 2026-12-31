@@ -53,3 +53,5 @@ import Claims
 #print axioms Formal.round_area_nat
 #print axioms Formal.round_binding
 #print axioms Formal.committed_areas
+#print axioms Formal.compress_prefix
+#print axioms Formal.shrink_prefix
