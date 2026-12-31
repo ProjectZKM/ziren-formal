@@ -64,7 +64,7 @@ source check and a digest. Regeneration cannot overwrite it.
 | Bitcoin [`TOp::Kb`](https://github.com/GOATNetwork/bitcoin-stark-verifier/blob/82a7b505b668038704ef90ddca1bed2191863d14/whir-gc/src/binary_tape.rs#L771-L806) | [WhirGc.Tape](Projects/BitcoinStarkVerifier/WhirGc/Generated/Tape.lean) | [Accepted traces](Claims/Bitcoin.lean) preserve canonical results and agree with Plonky3 under the [gadget contract](docs/bitcoin-tape.md). |
 | BitVM [`bitvm-gc`](https://github.com/GOATNetwork/bitvm-node/blob/06a5c0159df2d94c66c72f1e8696365521c96aee/crates/bitvm-gc/src/timelocks.rs#L191-L304) | [Graph and timelocks](Projects/BitVMNode/BitvmGc/README.md) | [Competing spends and confirmation windows](Claims/BitVM.lean) under single spending and bounded responses. |
 | Ziren core machine | [AIR and ISA](Projects/Ziren/ZkmCoreMachine/README.md) | AddSub, comparison, bitwise, left-shift, CPU, memory and lookup obligations. |
-| BitVM L2 contracts | [Stake management](Projects/BitVML2Contracts/README.md) | Stake transitions, rollback and balance bounds. |
+| BitVM L2 contracts | [Stake management](Projects/BitVML2Contracts/README.md) | Deposits, withdrawals, locks and slashes, with lock bounds, operator isolation and token accounting. |
 | Fleet [`fleet-bridge`](https://github.com/ProjectZKM/zkm-fleet/blob/479bc4b96d8ff646265ea874faf026bc45c6baa0/bridge/fleet_bridge/ledger.py#L165-L199) | [GPU and lease traces](Projects/ZkmFleet/README.md) | [Exclusive ownership and release evidence](Claims/Fleet.lean) for serialized admissions and individual execution leases. |
 
 Import `Claims` for the audited `Formal.*` theorems. Individual proofs can be built separately, for example with `lake build +Projects.Ziren.ZkmProver.Proofs`.

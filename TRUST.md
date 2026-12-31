@@ -258,6 +258,10 @@ The [graph extractor](Projects/BitVMNode/BitvmGc/Graph/src/main.rs) resolves tra
 
 The [Take1 claims](Claims/Take1.lean) take BIP68 enforcement of the [extracted sequences](Projects/BitVMNode/BitvmGc/Take1/README.md) as a premise on confirmation heights. The interpretation of a sequence value and the constancy of sequences through signing are trusted. The window ends before the connector A delay. Whether a challenger confirms in time is an assumption. The response budget is read from the pinned validator, and its interpretation as a last confirmation height follows the upstream [ChallengeBroadcast specification](https://github.com/GOATNetwork/bitvm-node/blob/06a5c0159df2d94c66c72f1e8696365521c96aee/audit/tla/ChallengeBroadcast.tla#L31-L44). The [happy settlement claims](Claims/HappySettlement.lean) reuse the SPV, finality and correspondence premises of the Take2 claims. Mutual exclusion of the two paths covers one posted graph and one single-spend history. It does not model the Gateway state between calls.
 
+### Stake ledger
+
+The [lifecycle extractor](Projects/BitVML2Contracts/lifecycle.py) translates all state-changing entries of `StakeManagement` from the typed solc AST. The [proofs](Projects/BitVML2Contracts/Lifecycle/Accounting.lean) cover backing of locks, isolation between operators and the accounting of deposits, withdrawals and slashes. They trust the extractor, the storage model, the interpretation of OpenZeppelin's `initializer` as a single-use flag and the independence of the four mappings. Accounting against the token balance assumes exact transfers, and all results exclude reentrancy from the token. The signature check is an abstract Boolean. Proxy upgrades, compiler correctness and refinement of the EVM execution are outside the proofs. The [component notes](Projects/BitVML2Contracts/README.md#premises) list each premise.
+
 ## What remains open
 
 * **Ziren** — AIR constraints outside the listed row theorems, the interpretation of segments as VM executions, compilation and full verifier correctness remain open.

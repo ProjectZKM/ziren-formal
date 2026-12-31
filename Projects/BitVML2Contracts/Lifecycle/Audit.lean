@@ -1,0 +1,25 @@
+import Projects.BitVML2Contracts.Lifecycle.Example
+#print axioms Stake.Lifecycle.initialize_result
+#print axioms Stake.Lifecycle.stake_result
+#print axioms Stake.Lifecycle.unstake_result
+#print axioms Stake.Lifecycle.lockStake_result
+#print axioms Stake.Lifecycle.unlockStake_result
+#print axioms Stake.Lifecycle.slashStake_result
+#print axioms Stake.Lifecycle.registerPubkey_result
+#print axioms Stake.Lifecycle.unregisterPubkey_result
+#print axioms Stake.Lifecycle.lock_agrees
+#print axioms Stake.Lifecycle.unlock_agrees
+#print axioms Stake.Lifecycle.revert_unchanged
+#print axioms Stake.Lifecycle.sound_step
+#print axioms Stake.Lifecycle.locked_le_total
+#print axioms Stake.Lifecycle.isolation
+#print axioms Stake.Lifecycle.configuration_fixed
+#print axioms Stake.Lifecycle.registry_inverse
+#print axioms Stake.Lifecycle.accounting_step
+#print axioms Stake.Lifecycle.accounting_history
+#print axioms Stake.Lifecycle.solvent
+#print axioms Stake.Lifecycle.stake_covered
+#print axioms Stake.Lifecycle.Example.bank_exact
+#print axioms Stake.Lifecycle.Example.example_history
+#print axioms Stake.Lifecycle.Example.example_final
+#print axioms Stake.Lifecycle.Example.example_covered
