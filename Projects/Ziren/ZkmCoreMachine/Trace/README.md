@@ -1,0 +1,187 @@
+# Row tests of the Picus extraction
+
+Every theorem about the core machine starts from the Lean modules that the
+[pinned Picus extractor](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/fv/picus)
+writes. This target compares those modules with the Rust `eval` of each chip on
+real rows and on perturbed rows. It is a test. It gives evidence for the
+extraction on the rows listed below and proves nothing about other rows.
+
+## Reproduction
+
+Run the target with the [VM prerequisites](../README.md#reproduction).
+
+```sh
+make check-vm-rows
+```
+
+It is part of `make check-all`. [native.py](native.py) unpacks the pinned
+archive into a temporary directory, applies [columns.patch](extractor/columns.patch),
+adds [trace_rows.rs](extractor/trace_rows.rs) and runs the extractor twice. The
+first run writes the 72 chip files and one column map per chip. The check
+requires the SHA-256 fingerprint of the 72 files that the unmodified extractor
+writes, so the patch cannot change the extraction. The second run executes the
+programs and writes the rows. Use `--stage DIR` to keep the rows and the Lean
+outputs, and `--chip NAME` to evaluate one chip.
+
+## Rows
+
+[trace_rows.rs](extractor/trace_rows.rs) assembles 105 programs from MIPS32
+machine words and decodes them with the executor's decoder. They cover the
+register and immediate ALU forms, the shifts, multiplication and division with
+`hi` and `lo`, the conditional moves, `ext`, `ins`, `seb`, `seh`, `wsbh`, `clz`,
+`clo`, `teq`, every branch taken and not taken, the four jump forms, all loads
+and stores, a memory image, thirteen Linux syscalls, `HALT` and every
+precompile. `shard_records` produces the shards of the proving pipeline, and
+each included chip traces them with its own `generate_trace` and
+`generate_preprocessed_trace`. Each field and curve precompile runs on three
+sets of operands. The curve programs use field elements that are not curve
+points, because the chips constrain the group formulas only. The
+executor rejects eleven decompression attempts whose coordinate has no square
+root. The other attempts reach those chips.
+
+A row is the main row, the preprocessed row of the same index and the public
+values of its shard. Equal rows of a chip are evaluated once. The padding rows
+that `generate_trace` writes are among them. A module covers the rows that
+match its selector specialization, and at most `--cap` of them are kept. The
+all-zero row of each chip is added as a probe. A chip need not accept it, and
+the two sides must agree on it.
+
+## Column map
+
+`--columns` prints the extractor's own `VarLayout`: main column `i` is variable
+`i`, the preprocessed and public variables follow two main windows, and fresh
+variables start at `fresh`. For each module it prints the variables of the
+witness structure `W` in field order. [native.py](native.py) compares that list
+with the fields of the generated structure. The map also records, for each
+`assert_zero` of `eval`, the conjunct that came from it or that specialization
+folded it to zero, and for each `send` and `receive` the conjuncts, helper
+calls and ports that it produced.
+
+A fresh variable stands for a shared subterm, for a port value times its
+multiplicity, or for the hidden bit or limb of a byte lookup. The row dumper
+solves a shared subterm from its binding and every other fresh variable from
+the first equation that is linear in it. That step is not trusted, because Lean
+evaluates every conjunct on the completed witness and the comparison requires
+every binding to hold.
+
+## Lean evaluation
+
+[Eval.lean](Eval.lean) works on the definitions that the proofs use. For a
+module `M` and a row `a` it adds
+
+- `M.traceRow a`, the witness with field `i` read from position `i`;
+- `M.traceProp a` with the kernel-checked proof `M.traceProp.eq` that it is
+  `M.constraints (M.traceRow a)`, and a decision procedure assembled from the
+  instances of the conjuncts;
+- `M.traceVals_k`, the value of each conjunct: `(x - y).val` for `x = y` and
+  zero or one for every other proposition;
+- `M.traceIns` and `M.traceOuts` with kernel-checked proofs that they are
+  `M.inputs (M.traceRow a)` and `M.outputs (M.traceRow a)`.
+
+The command then evaluates these compiled definitions with `#eval` on every row.
+No kernel reduction, `decide` tactic or `native_decide` is involved. Lean 4.35
+has no runtime representation for a structure with more than 255 fields, so the
+compiled code reads the array in place of the projections of `M.traceRow a`.
+It also calls the field operations through seven small functions, which keeps
+the compiler from specialising the `ZMod` instances at every use. The
+kernel-checked equations cover both rewrites.
+
+[Tables.lean](Tables.lean) gives the five helper relations that Picus leaves
+opaque the meaning that [Alu](../Alu/README.md#lookup-meaning) uses: `byte_and`,
+`byte_or`, `byte_xor` and `byte_nor` are membership of `(operation, a, 0, b, c)`
+in the [extracted Byte table](../Lookup/README.md), and `byte_shr_carry` is
+membership of `(ShrCarry, a1, a2, b, c)`. `bitwise_table` and `shr_carry_table`
+prove that membership is the arithmetic condition that the evaluator runs. All
+other lookups are the range and bit conditions that Picus wrote.
+
+## Comparison
+
+[RowBuilder](extractor/trace_rows.rs) is an `AirBuilder` over field elements. It
+runs the chip's `eval` on a row and records every `assert_zero` value and every
+message. It shares no code with the extraction. On every row
+[compare.py](compare.py) requires:
+
+| Check | Requirement |
+|---|---|
+| Constraint values | The value of each `assert_zero` equals the value of the conjunct derived from it. A constraint that specialization folded away is zero. |
+| Byte lookups | On a row where every `assert_zero` is zero, the message belongs to the Byte or Range table of the Rust chips exactly when its Lean conjuncts and helper calls hold. |
+| Interface bounds | The byte bounds on local memory reads and the half-word bounds on local syscall results, which Picus adds, hold in Lean exactly when the Rust message meets them. |
+| Ports | Each value that Picus calls an input or output equals the named field of the Rust message times its multiplicity, on the bus and in the direction that the name states. Constant fields and constant multiplicities equal the constants that Picus fixed. Every other port is a preprocessed column, a public value or an annotated column with that value. |
+| Verdict | Lean accepts the row exactly when every `assert_zero` is zero, every active byte message is in the table and the interface bounds hold. |
+| Real rows | Both sides accept. |
+
+The Byte and Range tables are the tuples that the Rust chips receive on their
+preprocessed rows. The dumper also evaluates the lookup columns that the prover
+commits to and counts the rows on which they differ from the messages of `eval`.
+
+For each module the dumper perturbs one cell of a random kept row, `--mutations`
+times with a fixed seed. Nine perturbations in ten change a main column outside
+the specialization, and the others change a preprocessed column. The same
+requirements apply to every perturbed row.
+
+Three controls alter the AddSub module: one constraint no longer constrains,
+one byte bound no longer bounds and one port names another column. The first
+two hold on every real row. The check requires a report for each.
+
+## Results
+
+The default run keeps at most 192 real rows and 256 perturbed rows per module,
+with seed 20261231.
+
+| Quantity | Result |
+|---|---:|
+| Programs traced | 94 of 105 |
+| Chips with evaluated modules | 69 of 72 |
+| Modules with a real row | 159 of 160 |
+| Real rows | 5,257 |
+| Perturbed rows | 40,704 |
+| Perturbed rows rejected by both sides | 31,700 |
+| Perturbed rows accepted by both sides | 9,004 |
+| All-zero rows, accepted by both sides | 32, 24 |
+| Constraint values compared | 12,780,915 |
+| Byte lookups compared | 6,451,291 |
+| Port values compared | 4,307,315 |
+| Rows whose committed lookup columns differ from the messages of `eval` | 0 |
+| Disagreements | 0 |
+
+The eleven programs that the executor rejects are decompressions of a
+coordinate without a square root. `Byte`, `Range` and `Program` have no Lean
+constraints. `AddSubImm_is_sub` is the module without a real row. Each curve
+addition and doubling chip and each `Fp2` multiplication chip has three real
+rows, and
+`Bls12381Decompress`, `Secp256k1Decompress`, `Poseidon2Permute`,
+`ShaCompressControl`, `ShaExtendControl` and `U256XU2048Mul` have one.
+
+On 241 perturbed rows the Lean conjuncts of a byte lookup differ from table
+membership: 383 lookups with a multiplicity that is not a bit and 328 `Range`
+lookups of `U256Shl` and `U256Shr` whose width flags are not one-hot. An
+`assert_zero` rejects each of these rows, so both sides reject them.
+
+The controls report the dropped constraint on 18 perturbed rows, the dropped
+byte bound on 4 perturbed rows and the misnamed port on 304 rows. The run took
+21 minutes with three workers on a loaded 16-core machine: 3 minutes to build
+the extractor and trace the programs and 18 minutes for Lean.
+
+## Limits
+
+- The test covers the rows above. A perturbation changes one cell, so an error
+  that needs two changed cells to show is not exercised.
+- Picus states a byte lookup under other constraints of the row: its
+  multiplicity is a bit, and the flags that select the width of a `Range`
+  lookup in `U256Shl` and `U256Shr` are one-hot. On a row that breaks such a
+  constraint the Lean conjuncts of the lookup can differ from table membership.
+  An `assert_zero` rejects every such row found, so both sides reject it, and
+  the check counts these lookups. It fails if one occurs on a row that every
+  `assert_zero` accepts.
+- `AddSubImm_is_sub` has no real row. The decoder produces `SUB` in register
+  form only.
+- `Byte`, `Range` and `Program` are tables without constraints. Picus writes an
+  opaque relation for them and there is nothing to evaluate.
+- The `layerRel` hypothesis of `KeccakSponge` is a statement about sumchecks
+  outside the AIR and is not evaluated.
+- The shard and clock of a memory message are not ports of an instruction
+  chip, so their values are compared only through the constraints.
+- The selector postconditions of the `top` modules are theorems and are not
+  evaluated. Rows outside every specialization are checked against `top` only.
+- The comparison says nothing about the balance of a bus across rows, the
+  LogUp argument or the soundness of the determinism proofs.

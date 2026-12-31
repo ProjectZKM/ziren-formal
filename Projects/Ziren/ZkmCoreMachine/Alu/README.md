@@ -42,7 +42,7 @@ little-endian value is the 32-bit word `x`.
 | `bitwise_opcode`, `lt_opcode`, `sll_opcode` ([Source](Source.lean)) | A Bitwise or Lt row is padding or has one active selector. The opcode expression of its instruction frame equals the ISA number of the selected instruction. A real shift row sends the SLL number. |
 | `limb_weights` | `toWord` uses the weights of the Rust `Word::reduce`. |
 | `lt_sends`, `sll_sends`, `*_lookups` | The byte messages of comparison and shift rows belong to the extracted table exactly when the arithmetic conditions in the generated rows hold. Every satisfying row therefore sends table members. |
-| `semantics` | The [pinned ISA](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/fv/lean4/ZirenDet/Spec/Isa.lean#L282-L307) functions equal integer comparison, multiplication by a power of two modulo 2³² and the four Boolean operations on each bit. |
+| `semantics` | The [vendored ISA](../ZirenDet/lean4/ZirenDet/Spec/Isa.lean#L282-L307) functions equal integer comparison, multiplication by a power of two modulo 2³² and the four Boolean operations on each bit. |
 
 The other 17 theorems are supporting lemmas in [Word](Word.lean),
 [Tables](Tables.lean) and the three proof modules. `clock_table` and

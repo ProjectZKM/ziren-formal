@@ -11,7 +11,7 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[3] / "tools"))
 sys.path.insert(0, str(HERE.parent))
-from vm import audit, imports
+from vm import audit, detach, imports, zirendet
 from sources import PINS, ROOT, SOURCES, WORK, download, require
 
 CHIP = Path("ZirenDet/Chips/AddSub.lean")
@@ -39,7 +39,7 @@ def extract(stage):
              archive, pin["archive_sha256"])
     with tarfile.open(archive) as tar:
         tar.extractall(stage, filter="data")
-    repo = stage / f"Ziren-{rev}"
+    repo = detach(stage / f"Ziren-{rev}")
     snippets = stage / "empty"
     snippets.mkdir()
     env = dict(os.environ, CARGO_TARGET_DIR=str(WORK / "vm-target"),
@@ -50,7 +50,7 @@ def extract(stage):
     digest = sha256(chip.read_bytes()).hexdigest()
     require(digest == CHIP_SHA256, f"Review the new AddSub output, SHA256 {digest}")
     shutil.copyfile(chip, WORK / "AddSub.lean")
-    return repo / "crates/fv/lean4/ZirenDet"
+    return zirendet() / "ZirenDet"
 
 
 def build(stage, upstream):

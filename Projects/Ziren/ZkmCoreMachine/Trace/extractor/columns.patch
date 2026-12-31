@@ -1,0 +1,252 @@
+--- a/crates/fv/picus/src/main.rs
++++ b/crates/fv/picus/src/main.rs
+@@ -3,6 +3,8 @@
+     path::PathBuf,
+ };
+ 
++mod trace_rows;
++
+ use clap::{Parser, ValueEnum, ValueHint};
+ use p3_air::{Air, BaseAir};
+ use zkm_core_machine::MipsAir;
+@@ -69,6 +71,28 @@
+     #[arg(long = "keep-padding", default_value_t = false)]
+     pub keep_padding: bool,
+ 
++    /// Write `<DIR>/<Chip>.json`: the variable layout, the witness fields and the provenance of
++    /// every conjunct and port of every module.
++    #[arg(long, value_name = "DIR", value_hint = ValueHint::DirPath)]
++    pub columns: Option<PathBuf>,
++
++    /// Execute the test programs, and write under `<DIR>` the witness of every real and
++    /// perturbed row with the values of the chip's own `eval` on it.  Writes no Lean.
++    #[arg(long, value_name = "DIR", value_hint = ValueHint::DirPath)]
++    pub rows: Option<PathBuf>,
++
++    /// With `--rows`: the largest number of distinct real rows kept per module.
++    #[arg(long = "rows-cap", default_value_t = 192)]
++    pub rows_cap: usize,
++
++    /// With `--rows`: the number of single-cell perturbations per module.
++    #[arg(long, default_value_t = 256)]
++    pub mutations: usize,
++
++    /// With `--rows`: the seed of the perturbations.
++    #[arg(long, default_value_t = 20261231)]
++    pub seed: u64,
++
+     /// Run the determinism propagation pass on every extracted module and write nothing.
+     #[arg(long, default_value_t = false)]
+     pub analyze: bool,
+@@ -283,6 +307,11 @@
+             .collect()
+     };
+ 
++    if let Some(dir) = &args.rows {
++        trace_rows::run(&args, &selected, dir);
++        return;
++    }
++
+     zkm_picus::lean::REPLAY_DIAGNOSE
+         .store(args.derive_diagnose, std::sync::atomic::Ordering::Relaxed);
+     let mut failures = Vec::new();
+@@ -298,6 +327,9 @@
+             }
+         };
+         zkm_picus::propagate::set_names(names.clone());
++        if let Some(dir) = &args.columns {
++            trace_rows::write_columns(chip, &program, &names, dir);
++        }
+         if args.analyze || args.derive {
+             for (name, m) in program.modules() {
+                 if name == "top" || !name.starts_with(&chip.name()) {
+--- a/crates/fv/picus/src/lean.rs
++++ b/crates/fv/picus/src/lean.rs
+@@ -2455,6 +2455,37 @@
+     m.constraints.is_empty() && m.calls.is_empty() && m.postconditions.is_empty()
+ }
+ 
++/// The variables of a module in the order of the fields of its witness structure `W`.
++pub fn witness_vars(m: &PicusModule) -> BTreeSet<usize> {
++    let mut vars = BTreeSet::new();
++    for e in m.inputs.iter().chain(&m.outputs).chain(&m.assume_deterministic) {
++        collect_vars_expr(e, &mut vars);
++    }
++    for c in m.constraints.iter().chain(&m.postconditions) {
++        collect_vars_constraint(c, &mut vars);
++    }
++    for call in &m.calls {
++        for e in call.inputs.iter().chain(&call.outputs) {
++            collect_vars_expr(e, &mut vars);
++        }
++    }
++    let relations = crate::picus_builder::CHOSEN_RELATION_HYPS
++        .lock()
++        .unwrap()
++        .get(&m.name)
++        .cloned()
++        .unwrap_or_default();
++    for e in relations.iter().flat_map(|r| r.args.iter().flatten()) {
++        collect_vars_expr(e, &mut vars);
++    }
++    vars
++}
++
++/// Whether a module is written as an opaque relation, without a witness structure.
++pub fn is_opaque(m: &PicusModule) -> bool {
++    is_abstract(m)
++}
++
+ fn write_module(
+     w: &mut impl Write,
+     m: &PicusModule,
+--- a/crates/fv/picus/src/picus_builder.rs
++++ b/crates/fv/picus/src/picus_builder.rs
+@@ -276,7 +276,51 @@
+ pub static CHOSEN_RELATION_HYPS: std::sync::Mutex<BTreeMap<String, Vec<ChosenRelation>>> =
+     std::sync::Mutex::new(BTreeMap::new());
+ 
++/// One `bind_port` call of a lookup: the origin it was given and where the value went.
++#[derive(Clone, Debug)]
++pub struct PortTrace {
++    pub origin: String,
++    pub input: bool,
++    /// Index in the module's inputs or outputs, or `None` for a constant, which gets no port.
++    pub slot: Option<usize>,
++    pub constant: Option<u64>,
++}
++
++/// What one `send` or `receive` of the chip became in a module.
++#[derive(Clone, Debug)]
++pub struct LookupTrace {
++    pub is_send: bool,
++    /// Index among the sends or among the receives, in `eval` order.
++    pub index: usize,
++    pub kind: String,
++    pub global: bool,
++    /// The multiplicity after specialization, when it is a constant.
++    pub multiplicity: Option<u64>,
++    /// Half-open ranges of the constraints and helper calls the lookup added.
++    pub constraints: (usize, usize),
++    pub calls: (usize, usize),
++    pub ports: Vec<PortTrace>,
++}
++
++/// Provenance of every conjunct and port of an extracted module, for tests on concrete rows.
++#[derive(Clone, Debug, Default)]
++pub struct ModuleTrace {
++    pub env: Vec<(usize, u64)>,
++    pub lookups_ignored: bool,
++    /// For each `assert_zero` of `eval`, in order: its index among the module's constraints, or
++    /// `None` when specialization folded it to the constant zero.
++    pub air: Vec<Option<usize>>,
++    /// Half-open range of the reification bindings.
++    pub bindings: (usize, usize),
++    pub lookups: Vec<LookupTrace>,
++}
++
++/// The [`ModuleTrace`] of every module extracted in this process, by module name.
++pub static MODULE_TRACES: std::sync::Mutex<BTreeMap<String, ModuleTrace>> =
++    std::sync::Mutex::new(BTreeMap::new());
++
+ struct Emitter<'a> {
++    port_log: Vec<PortTrace>,
+     cfg: ExtractionConfig,
+     env: &'a BTreeMap<usize, u64>,
+     module: PicusModule,
+@@ -310,6 +354,17 @@
+ 
+     fn push_port_from(&mut self, port: Port, expr: PicusExpr, origin: &str) {
+         let key = expr.to_string();
++        let ports = match port {
++            Port::Input => &self.module.inputs,
++            Port::Output => &self.module.outputs,
++        };
++        let slot = ports.iter().position(|e| e == &expr).unwrap_or(ports.len());
++        self.port_log.push(PortTrace {
++            origin: origin.to_string(),
++            input: port == Port::Input,
++            slot: Some(slot),
++            constant: None,
++        });
+         match port {
+             Port::Input => {
+                 if self.inputs_seen.insert(key) {
+@@ -331,7 +386,12 @@
+     /// must be variables.
+     fn bind_port(&mut self, port: Port, value: &PicusExpr, multiplicity: &PicusExpr, origin: &str) {
+         match (value, multiplicity) {
+-            (PicusExpr::Const(_), _) => {}
++            (PicusExpr::Const(c), _) => self.port_log.push(PortTrace {
++                origin: origin.to_string(),
++                input: port == Port::Input,
++                slot: None,
++                constant: Some(*c),
++            }),
+             (PicusExpr::Var(_), PicusExpr::Const(1)) => {
+                 self.push_port_from(port, value.clone(), origin)
+             }
+@@ -884,7 +944,13 @@
+     drop(builder.sends);
+     drop(builder.receives);
+ 
++    let mut trace = ModuleTrace {
++        env: env.iter().map(|(k, v)| (*k, *v)).collect(),
++        lookups_ignored: cfg.submodule_mode == SubmoduleMode::Ignore,
++        ..ModuleTrace::default()
++    };
+     let mut em = Emitter {
++        port_log: Vec::new(),
+         cfg,
+         env,
+         module: PicusModule::new(module_name),
+@@ -900,10 +966,13 @@
+     for c in constraints {
+         let c = em.specialize(c);
+         if c.is_const_zero() {
++            trace.air.push(None);
+             continue;
+         }
++        trace.air.push(Some(em.module.constraints.len()));
+         em.push_constraint(PicusConstraint::Eq(Box::new(c)));
+     }
++    trace.bindings.0 = em.module.constraints.len();
+     for b in bindings {
+         let b = match b {
+             PicusConstraint::Eq(e) => PicusConstraint::Eq(Box::new(em.specialize(*e))),
+@@ -926,14 +995,29 @@
+             &format!("preprocessed[{col}]"),
+         );
+     }
+-    for (l, scope) in sends {
++    trace.bindings.1 = em.module.constraints.len();
++    let sends = sends.into_iter().enumerate().map(|(i, l)| (true, i, l));
++    let receives = receives.into_iter().enumerate().map(|(i, l)| (false, i, l));
++    for (is_send, index, (l, scope)) in sends.chain(receives).collect::<Vec<_>>() {
+         let l = specialize_lookup(&em, l);
+-        em.handle_lookup(&l, scope, true);
+-    }
+-    for (l, scope) in receives {
+-        let l = specialize_lookup(&em, l);
+-        em.handle_lookup(&l, scope, false);
++        let before = (em.module.constraints.len(), em.module.calls.len());
++        em.port_log.clear();
++        em.handle_lookup(&l, scope, is_send);
++        trace.lookups.push(LookupTrace {
++            is_send,
++            index,
++            kind: format!("{:?}", l.kind),
++            global: scope == LookupScope::Global,
++            multiplicity: match l.multiplicity {
++                PicusExpr::Const(c) => Some(c),
++                _ => None,
++            },
++            constraints: (before.0, em.module.constraints.len()),
++            calls: (before.1, em.module.calls.len()),
++            ports: std::mem::take(&mut em.port_log),
++        });
+     }
++    MODULE_TRACES.lock().unwrap().insert(em.module.name.clone(), trace);
+ 
+     let info = chip.picus_info();
+     let width = builder.layout.main_width;

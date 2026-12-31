@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[3] / "tools"))
 sys.path.insert(0, str(HERE.parent))
 from sources import PINS, ROOT, SOURCES, WORK, download, require
-from vm import audit, imports
+from vm import audit, detach, imports, zirendet
 
 MACHINE = HERE.parent.relative_to(ROOT)
 PROOFS = HERE.relative_to(ROOT)
@@ -49,7 +49,7 @@ def unpack(stage):
              archive, pin["archive_sha256"])
     with tarfile.open(archive) as tar:
         tar.extractall(stage, filter="data")
-    return stage / f"Ziren-{rev}"
+    return detach(stage / f"Ziren-{rev}")
 
 
 def generate(stage, repo):
@@ -90,9 +90,9 @@ def project(manifest, target, *args):
         env=dict(os.environ, CARGO_TARGET_DIR=str(WORK / target)))
 
 
-def prepare(stage, repo, air):
-    """Stage the relations, the upstream specification and the local proofs."""
-    upstream = repo / "crates/fv/lean4"
+def prepare(stage, air):
+    """Stage the relations, the vendored specification and the local proofs."""
+    upstream = zirendet()
     for mod in SUPPORT[:-1]:
         dest = stage / f"{mod}.lean"
         dest.parent.mkdir(exist_ok=True, parents=True)
@@ -148,7 +148,7 @@ def check(stage, write):
     require(source == (HERE / "Extraction.lean").read_text(),
             "Unexpected ALU projection. Review it with --write.")
     print("PASS AIR digests, byte tables, opcodes, byte sends and limb weights", flush=True)
-    env = prepare(stage, repo, air)
+    env = prepare(stage, air)
     compile(stage, env, [*BASE, *(PROOFS / name for name in MODULES)])
     expected = claims()
     audit(stage, env, PROOFS / "Audit.lean", expected)

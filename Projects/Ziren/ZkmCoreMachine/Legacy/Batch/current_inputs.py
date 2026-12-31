@@ -11,6 +11,7 @@ sys.path.insert(0, str(HERE.parent))
 from archive import WORK, rebuild_reference, require, unpack
 from check import REFERENCE, machine, regenerate
 from inventory import fingerprint, summarize
+from vm import zirendet
 
 # SHA-256 of the sorted filename -> file SHA-256 mapping for all 72 files.
 # A stage supplied for reuse cannot override the scripts or the fixed scanner.
@@ -34,11 +35,11 @@ def inputs(root, stage):
         env = dict(os.environ, CARGO_TARGET_DIR=str(target), CARGO_PROFILE_DEV_DEBUG="0")
         subprocess.run(["cargo", "build", "--locked", "-p", "zkm-picus", "--config",
                         "profile.dev.package.zkm-picus.opt-level=3"], cwd=repo, env=env, check=True)
-        regenerate(repo, root, tools, target / "debug/zkm-picus")
+        regenerate(root, tools, target / "debug/zkm-picus")
         stage = root / "derived"
     generated = stage / "ZirenDet/Chips"
     verify_sources(generated)
-    return repo / "crates/fv/lean4", archive / "generated", stage / "base/ZirenDet/Chips", generated
+    return zirendet(), archive / "generated", stage / "base/ZirenDet/Chips", generated
 
 
 def scanner(library, archive, base):

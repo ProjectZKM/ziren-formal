@@ -23,4 +23,5 @@ name = "Projects"
 # The VM checkers stage their own generated AIR and imports.
 globs = ["Projects.BitVMNode.+", "Projects.BitVML2Contracts.+", "Projects.ZkmFleet.+",
          "Projects.BitcoinStarkVerifier.+", "Projects.Plonky3.+", "Projects.ZirenMetis.+",
-         "Projects.Ziren.ZkmProver.+", "Projects.Ziren.ZkmRecursionCircuit.+"]
+         "Projects.Ziren.ZkmProver.+", "Projects.Ziren.ZkmRecursionCircuit.+",
+         "Projects.Ziren.ZkmRecursionCore.+"]

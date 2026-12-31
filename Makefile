@@ -23,16 +23,30 @@ check-composition: build
 
 .PHONY: check-settlement check-settlement-native
 check-settlement: build
-	lake build +Claims.Settlement +Claims.HappySettlement
+	lake build +Claims.Settlement +Claims.HappySettlement +Claims.DisproveSettlement +Claims.Gateway
 	lake env python3 Composition/BitVM/check.py
 	lake env python3 Composition/BitVM/Happy/negative.py
+	lake env python3 Composition/BitVM/Machine/negative.py
 
 check-settlement-native: build
-	lake build +Claims.Settlement +Claims.HappySettlement
+	lake build +Claims.Settlement +Claims.HappySettlement +Claims.DisproveSettlement +Claims.Gateway
 	lake env python3 Composition/BitVM/check.py --native
 
-.PHONY: check-vm check-vm-addsub check-vm-alu check-vm-cpu check-vm-memory check-vm-lookup
-check-vm: check-vm-addsub check-vm-alu check-vm-cpu check-vm-memory check-vm-lookup check-vm-legacy
+.PHONY: check-vm check-vm-addsub check-vm-alu check-vm-cpu check-vm-memory check-vm-lookup check-vm-zirendet check-vm-integer
+check-vm: check-vm-addsub check-vm-alu check-vm-integer check-vm-cpu check-vm-memory check-vm-lookup check-vm-legacy check-vm-zirendet check-vm-forms
+
+# The vendored ZirenDet sources still equal their manifest and the pinned Ziren tree.
+check-vm-zirendet:
+	python3 Projects/Ziren/ZkmCoreMachine/ZirenDet/test_check.py
+	python3 Projects/Ziren/ZkmCoreMachine/ZirenDet/check.py
+
+.PHONY: check-vm-forms check-vm-forms-all
+check-all: check-vm-forms-all
+check-vm-forms:
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Forms/check.py
+
+check-vm-forms-all:
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Forms/check.py --all --pristine
 
 check-vm-cpu:
 	lake env python3 Projects/Ziren/ZkmCoreMachine/CPU/check.py
@@ -53,6 +67,19 @@ check-vm-alu:
 
 check-vm-alu-negative:
 	lake env python3 Projects/Ziren/ZkmCoreMachine/Alu/negative.py
+
+.PHONY: check-vm-rows
+check-all: check-vm-rows
+check-vm-rows: build
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Trace/native.py
+
+.PHONY: check-vm-integer-negative
+check-all: check-vm-integer-negative
+check-vm-integer: build
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Integer/check.py
+
+check-vm-integer-negative: build
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Integer/negative.py
 
 proof: build
 	lake build
@@ -173,3 +200,13 @@ check-vm-determinism:
 check: check-arklib
 check-arklib:
 	python3 tools/arklib_bridge.py
+
+.PHONY: check-recursion-machine check-recursion-machine-negative
+check: check-recursion-machine
+check-recursion-machine:
+	lake build +Claims.Machine
+	python3 Projects/Ziren/ZkmRecursionCore/check.py
+
+check-all: check-recursion-machine-negative
+check-recursion-machine-negative:
+	python3 Projects/Ziren/ZkmRecursionCore/negative.py

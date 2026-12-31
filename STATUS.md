@@ -126,6 +126,20 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.happy_excludes`|Assuming verified inclusion and a single-spend history, successful Take1 settlement excludes its direct competitors.|propext, Classical.choice, Quot.sound|
 |`Formal.happy_timing`|Under BIP68 and confirmation assumptions, a competing spend confirmed before the connector A delay ends excludes successful Take1 settlement.|propext, Classical.choice, Quot.sound|
 |`Formal.settlement_exclusive`|Under the chain and correspondence premises for one single-spend history, a posted graph cannot settle through both the happy and the unhappy path.|propext, Classical.choice, Quot.sound|
+|`Formal.disprove_boundary`|A successful projected disprove call names, for each of the six types, the outpoint or posted identifier of its dispute transaction and writes only Disproved.|propext, Quot.sound|
+|`Formal.disprove_roles`|The outpoints checked for each dispute type are inputs of the graph's own dispute transactions. The two guardian types are checked alike.|propext|
+|`Formal.disprove_excludes`|Assuming verified inclusion, single spending and confirmed parents, a successful disprove call of any type leaves neither Take1 nor Take2 of its graph on the ledger.|propext, Classical.choice, Quot.sound|
+|`Formal.disprove_challenged`|A supplied challenge excludes Take1 without the premise on confirmed parents, given distinct Kickoff and peg-in identifiers.|propext, Quot.sound|
+|`Formal.disprove_exclusive`|Under the premises of the Take claims for the same ledger, a disproved graph settles through neither the happy nor the unhappy path.|propext, Classical.choice, Quot.sound|
+|`Formal.disprove_needs_parents`|Single spending alone admits Take1 next to a pubin disprove, a nack or a commit timeout, so the premise on confirmed parents is needed.|propext, Classical.choice, Quot.sound|
+|`Formal.gateway_paid_once`|Over arbitrary call sequences a peg-in instance is settled at most once across all of its graphs, and never more often than its pegBTC was burned.|propext, Classical.choice, Quot.sound|
+|`Formal.gateway_exclusive_lock`|A withdrawal in progress keeps its instance Locked on the posted peg-in, and no second graph of that instance is in progress.|propext, Classical.choice, Quot.sound|
+|`Formal.gateway_shared_pegin`|If a transaction identifier determines the parsed instance, two graphs posted for one Bitcoin peg-in are never both settled.|propext, Classical.choice, Quot.sound|
+|`Formal.gateway_stable`|Every successful call preserves the Disproved status and posted graph data.|propext, Classical.choice, Quot.sound|
+|`Formal.gateway_disprove_state`|A successful disprove call changes the status of its own withdrawal only. Peg-in records and other withdrawals are unchanged.|propext, Quot.sound|
+|`Formal.gateway_one_outcome`|Under the ledger premises each withdrawal has at most one final outcome among Take1, Take2 and Disproved over arbitrary call sequences.|propext, Classical.choice, Quot.sound|
+|`Formal.shared_pegin_ledger`|On a single-spend ledger at most one Take among all graphs of one peg-in confirms, for projections of any sizes.|propext, Classical.choice, Quot.sound|
+|`Formal.gateway_needs_ledger`|Contract storage alone admits a dispute after a completed withdrawal, so the single outcome depends on the ledger premises.|propext, Quot.sound|
 |`Formal.fleet_allocation`|A successful fresh or replacement claim has the requested share and distinct eligible devices in capacity order.|propext, Quot.sound|
 |`Formal.fleet_exclusive`|Serialized claim requests preserve ledger validity and exclusive GPU ownership.|propext, Quot.sound|
 |`Formal.fleet_confirmation`|Within a lease, releasing a device or quota requires confirmation for that resource in the trace.|propext, Classical.choice, Quot.sound|
@@ -175,3 +189,15 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.ood_collision`|For L distinct multilinear candidates and s uniform multilinear OOD samples, some pair agrees on every sample for at most choose(L,2)*(m*|F|^(m-1))^s sample vectors.|propext, Classical.choice, Quot.sound|
 |`Formal.ood_collision_quintic_sound`|Over a field of KoalaBear^5 elements with at most 32 variables, the OOD collision count is at most choose(L,2)*|F|^(m*s)/2^(149*s).|propext, Classical.choice, Quot.sound|
 |`Formal.lambda_batching`|If the claimed stripe values differ from the true ones, their lambda-power batches agree for at most (number of stripes - 1) values of lambda. The proximity-gap step is not covered.|propext, Classical.choice, Quot.sound|
+|`Formal.machine_row`|Every satisfying row of the nine recursion chips performs its instructions on the values it sends and receives, and contributes exactly their accesses to the memory argument.|propext, Classical.choice, Quot.sound|
+|`Formal.machine_memory`|Satisfying rows with a balanced memory argument execute every instruction on one memory if each address has one writer and there are fewer reads than the field characteristic.|propext, Classical.choice, Quot.sound|
+|`Formal.machine_exact`|For fixed columns with exact read counts and one writer per address, satisfying balanced rows exist if and only if the program holds on some memory.|propext, Classical.choice, Quot.sound|
+|`Formal.machine_example`|A program with an entry in all nine chips of the compress machine satisfies every premise of the memory theorem and has satisfying rows.|propext, Classical.choice, Quot.sound|
+|`Formal.machine_chips`|The compress machine contains all nine chips. The shrink machine omits the limb and prefix-sum chips.|propext|
+|`Formal.machine_arithmetic`|Arithmetic instructions relate the values stored at their addresses, in the base field and in the extension by X^5 + X^2 - 1. A quotient of zero by zero and the quotient of an unread plain division are free.|propext, Classical.choice, Quot.sound|
+|`Formal.machine_assertions`|The compiled equality, zero and inequality assertions compare the stored values, although nothing reads their quotient.|propext, Classical.choice, Quot.sound|
+|`Formal.machine_limbs`|The compiled limb instruction enforces the reconstruction equation with unique limbs. The hinted form used outside the compress machine imposes no constraint.|propext, Classical.choice, Quot.sound|
+|`Formal.machine_absorb`|Observing an extension value through the compiled limb instruction is the absorb transition of the challenger model.|propext, Classical.choice, Quot.sound|
+|`Formal.machine_prefix`|Prefix-sum rows chained through memory check Boolean inputs, compute their equality polynomial and store the first half as an MSB-first integer.|propext, Classical.choice, Quot.sound|
+|`Formal.machine_hash`|Every satisfying row of the hash chip outputs the specified width-16 permutation of its input, and every input has a satisfying row.|propext, Classical.choice, Quot.sound|
+|`Formal.machine_hash_sample`|The specified permutation returns the output of the host transcript permutation on one sampled input.|propext, Classical.choice, Quot.sound|

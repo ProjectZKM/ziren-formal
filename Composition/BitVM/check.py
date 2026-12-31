@@ -14,10 +14,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 from Projects.BitVMNode.BitvmGc.source import ROOT, WORK, unpack_bitvm
 from Projects.BitVML2Contracts.sources import FORGE, check, stage
+from entries import project_dispute, project_machine
 from extract import project, project_happy
 
 VECTORS = HERE / "vectors.json"
 TAKE1_VECTORS = HERE / "Happy/vectors.json"
+DISPUTE_VECTORS = HERE / "Disprove/vectors.json"
 
 
 def build(repo):
@@ -27,12 +29,12 @@ def build(repo):
     return target / "debug/take2-boundary"
 
 
-def native(repo, probe):
+def native(repo, probe, write):
     # Extend the pinned integration test to retain its actual constructor outputs.
     tests = repo / "crates/bitvm-gc/tests"
     common = (tests / "transaction_graph_invariants.rs").read_text()
     origin = subprocess.check_output([probe, "--origin"], text=True)
-    fixture = (HERE / "src/fixture.rs").read_text()
+    fixture = "\n".join((HERE / name).read_text() for name in ("src/fixture.rs", "Disprove/fixture.rs"))
     (tests / "settlement.rs").write_text(common + """
 mod boundary {
     use super::*;
@@ -43,17 +45,22 @@ mod boundary {
 """ + origin + "\n" + fixture + "\n}\n")
     output = repo / "settlement.json"
     happy = repo / "settlement-take1.json"
+    disputes = repo / "settlement-disputes.json"
     toolchain = tomllib.loads((repo / "rust-toolchain.toml").read_text())["toolchain"]
     env = dict(os.environ, CARGO_TARGET_DIR=str(WORK / "bitvm-native"),
                RUSTUP_TOOLCHAIN=toolchain["channel"], SETTLEMENT_VECTORS=str(output),
-               SETTLEMENT_TAKE1_VECTORS=str(happy))
+               SETTLEMENT_TAKE1_VECTORS=str(happy), SETTLEMENT_DISPUTE_VECTORS=str(disputes))
     env.setdefault("CARGO_PROFILE_TEST_DEBUG", "0")
     subprocess.run(["cargo", "test", "--locked", "-p", "bitvm-gc", "--test", "settlement",
-                    "settlement_vectors"], cwd=repo, env=env, check=True)
+                    "boundary::settlement_"], cwd=repo, env=env, check=True)
     check(json.loads(output.read_text()) == json.loads(VECTORS.read_text()),
           "Take2 fixtures differ from the upstream graph constructors")
     check(json.loads(happy.read_text()) == json.loads(TAKE1_VECTORS.read_text()),
           "Take1 fixtures differ from the upstream graph constructors")
+    if write:
+        DISPUTE_VECTORS.write_bytes(disputes.read_bytes())
+    check(json.loads(disputes.read_text()) == json.loads(DISPUTE_VECTORS.read_text()),
+          "Dispute fixtures differ from the upstream graph constructors")
 
 
 def replay(probe, path, name, *fixtures):
@@ -79,17 +86,59 @@ def replay(probe, path, name, *fixtures):
     print(f"Checked txid, outpoints, Gateway settlement and rejections for {len(tests)} {name} transactions")
 
 
+def compare(probe, path):
+    """Run the production contracts through every entry and compare both status maps."""
+    shutil.copyfile(HERE / "Machine/Replay.sol", path / "test/Replay.sol")
+    rows = subprocess.check_output([probe, VECTORS, TAKE1_VECTORS, DISPUTE_VECTORS], text=True).splitlines()
+    check(len(rows) == 8, "Expected two graph sizes on each of four networks")
+    table = subprocess.check_output(["lean", ROOT / "tests/GatewayTable.lean"], cwd=ROOT, text=True).strip()
+    layout = json.loads((path / "out/Gateway.sol/GatewayUpgradeable.json").read_text())["storageLayout"]
+    slots = {v["label"]: int(v["slot"]) for v in layout["storage"]}
+    for record in ("PeginDataInner", "WithdrawData"):
+        kind, = (t for t in layout["types"].values() if t["label"].endswith(f".{record}"))
+        first = kind["members"][0]
+        check((first["label"], first["slot"], first["offset"]) == ("status", "0", 0), "Unexpected status slot")
+    cases = ['// SPDX-License-Identifier: MIT', 'pragma solidity ^0.8.28;',
+             'import {Replay} from "./Replay.sol";', 'contract Machine is Replay {']
+    for i, row in enumerate(rows):
+        calls = [bytes.fromhex(call).hex() for call in row.split()]
+        cases.append(f"function row_{i}() private pure returns (bytes[] memory r) {{ r = new bytes[]({len(calls)});")
+        cases += [f'r[{j}] = hex"{call}";' for j, call in enumerate(calls)]
+        chain = 2345 if i < 2 else 48816  # the peg-in magic of Bitcoin and of the test networks
+        cases.append("}")
+        for name in ("shared", "disputes"):
+            cases.append(f"function test_{name}_{i}() external {{ deploy({chain}, row_{i}()); {name}(); }}")
+    cases.append(f'function test_matrix() external {{ deploy(2345, row_0()); matrix(hex"{table}", '
+                 f'{slots["peginDataMap"]}, {slots["withdrawDataMap"]}); }}')
+    (path / "test/Machine.t.sol").write_text("\n".join(cases + ['}']))
+    result = subprocess.run(["forge", "test", "--offline", "--match-contract", "^Machine$", "--json",
+                             "--code-size-limit", "1000000", "--gas-limit", "100000000000"],
+                            cwd=path, text=True, stdout=subprocess.PIPE)
+    suite, = json.loads(result.stdout).values()
+    tests = suite["test_results"]
+    failed = {name: t["reason"] for name, t in tests.items() if t["status"] != "Success"}
+    check(len(tests) == 17 and not failed, f"Gateway replay failed {failed}")
+    print("Checked 56 dispute transactions under every type, shared peg-ins and 462 status transitions")
+
+
 def audit():
-    subprocess.run(["lake", "build", "+Claims.Settlement", "+Claims.HappySettlement"], cwd=ROOT, check=True)
+    subprocess.run(["lake", "build", "+Claims.Settlement", "+Claims.HappySettlement",
+                    "+Claims.DisproveSettlement", "+Claims.Gateway"], cwd=ROOT, check=True)
     output = "".join(subprocess.check_output(["lean", ROOT / "tests" / name], cwd=ROOT, text=True)
-                     for name in ("Settlement.lean", "HappySettlement.lean"))
+                     for name in ("Settlement.lean", "HappySettlement.lean", "DisproveSettlement.lean",
+                                  "Gateway.lean"))
     print(output, end="")
     expected = set()
     for ns, path in [("Composition.BitVM", HERE / "Proofs.lean"),
                      ("Composition.BitVM.Happy", HERE / "Happy/Proofs.lean"),
+                     ("Composition.BitVM", HERE / "Ledger.lean"),
+                     ("Composition.BitVM.Disprove", HERE / "Disprove/Proofs.lean"),
+                     ("Composition.BitVM.Machine", HERE / "Machine/Proofs.lean"),
                      ("Formal", ROOT / "Claims/Settlement.lean"),
-                     ("Formal", ROOT / "Claims/HappySettlement.lean")]:
-        for name in re.findall(r"^theorem (\w+)\b", path.read_text(), re.M):
+                     ("Formal", ROOT / "Claims/HappySettlement.lean"),
+                     ("Formal", ROOT / "Claims/DisproveSettlement.lean"),
+                     ("Formal", ROOT / "Claims/Gateway.lean")]:
+        for name in re.findall(r"^theorem ([.\w]+)", path.read_text(), re.M):
             expected.add(f"{ns}.{name}")
     entries = re.findall(r"^'([.\w]+)' (?:does not depend on any axioms|"
                          r"depends on axioms: \[([^\]]*)\])$", output, re.M)
@@ -110,13 +159,16 @@ def main():
         repo = unpack_bitvm(Path(tmp))
         probe = build(repo)
         if args.native:
-            native(repo, probe)
+            native(repo, probe, args.write)
         path = stage(Path(tmp), full=True)
         replay(probe, path, "UnhappyPath", VECTORS)
         replay(probe, path, "HappyPath", VECTORS, TAKE1_VECTORS)
+        compare(probe, path)
         bindings = subprocess.check_output([probe, "--roles"], text=True)
         for target, lean in [(HERE / "Extraction.lean", project(path / "out", bindings)),
-                             (HERE / "Happy/Extraction.lean", project_happy(path / "out"))]:
+                             (HERE / "Happy/Extraction.lean", project_happy(path / "out")),
+                             (HERE / "Disprove/Extraction.lean", project_dispute(path / "out", bindings)),
+                             (HERE / "Machine/Extraction.lean", project_machine(path / "out"))]:
             if args.write:
                 target.write_text(lean)
             check(lean == target.read_text(), f"Stale settlement extraction {target}")

@@ -11,6 +11,8 @@ import Claims.BitVM
 import Claims.Settlement
 import Claims.Take1
 import Claims.HappySettlement
+import Claims.DisproveSettlement
+import Claims.Gateway
 import Claims.Fleet
 import Claims.Placement
 import Claims.Whir
@@ -18,3 +20,4 @@ import Claims.Transcript
 import Claims.Stream
 import Claims.Pcs
 import Claims.Soundness
+import Claims.Machine

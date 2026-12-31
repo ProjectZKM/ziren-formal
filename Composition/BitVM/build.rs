@@ -77,14 +77,18 @@ fn main() {
                         s.name.to_string().as_str(),
                         "GraphData" | "BitcoinTx" | "BitcoinTxProof"
                     ),
+                    syn_solidity::Item::Enum(e) => e.name == "DisproveTxType",
                     syn_solidity::Item::Function(f) => f.name.as_ref().is_some_and(|n| {
                         n == "finishWithdrawUnhappyPath"
                             || n == "finishWithdrawHappyPath"
+                            || n == "finishWithdrawDisproved"
+                            || n == "postPeginData"
+                            || n == "proceedWithdraw"
                             || n == "postGraphData"
                     }),
                     _ => false,
                 });
-                assert_eq!(c.body.len(), 6);
+                assert_eq!(c.body.len(), 10);
                 let declaration: TokenStream = c.to_string().parse().unwrap();
                 abi = Some(quote!(alloy_sol_types::sol! { #declaration }));
             }
@@ -138,6 +142,29 @@ fn main() {
                             {
                                 fields.push(format!("field {key} {name}"));
                             }
+                        } else if let Expr::MethodCall(collect) = rhs {
+                            // The three identifier arrays keep their order and length.
+                            let Expr::MethodCall(map) = &*collect.receiver else {
+                                panic!()
+                            };
+                            let Expr::MethodCall(iter) = &*map.receiver else {
+                                panic!()
+                            };
+                            let Expr::Field(src) = &*iter.receiver else {
+                                panic!()
+                            };
+                            let syn::Member::Named(name) = &src.member else {
+                                panic!()
+                            };
+                            assert_eq!(
+                                *rhs,
+                                p!(value
+                                    .#name
+                                    .into_iter()
+                                    .map(|txid| FixedBytes::from_slice(&txid))
+                                    .collect::<Vec<_>>())
+                            );
+                            fields.push(format!("array {key} {name}"));
                         }
                     }
                 }
@@ -163,10 +190,14 @@ fn main() {
                         panic!()
                     };
                     let Some(Stmt::Local(l)) = f.block.stmts.iter().find(|s| {
-                        matches!(s,Stmt::Local(l)
-                        if matches!(&l.pat,syn::Pat::Ident(id) if field.expr=={
+                        let Stmt::Local(l) = s else { return false };
+                        let pat = match &l.pat {
+                            syn::Pat::Type(typed) => &*typed.pat,
+                            pat => pat,
+                        };
+                        matches!(pat,syn::Pat::Ident(id) if field.expr=={
                             let var=&id.ident; p!(#var)
-                        }))
+                        })
                     }) else {
                         continue;
                     };
@@ -174,6 +205,30 @@ fn main() {
                     let Expr::MethodCall(bytes) = &**init else {
                         continue;
                     };
+                    if bytes.method == "collect" {
+                        let Expr::MethodCall(map) = &*bytes.receiver else {
+                            panic!()
+                        };
+                        let Expr::MethodCall(iter) = &*map.receiver else {
+                            panic!()
+                        };
+                        let Expr::Field(producer) = &*iter.receiver else {
+                            panic!()
+                        };
+                        let syn::Member::Named(role) = &producer.member else {
+                            panic!()
+                        };
+                        assert_eq!(
+                            **init,
+                            p!(graph
+                                .#role
+                                .iter()
+                                .map(|tx| tx.finalize().compute_txid().to_byte_array())
+                                .collect())
+                        );
+                        fields.push(format!("row {key} {role}"));
+                        continue;
+                    }
                     if bytes.method != "to_byte_array" {
                         continue;
                     }

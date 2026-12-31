@@ -24,14 +24,14 @@ temporary build. The field imports its required Mathlib modules and AddSub impor
 | Property | Scope |
 |---|---|
 | Determinism | For each opcode, two satisfying rows with equal inputs have equal outputs. Both generated `assumed` lists are empty. The selector theorem proves that both bits and their sum have the required shape. |
-| [ISA agreement](AddSub.lean) | With `op_a_0 = 0`, the four output bytes encode the result of [Isa.alu](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/fv/lean4/ZirenDet/Spec/Isa.lean#L282-L288) modulo 2³². [Carry.lean](Carry.lean) lifts the constrained carries from the field to the integers. |
+| [ISA agreement](AddSub.lean) | With `op_a_0 = 0`, the four output bytes encode the result of [Isa.alu](../ZirenDet/lean4/ZirenDet/Spec/Isa.lean#L282-L288) modulo 2³². [Carry.lean](Carry.lean) lifts the constrained carries from the field to the integers. |
 | [Local completeness](Existence.lean) | For every pair of 32-bit operands, each opcode admits a satisfying row with `op_a_0 = 0` and the specified result. The remaining frame fields are existentially quantified. |
 | [Zero register](Zero.lean) | With `op_a_0 = 1`, all four output bytes are zero. For any two operands each opcode admits a satisfying row with this flag and destination address zero. |
 
 The target audits all eleven results against the [repository axiom policy](../../../../claims.toml).
 The upstream `picus_safe` tactic can admit an unfinished obligation. The audit detects
 that dependency even when Lean exits successfully. A negative control elaborates the
-[upstream bridge](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/fv/lean4/ZirenDet/Bridge/AddSub.lean)
+[upstream bridge](../ZirenDet/lean4/ZirenDet/Bridge/AddSub.lean)
 in a separate process and checks that both placeholder proofs depend on `sorryAx`.
 
 ## Scope and trust

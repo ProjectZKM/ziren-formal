@@ -1,0 +1,265 @@
+{
+  "repository": "ProjectZKM/Ziren",
+  "rev": "72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e",
+  "root": "crates/fv/lean4",
+  "license": "MIT OR Apache-2.0",
+  "files": {
+    "crates/fv/lean4/.gitignore": {
+      "mode": "100644",
+      "bytes": 58,
+      "sha256": "4a913f4a99ad92ff8e63949534163fa3422b0d70e91b7d9646d547d438f769f9"
+    },
+    "crates/fv/lean4/CLAIMS.md": {
+      "mode": "100644",
+      "bytes": 6175,
+      "sha256": "53dd493054ea9381703e7680d9eec00cb400967169c46f87b43e0f5dca241bf0"
+    },
+    "crates/fv/lean4/README.md": {
+      "mode": "100644",
+      "bytes": 18683,
+      "sha256": "4e8c167f46a55f6771e07fcf04789e40b01b754db0617e85e1399608ebb59bda"
+    },
+    "crates/fv/lean4/ZirenDet.lean": {
+      "mode": "100644",
+      "bytes": 518,
+      "sha256": "013641ba8ce288a3be3d4c3a28f3efd898dfa1fa0d07f7c885cb018cacc8432e"
+    },
+    "crates/fv/lean4/ZirenDet/Basic.lean": {
+      "mode": "100644",
+      "bytes": 197,
+      "sha256": "4f1d63a5b5aaf63d5781e8ae590a02789011b6d2778ea26ecdadd71e74cb4a53"
+    },
+    "crates/fv/lean4/ZirenDet/Bridge/AddSub.lean": {
+      "mode": "100644",
+      "bytes": 1693,
+      "sha256": "865d1e7ca4441521d7cadbfe1d989990ac05f7666c97a0d3549d7425253ad7db"
+    },
+    "crates/fv/lean4/ZirenDet/Proof/CanonicalLimbs.lean": {
+      "mode": "100644",
+      "bytes": 7162,
+      "sha256": "d672cf700b0d1f79b13c776db579358d4bc08bf1097402185eee9be849797091"
+    },
+    "crates/fv/lean4/ZirenDet/Proof/CanonicalWord.lean": {
+      "mode": "100644",
+      "bytes": 8907,
+      "sha256": "94dc8ad393463994bd4be63a130d3f718837abff14fd0d4ab1b799d4206b08af"
+    },
+    "crates/fv/lean4/ZirenDet/Proof/DivRem.lean": {
+      "mode": "100644",
+      "bytes": 20487,
+      "sha256": "d8df786193b65c7cae1b280fa1cc2246725c7af3a5c59d11d0c3f0126972a735"
+    },
+    "crates/fv/lean4/ZirenDet/Proof/Edwards.lean": {
+      "mode": "100644",
+      "bytes": 4089,
+      "sha256": "ae90a60ddb7b6b3c07c6480a64d283ccc86839c9a32646f040cd052599572bbb"
+    },
+    "crates/fv/lean4/ZirenDet/Proof/FieldOp.lean": {
+      "mode": "100644",
+      "bytes": 6314,
+      "sha256": "9217120313eed01c77050bebdc54cb291f312b8b94c0d511976ee94ab52251a2"
+    },
+    "crates/fv/lean4/ZirenDet/Proof/GadgetProofs.lean": {
+      "mode": "100644",
+      "bytes": 611,
+      "sha256": "b92b50cbfab2b54d8a47077f184cbd56bb08c954b7665b9eb06046f635425310"
+    },
+    "crates/fv/lean4/ZirenDet/Proof/Gadgets.lean": {
+      "mode": "100644",
+      "bytes": 11315,
+      "sha256": "53a93fc0207ccdca8c442f01c1b932cc43afc88ae412f687e06731bfc7aac6ca"
+    },
+    "crates/fv/lean4/ZirenDet/Proof/GtBytes.lean": {
+      "mode": "100644",
+      "bytes": 5317,
+      "sha256": "d40a6951c56d181f6354ed66132ce9533d9d90251dc68cc5dbb3b2a5db9cecdf"
+    },
+    "crates/fv/lean4/ZirenDet/Proof/Keccak.lean": {
+      "mode": "100644",
+      "bytes": 22664,
+      "sha256": "cfa31c24bfa146651fa74286714d0fd29167b0e24e48064ef61b1fa785f49273"
+    },
+    "crates/fv/lean4/ZirenDet/Proof/KeccakVectors.lean": {
+      "mode": "100644",
+      "bytes": 4924,
+      "sha256": "7c5e8cd47155ebb4a0984e1e8f521dd55249c591c24b16dc2042c19e8dbca6b0"
+    },
+    "crates/fv/lean4/ZirenDet/Proof/LeadingOne.lean": {
+      "mode": "100644",
+      "bytes": 20314,
+      "sha256": "c4c4fb9034414b91448ae0877fffeaeecf719ffcc35f002f4e170642dda0a94f"
+    },
+    "crates/fv/lean4/ZirenDet/Proof/OneHot.lean": {
+      "mode": "100644",
+      "bytes": 4114,
+      "sha256": "0fdac7590c674f09a1079cccc353bece13fc543ee96626df12912482a78cd495"
+    },
+    "crates/fv/lean4/ZirenDet/Proof/Pratt.lean": {
+      "mode": "100644",
+      "bytes": 4096,
+      "sha256": "bf2b3e152fc9391b02211077432b7f3e855eaaff453fab87115e26e965640a1f"
+    },
+    "crates/fv/lean4/ZirenDet/Proof/Primes.lean": {
+      "mode": "100644",
+      "bytes": 31771,
+      "sha256": "6c4273a72715e28cb502f5c38798d20fff4cf91436486646e2d739e074da74f1"
+    },
+    "crates/fv/lean4/ZirenDet/Spec/Field.lean": {
+      "mode": "100644",
+      "bytes": 667,
+      "sha256": "af7802a69a99bbad890bd757309c49a4bdc73feb868cc9a4dc6b0661e9fe43e8"
+    },
+    "crates/fv/lean4/ZirenDet/Spec/Isa.lean": {
+      "mode": "100644",
+      "bytes": 26482,
+      "sha256": "ab6ab5687c651c05a9f8871a2bb4aa563d3a70b4c2db372b9011d6d91e76c8de"
+    },
+    "crates/fv/lean4/ZirenDet/Tactic/Lib.lean": {
+      "mode": "100644",
+      "bytes": 48391,
+      "sha256": "c4d1f1e2d478dfb949b1de75ea7abf8e09f10f656ef2b3f87ba5ca64d90b8c58"
+    },
+    "crates/fv/lean4/ZirenDet/Tactic/Replay.lean": {
+      "mode": "100644",
+      "bytes": 31264,
+      "sha256": "4d28203cb5e43dd32e7a6dd8094d56d34347c11cf253779840aff7e74e360b34"
+    },
+    "crates/fv/lean4/ZirenDet/Tactic/Safe.lean": {
+      "mode": "100644",
+      "bytes": 1876,
+      "sha256": "1dd41e5ebf5c81c785b098701f67456c89dde37fd877735e7eaeda9b5d685810"
+    },
+    "crates/fv/lean4/check/README.md": {
+      "mode": "100644",
+      "bytes": 5135,
+      "sha256": "9dc5b5c90b00a0ed2bca11ea282fef870b21a9cf22567868cd2ed07fb57761ad"
+    },
+    "crates/fv/lean4/check/check.py": {
+      "mode": "100755",
+      "bytes": 12770,
+      "sha256": "9bedef5c2eff77c987dc120e678706768fa9ee34eb264ed2801ad5f2f5303903"
+    },
+    "crates/fv/lean4/check/controls.py": {
+      "mode": "100644",
+      "bytes": 11853,
+      "sha256": "290feee8d11caaf56cdcc1038f38e5b17d218435f1c9c8e73ed973ed791a0299"
+    },
+    "crates/fv/lean4/check/flat_det.py": {
+      "mode": "100644",
+      "bytes": 24069,
+      "sha256": "ae68198abed0170c20f8ac162fb23dc9736874afcb976bf42288f1c1ea545bf1"
+    },
+    "crates/fv/lean4/check/flat_gadget.py": {
+      "mode": "100644",
+      "bytes": 3742,
+      "sha256": "ffdf6747475d51962d6fe6a73560cf3b589785963d7e9b82ab0382d7057ba4ef"
+    },
+    "crates/fv/lean4/check/leanmod.py": {
+      "mode": "100644",
+      "bytes": 1705,
+      "sha256": "87710911730f5dedd9a11d3ac207f5f85ffd9dfcae8e815204c0a49df75b001e"
+    },
+    "crates/fv/lean4/check/lift_steps.py": {
+      "mode": "100644",
+      "bytes": 7675,
+      "sha256": "ea45d0e88a11bbee2526dc3148a4c2fec49a0c6ecbd92e155f5768ab39797d3a"
+    },
+    "crates/fv/lean4/check/pin_statements.py": {
+      "mode": "100644",
+      "bytes": 32169,
+      "sha256": "03800f4a42495e606571fcdd406695cd4ca9fcf468ac24af422cf2fcfa3abf89"
+    },
+    "crates/fv/lean4/check/regen_all.sh": {
+      "mode": "100755",
+      "bytes": 3031,
+      "sha256": "a78f09435618dec357c039a93a5fd870a1938fd77638eed72d3ea9d0c0ac85bf"
+    },
+    "crates/fv/lean4/check/run_mod.sh": {
+      "mode": "100755",
+      "bytes": 2005,
+      "sha256": "9969f06646171d12a27ac0d657147c288075f1028dda41670e1ceef9fda6a66a"
+    },
+    "crates/fv/lean4/check/split.py": {
+      "mode": "100644",
+      "bytes": 7236,
+      "sha256": "41addcf46b9406b59e90538f0e03731bff0fb8931a008b906e569eeff31198da"
+    },
+    "crates/fv/lean4/check/test_hints.py": {
+      "mode": "100644",
+      "bytes": 1590,
+      "sha256": "9809c221b04b6e8179afb49d4a018413ae916d7a49569434d33bed587942fdb5"
+    },
+    "crates/fv/lean4/check/test_pin_statements.py": {
+      "mode": "100644",
+      "bytes": 20314,
+      "sha256": "94f4a9ad20c6d6af3cbb4109196bc59e97ac5a0aa24909b06416051f16015497"
+    },
+    "crates/fv/lean4/lake-manifest.json": {
+      "mode": "100644",
+      "bytes": 3122,
+      "sha256": "2a5df5cb00b0b76713622032fb24b17324f3e68a721d12c5473feeefc8794c05"
+    },
+    "crates/fv/lean4/lakefile.toml": {
+      "mode": "100644",
+      "bytes": 183,
+      "sha256": "b8cbab4188488e55b8b36c1c2d4eb96035f6599b52c9619e683331d8241cd386"
+    },
+    "crates/fv/lean4/lean-toolchain": {
+      "mode": "100644",
+      "bytes": 25,
+      "sha256": "3aac669c7a910ec2389f4e4f921b605adf6ebf2d1e0c9b9cd0be4d33f3f5db71"
+    },
+    "crates/fv/lean4/snippets/CloClz_is_clz.lean": {
+      "mode": "100644",
+      "bytes": 2371,
+      "sha256": "6c8beae8558b9f9dd733c92b0962694a3dc10d9933ef7ffc8c76bb6e2decfca2"
+    },
+    "crates/fv/lean4/snippets/DivRem_is_div.lean": {
+      "mode": "100644",
+      "bytes": 40864,
+      "sha256": "2fda5755496b9c339a048bd74ecad7a158028ccc7e6b5df0b6593ece936ad9ec"
+    },
+    "crates/fv/lean4/snippets/DivRem_is_divu.lean": {
+      "mode": "100644",
+      "bytes": 30753,
+      "sha256": "24e49c09176972993085b9748625dca0ac59ca7d8944f12d8c0d6364ad30dd6e"
+    },
+    "crates/fv/lean4/snippets/DivRem_is_mod.lean": {
+      "mode": "100644",
+      "bytes": 40864,
+      "sha256": "550be031eefb64bc46b04d9573e52f75be58adab2c418f355cf820452bffd7b7"
+    },
+    "crates/fv/lean4/snippets/DivRem_is_modu.lean": {
+      "mode": "100644",
+      "bytes": 30753,
+      "sha256": "fe6e92aeda12b1bf340975109de2a49f9ae7dc192f496c137a34865ad3839f10"
+    },
+    "crates/fv/lean4/snippets/Global_is_send.lean": {
+      "mode": "100644",
+      "bytes": 19436,
+      "sha256": "69d6faa2fbed384ef49774bf7e7001af501bf81b910ce249b884cc77b7b2914c"
+    },
+    "crates/fv/lean4/snippets/README.md": {
+      "mode": "100644",
+      "bytes": 4505,
+      "sha256": "8a3f6e933934eb3af06395926145c1105e80d5908e358dcb88ff981d05b311a2"
+    },
+    "crates/fv/lean4/snippets/top_postconditions.lean": {
+      "mode": "100644",
+      "bytes": 5699,
+      "sha256": "8b112f7a16eb78fe4f5dde5bbe87bf6021eaf280ce2df8fd6b2c15d2ebdbd24e"
+    }
+  },
+  "licenses": {
+    "LICENSE-APACHE": {
+      "mode": "100644",
+      "bytes": 10822,
+      "sha256": "0547562430f0761efe110256cf23dc0db03ae267f43a5184b8f290ac9b082c3a"
+    },
+    "LICENSE-MIT": {
+      "mode": "100644",
+      "bytes": 1059,
+      "sha256": "d5770e1614c411f2d82a0c8b09706cd519351035e07576a90d34aa8611210368"
+    }
+  }
+}
