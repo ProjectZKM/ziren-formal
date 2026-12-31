@@ -33,3 +33,5 @@ make check-fleet-recovery
 ```
 
 The first two targets audit the public and local theorems, regenerate the models and compare Rust and Python decisions. The native target runs four upstream Python suites, eight named scheduler tests and the node tests with isolated state directories. The last target checks both finite configurations. All four targets run locally without submitting jobs to a fleet.
+
+Use a short local `TMPDIR` such as `/tmp` for Unix sockets and subsecond directory timestamps. At the pinned revision, one bridge test expects `os.scandir` to return `job-done` before `job-live` even after recreating the directory. Python leaves this order unspecified. If the local filesystem enumerates these names differently, set `FLEET_ORDERED_TMPDIR` to a writable directory on a filesystem with the required order. The runner then collects all 123 cases, runs that case there and runs the other 122 locally. It checks both pass counts. This reproduces the upstream test under its filesystem assumptions. It gives no ordering guarantee on other filesystems.

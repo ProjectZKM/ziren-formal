@@ -15,7 +15,9 @@ TLC_SHA256 = "649f217632db06cd5ae2f6e4fc82a0ea0872e6471f7b6b59fe19a3e02db5abdf"
 
 def native(repo):
     toolchain = tomllib.loads((repo / "rust-toolchain.toml").read_text())["toolchain"]
-    env = dict(os.environ, CARGO_TARGET_DIR=str(WORK / "bitvm-native"),
+    # tla_shipped_values embeds CARGO_MANIFEST_DIR at compile time. A cached
+    # test binary can point into a previous, already removed checkout.
+    env = dict(os.environ, CARGO_TARGET_DIR=str(repo.parent / "bitvm-native"),
                RUSTUP_TOOLCHAIN=toolchain["channel"])
     env.setdefault("CARGO_PROFILE_TEST_DEBUG", "0")
     # The upstream fixture test supports an explicit regeneration mode.

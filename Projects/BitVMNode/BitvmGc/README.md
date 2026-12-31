@@ -23,4 +23,6 @@ make check-bitvm-tla
 
 The first target rebuilds both projections, audits their local theorems and checks that changing either the Take2 input or the BIP68 mask invalidates the corresponding proof. The second checks the public claims and their axiom dependencies.
 
-The Rust target uses the upstream lockfile, nightly-2026-09-17 and the Ziren guest toolchain registered as `zkm`. It runs the original transaction constructors, validator tests and the comparison between shipped Rust parameters and TLA+ constants. The TLA+ target requires Java and uses TLC 1.8.0 with the original `TransactionGraph` and `BridgeSafety` configurations. TLC checks finite instances. The Lean results quantify over the projected graph sizes and accepted configurations.
+The Rust target uses the upstream lockfile, nightly-2026-09-17 and the Ziren guest toolchain registered as `zkm`. It runs the original transaction constructors, validator tests and the comparison between shipped Rust parameters and TLA+ constants. Each run builds in its own temporary directory because the fixture test embeds the checkout path. For offline runs, the same `CARGO_HOME` must contain the locked registry and Git dependencies of both the workspace and the nested guest build.
+
+The TLA+ target requires Java and uses TLC 1.8.0 with the original `TransactionGraph` and `BridgeSafety` configurations. TLC checks finite instances. The Lean results quantify over the projected graph sizes and accepted configurations.

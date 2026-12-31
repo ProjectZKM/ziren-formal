@@ -2,6 +2,7 @@
 import argparse
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -23,14 +24,40 @@ CASES = [
 ]
 
 
+def bridge_tests(repo, env):
+    pytest = [sys.executable, "-m", "pytest", "-q"]
+    suites = [f"tests/test_{s}.py" for s in ("ledger", "job_recovery", "node", "preempt")]
+    bridge = repo / "bridge"
+    ordered = env.get("FLEET_ORDERED_TMPDIR")
+    if not ordered:
+        subprocess.run(pytest + suites, cwd=bridge, check=True, env=env)
+        return
+
+    # One upstream assertion compares os.scandir order. Other tests require
+    # subsecond directory mtimes, which some ordered filesystems lack.
+    plan = subprocess.check_output(pytest + ["--collect-only", *suites],
+                                   cwd=bridge, env=env, text=True)
+    ids = [line for line in plan.splitlines() if line.startswith("tests/")]
+    case = "tests/test_node.py::test_a_settled_job_directory_is_read_again_only_once_it_changes"
+    if len(ids) != 123 or len(set(ids)) != len(ids) or case not in ids:
+        raise SystemExit(f"Unexpected test inventory for the pinned Fleet bridge:\n{plan}")
+    ids.remove(case)
+    with TemporaryDirectory(dir=Path(ordered).resolve()) as tmp:
+        for group, options in [([case], [f"--basetemp={tmp}/fixtures"]), (ids, [])]:
+            result = subprocess.run(pytest + options + group, cwd=bridge, env=env,
+                                    stdout=subprocess.PIPE, text=True)
+            print(result.stdout, end="")
+            result.check_returncode()
+            if not re.search(rf"^{len(group)} passed\b", result.stdout, re.MULTILINE):
+                raise SystemExit(f"Expected all {len(group)} Fleet bridge cases to pass")
+
+
 def native(repo, stage):
     env = dict(os.environ, XDG_STATE_HOME=str(stage / "state"), XDG_CONFIG_HOME=str(stage / "config"),
                XDG_DATA_HOME=str(stage / "data"), CARGO_TARGET_DIR=str(WORK / "fleet-native"),
                RUSTUP_TOOLCHAIN="nightly-2026-09-17")
     env.setdefault("CARGO_PROFILE_TEST_DEBUG", "0")
-    subprocess.run([sys.executable, "-m", "pytest", "-q",
-                    *[f"tests/test_{s}.py" for s in ("ledger", "job_recovery", "node", "preempt")]],
-                   cwd=repo / "bridge", check=True, env=env)
+    bridge_tests(repo, env)
     cargo = ["cargo", "test", "--locked", "-p"]
     log = subprocess.check_output(cargo + ["fleet-scheduler", "--lib", "--", *CASES],
                                   cwd=repo, text=True, env=env)
