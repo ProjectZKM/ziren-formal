@@ -273,10 +273,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "kernels"
-version = "0.1.0"
-
-[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -309,13 +305,43 @@ dependencies = [
 ]
 
 [[package]]
+name = "metis-aggregation"
+version = "0.1.0-original"
+dependencies = [
+ "alloy-primitives",
+ "metis-da 0.1.0-original",
+]
+
+[[package]]
+name = "metis-aggregation"
+version = "0.1.0"
+dependencies = [
+ "metis-da 0.1.0",
+]
+
+[[package]]
+name = "metis-da"
+version = "0.1.0-original"
+dependencies = [
+ "alloy-sol-types",
+]
+
+[[package]]
+name = "metis-da"
+version = "0.1.0"
+
+[[package]]
 name = "native"
 version = "0.1.0"
 dependencies = [
- "kernels",
- "original",
+ "metis-aggregation 0.1.0",
+ "metis-aggregation 0.1.0-original",
+ "metis-da 0.1.0",
+ "metis-da 0.1.0-original",
  "p3-field",
  "p3-koala-bear",
+ "whir-gc",
+ "zkm-prover",
 ]
 
 [[package]]
@@ -345,14 +371,6 @@ checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
 dependencies = [
  "autocfg",
  "libm",
-]
-
-[[package]]
-name = "original"
-version = "0.1.0"
-dependencies = [
- "alloy-primitives",
- "alloy-sol-types",
 ]
 
 [[package]]
@@ -817,7 +835,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
 
 [[package]]
+name = "whir-gc"
+version = "0.1.0"
+
+[[package]]
 name = "zeroize"
 version = "1.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e13084392c5e4bc371903e2935a5eaeed24905a7511356b883835e18a78f6879"
+
+[[package]]
+name = "zkm-prover"
+version = "0.1.0"

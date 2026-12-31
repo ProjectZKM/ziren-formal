@@ -1,6 +1,6 @@
 name = "ZirenFormal"
 version = "0.1.0"
-defaultTargets = ["Formal"]
+defaultTargets = ["Extraction", "Spec", "Lib", "Proofs", "Claims"]
 
 [[require]]
 name = "Plonky3Lean"
@@ -8,7 +8,20 @@ git = "https://github.com/Plonky3/Plonky3-lean.git"
 rev = "9ca9e91f2ec518fe9f6b02a6e829d028196a1065"
 
 [[lean_lib]]
-name = "Kernels"
+name = "Extraction"
+globs = ["Extraction.+"]
 
 [[lean_lib]]
-name = "Formal"
+name = "Spec"
+globs = ["Spec.+"]
+
+[[lean_lib]]
+name = "Lib"
+globs = ["Lib.+"]
+
+[[lean_lib]]
+name = "Proofs"
+globs = ["Proofs.+"]
+
+[[lean_lib]]
+name = "Claims"

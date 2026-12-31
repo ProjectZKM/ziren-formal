@@ -1,4 +1,4 @@
-import Formal
+import Claims
 #print axioms Formal.monty_correct
 #print axioms Formal.tape_correct
 #print axioms Formal.arithmetic_agrees
