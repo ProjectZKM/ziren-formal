@@ -268,6 +268,8 @@ The chips leave three values to the caller. A quotient of zero by zero is free. 
 
 The [hash proof](Projects/Ziren/ZkmRecursionCore/Proofs/Hash.lean) relates the row to an explicit round function with the extracted constants. Its agreement with the permutation of the host transcript is checked on one input. The transcript theorems hold for every permutation and can therefore be instantiated with this one.
 
+The [readable constraints](Projects/Ziren/ZkmCoreMachine/Forms/README.md) rename the variables of an extracted module after the Rust column struct and regroup its constraints. A generated theorem proves each readable module equivalent to its raw module, so this form adds no premise to the extractor. Column names, groups and source comments come from a provenance patch to the extractor and from the Rust struct syntax. They are documentation and are checked against the extractor only through column widths.
+
 ## BitVM
 
 The [graph extractor](Projects/BitVMNode/BitvmGc/Graph/src/main.rs) resolves transaction roles and input indices. The [timelock extractor](Projects/BitVMNode/BitvmGc/Timelocks/src/main.rs) translates the validator and its helpers. Both trust Rust syntax resolution and the correspondence between their projected operations and the source. The [composition theorem](Claims/BitVM.lean) assumes preservation of outpoints, single spending, relative lock enforcement and explicit confirmation bounds. The [upstream checks](Projects/BitVMNode/BitvmGc/README.md#reproduction) exercise concrete constructors and finite models. The Lean argument uses neither TLC output nor test results as axioms.

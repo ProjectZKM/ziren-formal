@@ -9,6 +9,7 @@ The default `make check` requires `make check-vm`. Each target below also runs i
 | `check-vm-cpu` | [Jump](CPU/README.md) selection, delayed PC and state transitions | 5 |
 | `check-vm-memory` | [Memory](Memory/README.md) initialization, ordering and matched local accesses | 31 |
 | `check-vm-lookup` | [Lookup](Lookup/README.md) byte and range tables, registers and selected interactions | 24 |
+| `check-vm-forms` | [Readable constraints](Forms/README.md) of all extracted chips, their links to the raw extraction and the AddSub and ALU theorems on named columns | 22 |
 
 `check-vm-zirendet` checks the [vendored ZirenDet sources](ZirenDet/README.md) against their manifest and the pinned Ziren tree. It proves no theorem.
 
