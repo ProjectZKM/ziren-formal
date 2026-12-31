@@ -16,7 +16,7 @@ from sumcheck import render_sumcheck
 from zerocheck import render_zero
 from sources import (AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE,
                      LEAVES_MODULE, LOGUP_MODULE, OPENING_MODULE, P3, PINS, PREFIX_MODULE, PROGRAM_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE, SHRINK_MODULE, SKIP_MODULE,
-                     SOURCES, STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, WORK, ZERO_MODULE, download, require, unpack)
+                     SOURCES, STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, WHIR_MODULE, WORK, ZERO_MODULE, download, require, unpack)
 
 
 def extract_complete(tmp):
@@ -57,12 +57,14 @@ def extract_complete(tmp):
     area, prefix = area.split("-- PREFIX MODULE\n")
     prefix, branch = prefix.split("-- BRANCH MODULE\n")
     branch, stack = branch.split("-- STACK MODULE\n")
+    stack, whir = stack.split("-- WHIR MODULE\n")
     return {COMPLETE_MODULE: assertions, CALLER_MODULE: callers, SHRINK_MODULE: shrink,
             FOLD_MODULE: render_fold(fold), KEY_MODULE: render_keys(repo, keys),
             PROGRAM_MODULE: render_programs(repo), BOUNDS_MODULE: render_bounds(bounds),
             SUMCHECK_MODULE: render_sumcheck(repo, events),
             REDUCTION_MODULE: render_reduction(repo),
             BINDING_MODULE: (ROOT / "scripts/recursion/Binding.lean.in").read_text(),
+            WHIR_MODULE: render_whir(repo, whir),
             OPENING_MODULE: render_opening(repo),
             STACK_MODULE: render_stack(repo, stack),
             INNER_MODULE: render_inner(repo),
@@ -77,6 +79,37 @@ def extract_complete(tmp):
             TABLE_MODULE: render_table(repo, table),
             LOGUP_MODULE: render_logup(repo, layers),
             DUPLEX_MODULE: render_duplex(tmp, repo)}
+
+
+def render_whir(repo, events):
+    from logup import total
+    code = "".join((repo / CIRCUIT.directory / "src/whir_circuit.rs").read_text().split())
+    for marker in [
+        "letk=vars-final_log;", "letfr=&all_fr[(n-vars)..(n-vars)+k];",
+        "point[..k].iter().zip(fr)",
+        "eq_part*=x_s*y_s+(SymbolicExt::<C::F,C::EF>::ONE-x_s)*(SymbolicExt::<C::F,C::EF>::ONE-y_s)",
+        "fold_part*=SymbolicExt::<C::F,C::EF>::ONE-y_s+y_s*x_s",
+        "evaluate_mle_ext::<C>(builder,&proof.final_poly,&point[k..]);",
+        "Self::mono_eval_lsb::<C>(builder,&proof.final_poly,&point[k..]);",
+        "total+=SymbolicExt::from(*coeff)*eq_part*f_part;",
+        "total+=SymbolicExt::from(*coeff)*fold_part*f_part;",
+        "builder.assert_ext_eq(total,SymbolicExt::from(claim));",
+    ]:
+        require(marker in code, f"Unexpected WHIR terminal expression at {marker}")
+    expected = []
+    for n in range(4):
+        power, ws, claims = "1", ["1"], []
+        for i in range(2**n):
+            claims.append(f"({power}*v{i})")
+            power = f"(({power}*l)+0)"
+        for j in range(n):
+            ws = ws + [f"({w}*x{j})" if w != "1" else f"(x{j}*1)" for w in ws]
+        terms = [f"(v{i}*{w})" for i, w in enumerate(ws)]
+        expected.extend([f"(((c0+c0)+c1)+c2)=({total(claims)}+0)",
+                         "(((c0+(c1*r))+((c2*r)*r))+0)=y", f"({total(terms)}+0)=y"])
+    require(events.splitlines() == expected, "Unexpected WHIR batch, folding or monomial trace")
+    print("PASS WHIR batching, quadratic messages and monomials in both programs", flush=True)
+    return (ROOT / "scripts/recursion/Whir.lean.in").read_text()
 
 
 def render_opening(repo):
@@ -402,6 +435,15 @@ def instrument_callers(src):
     source = path.read_text()
     require(source.count(marker) == 1, "Unexpected jagged transition table")
     path.write_text(source.replace(marker, "pub(crate) " + marker))
+    path = src / "whir_circuit.rs"
+    source = path.read_text()
+    require(source.count("fn mono_eval_lsb<") == 1, "Unexpected WHIR monomial helper")
+    path.write_text(source.replace("fn mono_eval_lsb<", "pub(crate) fn mono_eval_lsb<"))
+    lines = source.splitlines()
+    whir = (ROOT / "scripts/recursion/whir.rs").read_text()
+    for name, first, last in [("batch", 470, 483), ("message", 504, 506), ("next", 518, 518)]:
+        whir = whir.replace(f"    // @{name}", "\n".join(lines[first-1:last]))
+    (machine / "formal_callers/whir.rs").write_text(whir)
     shutil.copyfile(ROOT / "scripts/recursion/stack.rs", machine / "formal_callers/stack.rs")
     shutil.copyfile(ROOT / "scripts/recursion/branch.rs", machine / "formal_callers/branch.rs")
     shutil.copyfile(ROOT / "scripts/recursion/prefix.rs", machine / "formal_callers/prefix.rs")

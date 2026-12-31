@@ -15,6 +15,7 @@ public import Proofs.Ziren.ZkmRecursionCircuit.Prefix
 public import Proofs.Ziren.ZkmRecursionCircuit.Branch
 public import Proofs.Ziren.ZkmRecursionCircuit.Inner
 public import Proofs.Ziren.ZkmRecursionCircuit.Stack
+public import Proofs.Ziren.ZkmRecursionCircuit.Whir
 
 open Spec.Ziren zkm_recursion_circuit.machine
 namespace Formal
@@ -244,5 +245,22 @@ public theorem stack_capacity (s : Stack E) (p : List E) (len : s.samples.length
 public theorem stacked_opening (op : OpenBatches E) (roots : List (Digest Base)) (s : Stack E) :
     verifyStack op roots s = Stacked op roots s :=
   stack_eq op roots s
+
+open Spec.Ziren.Whir zkm_recursion_circuit.whir
+
+/-- The power sequence spans the flattened batch and the mixed round answers. -/
+public theorem whir_batch (x : E) (d : Nat) (a : E) (xs : List E) :
+    zkm_recursion_circuit.whir.batch x (x^d) a xs = a + Spec.Ziren.powers x d xs :=
+  Proofs.Ziren.ZkmRecursionCircuit.Whir.batch_eq x d a xs
+
+/-- Each quadratic is checked at zero and one before the challenge update. -/
+public theorem whir_messages (y claim : E) (ms : List (Message E)) :
+    foldMessages y claim ms ↔ RoundEquations y claim (ms.map asRound) :=
+  Proofs.Ziren.ZkmRecursionCircuit.Whir.messages_iff y claim ms
+
+/-- The closing sum uses separate Lagrange and monomial contributions. -/
+public theorem whir_terminal (n f : Nat) (fr poly : List E) (ts : List (Term E)) (claim : E) :
+    terminalCheck n f fr poly ts claim ↔ Closing n f fr poly ts claim :=
+  Proofs.Ziren.ZkmRecursionCircuit.Whir.terminal_iff n f fr poly ts claim
 
 end Formal

@@ -84,6 +84,12 @@ The [driver](scripts/recursion/logup.rs) runs the [pinned loop](https://github.c
 
 The [proof](Proofs/Ziren/ZkmRecursionCircuit/Logup.lean) uses the partial sumcheck theorem and induction on layers. It includes the empty stack, the equality polynomial and coordinate insertion. Challenges and the initial evaluations are inputs. The ordinary leaf theorem connects these equations to interaction evaluations. Transcript binding remains open.
 
+### WHIR arithmetic
+
+The [probe](scripts/recursion/whir.rs) runs the [monomial evaluator](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/whir_circuit.rs#L394-L426) and the arithmetic of [batching and folding](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/whir_circuit.rs#L470-L519) in both programs. It traces dimensions zero through three with an empty intermediate batch. The translator checks the [terminal accumulation](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/whir_circuit.rs#L705-L736) against source patterns.
+
+The [proof](Proofs/Ziren/ZkmRecursionCircuit/Whir.lean) derives consecutive powers, the two-point sum equation, the challenge update and the contribution of every terminal term. It assumes valid slice dimensions, a well-shaped final polynomial, and supplied challenges and terms. Round scheduling, query authentication and transcript derivation are separate obligations.
+
 ### Ordinary shard openings
 
 The [translator](scripts/complete.py) checks the [shard call](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/shard.rs#L593-L612) and the [jagged guards](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/recursive_jagged_pcs.rs#L290-L383). The [model](Spec/Ziren/Opening.lean) represents each chip array twice, by chip and by commitment round. `InputsMatch` and `Grouped` identify these views and require cumulative cuts, aligned batches and nonempty rounds. These are representation restrictions. The layout offsets come from decoding the prefixes of the same opening. All arithmetic on areas is in the base field.

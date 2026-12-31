@@ -38,6 +38,7 @@ mod skip;
 mod stack;
 mod sumcheck;
 mod top;
+mod whir;
 mod zero;
 
 type Reg = Felt<KoalaBear>;
@@ -266,6 +267,7 @@ pub fn run() {
     prefix::run();
     branch::run();
     stack::run();
+    whir::run();
 }
 
 pub(crate) fn observe(id: u32) {

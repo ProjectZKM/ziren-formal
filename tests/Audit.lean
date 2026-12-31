@@ -63,3 +63,6 @@ import Claims
 #print axioms Formal.stacked_opening
 #print axioms Formal.opening_shard
 #print axioms Formal.jagged_programs
+#print axioms Formal.whir_batch
+#print axioms Formal.whir_messages
+#print axioms Formal.whir_terminal
