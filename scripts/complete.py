@@ -1,4 +1,4 @@
-"""Extract assert_complete by running the actual Ziren recursion builder."""
+"""Extract completion checks and their callers by running the actual Ziren recursion builder."""
 from hashlib import sha256
 import os
 import shutil
@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 import tomllib
 
-from sources import CIRCUIT, COMPLETE_MODULE, P3, PINS, ROOT, SOURCES, WORK, download, require
+from sources import CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, P3, PINS, ROOT, SOURCES, WORK, download, require
 
 
 def extract_complete(tmp):
@@ -32,17 +32,75 @@ def extract_complete(tmp):
     driver.mkdir(parents=True)
     shutil.copyfile(ROOT / "scripts/recursion/assert_complete.rs", driver / "main.rs")
     shutil.copyfile(ROOT / "tests/assert_complete.rs", driver / "checks.rs")
-    args = ["cargo", "run", "--locked", "-p", "zkm-recursion-compiler",
-            "--no-default-features", "--bin", "formal-complete"]
+    assertions = run(repo, "zkm-recursion-compiler", "formal-complete")
+    instrument_callers(repo / CIRCUIT.directory / "src")
+    callers = run(repo, CIRCUIT.package, "formal-callers")
+    return {COMPLETE_MODULE: assertions, CALLER_MODULE: callers}
+
+
+def host_guards(prover):
+    """Translate only the rejecting completion comparison of each root verifier."""
+    guards = []
+    for name, file, line in [
+        ("compressedVerifier", "verify.rs", 274),
+        ("shrinkVerifier", "verify.rs", 314),
+        ("compactVerifier", "shrink/compact.rs", 300),
+        ("zkVerifier", "compress/zk.rs", 309),
+    ]:
+        lines = (prover / file).read_text().splitlines()
+        if file == "verify.rs":
+            comparison = "if public_values.is_complete != KoalaBear::ONE {"
+            reject = line
+        else:
+            comparison = "|| pv.is_complete != KoalaBear::ONE"
+            reject = line + 3
+            require(lines[line - 4].strip().startswith("if !is_root_public_values_valid(")
+                    and lines[reject - 1].strip() == "{", f"Unexpected binding check in {file}")
+        require(lines[line - 1].strip() == comparison and
+                lines[reject].strip().startswith("return Err(MachineVerificationError::InvalidPublicValues("),
+                f"Unexpected root rejection at {file}:{line}")
+        guards.append(f'    println!("  | .{name} => ¬ (p {{}} ≠ 1)", COL.is_complete);')
+    return "\n".join(guards)
+
+
+def instrument_callers(src):
+    machine = src / "machine"
+    template = (ROOT / "scripts/recursion/callers.rs").read_text()
+    for name, file, first, last in [
+        ("compose", "compress_jagged.rs", 669, 694),
+        ("normalize", "core_jagged.rs", 544, 554),
+        ("shrink", "wrap.rs", 521, 524),
+    ]:
+        lines = (machine / file).read_text().splitlines()
+        marker = f"    // @{name}"
+        require(template.count(marker) == 1, f"Missing {marker}")
+        template = template.replace(marker, "\n".join(lines[first - 1:last]))
+    host = host_guards(src.parents[2] / "prover/src")
+    (machine / "formal_callers.rs").write_text(template.replace("    // @host", host))
+    with (machine / "mod.rs").open("a") as stream:
+        stream.write("\npub mod formal_callers;\n")
+    path = machine / "complete.rs"
+    code = path.read_text()
+    require(code.endswith("\n}\n"), "Unrecognized assert_complete body")
+    capture = ("    super::formal_callers::record(*public_values, is_complete, "
+               "builder.get_mut_operations().vec.len());\n")
+    path.write_text(code[:-2] + capture + "}\n")
+    (src / "bin").mkdir(exist_ok=True)
+    (src / "bin/formal-callers.rs").write_text(
+        "fn main() { zkm_recursion_circuit::machine::formal_callers::run(); }\n")
+
+
+def run(repo, package, name):
+    args = ["cargo", "run", "--locked", "-p", package, "--no-default-features", "--bin", name]
     env = dict(os.environ, CARGO_TARGET_DIR=str(WORK / "dsl-target"), CARGO_PROFILE_DEV_DEBUG="0")
-    log = WORK / "assert-complete.log"
+    log = WORK / f"{name}.log"
     print(f"Extracting {CIRCUIT.package} with InnerConfig (log {log.relative_to(ROOT)})", flush=True)
     with log.open("w") as stream:
         result = subprocess.run(args, cwd=repo, env=env, stdout=subprocess.PIPE,
                                 stderr=stream, text=True)
     require(result.returncode == 0, f"Ziren extraction failed. See {log}")
     for line in log.read_text().splitlines():
-        if line.startswith("PASS assert_complete"):
+        if line.startswith("PASS "):
             print(line, flush=True)
     return result.stdout
 
@@ -52,6 +110,7 @@ if __name__ == "__main__":
     os.environ["RUSTUP_TOOLCHAIN"] = toolchain["rust_toolchain"]
     WORK.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=WORK) as directory:
-        model = extract_complete(Path(directory))
-    require(model == (ROOT / COMPLETE_MODULE).read_text(), f"Stale extraction {COMPLETE_MODULE}")
-    print(f"PASS reproduced {COMPLETE_MODULE}")
+        models = extract_complete(Path(directory))
+    for path, model in models.items():
+        require(model == (ROOT / path).read_text(), f"Stale extraction {path}")
+        print(f"PASS reproduced {path}")
