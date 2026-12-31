@@ -152,3 +152,13 @@ as a gap. Ziren's concrete schedules come from floating-point code with environm
 was computed. The paper's regime assumptions (`065_security.tex:52`: unique decoding for the
 first oracle, Johnson with `m = 3` with an untraced list-size formula) are exactly the inputs a
 `ListBoundCert` would have to supply.
+
+## 10. Bounds proved natively (Lean v4.35.0, Mathlib only)
+
+These bounds are for the **interactive, idealized** protocol. Challenges are uniform over the
+whole field, and every prover strategy is covered by quantifying over arbitrary message
+functions. They say nothing about Fiat–Shamir with Poseidon2, Merkle binding, or grinding.
+
+| Gap | Status | Theorem | Bound |
+|---|---|---|---|
+| Sum-check rounds (`RoundEquations`) | **proved** for any honest decomposition of degree `d`. Deriving that decomposition from a concrete polynomial is not proved | `Formal.sumcheck_sound`, `Formal.sumcheck_quintic_sound` (`Composition/Ziren/Soundness/Sumcheck.lean`) | `#accepting ≤ (n+1)·d·|F|^n`. Over `|F| = p^5` with ≤ 32 rounds of degree 2: `< 2^-148` |

@@ -146,3 +146,5 @@ import Claims
 #print axioms Formal.whir_stream_openings
 #print axioms Formal.whir_acfy24_shape
 #print axioms Formal.koalabear_quintic_two_adicity
+#print axioms Formal.sumcheck_sound
+#print axioms Formal.sumcheck_quintic_sound

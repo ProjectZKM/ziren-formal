@@ -125,6 +125,8 @@ allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
 "Formal.whir_programs" = "With linked digests and the stated transcript and AIR interfaces, ordinary Compress and Shrink enforce the WHIR equations and preserve the completed root statement."
 "Formal.whir_acfy24_shape" = "A WHIR schedule loaded by Compress or Shrink has the shape computed from its configuration, which meets the index and bit conditions of ArkLib ACFY24 parameters and sizes every index and OOD point as ArkLib does. Soundness is not proved."
 "Formal.koalabear_quintic_two_adicity" = "The multiplicative group of the KoalaBear quintic extension has 2-adic valuation 24."
+"Formal.sumcheck_sound" = "For uniform challenges and any prover whose round message has at most d+1 coefficients and ignores its own challenge, a wrong claimed sum passes the round equations on at most (n+1)*d*|F|^n of the |F|^(n+1) challenge vectors."
+"Formal.sumcheck_quintic_sound" = "Over a field of KoalaBear^5 elements with at most 32 rounds of three coefficients, a wrong claimed sum passes on less than a 2^-148 fraction of challenge vectors."
 
 "Formal.whir_event_order" = "The extracted WHIR event order agrees with the prescribed batch, folding, query and final phases for the supplied schedule."
 "Formal.whir_transcript" = "For aligned grinding inputs and an admissible initial buffer, circuit replay checks the same scalar outputs and final state as the host duplex for every folding message."

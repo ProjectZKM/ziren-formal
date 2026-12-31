@@ -119,6 +119,8 @@ WHIR soundness is **not proved here**. [`docs/pcs-soundness.md`](docs/pcs-soundn
 - list-size certificates and numeric bounds;
 - the jagged and stacked layers.
 
+The native bounds in `Composition/Ziren/Soundness/` (section 10 of the analysis) count accepting challenge vectors in the interactive protocol with uniform challenges. They are not Fiat–Shamir bounds: they assume nothing about Poseidon2 and do not cover Merkle binding or grinding. The sum-check bound takes the honest round messages as a hypothesis. It does not derive them from a polynomial.
+
 ### WHIR transcript
 
 The [extractor](Projects/Ziren/ZkmRecursionCircuit/extractor/ir/src/bin/whir_events.rs) reads the order of challenger calls in five phases of the [pinned verifier](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8a/crates/recursion/circuit/src/whir_circuit.rs#L463-L653). It checks Rust syntax before macro expansion and type checking. The [proof](Projects/Ziren/ZkmRecursionCircuit/Proofs/Transcript.lean) interprets these instructions over a supplied schedule and compares them with an independent event list. The [composition](Composition/Ziren/Transcript.lean) relates the scalar requests to host duplex outputs and the exit state, using the same schedule for the opening equations.
