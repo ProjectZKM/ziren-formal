@@ -2,7 +2,7 @@
 
 The [VM target](../scripts/vm.py) checks the ADD and SUB specializations of
 [AddSubChip::eval](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/alu/add_sub/mod.rs#L196-L239).
-Its [axiom audit](Audit.lean) runs separately from the default proof library.
+The default `make check` requires the [VM axiom audit](Audit.lean). The standalone `make proof` target checks the Lean libraries without invoking the Rust extractor.
 
 ## Reproduction
 
@@ -14,9 +14,12 @@ It has no Hax or external snippet dependency.
 lake exe cache get
 export RUSTUP_TOOLCHAIN=nightly-2026-09-17
 make check-vm
+python3 scripts/test_vm_gate.py
 ```
 
-The target verifies the Ziren archive against [sources.json](../sources.json), unpacks it into a
+The regression test places a deliberately invalid VM archive in a temporary project. It requires the default check to stop at the VM digest error. The original checkout and its source cache remain intact.
+
+The VM target verifies the Ziren archive against [sources.json](../sources.json), unpacks it into a
 fresh directory and runs the following command there with an empty `PICUS_SNIPPET_DIR`.
 
 ```sh
@@ -57,3 +60,8 @@ trace generation and cross-chip consistency remain open.
 The pinned `crates/fv/lean4/check/regen_all.sh` exits with status 2 without the external
 `SNIPPET_TOOLS` recipes. The single-chip target uses the ordinary Picus tactic path.
 It makes no claim about the remaining chips.
+
+
+## Machine obligations
+
+The next milestones are instruction selection and PC transitions, memory initialization and ordering, and byte and register lookup consistency. The machine boundary also requires a proof that the interactions of different chips describe one execution. The AddSub result alone provides no such guarantee.

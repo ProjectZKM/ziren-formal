@@ -1,6 +1,6 @@
 .PHONY: check check-complete proof status negative check-ir
 
-check: proof check-bitvm
+check: check-vm proof check-bitvm
 	python3 scripts/native.py
 	python3 scripts/extract.py
 
