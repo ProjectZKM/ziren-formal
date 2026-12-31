@@ -24,3 +24,4 @@ import Claims.Pcs
 import Claims.Soundness
 import Claims.Machine
 import Claims.Lowering
+import Claims.Circuits

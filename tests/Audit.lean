@@ -210,3 +210,15 @@ import Claims
 #print axioms Formal.lowering_scalar
 #print axioms Formal.lowering_completion_shape
 #print axioms Formal.lowering_completion
+#print axioms Formal.circuit_pow
+#print axioms Formal.circuit_retarget
+#print axioms Formal.circuit_work
+#print axioms Formal.circuit_header_chain
+#print axioms Formal.circuit_header_valid
+#print axioms Formal.circuit_merkle
+#print axioms Formal.circuit_mmr
+#print axioms Formal.circuit_spv
+#print axioms Formal.circuit_recursion
+#print axioms Formal.circuit_quorum
+#print axioms Formal.circuit_multisig
+#print axioms Formal.circuit_extracted

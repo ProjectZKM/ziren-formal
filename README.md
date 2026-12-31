@@ -185,6 +185,7 @@ make negative
 - `make check-imports` uses Lean’s header parser to enforce the dependency order from Lib through Projects and Composition to Claims.
 - `make check-coverage` checks that all component `check.py` entries run by default and that the full suite reaches the native, upstream and negative scripts.
 - `make check-bitvm` runs the [graph and timing checks](Projects/BitVMNode/BitvmGc/README.md#reproduction). Separate targets run upstream Rust tests and TLC.
+- `make check-circuits` checks the [bitvm-node circuit models](Projects/BitVMNode/Circuits/README.md) against the pinned source and reruns their mutations. `make check-circuits-hax` reruns Hax where `cargo hax` is installed.
 - `make check-fleet` regenerates and audits [Fleet resource decisions](Projects/ZkmFleet/README.md#reproduction). Run `make check-fleet-app-native` for the App scheduler tests or `make check-fleet-native` for all native Fleet tests.
 - `make negative` checks that each project's proof rejects a deliberate change in its extracted model.
 

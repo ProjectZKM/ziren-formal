@@ -1,0 +1,162 @@
+# bitvm-node circuits
+
+The zkVM guest programs of GOATNetwork/bitvm-node at
+`06a5c0159df2d94c66c72f1e8696365521c96aee`, directory `circuits/`. The graph,
+timelock and settlement proofs elsewhere in this repository assume inclusion
+facts and correct proofs. These programs are what produces those facts.
+
+## Guest programs
+
+|Program|Input|Committed output|Must guarantee|
+|---|---|---|---|
+|header-chain|Optional previous proof, own program id, header batch|`BlockHeaderCircuitOutput`: chain state, program id, program history hash, upgrade checkpoint|The state is the result of applying valid Bitcoin headers from the network genesis. Total work is the sum of the per-block work|
+|commit-chain|Optional previous proof, own program id, commit transactions|`CommitChainCircuitOutput`: latest commit transaction, genesis txid, sequencer set, publisher keys and threshold, checkpoint root, authorized program ids|Each commit spends the previous one with a publisher multisignature and commits to the sequencer set and program ids|
+|state-chain|Optional previous proof, own program id, GOAT blocks|`StateChainCircuitOutput`: EVM height, genesis and latest block hash, latest consensus block, withdrawal MMR, program id, history, checkpoint|EVM blocks execute and link. Withdrawals are read from the post-state|
+|watchtower|Genesis commit txid, the three chain proofs, an SPV proof of the commit transaction|Total work, inclusion height of the commit transaction, genesis commit txid|The commit transaction is in the proved Bitcoin chain and its sequencer set signed the proved GOAT state with more than two thirds of the power|
+|operator|Graph data, watchtower challenges, the three chain proofs, SPV proofs|Best block hash, graph constant, watchtower bitmap|As the watchtower. No valid watchtower claim from the same genesis has more work or a higher commit height. The withdrawal is in the state|
+
+The shared crates are `header-chain` (headers, Merkle, MMR, SPV),
+`commit-chain`, `state-chain`, `bitcoin-light-client-circuit` (watchtower and
+operator logic) and `verifier` (Groth16 recursion and program identities).
+
+Upstream's `audit/tla` models cover the transaction graph, timelocks, challenge
+layout and watchtower genesis binding. `WatchtowerGenesisBinding.tla` assumes
+SPV ("must pass SPV"). None models the header rules, Merkle trees or the MMR.
+
+## Order of verification
+
+1. `header-chain` crate: targets, proof of work, work, median time, retarget,
+   block hash layout, `apply_blocks`. Done.
+2. Merkle inclusion, the MMR and SPV. Done.
+3. The header-chain guest and its recursion. Done.
+4. Consensus and publisher thresholds, and the comparison of a watchtower claim
+   with the operator's chain. Done as stated below. The rest of commit-chain,
+   state-chain, watchtower and operator is not verified.
+
+## What is proved
+
+All statements are about the Lean definitions named. `Model.lean` and
+`Guest.lean` are reviewed models of the Rust. `Generated/` is Hax output.
+
+### Header chain (`Consensus.lean`, `Target.lean`, `HeaderChain.lean`)
+
+`Consensus.lean` states the Bitcoin Core rules independently of the code:
+`SetCompact`, `GetCompact`, `CheckProofOfWork`, `GetBlockProof`,
+`CalculateNextWorkRequired`, `GetMedianTimePast`, `GetNextWorkRequired` without
+the testnet exception, and the 80-byte header hash. SHA-256 is defined in
+`Sha256.lean` and evaluated by the kernel, so the genesis block and block 1
+are checked with their real hashes.
+
+- `checkHashValid_iff`: `check_hash_valid` returns exactly when the hash as a
+  little-endian integer is at most the target.
+- `bitsToTarget_eq`: `bits_to_target` is `SetCompact` when the sign bit is clear.
+- `calculateWork_eq`, `calculateWork_even`: `calculate_work` is `GetBlockProof`
+  unless `target + 1` divides `2^256`.
+- `window_median`, `median_padded`: the median over the eleven-slot array is the
+  median of the last eleven block times, with zeros standing in for blocks
+  before genesis.
+- `calculateNewDifficulty_eq`: the retarget equals `CalculateNextWorkRequired`,
+  including both clamps, a last timestamp before the first, and the cap at the
+  limit. `compact_canonical`: `GetCompact` never sets the sign bit and never
+  rounds up.
+- `HeaderChain.sound`: for mainnet and signet, after any sequence of successful
+  `apply_blocks` calls from the genesis state, every header names its parent's
+  hash, has the bits Bitcoin Core requires, meets its target, and passed the
+  median rule in the padded form. The state holds the tip hash, the height,
+  the wrapping sum of the per-block work and the MMR of all block hashes.
+- `accepted_valid`: with the first eleven blocks valid and no zero target the
+  chain is valid for the specified Bitcoin Core rules. `workSum_eq`: the work
+  is Bitcoin Core's when every target is even and positive.
+
+### Merkle, MMR and SPV (`Merkle.lean`, `Mmr.lean`, `Spv.lean`)
+
+Soundness is relative to the concrete hash: each theorem concludes its claim or
+an explicit collision.
+
+- `Merkle.verify_sound`: a verified value is a node of the block's tree exactly
+  `path.length` levels below the root, or a transaction id of the block is the
+  hash of a 64-byte string.
+- `Merkle.verify_transaction`: with a path of the tree's depth, a verified id
+  is a transaction of the block. `Merkle.verify_node`: for any path length and
+  no 64-byte transaction in the block, a verified value is a node of the tree.
+  The depth and the transaction sizes are hypotheses of these theorems.
+- `Mmr.build_tops`, `Mmr.verifyProof_sound`: the MMR holds the peaks of its
+  leaves, and a verified leaf is the leaf at the proof's index.
+- `Spv.spv_sound`: `SPV::verify` against a reached header-chain state returns
+  the height of a block of the proved chain whose Merkle root the transaction
+  proof verified against.
+
+### Guest and recursion (`Guest.lean`)
+
+- `Guest.main_commits`: the committed bytes are the encoding of the circuit
+  output and nothing else.
+- `Guest.certified_reach`, `Guest.proof_sound`: under the stated zkVM soundness
+  assumption, an accepted header-chain proof whose program history is the
+  initial one certifies a state reached from the genesis block of the network.
+
+### Thresholds and composition (`Thresholds.lean`)
+
+- `Thresholds.tally_sound`, `quorum_intersection`: the tendermint tally used by
+  `verify_sequencer_commit` accepts only distinct validators holding more than
+  two thirds of the power, and two accepted sets share a validator.
+- `Thresholds.multisig_sound`: the publisher check accepts only when at least
+  `threshold` distinct keys, in key order, signed.
+- `Thresholds.claim_check`: the operator proof fails exactly when a claim from
+  the same genesis has more work or a higher commit height.
+
+## Stated deviations from Bitcoin Core
+
+None of these lets a chain with less work pass as one with more. Each is
+proved or exhibited in Lean where a theorem is named.
+
+- Median time below eleven blocks. The array starts as eleven zeros, so for
+  heights 1 to 5 the rule is only that the time is positive, and up to height
+  10 it is weaker than Bitcoin Core's (`median_short`, `median_deviation`).
+- No upper bound on block time. Bitcoin Core rejects a block more than two
+  hours ahead of network time. A proof has no clock.
+- Work for targets of the form `2^k - 1`: one unit less than `GetBlockProof`
+  (`calculateWork_deviation`). Such targets need a compact size of at most
+  three and do not occur.
+- Zero target. Bitcoin Core rejects it. The code accepts a hash equal to zero.
+- Sign bit. `bits_to_target` keeps bit 23 in the mantissa where Bitcoin Core
+  rejects the block (`bitsToTarget_negative`). Not reachable through
+  `apply_blocks`, whose expected bits are canonical (`Inv.canonical`).
+- Retarget window. The code measures 2015 intervals, block 0 to block 2015 of
+  each period, exactly as Bitcoin Core does. This is not a deviation.
+- Testnet4 and regtest are modelled but have no soundness theorem. The
+  testnet minimum-difficulty exception and BIP94 are not specified.
+- Signet. The block signature is not checked. It is in the coinbase, which a
+  header proof does not see.
+- Version, checkpoint and minimum chain work rules are not checked.
+
+## Extracted and modelled code
+
+Hax (`cargo hax into lean`, the pinned commit of `Plonky3-lean`) extracts a
+slice of the crate built by `pinned.py`: the function verbatim, made public.
+
+|Rust|Lean|
+|---|---|
+|`check_hash_valid`|`Generated/Funs.lean`|
+
+`Extracted.lean` proves that the extracted `check_hash_valid` returns exactly
+when the model accepts and panics otherwise.
+
+Everything else is a reviewed model, with the digest of the model and of the
+Rust lines in `modules.toml`: `Model.lean`, `Guest.lean` and `Thresholds.lean`.
+Hax also translates `get_root`, `position`, `MMRGuest::append`, `verify_proof`,
+`median` and `validate_timestamp`, but leaves `sha2`, `sort_unstable` and
+`checked_shr` as axioms, which this repository does not admit. Aeneas fails on
+the iterator chain in `get_subroot`. `bits_to_target`, `calculate_work`,
+`calculate_new_difficulty`, `compute_block_hash` and `apply_blocks` call
+crypto-bigint, rust-bitcoin and sha2. The models of those calls follow
+crypto-bigint 0.5.5 and bitcoin 0.32.8 as fixed by the hashed `Cargo.lock`.
+`Thresholds.lean` models the tendermint-rs tally at the locked revision and
+the publisher loop.
+
+## Checks
+
+`make check-circuits` runs `check.py`: pinned source digests, the slice
+digest, the model registry, the build, the axiom audit, and source mutations
+and negative Lean cases that must fail in the intended theorem.
+`python3 Projects/BitVMNode/Circuits/upstream.py` reruns Hax where `cargo hax`
+is installed and compares the output with `Generated/`.
