@@ -12,7 +12,7 @@ from bitcoin import MODULE as TAPE_MODULE
 from sources import (AGG, AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CHALLENGER_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE,
                      HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE, LAYOUT_MODULE, LEAVES_MODULE, LOGUP_MODULE, MIXING_MODULE, OPENING_MODULE, PREFIX_MODULE, PROGRAM_MODULE, PROVER, QUERY_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
                      SHRINK_MODULE, SKIP_MODULE,
-                     STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, TRANSCRIPT_MODULE, WHIR, WHIR_MODULE, WORK, ZERO_MODULE, require)
+                     STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, TAPE_ORDER_MODULE, TRANSCRIPT_MODULE, WHIR, WHIR_MODULE, WORK, ZERO_MODULE, require)
 
 
 # Each target belongs to a distinct Lean module and is built independently.
@@ -93,6 +93,14 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     ]:
         check_cases(root, [(TRANSCRIPT_MODULE, lemma, f"def {field} : Nat := {before}",
                             f"def {field} : Nat := {after}")])
+    for before, after in [
+        (".prologue, .logup", ".logup, .prologue"),
+        (".height, .nameLength", ".nameLength, .height"),
+        (".d₁, .last]", ".last, .d₁]"),
+        (".folding, .batch, .mix", ".batch, .mix"),
+        (".inner, .samples", ".samples, .inner"),
+    ]:
+        check_cases(root, [(TAPE_ORDER_MODULE, "order_eq", before, after)])
     check_cases(root, [(TRANSCRIPT_MODULE, "order_eq", ".a, .b, .c", ".b, .a, .c")])
     check_cases(root, [(TRANSCRIPT_MODULE, "order_eq", ".lambda, .discard", ".lambda")])
     check_cases(root, [(TRANSCRIPT_MODULE, "order_eq", ".point, .answer", ".answer, .point")])

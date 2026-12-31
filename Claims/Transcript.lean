@@ -3,6 +3,7 @@ module
 public import Composition.Ziren.Transcript
 public import Composition.Ziren.Caller
 public import Composition.Ziren.Encoded
+public import Composition.Ziren.Child
 
 open Spec.Ziren Spec.Ziren.Whir Spec.Ziren.Jagged
 open Proofs.Ziren.ZkmRecursionCircuit.Whir
@@ -154,5 +155,64 @@ public theorem whir_encoded_unique (limbs : h.limbs = coords β) (cfg : Config) 
     (eb : replayHelpers β π batches b w s u) :
     a = b ∧ v = w ∧ t = u :=
   encoded_unique β h π limbs cfg n p batches a b v w s t u room ha hb ea eb
+
+end Formal
+
+open Composition.Ziren.Child Spec.Ziren.Tape
+open List (Forall₂)
+
+namespace Formal
+
+public theorem child_order {E : Type} (n : Fin 249) (x : Extra E) (c : OrdinaryChild E) :
+    Proofs.Ziren.ZkmRecursionCircuit.Tape.program tapeOrder n x c = Spec.Ziren.Tape.child n x c :=
+  Proofs.Ziren.ZkmRecursionCircuit.Tape.order_eq n x c
+
+variable {E : Type} [Field E] [Algebra Base E] (β : Module.Basis (Fin 5) Base E)
+variable (π : Permute Base)
+
+public theorem child_transcript (xs : List (Step E)) (t : Duplex Base) :
+    performSteps β π initial (Proofs.Ziren.ZkmRecursionCircuit.stack t) xs ↔
+    Reaches π (coords β) xs t :=
+  reaches_iff β π xs t
+
+public theorem child_unique {xs ys : List (Step E)} {s t : Duplex Base}
+    (alike : Forall₂ AlikeStep xs ys) (hx : Reaches π (coords β) xs s)
+    (hy : Reaches π (coords β) ys t) : xs = ys ∧ s = t :=
+  reaches_unique β π alike hx hy
+
+variable (h : Hashing E) (gen : Nat → Base)
+
+public theorem child_openings (limbs : h.limbs = coords β) (cfg : Nat → Spec.Ziren.Whir.Config)
+    (n : Fin 249) (x : Extra E) (c : OrdinaryChild E) :
+    checkBatches h gen (bindTrace (childContext β π cfg n x c) (replayHelpers β π)) =
+    OpenedFrom h π gen cfg n x c :=
+  opened_iff β h π gen limbs cfg n x c
+
+variable (n : Fin 249) (limbs : h.limbs = coords β) (groups : List E → List (List E))
+  (ordered : ∀ xs, (groups xs).flatten = xs) (ω : E) (root : IsPrimitiveRoot ω 16)
+include limbs ordered root
+
+public theorem child_programs (k : Digest Base) (auth : Admission Base) (lc rc : Nat → Spec.Ziren.Whir.Config)
+    (lx rx : OrdinaryChild E → Extra E) (left right : OrdinaryChild E → Prop) (sn : Fin 249)
+    (sa : Admission Base) (kind : ShrinkKind) (cs : List (OrdinaryChild E))
+    (flag : Base) (acc compressed : Row Base) (c : OrdinaryChild E) (out : Row Base)
+    (count : auth.paths.length = cs.length) (single : sa.paths.length = 1)
+    (lok : ∀ child ∈ cs, Supported true child) (rok : Supported false c)
+    (hc : compressProgram h.H h.C (checkShard ω (checks β h π gen true lc n lx groups ω left))
+      n true k auth cs flag acc compressed)
+    (hs : shrinkProgram h.H h.C (checkShard ω (checks β h π gen false rc sn rx groups ω right))
+      sn true k sa kind c out)
+    (link : stored compressed = stored c.row)
+    (binding : h.H (reduceWords compressed) = h.H (reduceWords c.row) →
+      reduceWords compressed = reduceWords c.row) :
+    Children h.H h.C (Accepted ω (meaning h π gen true lc n lx ω left)) n true k auth cs ∧
+    Children h.H h.C (Accepted ω (meaning h π gen false rc sn rx ω right)) sn true k sa [c] ∧
+    flag = 1 ∧ Compose summary h.H k flag (summary acc) (cs.map Child.row) ∧
+    c.row = compressed ∧ Complete (zkm_recursion_circuit.machine.boundary c.row) ∧
+    Shrink h.H (expectedMode kind) (some k) c.row out ∧
+    out completionSlot = 1 ∧ rootWords out = rootWords compressed ∧
+    stored out = h.H (outputWords (expectedMode kind) out) :=
+  linked β h π gen n limbs groups ordered ω root k auth lc rc lx rx left right sn sa kind cs flag
+    acc compressed c out count single lok rok hc hs link binding
 
 end Formal

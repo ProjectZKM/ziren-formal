@@ -117,3 +117,8 @@ import Claims
 #print axioms Formal.quintic_encoding
 #print axioms Formal.whir_encoded_openings
 #print axioms Formal.whir_encoded_unique
+#print axioms Formal.child_order
+#print axioms Formal.child_transcript
+#print axioms Formal.child_unique
+#print axioms Formal.child_openings
+#print axioms Formal.child_programs

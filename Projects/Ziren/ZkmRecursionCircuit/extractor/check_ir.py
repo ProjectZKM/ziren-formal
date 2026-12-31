@@ -2,6 +2,7 @@
 from functools import partial
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import tomllib
@@ -9,11 +10,11 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
 from builder_ir import check_callers, lower, normalized, render_complete
-from complete import check_whir_callers, extract_whir
+from complete import check_shard_callers, check_whir_callers, extract_whir
 from fold import render_fold
 from probe import install_complete, install_fold, isolated_fold, run as run_probe, unpack_ziren
 from sources import (CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, FOLD_MODULE, LAYOUT_MODULE, MIXING_MODULE, P3, ROOT,
-                     SHRINK_MODULE, TRANSCRIPT_MODULE, WORK, require)
+                     SHRINK_MODULE, TAPE_ORDER_MODULE, TRANSCRIPT_MODULE, WORK, require)
 
 
 # The full probe and this isolated one build the same crate with different drivers.
@@ -141,6 +142,65 @@ def layout_controls(repo):
                 raise AssertionError(f"Accepted a changed WHIR layout at {before}")
     check_whir_callers(repo)
     print(f"PASS {len(LAYOUT_EDITS)} WHIR layout edits translated, {len(LAYOUT_REJECTED)} rejected")
+
+
+# File, statements to exchange, and the changed line of the generated order.
+TAPE_SWAPS = [
+    ("logup_gkr.rs", "observe_ext_slice::<C, FC>(builder, challenger, numerator);",
+     "observe_ext_slice::<C, FC>(builder, challenger, denominator);", ".dens, .nums"),
+    ("logup_gkr.rs", "observe_ext_element::<C, FC>(builder, challenger, round_proof.numerator_1);",
+     "observe_ext_element::<C, FC>(builder, challenger, round_proof.denominator_0);", ".d₀, .n₁"),
+    ("zerocheck.rs", "let gkr_batch_open_ext = challenger.sample_ext(builder);",
+     "let lambda = challenger.sample_ext(builder);", ".mix, .batch"),
+]
+TAPE_REJECTED = [
+    ("logup_gkr.rs", "challenger.gkr_check_witness(builder, gkr_grinding_bits(), *witness);", ""),
+    ("logup_gkr.rs", "let felts = C::ext2felt(builder, value);",
+     "let felts = C::ext2felt(builder, value); let _ = challenger.sample(builder);"),
+    ("sumcheck.rs", "let r0 = challenger.sample_ext(builder);",
+     "let r0 = challenger.sample_ext(builder); let _ = challenger.sample_ext(builder);"),
+    ("recursive_stacked_pcs.rs", "padded_point.push(challenger.sample_ext(builder));",
+     "padded_point.insert(0, challenger.sample_ext(builder));"),
+    ("machine/compress_jagged.rs", "challenger.observe_slice(builder, jagged_eval_felts);", ""),
+]
+
+
+def tape_controls(repo):
+    baseline = (ROOT / TAPE_ORDER_MODULE).read_text()
+    pinned = repo / CIRCUIT.directory / "src"
+    with tempfile.TemporaryDirectory(dir=WORK) as directory:
+        src = Path(directory) / "src"
+        shutil.copytree(pinned, src)
+        require(extract_whir(src, "shard_tape") == baseline, "Stale shard transcript order")
+
+        def edited(name, change):
+            original = (src / name).read_text()
+            (src / name).write_text(change(original))
+            try:
+                return extract_whir(src, "shard_tape", stderr=subprocess.PIPE)
+            finally:
+                (src / name).write_text(original)
+
+        for name, left, right, order in TAPE_SWAPS:
+            def swap(text):
+                require(text.count(left) == text.count(right) == 1, f"Cannot identify {left}")
+                return text.replace(left, "@").replace(right, left).replace("@", right)
+            generated = edited(name, swap)
+            delta = [(a, b) for a, b in zip(baseline.splitlines(), generated.splitlines(), strict=True)
+                     if a != b]
+            require(len(delta) == 1 and order in delta[0][1], f"Incorrect shard order {delta}")
+        for name, before, after in TAPE_REJECTED:
+            def change(text):
+                require(text.count(before) == 1, f"Cannot identify {before}")
+                return text.replace(before, after)
+            try:
+                edited(name, change)
+            except subprocess.CalledProcessError as err:
+                require("shard tape:" in err.stderr, f"Unexpected diagnostic for {before}")
+            else:
+                raise AssertionError(f"Accepted a changed shard transcript at {before}")
+    check_shard_callers(repo)
+    print(f"PASS {len(TAPE_SWAPS)} shard transcript swaps translated, {len(TAPE_REJECTED)} edits rejected")
 
 
 def trace_fold(repo, children=None):
@@ -272,6 +332,7 @@ def main():
         mix_controls(repo)
         transcript_controls(repo)
         layout_controls(repo)
+        tape_controls(repo)
         install_complete(repo)
         complete = run(repo, "zkm-recursion-compiler", "formal-complete")
         check(complete, "complete", COMPLETE_MODULE, render_complete)

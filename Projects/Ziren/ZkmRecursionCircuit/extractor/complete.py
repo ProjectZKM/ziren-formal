@@ -19,7 +19,7 @@ from sources import (AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, 
                      CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE,
                      INNER_MODULE, KEY_MODULE, LAYOUT_MODULE, LEAVES_MODULE, LOGUP_MODULE, MIXING_MODULE, OPENING_MODULE,
                      P3, PINS, PREFIX_MODULE, PROGRAM_MODULE, QUERY_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
-                     SHRINK_MODULE, SKIP_MODULE, STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE,
+                     SHRINK_MODULE, SKIP_MODULE, STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, TAPE_ORDER_MODULE,
                      WHIR_MODULE, WORK, TRANSCRIPT_MODULE, ZERO_MODULE, require, unpack)
 from sumcheck import check_sumcheck
 from zerocheck import check_zero
@@ -61,6 +61,7 @@ def extract_complete(tmp):
     stack, whir = stack.split("-- WHIR MODULE\n")
     whir, encoding = whir.split("-- ENCODING MODULE\n")
     check_whir_callers(repo)
+    check_shard_callers(repo)
     checks = {
         AREA_MODULE: (check_area, area),
         BINDING_MODULE: (check_binding, observed),
@@ -97,6 +98,7 @@ def extract_complete(tmp):
         MIXING_MODULE: extract_whir(verifier, "whir_mix"),
         TRANSCRIPT_MODULE: extract_whir(verifier, "whir_events"),
         LAYOUT_MODULE: extract_whir(verifier, "whir_layout"),
+        TAPE_ORDER_MODULE: extract_whir(verifier.parent, "shard_tape"),
         PROGRAM_MODULE: render_programs(repo),
         INNER_MODULE: render_inner(repo),
         BRANCH_MODULE: render_branch(repo, branch),
@@ -109,6 +111,27 @@ def check_binding(observed):
     # The compiled probe checks both rings directly and emits no Lean text.
     marker = "PASS geometry hash, conditional round binding and both inner rings"
     require(observed.count(marker) == 1, "Missing geometry binding check")
+
+
+def check_shard_callers(repo):
+    """Both callers observe the key and leading public values on a new challenger,
+    then run the ordinary shard verifier without preceding or global rounds."""
+    machine = repo / CIRCUIT.directory / "src/machine"
+    for name, challenger, values in [
+        ("compress_jagged", "_challenger", "_pubvals_for_aggregate"),
+        ("wrap", "challenger", "public_values_raw"),
+    ]:
+        code = "".join((machine / f"{name}.rs").read_text().split())
+        start = f"letmut{challenger}=machine.config().challenger_variable(builder);"
+        prelude = (f"vk_legacy.observe_into(builder,&mut{challenger});for&pvin{values}[0..num_pv].iter()"
+                   f"{{CanObserveVariable::observe(&mut{challenger},builder,pv);}}")
+        require(code.count(start) == 1 and code.count(prelude) == 1
+                and code.index(start) < code.index(prelude), f"Unexpected shard prelude in {name}")
+        call = code[code.index("whir_verifier.verify_shard::<"):]
+        call = call[:call.index(");}") if name == "wrap" else call.index(");_pubvals")]
+        require(call.count(f"&mut{challenger},") == 1 and ",None,&zkm_pcs::shard_level::round_layout::"
+                "TraceRoundLayout::from_round_indices(" in call, f"Unexpected shard call in {name}")
+    print("PASS shard prelude and optional rounds in both callers", flush=True)
 
 
 def check_whir_callers(repo):

@@ -125,3 +125,9 @@ allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
 "Formal.quintic_encoding" = "The extension by X^5 + X^2 - 1 has the powers of its root as basis, and the coordinates of a stored coefficient list are that list in ascending order."
 "Formal.whir_encoded_openings" = "With the coordinate encoding, the WHIR opening check replayed through the challenger helpers agrees with host replay for the configured schedule."
 "Formal.whir_encoded_unique" = "With the coordinate encoding, configuration, proof, evaluations and entry state determine the schedule and exit state without a separate injectivity premise."
+
+"Formal.child_order" = "For every child, the extracted order of challenger calls in the shard verifier equals the specified transcript from its key to the samples before WHIR."
+"Formal.child_transcript" = "Running the challenger helpers over a child's steps from a new challenger reaches a state exactly when the host duplex reaches it with the same samples."
+"Formal.child_unique" = "Two transcripts with the same prover data and shape have the same samples and leave the challenger in the same state."
+"Formal.child_openings" = "The WHIR check of a child starts from the challenger state that this child's own data produced, and agrees with host replay and the WHIR equations."
+"Formal.child_programs" = "Compress and Shrink check every child against one transcript whose challenges are the values used in its LogUp, zerocheck and jagged equations and whose final state starts its WHIR check."

@@ -14,6 +14,7 @@ The [segment model](Ziren/Segments.lean) defines a nonempty walk over a list of 
 6. [WHIR transcript replay](Ziren/Transcript.lean) uses one schedule for the extracted sequence of challenger events and the opening checks. Its context fixes the proof data, configuration and initial state.
 7. [WHIR callers](Ziren/Caller.lean) derive that context from a configuration indexed by stack height, one proof per opening and the preceding challenger requests.
 8. [Challenger helpers](Ziren/Encoded.lean) replace the abstract limb and bit encoding in that context with the constraints of each helper call.
+9. [Child transcripts](Ziren/Child.lean) run each child from its key through LogUp, zerocheck and the jagged reduction, and start its WHIR check in the resulting state.
 
 The conclusion concerns the designated public words and digest mode. It permits the row to change when Shrink rewrites its digest. The verifier guard checks a single coordinate. Full verifier acceptance, extraction of a certified tree from an accepted proof, authorization of the trusted root, VM trace validity and the full Normalize verifier, backend correctness and protocol soundness remain separate obligations.
 
