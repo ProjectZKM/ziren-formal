@@ -14,3 +14,4 @@ import Claims.Fleet
 import Claims.Placement
 import Claims.Whir
 import Claims.Transcript
+import Claims.Stream

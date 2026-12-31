@@ -12,7 +12,7 @@ from bitcoin import MODULE as TAPE_MODULE
 from sources import (AGG, AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CHALLENGER_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE,
                      HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE, LAYOUT_MODULE, LEAVES_MODULE, LOGUP_MODULE, MIXING_MODULE, OPENING_MODULE, PREFIX_MODULE, PROGRAM_MODULE, PROVER, QUERY_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
                      SHRINK_MODULE, SKIP_MODULE,
-                     STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, TAPE_ORDER_MODULE, TRANSCRIPT_MODULE, WHIR, WHIR_MODULE, WORK, ZERO_MODULE, require)
+                     STACK_MODULE, STREAM_MODULE, SUMCHECK_MODULE, TABLE_MODULE, TAPE_ORDER_MODULE, TRANSCRIPT_MODULE, WHIR, WHIR_MODULE, WORK, ZERO_MODULE, require)
 
 
 # Each target belongs to a distinct Lean module and is built independently.
@@ -76,6 +76,17 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     (root / ".lake").mkdir()
     (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
     # Test dependents before mutating their imports.
+    for lemma, before, after in [
+        ("field_order", "def writeOrder : List Slot := [.messages, .answers",
+         "def writeOrder : List Slot := [.answers, .messages"),
+        ("leaf_order", "def writeLeafOrder : List LeafSlot := [.rows, .values",
+         "def writeLeafOrder : List LeafSlot := [.values, .rows"),
+        ("message_iff", "(0, 1, 2)", "(0, 2, 1)"),
+        ("cap_iff", "def capLength : Nat := 1", "def capLength : Nat := 2"),
+        ("leaf_iff", "def baseRound : Nat := 0", "def baseRound : Nat := 1"),
+        ("leaf_iff", "def leastMatrices : Nat := 1", "def leastMatrices : Nat := 0"),
+    ]:
+        check_cases(root, [(STREAM_MODULE, lemma, before, after)])
     for lemma, before, after in [
         ("walk_iff", "(rem - next.fold) + c.rate", "rem + c.rate"),
         ("walk_iff", "def previousRoot (r : Nat) : Nat := r - 1", "def previousRoot (r : Nat) : Nat := r"),

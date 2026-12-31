@@ -19,7 +19,7 @@ from sources import (AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, 
                      CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE,
                      INNER_MODULE, KEY_MODULE, LAYOUT_MODULE, LEAVES_MODULE, LOGUP_MODULE, MIXING_MODULE, OPENING_MODULE,
                      P3, PINS, PREFIX_MODULE, PROGRAM_MODULE, QUERY_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
-                     SHRINK_MODULE, SKIP_MODULE, STACK_MODULE, SUMCHECK_MODULE, TABLE_MODULE, TAPE_ORDER_MODULE,
+                     SHRINK_MODULE, SKIP_MODULE, STACK_MODULE, STREAM_MODULE, SUMCHECK_MODULE, TABLE_MODULE, TAPE_ORDER_MODULE,
                      WHIR_MODULE, WORK, TRANSCRIPT_MODULE, ZERO_MODULE, require, unpack)
 from sumcheck import check_sumcheck
 from zerocheck import check_zero
@@ -62,6 +62,7 @@ def extract_complete(tmp):
     whir, encoding = whir.split("-- ENCODING MODULE\n")
     check_whir_callers(repo)
     check_shard_callers(repo)
+    check_whir_stream(repo)
     checks = {
         AREA_MODULE: (check_area, area),
         BINDING_MODULE: (check_binding, observed),
@@ -99,6 +100,7 @@ def extract_complete(tmp):
         TRANSCRIPT_MODULE: extract_whir(verifier, "whir_events"),
         LAYOUT_MODULE: extract_whir(verifier, "whir_layout"),
         TAPE_ORDER_MODULE: extract_whir(verifier.parent, "shard_tape"),
+        STREAM_MODULE: extract_whir(verifier, "whir_stream"),
         PROGRAM_MODULE: render_programs(repo),
         INNER_MODULE: render_inner(repo),
         BRANCH_MODULE: render_branch(repo, branch),
@@ -153,6 +155,38 @@ def check_whir_callers(repo):
     ]:
         require(code.count(marker) == 1, f"Unexpected stacked opening at {marker}")
     print("PASS WHIR configuration, stack height and forwarded evaluations in both callers", flush=True)
+
+
+def check_whir_stream(repo):
+    """The reader and the writer convert one proof, and each value takes one stream entry."""
+    src = repo / CIRCUIT.directory / "src"
+
+    def code(name):
+        return "".join((src / name).read_text().split())
+
+    shard = code("shard_level_witness.rs")
+    lift = "letwhir_host=crate::whir_circuit::lift_stacked_whir(&bundle.whir_proof,2);"
+    for call in ("letwhir_proof=crate::whir_circuit::read_stacked_whir_from_stream::<C,_>(&whir_host,builder,);",
+                 "crate::whir_circuit::write_stacked_whir_to_stream::<C,_>(&whir_host,witness);"):
+        require(shard.count(lift + call) == 1, f"Unexpected WHIR stream call at {call}")
+    witness = code("witness/mod.rs")
+    for marker, count in [
+        ("self.iter().map(|x|x.read(builder)).collect::<Vec<_>>().try_into()", 1),
+        ("forxinself.iter(){x.write(witness);}", 2),
+        ("C::read_felt(builder)", 1), ("C::read_ext(builder)", 1),
+        ("witness.write_felt(*self);", 1), ("witness.write_ext(*self);", 1),
+    ]:
+        require(witness.count(marker) == count, f"Unexpected witness access at {marker}")
+    blocks = code("witness/stark.rs")
+    for marker in ("self.push(Block::from(value))",
+                   "self.push(Block::from(value.as_basis_coefficients_slice()))"):
+        require(blocks.count(marker) == 1, f"Unexpected stream entry at {marker}")
+    for name in ("compress_jagged", "wrap"):
+        require(code(f"machine/{name}.rs").count("whir_proof.batch_evaluations.clone(),") == 1,
+                f"Unexpected WHIR evaluations in {name}")
+    core = (repo / "crates/recursion/core/src/runtime/mod.rs").read_text()
+    require(core.count("pub const D: usize = 5;") == 1, "Unexpected extension degree")
+    print("PASS WHIR stream calls, scalar entries and forwarded evaluations", flush=True)
 
 
 QUERY_MARKERS = (

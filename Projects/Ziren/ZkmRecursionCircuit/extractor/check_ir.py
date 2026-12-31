@@ -10,11 +10,11 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
 from builder_ir import check_callers, lower, normalized, render_complete
-from complete import check_shard_callers, check_whir_callers, extract_whir
+from complete import check_shard_callers, check_whir_callers, check_whir_stream, extract_whir
 from fold import render_fold
 from probe import install_complete, install_fold, isolated_fold, run as run_probe, unpack_ziren
 from sources import (CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, FOLD_MODULE, LAYOUT_MODULE, MIXING_MODULE, P3, ROOT,
-                     SHRINK_MODULE, TAPE_ORDER_MODULE, TRANSCRIPT_MODULE, WORK, require)
+                     SHRINK_MODULE, STREAM_MODULE, TAPE_ORDER_MODULE, TRANSCRIPT_MODULE, WORK, require)
 
 
 # The full probe and this isolated one build the same crate with different drivers.
@@ -203,6 +203,78 @@ def tape_controls(repo):
     print(f"PASS {len(TAPE_SWAPS)} shard transcript swaps translated, {len(TAPE_REJECTED)} edits rejected")
 
 
+FINAL_READ = "final_poly: host.final_poly.iter().map(|c| c.read(builder)).collect(),"
+FOLDING_READ = "folding_pow: host.folding_pow.iter().map(|p| p.read(builder)).collect(),"
+EVALUATION_WRITE = """for r in &host.batch_evaluations {
+        for e in r {
+            e.write(witness);
+        }
+    }
+"""
+# Source edits as replacement pairs, the only definition that may change, and its value.
+STREAM_EDITS = [
+    ([(FINAL_READ, "@"), (FOLDING_READ, FINAL_READ), ("@", FOLDING_READ)], "readOrder",
+     "[.messages, .answers, .roots, .openings, .folding, .last, .poly, .finalWitness, .evaluations, "
+     ".batchWitness]"),
+    ([("    host.final_pow.write(witness);\n", ""),
+      (EVALUATION_WRITE, EVALUATION_WRITE + "    host.final_pow.write(witness);\n")], "writeOrder",
+     "[.messages, .answers, .roots, .openings, .poly, .last, .folding, .evaluations, .finalWitness, "
+     ".batchWitness]"),
+    ([("path: l.path.iter().map(|d| d.read(builder)).collect(),", ""),
+      ("values: l\n                            .values",
+       "path: l.path.iter().map(|d| d.read(builder)).collect(),\nvalues: l.values")], "readLeafOrder",
+     "[.path, .rows, .values]"),
+    ([("[p.0[0], p.0[1], p.0[2]]", "[p.0[0], p.0[2], p.0[1]]")], "messageEntries", "(0, 2, 1)"),
+    ([("assert_eq!(p.0.len(), 3,", "assert_eq!(p.0.len(), 4,")], "messageLength", "4"),
+    ([("if i == 0 {", "if i == 1 {")], "baseRound", "1"),
+    ([("(1..=ef_leaf_matrices)", "(0..=ef_leaf_matrices)")], "leastMatrices", "0"),
+]
+STREAM_REJECTED = [
+    ("host.final_pow.write(witness);", ""),
+    ("host.final_pow.write(witness);", "host.final_pow.write(witness); host.final_pow.write(witness);"),
+    ("for p in &host.folding_pow {", "for p in host.folding_pow.iter().rev() {"),
+    (FINAL_READ, "final_poly: host.final_poly.iter().rev().map(|c| c.read(builder)).collect(),"),
+    ("l.values.concat()", "l.values.iter().rev().flatten().copied().collect()"),
+    ("m.len() % D == 0", "m.len() % D == 1"),
+    ("final_pow: whir.final_pow.0,", "final_pow: whir.folding_pow[0].0,"),
+    ("c.iter().copied()", "c.iter().rev().copied()"),
+]
+
+
+def stream_controls(repo):
+    source = (repo / CIRCUIT.directory / "src/whir_circuit.rs").read_text()
+    baseline = (ROOT / STREAM_MODULE).read_text()
+
+    def edited(pairs):
+        text = source
+        for before, after in pairs:
+            require(text.count(before) == 1, f"Cannot identify WHIR stream site {before}")
+            text = text.replace(before, after)
+        return text
+
+    with tempfile.TemporaryDirectory(dir=WORK) as directory:
+        path = Path(directory) / "stream.rs"
+        path.write_text(source)
+        require(extract_whir(path, "whir_stream") == baseline, "Stale WHIR stream")
+        for pairs, name, value in STREAM_EDITS:
+            path.write_text(edited(pairs))
+            generated = extract_whir(path, "whir_stream")
+            delta = [b for a, b in zip(baseline.splitlines(), generated.splitlines(), strict=True)
+                     if a != b]
+            require(len(delta) == 1 and delta[0].startswith(f"def {name} ")
+                    and delta[0].endswith(" := " + value), f"Incorrect WHIR stream for {name}: {delta}")
+        for before, after in STREAM_REJECTED:
+            path.write_text(edited([(before, after)]))
+            try:
+                extract_whir(path, "whir_stream", stderr=subprocess.PIPE)
+            except subprocess.CalledProcessError as err:
+                require("WHIR stream:" in err.stderr, f"Unexpected WHIR diagnostic for {before}")
+            else:
+                raise AssertionError(f"Accepted a changed WHIR stream at {before}")
+    check_whir_stream(repo)
+    print(f"PASS {len(STREAM_EDITS)} WHIR stream edits translated, {len(STREAM_REJECTED)} rejected")
+
+
 def trace_fold(repo, children=None):
     if children is None:
         output = run(repo, CIRCUIT.package, "formal-fold")
@@ -333,6 +405,7 @@ def main():
         transcript_controls(repo)
         layout_controls(repo)
         tape_controls(repo)
+        stream_controls(repo)
         install_complete(repo)
         complete = run(repo, "zkm-recursion-compiler", "formal-complete")
         check(complete, "complete", COMPLETE_MODULE, render_complete)

@@ -140,3 +140,7 @@ allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
 "Formal.child_unique" = "Two transcripts with the same prover data and shape have the same samples and leave the challenger in the same state."
 "Formal.child_openings" = "The WHIR check of a child starts from the challenger state that this child's own data produced, and agrees with host replay and the WHIR equations."
 "Formal.child_programs" = "Compress and Shrink check every child against one transcript whose challenges are the values used in its LogUp, zerocheck and jagged equations and whose final state starts its WHIR check."
+"Formal.whir_stream_read" = "Completeness: a reader that knows only the proof shape recovers the mirrored WHIR proof from the words written by the host and leaves all following words. Hinted words are not constrained by the read itself."
+"Formal.whir_stream_children" = "Completeness: reading several mirrored proofs from consecutive segments returns them in order."
+"Formal.whir_stream_lift" = "The host conversion succeeds exactly on degree-two messages, single-root caps and later leaves of whole extension values, and its result mirrors each field, root, path and limb of the host proof."
+"Formal.whir_stream_openings" = "For an honestly written stream, the recursive opening check over the proof that was read agrees with the WHIR equations over the mirrored host proof."

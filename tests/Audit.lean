@@ -131,3 +131,7 @@ import Claims
 #print axioms Formal.child_unique
 #print axioms Formal.child_openings
 #print axioms Formal.child_programs
+#print axioms Formal.whir_stream_read
+#print axioms Formal.whir_stream_children
+#print axioms Formal.whir_stream_lift
+#print axioms Formal.whir_stream_openings
