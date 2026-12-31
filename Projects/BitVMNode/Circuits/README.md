@@ -35,8 +35,7 @@ SPV ("must pass SPV"). None models the header rules, Merkle trees or the MMR.
 6. The state-chain guest and its recursion, with the EVM executor as a
    parameter. Done.
 7. The watchtower guest. Done.
-
-The operator guest is not verified.
+8. The operator guest. Done.
 
 ## What is proved
 
@@ -233,6 +232,44 @@ Limits of these statements:
   the graph id next to the proof in the challenge transaction.
 - The work is the wrapping sum of the header chain, as stated above.
 
+### Operator (`OperatorModel.lean`, `Operator.lean`)
+
+The specification gives the three public values a meaning. The best block
+hash is the tip of the header chain behind an attested claim for the
+operator's genesis. The constant is the SHA-256 commitment to the graph id,
+the genesis, the Gateway, the challenge-init transaction id and the watchtower
+keys. The bitmap is the set of watchtowers with an answered challenge.
+`Operator.Answered` says that the challenge transaction passed the inclusion
+check at a height of the operator's chain, that one input spends the
+watchtower's connector of the challenge-init transaction with the Taproot
+script-path check for the watchtower's key, and that a carried proof of the
+authorized watchtower program for this graph and genesis claims at most the
+operator's work and commitment height.
+
+- `Operator.propose_sound`, `bitmap_iff`: an accepted run has an attested
+  claim, commits these values, verified the withdrawal leaf of its Gateway and
+  graph against the accumulator of the state output, and answered exactly the
+  challenges the bitmap names.
+- `Operator.answered_claim`: with the zkVM assumption for the watchtower
+  program, a carried proof has an attested claim, and for the operator's
+  genesis the operator has at least its work and commitment height.
+- `Operator.constant_inj`: the constant determines what it commits to, unless
+  SHA-256 collides.
+- `Operator.example_accepted`, `example_rejected`: a request that answers one
+  challenge passes. A claim with more work, a bitmap that omits the challenge,
+  a bitmap without a challenge and another graph fail.
+
+Limits of these statements:
+
+- The Taproot signature check, x-only key parsing and the layout of a
+  challenge commitment are parameters. That the bitmap lists every watchtower
+  that challenged on Bitcoin is enforced by the transaction graph, not by this
+  program.
+- A challenge whose commitment does not parse, whose proof does not verify,
+  or which names another program or graph constrains nothing. The compared
+  program is the watchtower program of the operator's own commitment.
+- Work and height are compared separately. Equal values pass.
+
 ## Stated deviations from Bitcoin Core
 
 None of these lets a chain with less work pass as one with more. Each is
@@ -271,7 +308,7 @@ slice of the crate built by `pinned.py`: the function verbatim, made public.
 when the model accepts and panics otherwise.
 
 Everything else is a reviewed model, with the digest of the model and of the
-Rust lines in `modules.toml`: `Model.lean`, `Guest.lean`, `Thresholds.lean`, `CommitModel.lean`, `StateModel.lean` and `LightModel.lean`.
+Rust lines in `modules.toml`: `Model.lean`, `Guest.lean`, `Thresholds.lean`, `CommitModel.lean`, `StateModel.lean`, `LightModel.lean` and `OperatorModel.lean`.
 Hax also translates `get_root`, `position`, `MMRGuest::append`, `verify_proof`,
 `median` and `validate_timestamp`, but leaves `sha2`, `sort_unstable` and
 `checked_shr` as axioms, which this repository does not admit. Aeneas fails on

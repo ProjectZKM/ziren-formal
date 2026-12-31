@@ -4,6 +4,7 @@ import Projects.BitVMNode.Circuits.Extracted
 import Projects.BitVMNode.Circuits.CommitChain
 import Projects.BitVMNode.Circuits.StateChain
 import Projects.BitVMNode.Circuits.Watchtower
+import Projects.BitVMNode.Circuits.Operator
 open BitVM.Circuits
 #print axioms Consensus.valid_genesis
 #print axioms Target.checkHashValid_iff
@@ -63,3 +64,10 @@ open BitVM.Circuits
 #print axioms Watchtower.attested_quorum
 #print axioms Watchtower.Toy.example_accepted
 #print axioms Watchtower.Toy.example_rejected
+#print axioms Operator.challenge_sound
+#print axioms Operator.propose_sound
+#print axioms Operator.bitmap_iff
+#print axioms Operator.answered_claim
+#print axioms Operator.constant_inj
+#print axioms Operator.example_accepted
+#print axioms Operator.example_rejected

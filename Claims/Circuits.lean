@@ -4,8 +4,9 @@ import Projects.BitVMNode.Circuits.Extracted
 import Projects.BitVMNode.Circuits.CommitChain
 import Projects.BitVMNode.Circuits.StateChain
 import Projects.BitVMNode.Circuits.Watchtower
+import Projects.BitVMNode.Circuits.Operator
 
-/-! The bitvm-node guest programs: header-chain, commit-chain, state-chain and watchtower.
+/-! The bitvm-node guest programs: header-chain, commit-chain, state-chain, watchtower and operator.
 Bitcoin header rules, inclusion proofs, recursion, thresholds, and what an
 accepted proof of each program attests. The models and their limits are in
 `Projects/BitVMNode/Circuits/README.md`. -/
@@ -276,5 +277,61 @@ theorem circuit_claim_quorum {PV Seq L : Type} {env : LightModel.Env PV Seq L} {
       (∀ v ∈ counted, (tm.vote light v).isSome) ∧ (counted.map (tm.vote light)).Nodup ∧
       Thresholds.Enough (counted.map tm.power).sum ((tm.validators light).map tm.power).sum :=
   Watchtower.attested_quorum att tm
+
+/-- Under the proof-system assumption for the pinned commit-chain program, an
+accepted operator run has an attested claim for its genesis, commits the tip
+of that header chain, the constant and the bitmap, verified the withdrawal
+leaf of its Gateway and graph against the accumulator of the state output,
+and answered exactly the challenges the bitmap names. -/
+theorem circuit_operator {PV Seq L : Type} [DecidableEq Seq] {env : LightModel.Env PV Seq L}
+    {encode : CommitModel.Output Seq → PV}
+    (zk : CommitChain.ZkSound env.crypto ⟨env.verify, env.decodeCommit, encode⟩
+      LightModel.rootCommitProgramId)
+    (strip : ∀ t, env.crypto.txid t.strip = env.crypto.txid t) {req : LightModel.Request}
+    {hp cp sp : LightModel.Proof PV} {spv : LightModel.Spv} {out : LightModel.OperatorOutput}
+    (h : LightModel.propose env req hp cp sp spv = some out) :
+    ∃ b r light, Watchtower.Attested env req.genesis spv b r light ∧
+      out = ⟨b.header.state.best, LightModel.operatorConstant req.graphId req.genesis req.gateway
+        req.initTxid req.keys, req.included⟩ ∧
+      b.state.state.withdrawals.verifyProof (StateModel.withdrawalLeaf req.gateway req.graphId)
+        req.withdrawalIndex req.withdrawalPath = true ∧
+      (∀ i < 256, req.included.testBit i = true ↔ ∃ ch ∈ req.challenges, ch.nodeIndex = i) ∧
+      ∀ ch ∈ req.challenges, Operator.Answered env b req ch := by
+  obtain ⟨b, r, light, att, ho, hw, hidx, hall⟩ := Operator.propose_sound zk strip h
+  exact ⟨b, r, light, att, ho, hw, fun i hi => Operator.bitmap_iff hidx i hi, hall⟩
+
+/-- An answered challenge that carries an accepted proof of the authorized
+watchtower program for the operator's graph has an attested claim, and when
+the claim is for the operator's genesis the operator's chain has at least its
+work and its commitment height. -/
+theorem circuit_operator_claim {PV Seq L : Type} [DecidableEq Seq] {env : LightModel.Env PV Seq L}
+    {encode : CommitModel.Output Seq → PV}
+    (zk : CommitChain.ZkSound env.crypto ⟨env.verify, env.decodeCommit, encode⟩
+      LightModel.rootCommitProgramId)
+    (strip : ∀ t, env.crypto.txid t.strip = env.crypto.txid t) {b : LightModel.Base Seq}
+    {req : LightModel.Request} {ch : LightModel.Challenge} (ans : Operator.Answered env b req ch)
+    (ws : Operator.WatchSound env b.commit.state.ids.watchtower) {pf : LightModel.Proof PV}
+    (hc : env.carried ch.spv.tx = some (req.graphId, pf))
+    (hv : env.verify pf.proof pf.publicValues pf.vkHash pf.version =
+      some b.commit.state.ids.watchtower) :
+    ∃ spv' b' r' light',
+      Watchtower.Attested env (env.decodeWatch pf.publicValues).genesis spv' b' r' light' ∧
+      (env.decodeWatch pf.publicValues).work = b'.header.state.totalWork ∧
+      (env.decodeWatch pf.publicValues).height = b'.height ∧
+      ((env.decodeWatch pf.publicValues).genesis = req.genesis →
+        b'.header.state.totalWork ≤ b.header.state.totalWork ∧ b'.height ≤ b.height) :=
+  Operator.answered_claim zk strip ans ws hc hv
+
+/-- Equal operator constants commit to the same graph id, genesis, Gateway,
+challenge-init transaction id and watchtower keys, unless SHA-256 collides. -/
+theorem circuit_operator_constant {g g' ge ge' gw gw' it it' : Bytes} {keys keys' : List Bytes}
+    (l : g.length = 16 ∧ ge.length = 32 ∧ gw.length = 20 ∧ it.length = 32 ∧
+      ∀ x ∈ keys, x.length = 32)
+    (l' : g'.length = 16 ∧ ge'.length = 32 ∧ gw'.length = 20 ∧ it'.length = 32 ∧
+      ∀ x ∈ keys', x.length = 32)
+    (h : LightModel.operatorConstant g ge gw it keys =
+      LightModel.operatorConstant g' ge' gw' it' keys') :
+    Collision sha256 ∨ (g = g' ∧ ge = ge' ∧ gw = gw' ∧ it = it' ∧ keys = keys') :=
+  Operator.constant_inj l l' h
 
 end Formal

@@ -14,7 +14,7 @@ import pinned
 from pinned import HERE, REGISTRY, ROOT, WORK, check_models, check_sources, require, unpack_bitvm
 
 MODULE = HERE.relative_to(ROOT)
-EXPECTED = 58
+EXPECTED = 65
 
 # A change of the Rust text must be caught by the registry. A bare name is a file of the
 # header-chain crate, a path is relative to the repository.
@@ -52,6 +52,15 @@ SOURCE_MUTATIONS = [
     ("circuits/crates/bitcoin-light-client-circuit/src/lib.rs",
      "        checkpoint_root, commit_chain_output.chain_state.proof_checkpoint_root,\n",
      "        checkpoint_root, checkpoint_root,\n"),
+    ("circuits/crates/bitcoin-light-client-circuit/src/lib.rs",
+     "        if program_id != authorized.watchtower || parsed_graph_id != graph_id {",
+     "        if parsed_graph_id != graph_id {"),
+    ("circuits/crates/bitcoin-light-client-circuit/src/lib.rs",
+     "    if u32::from_le_bytes(claim.consensus_block_height) > operator_height {",
+     "    if false {"),
+    ("circuits/crates/bitcoin-light-client-circuit/src/signature.rs",
+     "    if stack[1] != script.as_bytes() {",
+     "    if false {"),
 ]
 
 # A change of a model must break the named theorem. `rebuild` lists the modules
@@ -114,6 +123,15 @@ MODEL_MUTATIONS = [
     ("  check (env.crypto.seqHash commit.state.sequencers = some seqHash)\n",
      "",
      [], "Watchtower", "base_sound", "LightModel"),
+    ("      if id ≠ watchtowerId ∨ graph ≠ graphId then true",
+     "      if id ≠ watchtowerId ∨ graph ≠ graphId ∨ pf.proof = [] then true",
+     [], "Operator", "challenge_sound", "OperatorModel"),
+    ("  check (prevOuts[inputIndex]? = some prevOut)\n",
+     "",
+     [], "Operator", "challenge_sound", "OperatorModel"),
+    ("  check (r.committed = b.header.state.best)\n",
+     "",
+     [], "Operator", "propose_sound", "OperatorModel"),
 ]
 
 

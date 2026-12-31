@@ -191,3 +191,6 @@ import Claims
 #print axioms Formal.circuit_claim_state
 #print axioms Formal.circuit_claim_bound
 #print axioms Formal.circuit_claim_quorum
+#print axioms Formal.circuit_operator
+#print axioms Formal.circuit_operator_claim
+#print axioms Formal.circuit_operator_constant

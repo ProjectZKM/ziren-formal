@@ -21,6 +21,8 @@
 "circuits/crates/state-chain/src/lib.rs" = "e6f48ddaa7933ea29fdaeda10d9e25fde5a55028cdb439c9d415df9fdc6cff0a"
 "circuits/state-chain-proof/guest/src/main.rs" = "6fa628a9269f8ae4037cadd9558065f6596689a83188f8760ac5f5bb284a9cfa"
 "circuits/watchtower-proof/guest/src/main.rs" = "34cfb96f7e3f74239718686f1f3616940605af554dfcf2b1cf8b299b3fd16dc3"
+"circuits/crates/bitcoin-light-client-circuit/src/signature.rs" = "37b6bc5097de78251471cf069c653b2eb12a356193bc0e0b8be57dad29e96c8a"
+"circuits/operator-proof/guest/src/main.rs" = "6f901ffd943d40200de4878e91ac0d6ca0954160e0eb9335e66dc7cc1b1a113a"
 "Cargo.lock" = "fc6ce0952cf978d5337f1cbb9b5b496d9474c56fe1054ecad11bfc08cc9ba6b6"
 
 [models.header_chain]
@@ -98,6 +100,19 @@ rust = [
   {file = "circuits/crates/verifier/src/lib.rs", first = 94, last = 97, sha256 = "0c2a6f4355be0f3102d055bbfa9d50b43f27d9ab9e32064e84180b23838627ae", starts = "/// Combines the Header and State upgrad"},
   {file = "circuits/crates/state-chain/src/cbft.rs", first = 59, last = 67, sha256 = "c422ee66ffc807ac77264da043fd255d5978fc37a06c45ddfa36cb77b2f266c9", starts = "pub fn verify_sequencer_commit(light_blo"},
   {file = "circuits/watchtower-proof/guest/src/main.rs", first = 9, last = 26, sha256 = "1201b95a81b323a093412b47643cbd3275e4e1c21bf5366d40a926e6a8a0ca05", starts = "pub fn main() {"},
+]
+
+[models.operator]
+lean = "Projects/BitVMNode/Circuits/OperatorModel.lean"
+sha256 = "d4f4adc2515a8396221037f5e9547e967dd2f11a78350b1ed0f5a7b9150eec68"
+rust = [
+  {file = "circuits/crates/bitcoin-light-client-circuit/src/lib.rs", first = 51, last = 125, sha256 = "43c2a7e1407d340975c867537bfb459804b258fb09c673d1991c010106f25545", starts = "/// Decode the exact guest layout: work "},
+  {file = "circuits/crates/bitcoin-light-client-circuit/src/lib.rs", first = 330, last = 377, sha256 = "fa50e0aecf5f25e45ddb90d93de525e63bf6f8fad73348929ce47779f6349666", starts = "/// Validates challenge indices against "},
+  {file = "circuits/crates/bitcoin-light-client-circuit/src/lib.rs", first = 379, last = 631, sha256 = "607e099b948abb9c1dc45a2ec6f3752085433c2e0065ea3a40bd80a09898137c", starts = "// calculate operator public input:  htt"},
+  {file = "circuits/crates/bitcoin-light-client-circuit/src/lib.rs", first = 737, last = 808, sha256 = "a7350689760018ac90f9a84e72e597f58a21161d68dca51976fa66b5b081e60f", starts = "pub fn parse_watchtower_commitment("},
+  {file = "circuits/crates/bitcoin-light-client-circuit/src/signature.rs", first = 43, last = 101, sha256 = "9aff2a634c33fb853ac3713bba1902e5df6d42467edf09a80a6420bd0508d55d", starts = "/// Verifies the Taproot script-path wit"},
+  {file = "circuits/crates/commit-chain/src/commit_chain.rs", first = 360, last = 383, sha256 = "4a59fcb0cda673fac99d040c666cec55a7c9ad67992a74268d7b494cb0eafa3c", starts = "/// Reassembles pushed commitment chunks"},
+  {file = "circuits/operator-proof/guest/src/main.rs", first = 10, last = 51, sha256 = "0d166b2afc5ab96eb5cde933d10aef267d46679870041daf1c5ea9ba7a4a47fd", starts = "pub fn main() {"},
 ]
 
 [slice]
