@@ -53,7 +53,7 @@ statement. Failure of a selected transfer fails the run.
 The batch writes a fresh directory under `.work/current-dets`. Increase
 `DETERMINISM_WORKERS` only when memory permits. A single large chip can require tens
 of GiB. `DETERMINISM_TIMEOUT` sets the compilation timeout in seconds for each
-current proof or split module (default 2700). The last successful current run is recorded in `.work/current-dets/verified.path`.
+current proof or split module (default 7200). The last successful current run is recorded in `.work/current-dets/verified.path`.
 
 The current proof scheduler admits a module only after its dependencies finish.
 `DETERMINISM_CPUS` selects a contiguous Linux CPU range. `DETERMINISM_SLOTS`

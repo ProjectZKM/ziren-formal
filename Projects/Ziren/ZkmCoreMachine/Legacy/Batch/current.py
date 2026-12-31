@@ -232,7 +232,7 @@ def accept(path, receipt, record):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--workers", type=int, default=4)
-    p.add_argument("--timeout", type=int, default=1800, help="Lean build seconds per namespace")
+    p.add_argument("--timeout", type=int, default=7200, help="Lean build seconds per namespace or split module")
     p.add_argument("--output", type=Path, default=inputs.WORK / "current-dets")
     p.add_argument("--stage", type=Path, help="reuse checked derived/ containing base/ and ZirenDet/")
     p.add_argument("--cpus", help="Linux CPU range, one CPU per worker")
