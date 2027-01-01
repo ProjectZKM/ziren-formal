@@ -14,6 +14,25 @@ open Spec.Ziren.Jagged
 def heightChecks (n : Nat) (r : Layout) : Prop :=
   (∀ x ∈ r.groups, cube n x.1) ∧ (∀ x ∈ r.padding, cube n x) ∧ splitPadding r.padding
 
+/-- `num2bits_be` in `lift_jagged_bundle_generic`: zero constants above 31 bits, then
+    `hint_bits_boolean_v2` or `hint_bits_v2` up to 30 bits and `num2bits_v2_f` at 31 bits. The
+    recomposition to the running total is the prefix scan of `checkAreas`. -/
+def bitRow (checked : Bool) (b : List Base) : Prop :=
+  (∀ x ∈ b.take (b.length - 31), x = 0) ∧
+  if b.length ≤ 30 then checked = true → ∀ x ∈ lowBits b, x * (x - 1) = 0
+  else (∀ x ∈ lowBits b, x * (x - 1) = 0) ∧
+    ∀ x ∈ (lowBits b).take 24, x * ((lowBits b).drop 24).reverse.prod = 0
+
+def bitChecks (chip : Bool) (bs : List (List Base)) : Prop :=
+  (∀ b ∈ bs.dropLast, bitRow (!chip) b) ∧ ∀ b ∈ bs.getLast?, bitRow true b
+
+/-- Pinned sizes: the logarithms of the row cubes of the core and recursion machines, of the
+    stacking height and of the largest area of one round of a recursion proof. -/
+def coreRowLog : Nat := 22
+def recursionRowLog : Nat := 20
+def stackingLog : Nat := 21
+def recursionRoundLog : Nat := 27
+
 variable {E : Type} [Field E]
 
 def checkOpening (cfg : Config E) (groups : List E → List (List E)) (ω : E)
@@ -24,6 +43,7 @@ def checkOpening (cfg : Config E) (groups : List E → List (List E)) (ω : E)
     cube row.length (decodeEnd (o.bits.getLastD []) - decodeEnd (o.bits.dropLast.getLastD []))) ∧
   o.rounds.flatMap Layout.offsets = o.bits.dropLast.map decodeEnd ∧
   checkAreas o.stack.height 0 0 o.rounds (decodeEnd (o.bits.getLastD [])) ∧
+  bitChecks cfg.chip o.bits ∧
   verifyInner cfg.cast groups cfg.chip ω o.bits
     (verifyStack cfg.openBatches o.raw o.stack) row o.columns o.sumcheck
 

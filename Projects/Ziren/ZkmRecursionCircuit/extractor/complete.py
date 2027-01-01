@@ -89,6 +89,7 @@ def extract_complete(tmp):
         require(check.__name__ == REVIEWED[path]["check"], f"Review the source check for {path}")
         require(check(*args) is None, f"Unexpected generated code for {path}")
         print(f"PASS {path.stem} model digest and {check.__name__}", flush=True)
+    prefix_row_controls(repo)
 
     outputs = {
         COMPLETE_MODULE: render_complete(assertions),
@@ -251,6 +252,102 @@ def check_opening(repo):
         "builder,original_commitments,&evaluation_point,pcs_proof,expected_eval_sym,challenger,",
     ]:
         require(marker in pcs, f"Unexpected opening step at {marker}")
+    check_prefix_rows(repo)
+
+
+def check_prefix_rows(repo):
+    """The lift of the prefix-sum rows, its callers and the pinned sizes of Model/Opening.lean."""
+    def code(path):
+        return "".join((repo / path).read_text().split())
+
+    src = CIRCUIT.directory + "/src"
+    lift = code(src + "/shard_level_witness.rs").split("pubfnlift_jagged_bundle_generic<C,HV,PP>(", 1)[1]
+    lift = lift.split("fnstark_to_local_psp(", 1)[0]
+    stages = ("RecursionProgramType::Core|zkm_primitives::types::RecursionProgramType::Deferred"
+              "|zkm_primitives::types::RecursionProgramType::Compress);")
+    for marker in [
+        "letbits_per_entry=ifjagged_eval_point_len>=2{jagged_eval_point_len/2}else{max_log_row_count+1};",
+        "letchip_checks_bits=matches!(builder.program_type,zkm_primitives::types::" + stages,
+        "letdec_bits=bits_per_entry.min(31);",
+        "ifdec_bits<=30{ifchecked{b.hint_bits_boolean_v2(v,dec_bits)}else{b.hint_bits_v2(v,dec_bits)}}"
+        "else{b.num2bits_v2_f(v,dec_bits)};bits.reverse();",
+        "for_in0..(bits_per_entry-dec_bits){out.push(b.constant(C::F::ZERO));}out.extend(bits);out}else{bits}",
+        "letbits=num2bits_be(builder,acc,!chip_checks_bits);col_prefix_sums.push(bits);acc=builder.eval(acc+h);",
+        "letbits=num2bits_be(builder,acc,true);col_prefix_sums.push(bits);",
+    ]:
+        require(lift.count(marker) == 1, f"Unexpected prefix-sum lift at {marker}")
+    builder = code("crates/recursion/compiler/src/circuit/builder.rs")
+    hinted = ("letoutput=std::iter::from_fn(||Some(self.uninit())).take(num_bits).collect::<Vec<_>>();"
+              "self.push_op(DslIr::CircuitV2HintBitsF(output.clone(),num));")
+    for marker in [
+        "fnhint_bits_v2(&mutself,num:Felt<C::F>,num_bits:usize)->Vec<Felt<C::F>>{" + hinted + "output}",
+        hinted + "for&bitinoutput.iter(){self.assert_felt_eq(bit*(bit-C::F::ONE),C::F::ZERO);}output}",
+        "self.assert_felt_eq(bit*(bit-C::F::ONE),C::F::ZERO);bit*C::F::from_u32(1<<i)",
+        "output.iter().rev().take(7).copied().map(SymbolicFelt::from).product::<SymbolicFelt<_>>(),",
+        "forbitinoutput.iter().take(24).copied(){self.assert_felt_eq(bit*are_all_top_bits_one,C::F::ZERO);}",
+    ]:
+        require(builder.count(marker) == 1, f"Unexpected bit hint at {marker}")
+    # Every inner caller passes the witnessed heights, so the constant branch of the lift is unused.
+    passed = "max_log_row_count,&column_counts_by_round{},None,{}"
+    for path, call, count in [
+        ("machine/compress_jagged.rs", passed.format("_pre", "cps_heights,)"), 1),
+        ("machine/core_jagged.rs", passed.format("_pre", "cps_heights,);"), 1),
+        ("machine/deferred_jagged.rs", passed.format("", "chip_height_felts_pre.as_deref(),);"), 1),
+        ("machine/wrap.rs", passed.format("", "Some(&chip_height_felts_pre),),"), 1),
+        ("hash.rs", "max_log_row_count,column_counts_by_round,row_counts_by_round,chip_height_felts,)", 1),
+    ]:
+        require(code(f"{src}/{path}").count(call) == count, f"Unexpected lift caller in {path}")
+    for path, name in [("machine/compress_jagged.rs", "cps_heights"), ("machine/core_jagged.rs", "cps_heights")]:
+        require(f"let{name}:Option<&[Felt<C::F>]>=chip_height_felts_pre.as_deref();" in code(f"{src}/{path}")
+                and "letchip_height_felts_pre:Option<Vec<Felt<C::F>>>=Some({" in code(f"{src}/{path}"),
+                f"Unexpected heights in {path}")
+    require("letchip_height_felts_pre:Option<Vec<Felt<C::F>>>=Some({"
+            in code(src + "/machine/deferred_jagged.rs"), "Unexpected heights in the deferred caller")
+    lifts = sum(code(f"{src}/{p.relative_to(repo / src)}").count("lift_jagged_bundle_generic::<")
+                for p in (repo / src).rglob("*.rs"))
+    require(lifts == 4, "Unexpected number of prefix-sum lift callers")
+    for path, marker in [
+        ("crates/pcs/src/stacked_shapes/types.rs", "pubconstCORE_MAX_LOG_ROW_COUNT:usize=22;"),
+        ("crates/pcs/src/stacked_shapes/types.rs", "pubconstRECURSION_MAX_LOG_ROW_COUNT:usize=20;"),
+        ("crates/pcs/src/jagged_pcs.rs", "pubconstDEFAULT_LOG_STACKING_HEIGHT:u32=21;"),
+        ("crates/pcs/src/jagged.rs", "RecursionPins{prep:recursion_area_pin(1<<26),main:recursion_area_pin(1<<26)},"
+                                     "RECURSION_PINS,];"),
+        ("crates/pcs/src/jagged.rs", "pubconstRECURSION_PINS:RecursionPins=RecursionPins{"
+                                     "prep:recursion_area_pin(1<<27),main:recursion_area_pin(1<<27)};"),
+    ]:
+        require(code(path).count(marker) == 1, f"Unexpected pinned size at {marker}")
+
+
+def prefix_row_controls(repo):
+    """Each edit of the disposable tree removes one fact of the prefix-row model and is rejected."""
+    src = CIRCUIT.directory + "/src"
+    edits = [
+        (src + "/shard_level_witness.rs", "b.hint_bits_boolean_v2(v, dec_bits)", "b.hint_bits_v2(v, dec_bits)"),
+        (src + "/shard_level_witness.rs", "num2bits_be(builder, acc, true)", "num2bits_be(builder, acc, false)"),
+        (src + "/shard_level_witness.rs", "bits_per_entry.min(31)", "bits_per_entry.min(30)"),
+        ("crates/recursion/compiler/src/circuit/builder.rs", "for &bit in output.iter() {",
+         "for &bit in output.iter().skip(1) {"),
+        ("crates/recursion/compiler/src/circuit/builder.rs", ".take(24).copied()", ".take(23).copied()"),
+        (src + "/machine/wrap.rs", "Some(&chip_height_felts_pre),", "None,"),
+        ("crates/pcs/src/stacked_shapes/types.rs", "CORE_MAX_LOG_ROW_COUNT: usize = 22", "CORE_MAX_LOG_ROW_COUNT: usize = 23"),
+        ("crates/pcs/src/jagged.rs", "recursion_area_pin(1 << 27), main: recursion_area_pin(1 << 27)",
+         "recursion_area_pin(1 << 27), main: recursion_area_pin(1 << 28)"),
+    ]
+    for path, before, after in edits:
+        file = repo / path
+        original = file.read_text()
+        require(original.count(before) == 1, f"Missing control site {before!r} in {path}")
+        file.write_text(original.replace(before, after))
+        try:
+            check_prefix_rows(repo)
+        except SystemExit:
+            pass
+        else:
+            raise SystemExit(f"Accepted the edit {before!r} -> {after!r} in {path}")
+        finally:
+            file.write_text(original)
+    check_prefix_rows(repo)
+    print(f"PASS {len(edits)} edits of the prefix-sum lift, its callers and the pinned sizes are rejected", flush=True)
 
 
 def check_stack(repo, events):

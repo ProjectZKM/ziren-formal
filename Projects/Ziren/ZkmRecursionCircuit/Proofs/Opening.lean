@@ -22,6 +22,33 @@ public theorem heights_iff (n : Nat) (r : Layout) (small : 2^n + 1 < KoalaBear.f
   rw [heightChecks, Heights, padding_cube n _ small]
   simp only [height_iff n _ (by omega)]
 
+private theorem prefix_guard_iff (low : List Base) :
+    (∀ x ∈ low.take 24, x * (low.drop 24).reverse.prod = 0) ↔
+      ((∀ x ∈ low.take 24, x = 0) ∨ ∃ y ∈ low.drop 24, y = 0) := by
+  have key : (low.drop 24).reverse.prod = 0 ↔ ∃ y ∈ low.drop 24, y = 0 := by
+    rw [List.prod_reverse, List.prod_eq_zero_iff]
+    exact ⟨fun h => ⟨0, h, rfl⟩, fun ⟨y, hy, e⟩ => e ▸ hy⟩
+  constructor
+  · intro h
+    by_cases z : (low.drop 24).reverse.prod = 0
+    · exact Or.inr (key.mp z)
+    · exact Or.inl fun x hx => (mul_eq_zero.mp (h x hx)).resolve_right z
+  · rintro (h | h) x hx
+    · rw [h x hx, zero_mul]
+    · rw [key.mpr h, mul_zero]
+
+private theorem row_iff (c : Bool) (b : List Base) : bitRow c b ↔ PrefixRow c b := by
+  unfold bitRow PrefixRow
+  by_cases hl : b.length ≤ 30
+  · simp only [hl, ↓reduceIte, digit_cases]
+  · simp only [hl, ↓reduceIte, digit_cases, prefix_guard_iff]
+
+/-- The lifted prefix-sum rows: Boolean entries and the 31-bit guard. -/
+public theorem rows_iff (chip : Bool) (bs : List (List Base)) :
+    bitChecks chip bs ↔ PrefixRows chip bs := by
+  unfold bitChecks PrefixRows
+  simp only [row_iff]
+
 variable {E : Type} [Field E] (cfg : Config E)
   (groups : List E → List (List E)) (ordered : ∀ xs, (groups xs).flatten = xs)
   (ω : E) (root : IsPrimitiveRoot ω 16)
@@ -34,7 +61,8 @@ public theorem opening_iff (o : Opening E) (row : List E) (h : Domain cfg.chip r
   have areas := area_iff o.stack.height 0 o.rounds (msb (o.bits.getLastD []))
   rw [Nat.cast_zero] at areas
   unfold checkOpening ChecksOpening
-  rw [binding_iff, stack_eq, inner_iff cfg.cast groups ordered cfg.chip ω root dim _ _ _ _ len reg]
+  rw [binding_iff, stack_eq, rows_iff,
+    inner_iff cfg.cast groups ordered cfg.chip ω root dim _ _ _ _ len reg]
   simp only [msb_eq, heights_iff row.length _ small, height_iff row.length _ (by omega), areas]
 
 public theorem shard_opening (rest : Remaining E) (c : OrdinaryChild E) (words : List Base)
