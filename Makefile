@@ -24,6 +24,13 @@ check-hyperliquid-funding:
 	lake build +Claims.HyperliquidFunding +Projects.Hyperliquid.Funding.Examples
 	lake env python3 Projects/Hyperliquid/Funding/check.py
 
+.PHONY: check-margin-semantics check-liquidation-semantics btc-rules-model
+btc-rules-model:
+	lake build +Projects.Hyperliquid.Rules.Model
+
+check-margin-semantics check-liquidation-semantics: btc-rules-model
+	lake env $(SOLVER_PYTHON) Projects/Hyperliquid/Rules/verify.py $(patsubst check-%-semantics,%,$@)
+
 .PHONY: check-funding-semantics
 check-funding-semantics:
 	lake build +Projects.Hyperliquid.Semantics.Model
