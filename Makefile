@@ -670,4 +670,5 @@ check-generated-evidence:
 	$(MAKE) check-margin-semantics check-liquidation-semantics
 	$(MAKE) check-generated-certificates GENERATED_CERTIFICATE_FLAGS="--require-all $(CERTIFICATE_FLAGS)"
 	lake build +Lib.SmtEval +Projects.Hyperliquid.Rules.Meaning +Projects.Hyperliquid.Semantics.Emit
+	python3 tools/reports/claim_evidence.py
 	lake env python3 tools/solvers/kernel/generated.py
