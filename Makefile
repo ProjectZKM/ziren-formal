@@ -567,7 +567,7 @@ ifneq ($(MAKECMDGOALS),check-goat-principal)
 check-goat-principal: build
 endif
 check-goat-principal:
-	lake build +Claims.GoatPrincipal +Composition.BitVM.Execution.Generate
+	lake build +Claims.GoatPrincipal +Composition.BitVM.Execution.Generate +Lib.Simulation
 	lake env python3 Composition/BitVM/Principal/check.py
 
 .PHONY: check-metis-bridge
@@ -681,6 +681,7 @@ check-reports:
 	python3 tools/reports/test_local_symbols.py
 	python3 tools/reports/test_upstream.py
 	python3 tools/reports/test_units.py
+	python3 tools/reports/test_generated_inputs.py
 	python3 tools/test_mutation_properties.py
 	python3 tools/reports/test_contract.py
 	python3 tools/reports/test_channels.py

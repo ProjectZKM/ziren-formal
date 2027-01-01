@@ -166,12 +166,20 @@ FRAGMENTS = {
 
 
 def _local(root, result, record):
+    from . import generated_inputs as generated
+    inventories = []
     snapshots = []
     for revision in (result["base"], result["commit"]):
         if revision:
             try:
                 catalog, sources, imports = _snapshot(root, revision)
                 snapshots.append((catalog, sources, _bindings(catalog, imports)))
+                doc = generated.snapshot(root, revision)
+                if doc is None:
+                    inventories.append(None)
+                else:
+                    tree = _git(root, "ls-tree", "-rz", revision)
+                    inventories.append((doc, *generated.ownership(doc, catalog, imports, tree)))
             except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError) as exc:
                 result["unknown"].append(f"Cannot read registry at {revision}: {exc}")
     if not result["base"]:
@@ -179,10 +187,14 @@ def _local(root, result, record):
             for prop in catalog.values():
                 record(prop, f"Initial property registry: registry/properties/{prop['project']}.json")
         return
+    derived = generated.classify(result, *inventories) if len(inventories) == 2 else {}
     for name in _files(result):
-        mapped = False
+        mapped = name in derived
         for catalog, sources, index in snapshots:
             matches = dict(index.get(name, {}))
+            for key in derived.get(name, ()):
+                if key in catalog:
+                    matches.setdefault(key, "generated model dependency")
             if name in ("claims.toml", "sources.json"):
                 # Global metadata files also hold unrelated projects and claims.
                 mapped = True
@@ -302,6 +314,8 @@ def analyze(root, commit, *, repository=None, checkout=None, base=None):
     # Select checks by registered identity, without trusting a report from HEAD
     # as evidence for the comparison base or executing historical commands.
     result["commands"] = sorted({p["command"] for p in result["properties"]})
+    if result.get("generated"):
+        result["commands"].append("make check-generated-rebuild")
     if affected:
         result["commands"].append("make check-generated-evidence")
     if result["status"] == "unknown":
