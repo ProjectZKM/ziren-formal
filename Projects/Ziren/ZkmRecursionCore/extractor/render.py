@@ -35,6 +35,7 @@ SECTIONS = {
     "Wrap": ("chips", FIELD),
     "Lowering": ("lowering", FIELD),
     "Compiled": ("compiled", " zkm_recursion_core.compiler"),
+    "Folded": ("folded", FIELD),
 }
 # Modules that import the compiler model in place of the machine.
 SOURCES = {"Compiled": "Model.Compiler"}
@@ -43,8 +44,10 @@ DRIVERS = [
     ("chips.rs", "zkm-recursion-core", "formal-chips"),
     ("lowering.rs", "zkm-recursion-compiler", "formal-lowering"),
     ("compiled.rs", "zkm-recursion-compiler", "formal-compiled"),
+    ("folded.rs", "zkm-recursion-circuit", "formal-folded"),
 ]
-PACKAGES = {"zkm-recursion-core": "core", "zkm-recursion-compiler": "compiler"}
+PACKAGES = {"zkm-recursion-core": "core", "zkm-recursion-compiler": "compiler",
+            "zkm-recursion-circuit": "circuit"}
 # Drivers that print operations and instructions with the shared module.
 PRINTED = {"compiled.rs"}
 # Drivers that print symbolic constraints with the shared module.
