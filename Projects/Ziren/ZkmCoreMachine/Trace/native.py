@@ -299,10 +299,10 @@ def check_complete(stage, chips, args):
             tmp = Path(directory)
             support = full.build(tmp)
             if sha:
-                full.check(stage, tmp, support, pinned)
+                full.check(stage, tmp, support, pinned, args.proof_workers)
             if machine:
                 import machine_full
-                machine_full.check(stage / "rows", tmp, support)
+                machine_full.check(stage / "rows", tmp, support, args.proof_workers)
 
 
 if __name__ == "__main__":
@@ -311,6 +311,8 @@ if __name__ == "__main__":
     parser.add_argument("--mutations", type=int, default=256, help="perturbed rows per module")
     parser.add_argument("--seed", type=int, default=20261231)
     parser.add_argument("--workers", type=int, default=3)
+    parser.add_argument("--proof-workers", type=int, choices=(1, 2), default=1,
+                        help="parallel Lean audits after row evaluation (default: one)")
     parser.add_argument("--chip", action="append", help="evaluate only this chip (repeatable)")
     parser.add_argument("--selected-rows", action="store_true",
                         help="collect witness and mutation files only for requested chips")
