@@ -110,3 +110,29 @@ in ranges of at most 50 blocks, with 114 Ethereum and 90 Metis search
 pages. It does not overwrite the evidence. These checks rely on RPC
 completeness, honest event reporting, token semantics and the reduction
 to recorded fields. No state proofs authenticate those responses.
+
+### Additional search for nonce 108498
+
+[The follow-up observations](extension.json) join the previous endpoints
+by parent hash. The block intervals are inclusive. The recipient balance
+was zero at both ends of each interval. Neither interval contains an
+inbound USDT Transfer to the specified account.
+
+| Chain | Blocks | End in UTC | Pages |
+| --- | --- | --- | ---: |
+| Ethereum | 26757061–26758107 | 2027-01-01 14:48:47 | 21 |
+| Metis | 23721373–23722394 | 2027-01-01 14:48:40 | 21 |
+
+The same Ethereum interval contains two RelayedMessage events.
+The successful bridge calls in blocks [26757699](https://etherscan.io/tx/0x14952ee68ed2c7a1c02a7b60cd2377f04947aa49f31dffa9dbd226c51520cc1a)
+and [26757700](https://etherscan.io/tx/0xb551d1fd4c2a86e1a9bd6f2859d75e67d7e0f6d98d942c83d49e71474eaaf1f6)
+carry nonces 108489 and 108490. Neither identifies the request for
+3,098.420557 USDT. Payment and refund remain **Unknown**. The historical
+control payment of 3,419.443598 USDT has nonce 108487.
+
+Run `python3 Composition/Metis/Mainnet/History/extension.py` offline.
+Add `--compare` to repeat the read-only public queries. The check binds
+receipt and log identities and decodes the relay header under the assumed
+legacy ABI. It trusts the RPC reduction and does not verify the relay proof,
+the message hash or the completeness of responses. It makes no claim about
+later blocks or the current ERC20 bridge.
