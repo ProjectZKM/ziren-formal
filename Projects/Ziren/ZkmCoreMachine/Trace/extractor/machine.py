@@ -19,24 +19,13 @@ def extract(repo):
     driver = repo / "crates/core/machine/src/bin/formal-trace"
     driver.mkdir(parents=True)
     shutil.copyfile(SHARED, driver / "symbolic.rs")
-    # Keep the printer, local scope checks and symbolic builder identical to
-    # the SHA exporter. Only the loop's selection changes in this temporary copy.
-    source = (MACHINE / "Hash/extractor/chips.rs").read_text()
-    loop = "for name in CHIPS {"
-    require(source.count(loop) == 1, "Review chip selection in the symbolic exporter")
-    names = ", ".join(f'"{chip}"' for chip in CHIPS)
-    code = source.replace(loop, "for name in [" + names + "] {")
-    code = code.replace("the hash chips have", "the selected chips have")
-    (driver / "main.rs").write_text(code)
-    result = run(repo, "zkm-core-machine", "formal-trace")
-    chunks = result.split("-- FILE ")
-    require(chunks.pop(0) == "" and len(chunks) == len(CHIPS), "unexpected chip count")
-    files = {}
-    for chip, section in zip(CHIPS, chunks, strict=True):
-        name, text = section.split("\n", 1)
-        require(name == chip, "unexpected chip order")
-        files[f"{chip}.air"] = text.rstrip() + "\n"
-    return files
+    shutil.copyfile(MACHINE / "Hash/extractor/chips.rs", driver / "chips.rs")
+    shutil.copyfile(HERE / "machine.rs", driver / "main.rs")
+    run(repo, "zkm-core-machine", "formal-trace")
+    folder = repo / "trace-air"
+    require(sorted(f.name for f in folder.iterdir()) == sorted(f"{c}.air" for c in CHIPS),
+            "unexpected AIR inventory")
+    return {f"{c}.air": (folder / f"{c}.air").read_text() for c in CHIPS}
 
 
 def main():

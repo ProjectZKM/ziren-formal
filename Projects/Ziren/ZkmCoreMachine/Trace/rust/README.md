@@ -221,3 +221,16 @@ for MemoryBump at 24,320 rows differed from both policies in three runs.
 Pooling costs extra and did not consistently improve routing. It remains
 opt-in. Keep independent measurements when changing hardware or workload.
 No block proving or Lean elaboration is timed in these figures.
+
+### Regenerate the symbolic AIR
+
+From the repository root run
+`python3 Projects/Ziren/ZkmCoreMachine/Trace/extractor/machine.py` and
+`python3 Projects/Ziren/ZkmCoreMachine/Hash/check.py`.
+The first command builds [the Rust selector](../extractor/machine.rs) in a
+fresh pinned checkout and compares both output files byte for byte. The
+second reproduces all six hash modules and the sample with the same symbolic
+printer. Python handles the source pin, workspace and comparisons. Rust
+selects the AIRs, rejects unsupported forms, prints the constraint and
+lookup expressions and writes each trace file. The independent
+[Python interpreter](../air_reference.py) still reads the reviewed files.
