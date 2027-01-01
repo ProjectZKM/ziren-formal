@@ -1,7 +1,9 @@
 //! Dispatch normalized interaction groups through the existing evaluator scheduler.
-use super::{ms, Backend, Chip, Job, Mode, Profile, Res};
+use super::{
+    lookup_capture::{bind, prepare},
+    ms, Backend, Chip, Job, Mode, Profile, Res,
+};
 use std::{
-    collections::BTreeMap,
     fs,
     io::{BufWriter, Write},
     path::Path,
@@ -22,64 +24,6 @@ fn parse(text: &str, width: usize) -> Res<Vec<u32>> {
         return Err("empty lookup input".into());
     }
     Ok(words)
-}
-
-#[derive(Default)]
-struct Counts {
-    sent: u32,
-    receipt: Option<(u32, u32, u32)>,
-}
-
-// The initial batch segment is sorted by (program, shard, raw message).
-// Recompute its counts from the committed columns independently of Python.
-// The remaining rows are labelled controls, checked against the reference.
-fn bind(raw: &str, rows: &[u32]) -> Res<usize> {
-    let mut groups = BTreeMap::new();
-    for line in raw.lines() {
-        if line.starts_with("chip ") {
-            continue;
-        }
-        let mut it = line.split(' ');
-        if it.next() != Some("item") {
-            return Err("malformed lookup capture".into());
-        }
-        let program = it.next().ok_or("missing program")?;
-        let shard = it.next().ok_or("missing shard")?.parse::<u32>()?;
-        let chip = it.next().ok_or("missing chip")?;
-        let mut read = || -> Res<u32> { Ok(it.next().ok_or("short item")?.parse()?) };
-        let (row, slot, send, global, n) = (read()?, read()?, read()?, read()?, read()?);
-        let message = [read()?, read()?, read()?, read()?, read()?];
-        if global != 0 || n == 0 || it.next().is_some() {
-            return Err("expected an active local Byte interaction".into());
-        }
-        let group = groups
-            .entry((program, shard, message))
-            .or_insert_with(Counts::default);
-        if send == 1 && !matches!(chip, "Byte" | "Range") {
-            group.sent = group.sent.checked_add(n).ok_or("count overflow")?;
-            continue;
-        }
-        let table = match (chip, send, slot, message[0]) {
-            ("Byte", 0, index, tag @ 0..=9) if index == tag => 0,
-            ("Range", 0, 0, 10) => 1,
-            _ => return Err("invalid table slot".into()),
-        };
-        if group.receipt.replace((table, row, n)).is_some() {
-            return Err("ambiguous receiver".into());
-        }
-    }
-    let count = groups.len();
-    if count == 0 || count > rows.len() / 9 {
-        return Err("empty or truncated lookup groups".into());
-    }
-    for (i, ((program, shard, message), group)) in groups.into_iter().enumerate() {
-        let (table, slot, n) = group.receipt.ok_or("missing table entry")?;
-        let sample = &rows[i * 9..(i + 1) * 9];
-        if sample[..5] != message || sample[5..] != [table, slot, group.sent, n] {
-            return Err(format!("capture mismatch at {program}/{shard}, group {i}").into());
-        }
-    }
-    Ok(count)
 }
 
 // Compact timing jobs reuse the main ZFR1 decoder, repetition, timing and
@@ -114,6 +58,11 @@ fn benchmark(job: Job<'_>, backend: &mut Backend, rounds: usize) -> Res<()> {
 }
 
 pub(super) fn run(args: &[String]) -> Res<()> {
+    if let [cmd, stage, out] = args {
+        if cmd == "prepare" {
+            return prepare(Path::new(stage), Path::new(out));
+        }
+    }
     let (bench, args) = match args {
         [command, split, rounds, rest @ ..] if command == "bench" || command == "resident" => {
             let parity = match split.as_str() {

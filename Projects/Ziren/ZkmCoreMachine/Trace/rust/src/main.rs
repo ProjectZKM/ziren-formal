@@ -16,6 +16,7 @@ fn ms(t: Instant) -> f64 {
     t.elapsed().as_secs_f64() * 1000.0
 }
 
+mod lookup_capture;
 mod lookup_job;
 mod scheduler;
 use scheduler::{Backend, Mode, Profile};
