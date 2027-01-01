@@ -147,6 +147,15 @@ class Impact(unittest.TestCase):
             with self.subTest(name=name):
                 self.affected(impact.analyze(self.root, self.change(name)), *expected)
 
+    def test_query_fragment_boundaries(self):
+        for name, profiles in impact.FRAGMENTS.items():
+            path = self.root/name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            keys = [key for key, p in self.catalog.items() if p["profile"] in profiles]
+            self.affected(impact.analyze(self.root, self.change(name)), *keys)
+        # A genuinely shared tool must still reach all five profiles.
+        self.assertEqual(impact.FRAGMENTS["tools/transitions/kernel/Meaning.lean.in"], {"Goat", "Metis"})
+
     def test_shared_verification_tools(self):
         (self.root/"tools/solvers").mkdir(parents=True, exist_ok=True)
         pipeline = self.change("tools/solvers/fixture.py")
