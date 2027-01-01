@@ -243,3 +243,15 @@ import Claims
 #print axioms Formal.lowering_program_exact
 #print axioms Formal.lowering_tail
 #print axioms Formal.lowering_compose_tails
+#print axioms Formal.balance_table
+#print axioms Formal.balance_complete
+#print axioms Formal.balance_counts
+#print axioms Formal.balance_exact
+#print axioms Formal.balance_fractions
+#print axioms Formal.balance_fingerprint
+#print axioms Formal.balance_sound
+#print axioms Formal.machine_logup_complete
+#print axioms Formal.machine_logup
+#print axioms Formal.machine_logup_quintic
+#print axioms Formal.machine_checked
+#print axioms Formal.lowering_checked

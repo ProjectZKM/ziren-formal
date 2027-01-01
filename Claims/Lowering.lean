@@ -2,6 +2,7 @@ module
 
 public import Projects.Ziren.ZkmRecursionCore.Proofs.Sample
 public import Projects.Ziren.ZkmRecursionCore.Proofs.Tails
+public import Projects.Ziren.ZkmRecursionCore.Proofs.Balance
 
 /-! Claims about the compiler from builder operations to recursion instructions. -/
 open Spec.Ziren Spec.Ziren.Machine zkm_recursion_core zkm_recursion_core.compiler
@@ -35,6 +36,19 @@ public theorem lowering_memory (h : compile prog = some out)
     ∃ mem : Base → Block Base, (∀ op ∈ out.program, op.holds hash (digest v) mem) ∧
       ∀ ir ∈ prog, ir.holds hash (digest v) (out.values mem) out.live :=
   lowering_sound h few v rows valid balanced same
+
+/-- The balance premise of `lowering_memory` replaced by the lookup check: satisfying
+rows that carry a compiled program and pass on more challenges than unbalanced rows
+can execute every builder operation on the register values. -/
+public theorem lowering_checked {E : Type} [Field E] [Fintype E] [DecidableEq E]
+    (cast : Base →+* E) (h : compile prog = some out)
+    (few : out.state.log.length < KoalaBear.fieldSize) (v : Nat → Base) (rows : List Row)
+    (valid : ∀ r ∈ rows, r.Valid v) (same : (program rows).Perm out.program)
+    (many : (lookups rows - 1) * (4 * Fintype.card E ^ 3) <
+      Finset.card {x : E × (Fin seedDim → E) | Accepts cast rows x.1 x.2}) :
+    ∃ mem : Base → Block Base, (∀ op ∈ out.program, op.holds hash (digest v) mem) ∧
+      ∀ ir ∈ prog, ir.holds hash (digest v) (out.values mem) out.live :=
+  Proofs.Ziren.ZkmRecursionCore.lowering_checked cast h few v rows valid same many
 
 /-- For a compiled program in fitting rows, satisfying balanced rows exist if
 and only if the instructions hold on some memory. -/

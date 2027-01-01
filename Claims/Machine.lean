@@ -2,6 +2,7 @@ module
 
 public import Projects.Ziren.ZkmRecursionCore.Proofs.Example
 public import Projects.Ziren.ZkmRecursionCore.Proofs.HashSample
+public import Projects.Ziren.ZkmRecursionCore.Proofs.Balance
 
 /-! Claims about the chips of the recursion machine. -/
 open Spec.Ziren.Machine zkm_recursion_core Proofs.Ziren.ZkmRecursionCore
@@ -34,6 +35,46 @@ public theorem machine_exact (v : Nat → Base) (frames : List Frame) (fits : �
       (∀ r ∈ rows, r.Valid v) ∧ Balanced rows) ↔
     ∃ mem : Base → Block Base, ∀ op ∈ instructions frames, op.holds hash (digest v) mem :=
   machine_iff v frames fits counted once few
+
+section Lookup
+variable {E : Type} [Field E] (cast : Base →+* E)
+
+/-- Balanced rows pass the lookup check wherever the denominators are nonzero. -/
+public theorem machine_logup_complete (rows : List Row) (balanced : Balanced rows) (α : E)
+    (seed : Fin seedDim → E)
+    (nz : ∀ x ∈ rows.flatMap (Row.entries cast), denominator cast α seed x.2 ≠ 0) :
+    Accepts cast rows α seed :=
+  accepts_balanced cast rows balanced α seed nz
+
+variable [Fintype E] [DecidableEq E]
+
+/-- Rows whose memory argument does not balance pass the lookup check on at most
+`(n - 1) * 4 * |E| ^ 3` of the `|E| ^ 4` challenges, where `n` is the number of lookups. -/
+public theorem machine_logup (rows : List Row) (unbalanced : ¬ Balanced rows) :
+    Finset.card {x : E × (Fin seedDim → E) | Accepts cast rows x.1 x.2} ≤
+      (lookups rows - 1) * (4 * Fintype.card E ^ 3) :=
+  accepts_count cast rows unbalanced
+
+/-- Over the quintic extension and for at most `2 ^ 32` lookups, that is less than a
+`2 ^ -120` fraction of the challenges. -/
+public theorem machine_logup_quintic (card : Fintype.card E = 2130706433 ^ 5) (rows : List Row)
+    (size : lookups rows ≤ 2 ^ 32) (unbalanced : ¬ Balanced rows) :
+    Finset.card {x : E × (Fin seedDim → E) | Accepts cast rows x.1 x.2} * 2 ^ 120 <
+      Fintype.card E ^ 4 :=
+  accepts_quintic cast card rows size unbalanced
+
+/-- The balance premise of `machine_memory` replaced by the lookup check: satisfying
+rows that pass on more challenges than unbalanced rows can execute all instructions
+on one memory. -/
+public theorem machine_checked (v : Nat → Base) (rows : List Row)
+    (valid : ∀ r ∈ rows, r.Valid v) (once : ((program rows).flatMap Op.outputs).Nodup)
+    (few : ((program rows).map Op.demand).sum < KoalaBear.fieldSize)
+    (many : (lookups rows - 1) * (4 * Fintype.card E ^ 3) <
+      Finset.card {x : E × (Fin seedDim → E) | Accepts cast rows x.1 x.2}) :
+    ∃ mem : Base → Block Base, ∀ op ∈ program rows, op.holds hash (digest v) mem :=
+  Proofs.Ziren.ZkmRecursionCore.machine_checked cast v rows valid once few many
+
+end Lookup
 
 /-- A program with an entry in all nine chips satisfies every premise. -/
 public theorem machine_example :

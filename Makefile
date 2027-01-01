@@ -220,6 +220,12 @@ check-all: check-recursion-machine-negative
 check-recursion-machine-negative:
 	python3 Projects/Ziren/ZkmRecursionCore/negative.py
 
+.PHONY: check-balance
+check: check-balance
+check-balance: build
+	lake build +Claims.Balance +Claims.Machine +Claims.Lowering
+	lake env python3 Projects/Ziren/ZkmRecursionCore/balance.py
+
 .PHONY: check-circuits check-circuits-hax
 check: check-circuits
 check-circuits: build

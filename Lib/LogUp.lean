@@ -33,6 +33,15 @@ namespace Lib.LogUp
 
 variable {F : Type} [Field F]
 
+/-- Group a sum of fractions by the key of the denominator. -/
+theorem sum_div_fiberwise {ι K : Type} [DecidableEq K] (s : Finset ι) (m : ι → F) (f : ι → K)
+    (g : K → F) :
+    ∑ i ∈ s, m i / g (f i) = ∑ k ∈ s.image f, (∑ i ∈ s with f i = k, m i) / g k := by
+  rw [← sum_fiberwise_of_maps_to (g := f) (t := s.image f) fun i hi => mem_image_of_mem f hi]
+  refine sum_congr rfl fun k _ => ?_
+  rw [div_eq_mul_inv, sum_mul]
+  exact sum_congr rfl fun i hi => by rw [(mem_filter.mp hi).2, div_eq_mul_inv]
+
 /-! ## Sum of fractions with fixed keys -/
 
 section Fractions
@@ -84,11 +93,8 @@ theorem numerator_ne_zero (s : Finset ι) (m f : ι → F) {k : F} (h : net s m 
 /-- Away from the poles, the sum of fractions is the numerator over the common denominator. -/
 theorem sum_mul_prod (s : Finset ι) (m f : ι → F) (α : F) (h : ∀ i ∈ s, α + f i ≠ 0) :
     (∑ i ∈ s, m i / (α + f i)) * ∏ k ∈ s.image f, (α + k) = (numerator s m f).eval α := by
-  have key : ∑ i ∈ s, m i / (α + f i) = ∑ k ∈ s.image f, net s m f k / (α + k) := by
-    rw [← sum_fiberwise_of_maps_to (g := f) (t := s.image f) fun i hi => mem_image_of_mem f hi]
-    refine sum_congr rfl fun k _ => ?_
-    rw [net, div_eq_mul_inv, sum_mul]
-    exact sum_congr rfl fun i hi => by rw [(mem_filter.mp hi).2, div_eq_mul_inv]
+  have key : ∑ i ∈ s, m i / (α + f i) = ∑ k ∈ s.image f, net s m f k / (α + k) :=
+    sum_div_fiberwise s m f fun k => α + k
   rw [key, sum_mul, numerator, eval_finsetSum]
   refine sum_congr rfl fun k hk => ?_
   obtain ⟨i, hi, rfl⟩ := mem_image.mp hk
@@ -132,6 +138,54 @@ def eqWeight : List F → ℕ → F
 /-- Inner product of the equality table of the seed with the slots of a message. -/
 def fingerprint (seed : List F) (v : ℕ → F) : F :=
   ∑ i ∈ range (2 ^ seed.length), eqWeight seed i * v i
+
+/-- The table built by doubling, one coordinate at a time. Each entry is multiplied
+by `1 - r` and its copy in the new upper half by `r`. -/
+def eqTable (seed : List F) : List F :=
+  seed.foldl (fun t r => t.map (· * (1 - r)) ++ t.map (· * r)) [1]
+
+theorem eqWeight_append (pre : List F) (r : F) : ∀ i, i < 2 ^ pre.length →
+    eqWeight (pre ++ [r]) i = eqWeight pre i * (1 - r) ∧
+      eqWeight (pre ++ [r]) (2 ^ pre.length + i) = eqWeight pre i * r := by
+  induction pre with
+  | nil =>
+    intro i hi
+    have i0 : i = 0 := by simpa using hi
+    subst i0
+    simp [eqWeight]
+  | cons a pre ih =>
+    intro i hi
+    rw [List.length_cons, pow_succ] at hi
+    have h := ih (i / 2) (by omega)
+    have m : (2 ^ (pre.length + 1) + i) % 2 = i % 2 := by rw [pow_succ]; omega
+    have q : (2 ^ (pre.length + 1) + i) / 2 = 2 ^ pre.length + i / 2 := by rw [pow_succ]; omega
+    simp only [List.cons_append, eqWeight, List.length_cons, m, q, h.1, h.2]
+    constructor <;> ring
+
+/-- The doubling loop lists the weights in index order. -/
+theorem eqTable_eq (seed : List F) :
+    eqTable seed = (List.range (2 ^ seed.length)).map (eqWeight seed) := by
+  have gen : ∀ seed pre : List F,
+      seed.foldl (fun t r => t.map (· * (1 - r)) ++ t.map (· * r))
+          ((List.range (2 ^ pre.length)).map (eqWeight pre)) =
+        (List.range (2 ^ (pre ++ seed).length)).map (eqWeight (pre ++ seed)) := by
+    intro seed
+    induction seed with
+    | nil => intro pre; simp
+    | cons r seed ih =>
+      intro pre
+      have step : ((List.range (2 ^ pre.length)).map (eqWeight pre)).map (· * (1 - r)) ++
+          ((List.range (2 ^ pre.length)).map (eqWeight pre)).map (· * r) =
+          (List.range (2 ^ (pre ++ [r]).length)).map (eqWeight (pre ++ [r])) := by
+        rw [List.length_append, List.length_singleton, pow_succ, mul_two, List.range_add,
+          List.map_append, List.map_map, List.map_map, List.map_map]
+        congr 1 <;> apply List.map_congr_left <;> intro i hi
+        · simp [(eqWeight_append pre r i (List.mem_range.mp hi)).1]
+        · simp [(eqWeight_append pre r i (List.mem_range.mp hi)).2]
+      rw [List.foldl_cons, step, ih (pre ++ [r])]
+      simp
+  have h := gen seed []
+  simpa [eqTable, eqWeight] using h
 
 theorem sum_range_two_mul (g : ℕ → F) :
     ∀ n, ∑ i ∈ range (2 * n), g i = ∑ j ∈ range n, (g (2 * j) + g (2 * j + 1))
@@ -349,13 +403,25 @@ def weight (xs : List (F × M)) (μ : M) : F := (xs.map fun x => if x.2 = μ the
 def Passes (xs : List (F × M)) (den : M → F) : Prop :=
   (∀ x ∈ xs, den x.2 ≠ 0) ∧ (xs.map fun x => x.1 / den x.2).sum = 0
 
-instance [DecidableEq F] (xs : List (F × M)) (den : M → F) : Decidable (Passes xs den) := by
-  unfold Passes; infer_instance
+instance [DecidableEq F] (xs : List (F × M)) (den : M → F) : Decidable (Passes xs den) :=
+  inferInstanceAs (Decidable ((∀ x ∈ xs, den x.2 ≠ 0) ∧ (xs.map fun x => x.1 / den x.2).sum = 0))
 
 theorem sum_map_getElem {α : Type} (xs : List α) (g : α → F) :
     (xs.map g).sum = ∑ i : Fin xs.length, g xs[i] := by
   rw [← List.sum_ofFn]
   exact congrArg List.sum (List.ofFn_getElem_eq_map xs g).symm
+
+/-- Entries whose total multiplicities all vanish pass the check wherever the
+denominators are nonzero. -/
+theorem passes_of_balanced (xs : List (F × M)) (den : M → F) (nz : ∀ x ∈ xs, den x.2 ≠ 0)
+    (balanced : ∀ μ, weight xs μ = 0) : Passes xs den := by
+  refine ⟨nz, ?_⟩
+  rw [sum_map_getElem]
+  refine (sum_div_fiberwise univ (fun i : Fin xs.length => xs[i].1) (fun i => xs[i].2) den).trans ?_
+  refine sum_eq_zero fun μ _ => ?_
+  have h := balanced μ
+  rw [weight, sum_map_getElem, ← sum_filter] at h
+  rw [h, zero_div]
 
 section Counts
 variable (p : ℕ) [CharP F p]
