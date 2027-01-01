@@ -36,21 +36,23 @@ SECTIONS = {
     "Lowering": ("lowering", FIELD),
     "Compiled": ("compiled", " zkm_recursion_core.compiler"),
     "Folded": ("folded", FIELD),
+    "Lookups": ("lookups", " zkm_recursion_core.fraction zkm_recursion_core.fraction.Term"),
 }
 # Modules that import a model in place of the machine.
-SOURCES = {"Compiled": "Model.Compiler"}
+SOURCES = {"Compiled": "Model.Compiler", "Lookups": "Model.Fraction"}
 # Rust driver, package and binary.
 DRIVERS = [
     ("chips.rs", "zkm-recursion-core", "formal-chips"),
     ("lowering.rs", "zkm-recursion-compiler", "formal-lowering"),
     ("compiled.rs", "zkm-recursion-compiler", "formal-compiled"),
     ("folded.rs", "zkm-recursion-circuit", "formal-folded"),
+    ("lookups.rs", "zkm-recursion-circuit", "formal-lookups"),
 ]
 PACKAGES = {"zkm-recursion-core": "core", "zkm-recursion-compiler": "compiler",
             "zkm-recursion-circuit": "circuit"}
 # Modules that a driver shares with another one.
 SHARED = {"chips.rs": "symbolic.rs", "compiled.rs": "print.rs", "folded.rs": "stream.rs",
-          "folders.rs": "stream.rs"}
+          "folders.rs": "stream.rs", "lookups.rs": "stream.rs"}
 
 
 def probe(repo, drivers=DRIVERS, *, rejection=None, observed=None):
