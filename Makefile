@@ -685,3 +685,9 @@ verify-generated-evidence:
 	lake build +Lib.SmtEval +Projects.Hyperliquid.Rules.Meaning +Projects.Hyperliquid.Semantics.Emit
 	python3 tools/reports/claim_evidence.py
 	lake env python3 tools/solvers/kernel/generated.py
+
+.PHONY: check-lean-dependencies
+check-lean-dependencies:
+	python3 tools/reports/test_lean_dependencies.py
+	python3 tools/reports/claim_evidence.py
+	lake env python3 -m tools.reports.lean_dependencies

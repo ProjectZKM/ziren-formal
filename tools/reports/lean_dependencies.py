@@ -128,3 +128,28 @@ def compare(before: dict, after: dict) -> dict:
                            if old[s]["fingerprint"] != new[s]["fingerprint"]),
         "affected": sorted(s for s in a.keys() | b.keys() if a.get(s) != b.get(s)),
     }
+
+
+def main():
+    import argparse
+    from tempfile import TemporaryDirectory
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path.cwd())
+    parser.add_argument("--output", type=Path, default=Path(".work/dependencies.json"))
+    args = parser.parse_args()
+    catalog = properties.load(args.root)
+    graph = extract(args.root)
+    graph["properties"] = {k: {"fingerprint": p["fingerprint"], "claims": p["claims"]}
+                           for k,p in catalog.items()}
+    if not all(graph["symbols"][n]["bodyHash"] for n in graph["targets"]):
+        raise ValueError("unavailable theorem proof")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=args.output.parent) as tmp:
+        staged = Path(tmp)/"graph.json"
+        staged.write_text(json.dumps(graph, sort_keys=True)+"\n")
+        staged.replace(args.output)
+    print(len(graph["targets"]), "claims,", len(graph["symbols"]), "reachable declarations")
+
+
+if __name__ == "__main__":
+    main()
