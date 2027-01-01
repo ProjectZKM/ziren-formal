@@ -121,7 +121,18 @@ def run(args):
             data["syntax"] = local_symbols.enrich(args.checkout or root, data)
         else:
             data = source_impact(root, args.checkout, data)
-        data["plan"] = plan.plan(root, data, checkout=args.checkout,
+        request, directory = data, args.checkout
+        if args.repository and args.repository != paths.LOCAL and args.receipt:
+            from . import upstream_run
+            try:
+                upstream_run.origin(args.checkout, args.repository)
+                revision = impact._git(root, "rev-parse", "HEAD").decode().strip()
+                request = upstream_run.project_plan(revision, data, properties.load(root))
+                directory = None
+                data["source_plan"] = request["source"]
+            except (ValueError, OSError, KeyError) as exc:
+                data["warnings"].append(str(exc))
+        data["plan"] = plan.plan(root, request, checkout=directory,
                                  receipt=args.receipt, expected=args.receipt_sha256,
                                  audit=args.audit, audit_expected=args.audit_sha256)
         return data
@@ -289,6 +300,8 @@ def main():
     verify = commands.add_parser("verify", parents=[common], help="run registered checks in this trusted checkout")
     verify.add_argument("--commit")
     verify.add_argument("--base")
+    verify.add_argument("--repository", help="compare upstream commits at the registered pin")
+    verify.add_argument("--checkout", type=Path, help="read-only upstream Git checkout")
     verify.add_argument("--output", type=Path)
     verify.add_argument("--full", action="store_true")
     for action in (verify, impact):
@@ -314,6 +327,11 @@ def main():
         print("Audited", len({n for p in data["proofs"].values() for n in p}), "claims",
               data["commit"], data["audit"], data["audit_sha256"])
     elif args.command == "verify":
+        if "source" in data:
+            source = data["source"]
+            print("Upstream", source["repository"], source["base"], source["target"])
+            print("Registered source coverage", source["scope"], "overall impact", source["impact"])
+            print("Binding", source["binding"]["kind"], "formal revision", data["commit"])
         display_plan(data["plan"])
         print(data["status"], data["seconds"], "seconds", data["receipt"], data["receipt_sha256"])
     elif args.command == "impact":
