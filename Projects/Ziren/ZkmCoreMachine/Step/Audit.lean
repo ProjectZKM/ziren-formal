@@ -1,6 +1,7 @@
 import Projects.Ziren.ZkmCoreMachine.Step.Rows
 import Projects.Ziren.ZkmCoreMachine.Step.Branch
 import Projects.Ziren.ZkmCoreMachine.Step.Jump
+import Projects.Ziren.ZkmCoreMachine.Step.Program
 
 open ZirenDet.Step
 
@@ -96,3 +97,9 @@ open ZirenDet.Step
 #print axioms jump_step
 #print axioms jumpi_step
 #print axioms jumpdirect_step
+#print axioms encode_eq
+#print axioms padding_eq
+#print axioms table_iff
+#print axioms generated_mem
+#print axioms generated_table
+#print axioms generated_context
