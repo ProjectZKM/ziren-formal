@@ -83,7 +83,7 @@ def project_plan(commit, source, catalog):
             and scope.get("project") == project and source["pins"] == [source["commit"]]
             and source["base"] and all(catalog[k]["sources"][repo] == source["commit"] for k in owners)):
         raise ValueError("unresolved upstream identity or registration")
-    fallback = scope.get("status") != "complete"
+    fallback = scope.get("status") != "complete" or bool(scope.get("unresolved"))
     if fallback:
         selected = family
     rows = []
@@ -95,7 +95,9 @@ def project_plan(commit, source, catalog):
                 source=dict(project=project, repository=repo, base=source["base"], target=source["commit"],
                             impact=source["status"], scope=scope.get("status", "unknown"),
                             fallback=fallback, recheck=sorted(selected),
-                            gaps=source["unknown"], reasons=scope.get("reasons", [])))
+                            gaps=source["unknown"], reasons=scope.get("reasons", []),
+                            inputs=scope.get("inputs", []), excluded=scope.get("excluded", []),
+                            unresolved=scope.get("unresolved", [])))
 
 
 def prepare(root, checkout, revision, base, repository, commit):
