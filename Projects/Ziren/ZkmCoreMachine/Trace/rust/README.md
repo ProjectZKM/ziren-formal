@@ -35,7 +35,7 @@ python3 benchmark.py "$STAGE" "$OUT" --rounds 7 --factor 4
 
 Arguments specify stage, new batch directory, backend, CPU workers, seed,
 rounds and largest power-of-two repetition factor. Zero rounds runs only the
-audit. Explicit CUDA errors fail the run. With `auto`, CPU is used in a
+audit. Explicit CUDA errors fail the run. With `auto`, CPU is used without a matching profile, in a
 CPU-only build or if CUDA initialization fails. After device selection,
 runtime errors always propagate. The CUDA binary requires the runtime library
 at startup. The CPU-only binary works without the toolkit or a driver.
@@ -67,3 +67,41 @@ at startup. The CPU-only binary works without the toolkit or a driver.
 - The benchmark does not authenticate stage provenance. Retain the input
   hashes, tool versions and native extraction logs. These tests do not
   establish cross-row consistency, transaction throughput or proof speed.
+
+## Selecting a device
+
+```sh
+# An explicit mode times only the requested backend.
+target/release/zf-trace --device cpu "$STAGE" "$OUT/cpu" 1 20261231 7 16
+# Run these commands on an allocated GPU using a CUDA-enabled build.
+python3 experiment.py "$STAGE" "$OUT/calibration" --workers 1 --rounds 9 --factor 256
+target/release/zf-trace --device auto --profile "$OUT/calibration/costs.txt" "$STAGE" "$OUT/auto" 1 20261231 7 16
+target/release/zf-trace --device both "$STAGE" "$OUT/both" 1 20261231 0 1
+```
+
+- CPU and CUDA always check the original reference. The untimed control
+  preparation in a CUDA audit also computes CPU values for the mutation
+  report. Mode `both` compares every word on every call. A difference
+  writes the first mismatched input, output offset and both values to
+  `difference.json` and stops. Explicit CUDA and dual runs fail without
+  a device. No path retries a divergent result on another backend.
+- The default for `auto` is CPU without a cost sample. A profile contains
+  `zf-row-cost-v1 WORKERS` and rows of `CHIP COUNT CPU_NS GPU_NS`. For sizes
+  in [COUNT, 2 × COUNT), use the largest matching count for this chip.
+  Select CUDA only when the median GPU cost beats CPU by more than 5%.
+  Initialize lazily and record initialization failure as `cuda_unavailable`.
+  Timing profiles are local performance hints. Regenerate after changing
+  device, host, CPU affinity or compiler. They never supply reference values.
+- Calibration uses even-numbered source rows. The holdout uses odd ones,
+  retaining the same split for all mutations of one source. Only timings
+  of real batches and their repetitions enter the profile. The complete
+  audit and text stage always check all records. The all-rows series
+  overlaps training. CPU, CUDA, auto and both consume byte-identical
+  benchmark batches within each split.
+- `comparison.json` separates test and all-rows results. It includes three
+  new-process audits per mode with warm OS caches, startup, a warmup per
+  shape, medians, extrema and selected devices. A miss counts a choice
+  differing from the lower CPU/CUDA median, even in the tie margin.
+  Signed differences include run-to-run noise. GPU initialization can
+  outweigh steady-state savings for one-off work. The measured bands
+  apply only to the stated inputs and machine.
