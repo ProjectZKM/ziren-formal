@@ -1,4 +1,4 @@
-"""Run with --stage PATH to include every row of the native SHA replay fixture."""
+"""Use --stage PATH for SHA, or --stage PATH --machine for Jump and MemoryBump."""
 import argparse
 from pathlib import Path
 import sys
@@ -37,8 +37,9 @@ class ReferenceTests(unittest.TestCase):
 
     def test_shape_and_bounds(self):
         for chip, width, words, accepted in [("ShaExtend", 166, 675, 1),
-                                              ("ShaCompress", 249, 1391, 0)]:
-            evaluate = air._build(chip, (air.GENERATED / f"{chip}.lean").read_text(), set())
+                                              ("ShaCompress", 249, 1391, 0),
+                                              ("Jump", 50, 216, 0), ("MemoryBump", 14, 78, 1)]:
+            evaluate = air._build(chip, air.source_path(chip).read_text(), set())
             out = evaluate([0] * width)
             self.assertEqual(len(out), words)
             self.assertEqual(out[-1], accepted)
@@ -57,18 +58,24 @@ class ReferenceTests(unittest.TestCase):
                     air.load(root, chip)
 
 
-def fixture_tests(stage):
+def fixture_tests(stage, machine):
+    groups = {
+        "Jump": ["top", "Jump_is_jump", "Jump_is_jumpi", "Jump_is_jumpdirect"],
+        "MemoryBump": ["MemoryBump"],
+    } if machine else {
+        "ShaExtend": ["ShaExtend"],
+        "ShaCompress": ["top", "ShaCompress_is_initialize", "ShaCompress_is_compression",
+                        "ShaCompress_is_finalize"],
+    }
+
     class NativeRows(unittest.TestCase):
         def test_native_rows(self):
             directory = stage / "rows"
             table = air.compare.byte_table(directory / "byte_table")
-            for chip, (_, count, *_) in air.SHAPES.items():
+            for chip, modules in groups.items():
+                count = air.SHAPES[chip][1]
                 evaluate = air.load(stage, chip)
                 checked = 0
-                modules = ["ShaExtend"] if chip == "ShaExtend" else [
-                    "top", "ShaCompress_is_initialize", "ShaCompress_is_compression",
-                    "ShaCompress_is_finalize",
-                ]
                 for module in modules:
                     path = directory / f"{chip}.{module}.main"
                     raw = path.with_suffix(".rust").read_text().splitlines()
@@ -94,9 +101,9 @@ def fixture_tests(stage):
                             if shape == "send:Memory:local:7":
                                 bounded &= all(values[0] * x % air.P <= 255 for x in values[4:])
                         accepted = constraints_ok and bounded and all(bits)
-                        # ShaCompress.top only checks the constraint projection.
+                        # The selector-only top module checks the constraint projection.
                         # The full verdict must still include native lookup checks.
-                        projected = path.name == "ShaCompress.top.main"
+                        projected = module == "top"
                         self.assertEqual(int(verdict.split(" |")[0]),
                                          constraints_ok if projected else accepted)
                         expected.extend(bits)
@@ -112,7 +119,10 @@ def fixture_tests(stage):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--stage", type=Path)
+    parser.add_argument("--machine", action="store_true")
     args, remaining = parser.parse_known_args()
+    if args.machine and not args.stage:
+        parser.error("--machine requires --stage")
     if args.stage:
-        NativeRows = fixture_tests(args.stage)
+        NativeRows = fixture_tests(args.stage, args.machine)
     unittest.main(argv=[sys.argv[0], *remaining])
