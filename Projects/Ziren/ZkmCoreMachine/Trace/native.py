@@ -242,17 +242,12 @@ def check(stage, args):
     if args.selected_rows:
         require(requested, "--selected-rows requires at least one --chip")
     started = time.time()
-    if (stage / "rows/summary").exists():
-        # A stage kept by --stage: reuse its rows and compiled support modules.
-        env = dict(os.environ, LEAN_NUM_THREADS="1",
-                   LEAN_PATH=os.pathsep.join((str(stage), os.environ["LEAN_PATH"])))
-    else:
+    upstream = None
+    if not (stage / "rows/summary").exists():
         unpack(stage)
         upstream = extract(stage, args.cap, args.mutations, args.seed,
                            requested if args.selected_rows else (), args.picus_profile)
         print(f"PASS traced the programs in {time.time() - started:.0f} s", flush=True)
-        env = prepare(stage, upstream)
-    table = compare.byte_table(stage / "rows/byte_table")
     chips = sorted(p.stem for p in (stage / "columns").glob("*.json"))
     if requested:
         require(set(requested) <= set(chips), "Unknown Trace chip")
@@ -261,6 +256,21 @@ def check(stage, args):
     if selection.exists():
         require(set(chips) <= set(selection.read_text().splitlines()),
                 "Requested checks exceed retained row selection")
+
+    def project():
+        if upstream is None:
+            # Retained rows have their own compiled Picus modules.
+            env = dict(os.environ, LEAN_NUM_THREADS="1",
+                       LEAN_PATH=os.pathsep.join((str(stage), os.environ["LEAN_PATH"])))
+        else:
+            env = prepare(stage, upstream)
+        projections(stage, args, env, chips, started)
+
+    check_rows(stage, chips, args, project)
+
+
+def projections(stage, args, env, chips, started):
+    table = compare.byte_table(stage / "rows/byte_table")
     report = compare.Report((stage / "rows/summary").read_text())
 
     def work(chip):
@@ -283,28 +293,35 @@ def check(stage, args):
     if not args.chip and not report.failures:
         controls(stage, env, table)
     report.finish(time.time() - started, partial=bool(args.chip or args.module))
-    check_complete(stage, chips, args)
 
 
-def check_complete(stage, chips, args):
-    """Audit the complete rows in addition to the Picus projections."""
-    if args.module:
-        return
+def check_rows(stage, chips, args, project):
+    """Build full-row support alongside one projection worker, within the two-worker limit."""
     pinned = (args.cap, args.mutations, args.seed) == (192, 256, 20261231)
     sha = "ShaCompress" in chips
     machine = pinned and {"Jump", "MemoryBump"}.issubset(chips)
-    if sha or machine:
-        import full
-        # Both audits use exactly this local Lean dependency graph. Never load
-        # support objects from another invocation or a retained row directory.
-        with TemporaryDirectory(prefix="full-", dir=stage / "rows") as directory:
-            tmp = Path(directory)
+    if args.module or not (sha or machine):
+        project()
+        return
+
+    import full
+    # The independent module trees have different roots and LEAN_PATHs.
+    # Join both tasks before any concrete proof can publish a full-row result.
+    with TemporaryDirectory(prefix="full-", dir=stage / "rows") as directory:
+        tmp = Path(directory)
+        if args.workers == 1 and args.proof_workers == 2:
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                building = pool.submit(full.build, tmp)
+                project()
+                support = building.result()
+        else:
+            project()
             support = full.build(tmp)
-            if sha:
-                full.check(stage, tmp, support, pinned, args.proof_workers)
-            if machine:
-                import machine_full
-                machine_full.check(stage / "rows", tmp, support, args.proof_workers)
+        if sha:
+            full.check(stage, tmp, support, pinned, args.proof_workers)
+        if machine:
+            import machine_full
+            machine_full.check(stage / "rows", tmp, support, args.proof_workers)
 
 
 if __name__ == "__main__":
@@ -316,7 +333,7 @@ if __name__ == "__main__":
     parser.add_argument("--picus-profile", choices=("dev", "fast", "trace"), default="dev",
                         help="Cargo configuration for fresh Picus captures")
     parser.add_argument("--proof-workers", type=int, choices=(1, 2), default=1,
-                        help="parallel Lean audits after row evaluation (default: one)")
+                        help="parallel Lean audits and support builds (default: one)")
     parser.add_argument("--chip", action="append", help="evaluate only this chip (repeatable)")
     parser.add_argument("--selected-rows", action="store_true",
                         help="collect witness and mutation files only for requested chips")
