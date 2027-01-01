@@ -69,6 +69,8 @@ impl Profile {
             let chip = match *name {
                 "ShaExtend" => Chip::ShaExtend,
                 "ShaCompress" => Chip::ShaCompress,
+                "Jump" => Chip::Jump,
+                "MemoryBump" => Chip::MemoryBump,
                 _ => return Err("unknown profile chip".into()),
             };
             let (rows, cpu_ns, gpu_ns) = (n.parse()?, c.parse()?, g.parse()?);

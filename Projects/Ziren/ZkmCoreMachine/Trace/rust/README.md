@@ -135,3 +135,27 @@ on one allocated GPU. It reports startup, the first amortized request,
 subsequent checks, in-process latency and pipe round trips separately.
 Compare per-mode medians for the same split, group and factor. Differences
 near the crossover can change sign across runs.
+
+## CPU instructions and local memory
+
+Select `--machine` to run Jump and MemoryBump. Generate a separate corpus
+with `--chip Jump --chip MemoryBump` in the same native command as
+[the SHA replay](REPLAY.md). The default two SHA chips remain available.
+
+```sh
+python3 ../extractor/machine.py
+python3 tests/test_air_reference.py --stage "$STAGE" --machine
+cargo run --release --locked --offline --example replay -- "$STAGE" --machine
+cargo run --release --locked --offline --example mutations -- "$STAGE" 20261231 --machine
+target/release/zf-trace --machine --device both "$STAGE" "$OUT/machine" 1 20261231 0 1
+python3 resident.py "$STAGE" "$OUT/pair" --machine --rounds 12 --factor 256
+```
+
+The four-mode run requires the CUDA build described above. The interpreter
+and both compiled evaluators use the column order of the original chip.
+Calibration uses 11 even-index Jump rows and 88 odd-index MemoryBump rows.
+The holdout has 11 and 95 rows respectively. Selecting the smaller half for
+training bounds the lowest comparison size. The corpus also includes
+specializations and mutations. Jump.top checks a projection in Lean and
+reports disagreements with the complete native lookup decision separately.
+This comparison covers neither the entire CPU nor global memory consistency.
