@@ -1,0 +1,280 @@
+{
+  "binding": {
+    "profile": "foundry-single-graph-v1",
+    "source": "3fff0bc2aa2bf791a91fca0a3c4f0a695eee0a24",
+    "chain": 2345,
+    "gateway": "0xc7183455a4c133ae270771860664b6b7ec320bb1",
+    "gatewayCode": "0x7b623637d40fbf359f6ad622ded12301da0e81ac4e6abbfc4c8f9bba0fa5e17a",
+    "stake": "0x03a6a84cd762d9707a21605b548aaab891562aab",
+    "stakeCode": "0x5416bd5463b5a57815d16dc4114a34ebb1895ce92d3bdc31ef4670555ba4cdd7",
+    "token": "0xf62849f9a0b5bf2913b396098f7c7019b51a820a",
+    "tokenCode": "0x6240d03f73e6d1d51b059163f64b39987b6031cc6810a7c0db5c72431e07433a",
+    "operator": "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf"
+  },
+  "initial": [
+    0,
+    0,
+    1000000000000000000,
+    1000000000000000000,
+    1000000000000000000,
+    0,
+    0
+  ],
+  "evidence": {
+    "fixture": 0,
+    "headers": "recorded",
+    "committee": "fixture",
+    "registration": "fixture",
+    "responseWindow": "elapsed",
+    "token": "exact"
+  },
+  "calls": [
+    {
+      "index": 0,
+      "block": 1000,
+      "call": "request",
+      "amount": 0,
+      "sender": "0x000000000000000000000000000000000000000d",
+      "target": "0xc7183455a4c133ae270771860664b6b7ec320bb1",
+      "calldataHash": "0x7f2b6aad3d495aacfab2f51007820525c41243ec20a752ab33262b4fb899b583",
+      "observed": [
+        1,
+        0,
+        1,
+        1000000000000000000,
+        1000000000000000000,
+        1000000000000000000,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 1,
+      "block": 1000,
+      "call": "answer",
+      "amount": 0,
+      "sender": "0xcdef6f23a26f960b53468f497967ce74c026af52",
+      "target": "0xc7183455a4c133ae270771860664b6b7ec320bb1",
+      "calldataHash": "0xe500bb1532fd7235b72c6726437d026dcf0a1eb9b1c13f518d4c7ad8e2f19823",
+      "observed": [
+        1,
+        0,
+        1,
+        1000000000000000000,
+        1000000000000000000,
+        1000000000000000000,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 2,
+      "block": 1201,
+      "call": "pegin",
+      "amount": 0,
+      "sender": "0xcdef6f23a26f960b53468f497967ce74c026af52",
+      "target": "0xc7183455a4c133ae270771860664b6b7ec320bb1",
+      "calldataHash": "0xcb25b8e6c755729703ee3f2efdba0d0affc6e4eddfc057cd76dcadda97a7da00",
+      "observed": [
+        1,
+        0,
+        2,
+        1000000000000000000,
+        1000000000000000000,
+        1000000000000000000,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 3,
+      "block": 1201,
+      "call": "graph",
+      "amount": 0,
+      "sender": "0xcdef6f23a26f960b53468f497967ce74c026af52",
+      "target": "0xc7183455a4c133ae270771860664b6b7ec320bb1",
+      "calldataHash": "0xea3f34ca578860c1861eda44aef75bdc40144404c5fed087202166e8499e8aed",
+      "observed": [
+        1,
+        0,
+        2,
+        1000000000000000000,
+        1000000000000000000,
+        1000000000000000000,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 4,
+      "block": 1201,
+      "call": "init",
+      "amount": 0,
+      "sender": "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf",
+      "target": "0xc7183455a4c133ae270771860664b6b7ec320bb1",
+      "calldataHash": "0xa260495d9620eda3a7020c206e11f85004368b127b2bb7b26bc9f5b62d2209c8",
+      "observed": [
+        1,
+        2,
+        4,
+        1000000000000000000,
+        1000000000000000000,
+        1000000000000000000,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 5,
+      "block": 1201,
+      "call": "cancel",
+      "amount": 0,
+      "sender": "0x7fa9385be102ac3eac297483dd6233d62b3e1496",
+      "target": "0xc7183455a4c133ae270771860664b6b7ec320bb1",
+      "calldataHash": "0x926467a383b537c99908689b88cc5e44639ca41e02d7f8ea58e4f6442add5631",
+      "observed": [
+        1,
+        3,
+        2,
+        1000000000000000000,
+        1000000000000000000,
+        1000000000000000000,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 6,
+      "block": 1201,
+      "call": "unlock",
+      "amount": 100,
+      "sender": "0x7fa9385be102ac3eac297483dd6233d62b3e1496",
+      "target": "0xc7183455a4c133ae270771860664b6b7ec320bb1",
+      "calldataHash": "0xc664e90cc7cbc958a1ab80c06ebf6803993a62c9107cdc50c1fcd4f7907409c3",
+      "observed": [
+        1,
+        3,
+        2,
+        1000000000000000000,
+        999999999999999900,
+        1000000000000000000,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 7,
+      "block": 1201,
+      "call": "unstake",
+      "amount": 101,
+      "sender": "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf",
+      "target": "0x03a6a84cd762d9707a21605b548aaab891562aab",
+      "calldataHash": "0x8e820648363c4348c992a9e0909f0497c188935844815702f55df80dc884b3fa",
+      "observed": [
+        0,
+        3,
+        2,
+        1000000000000000000,
+        999999999999999900,
+        1000000000000000000,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 8,
+      "block": 1201,
+      "call": "unstake",
+      "amount": 40,
+      "sender": "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf",
+      "target": "0x03a6a84cd762d9707a21605b548aaab891562aab",
+      "calldataHash": "0x9d02cb95587224b38655a808d4320c3e162771fa6db5fac1b4f5754ae9c07f88",
+      "observed": [
+        1,
+        3,
+        2,
+        999999999999999960,
+        999999999999999900,
+        999999999999999960,
+        40,
+        0
+      ]
+    },
+    {
+      "index": 9,
+      "block": 1201,
+      "call": "lock",
+      "amount": 60,
+      "sender": "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf",
+      "target": "0x03a6a84cd762d9707a21605b548aaab891562aab",
+      "calldataHash": "0xf01b408deaba140349ceb5ad4e57819aebdb9a38854f8ada15df593a5843abf6",
+      "observed": [
+        1,
+        3,
+        2,
+        999999999999999960,
+        999999999999999960,
+        999999999999999960,
+        40,
+        0
+      ]
+    },
+    {
+      "index": 10,
+      "block": 1201,
+      "call": "unstake",
+      "amount": 1,
+      "sender": "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf",
+      "target": "0x03a6a84cd762d9707a21605b548aaab891562aab",
+      "calldataHash": "0x3402f806899d52037f16f9b1569e18c3a3cb7fa345478296f56e13b5ea43cc9f",
+      "observed": [
+        0,
+        3,
+        2,
+        999999999999999960,
+        999999999999999960,
+        999999999999999960,
+        40,
+        0
+      ]
+    },
+    {
+      "index": 11,
+      "block": 1201,
+      "call": "init",
+      "amount": 0,
+      "sender": "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf",
+      "target": "0xc7183455a4c133ae270771860664b6b7ec320bb1",
+      "calldataHash": "0xa260495d9620eda3a7020c206e11f85004368b127b2bb7b26bc9f5b62d2209c8",
+      "observed": [
+        1,
+        2,
+        4,
+        999999999999999960,
+        999999999999999960,
+        999999999999999960,
+        40,
+        0
+      ]
+    },
+    {
+      "index": 12,
+      "block": 1201,
+      "call": "proceed",
+      "amount": 0,
+      "sender": "0xcdef6f23a26f960b53468f497967ce74c026af52",
+      "target": "0xc7183455a4c133ae270771860664b6b7ec320bb1",
+      "calldataHash": "0xe52a0a8ce44b1ff2808262ad4a517d2c3bdc76ac5970a52991da7066010ad855",
+      "observed": [
+        1,
+        1,
+        4,
+        999999999999999960,
+        999999999999999960,
+        999999999999999960,
+        40,
+        0
+      ]
+    }
+  ]
+}
