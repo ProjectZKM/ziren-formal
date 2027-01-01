@@ -229,9 +229,20 @@ adds.
 | MADD, MADDU, MSUB, MSUBU | `madd_step` to `msubu_step` | none |
 | TEQ | `teq_step` | none. The step with equal operands, which traps, has no row. |
 
-`Isa.decode` returns nothing for SYSCALL, so the ISA model has no step for it and this target
-has no theorem for the SyscallInstrs chip. The executor opcodes MOD, MODU and SUB with an
-immediate have rows and no ISA instruction.
+These have no step theorem against the ISA model:
+
+- SYSCALL. `Isa.decode` returns nothing for it, so the ISA model has no step and this target
+  has no theorem for the SyscallInstrs chip. The [syscall component](../Syscall/README.md)
+  compares that row with a reviewed model of the executor.
+- The step of a TEQ with equal operands, which sets the trap flag.
+- The executor opcodes MOD and MODU and the opcode SUB with an immediate. They have rows and
+  no ISA instruction. The opcode of a word that is not implemented has no row.
+
+The step theorems take the table premise for the instruction that `Isa.decode` returns. For a
+word of the classes `Modulo` and `LinkBranch` of the [decoder component](../Decode/README.md)
+the executor decodes another instruction or none. The generated trace of a program with such
+a word holds the executor's instruction there, and `generated_table` does not supply the
+premise for that program.
 
 ## Premises and scope
 
