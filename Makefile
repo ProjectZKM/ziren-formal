@@ -326,8 +326,8 @@ ifneq ($(MAKECMDGOALS),check-goat-settlement)
 check-goat-settlement: build
 endif
 check-goat-settlement:
-	lake build +Composition.BitVM.Settlement.Schedules
-	lake env python3 Composition/BitVM/Settlement/check.py
+	lake build +Composition.BitVM.Settlement.Schedules +Composition.BitVM.History.Profile
+	lake env python3 Composition/BitVM/Settlement/check.py $(if $(VERIFICATION_REVISION),--revision "$(VERIFICATION_REVISION)")
 
 .PHONY: check-metis-bridge
 check: check-metis-bridge
