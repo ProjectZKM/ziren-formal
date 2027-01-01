@@ -21,6 +21,17 @@ check-bridge-core: build
 	lake build +Lib.Bridge
 	lake env python3 tools/bridge_audit.py
 
+.PHONY: check-conformance-core check-conformance-history
+check: check-conformance-core
+check-conformance-core: build
+	lake build +Lib.Conformance +Composition.Metis.ERC20.Conformance
+	lake env python3 tools/conformance_audit.py
+
+HISTORY ?= .work/bitvm-foundry.json
+check-conformance-history:
+	lake build +Lib.Conformance +Composition.BitVM.History.Profile
+	lake env python3 Composition/BitVM/History/conformance.py "$(HISTORY)"
+
 .PHONY: check-composition
 check-composition: build
 	lake build +Claims.Composition

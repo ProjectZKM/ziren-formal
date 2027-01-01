@@ -2,15 +2,15 @@ import Composition.Metis.ERC20.Accounting
 
 namespace Metis.ERC20.Examples
 
-private def deposit : Key :=
+def deposit : Key :=
   ⟨⟨1, 11, 2, 22, 3, 1, .EthereumToMetis⟩, 0, 77, ⟨5, fixtureAmount, 88, 99⟩⟩
 
-private def withdrawal : Key :=
+def withdrawal : Key :=
   ⟨⟨2, 22, 1, 11, 4, 1, .MetisToEthereum⟩, 0, 88, ⟨5, fixtureAmount, 99, 99⟩⟩
 
-private def applied (k : Key) : Opening := ⟨k, .applied 7 7 11, true⟩
-private def accepted (k : Key) : Opening := ⟨k, .accepted 8 9 8 9, true⟩
-private def execute (root : Opening) (strict : Bool) : Action :=
+def applied (k : Key) : Opening := ⟨k, .applied 7 7 11, true⟩
+def accepted (k : Key) : Opening := ⟨k, .accepted 8 9 8 9, true⟩
+def execute (root : Opening) (strict : Bool) : Action :=
   .execute root ⟨.Prepared, 0⟩ false false strict true
 
 private def roundTrip := bridge.trace view [] [
