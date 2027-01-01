@@ -137,7 +137,7 @@ def audit():
                     "+Claims.DisproveSettlement", "+Claims.Gateway"], cwd=ROOT, check=True)
     output = "".join(subprocess.check_output(["lean", ROOT / "tests" / name], cwd=ROOT, text=True)
                      for name in ("Settlement.lean", "HappySettlement.lean", "DisproveSettlement.lean",
-                                  "Gateway.lean", "Execution.lean"))
+                                  "Gateway.lean", "Execution.lean", "ExecutionFramework.lean"))
     print(output, end="")
     expected = set()
     for ns, path in [("Composition.BitVM", HERE / "Proofs.lean"),
@@ -145,6 +145,8 @@ def audit():
                      ("Composition.BitVM", HERE / "Ledger.lean"),
                      ("Composition.BitVM.Disprove", HERE / "Disprove/Proofs.lean"),
                      ("Composition.BitVM.Machine", HERE / "Machine/Proofs.lean"),
+                     ("Lib.Execution.Model", ROOT / "Lib/Execution.lean"),
+                     ("Composition.BitVM.Execution", HERE / "Execution/Adapters.lean"),
                      ("Composition.BitVM.Execution", HERE / "Execution/Proofs.lean"),
                      ("Formal", ROOT / "Claims/Settlement.lean"),
                      ("Formal", ROOT / "Claims/HappySettlement.lean"),

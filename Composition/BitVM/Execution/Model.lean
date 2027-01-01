@@ -1,6 +1,4 @@
-import Composition.BitVM.Machine.Proofs
-import Projects.BitVML2Contracts.Lifecycle.Invariants
-import Lib.Transaction
+import Composition.BitVM.Execution.Adapters
 
 /-! An executable product of the Gateway storage projection and StakeManagement.
 A command is a projected call. Cross-contract call order is supplied by the caller. -/
@@ -34,11 +32,9 @@ def finish (s : Machine.State Nat Nat Nat) (g : Nat) : Route → Option (Machine
 
 def commit (s : State σ) : Command → Option (State σ)
   | .gateway e a =>
-    letI := E.accept
-    if Machine.allowed E.world a (Machine.program e) s.gateway then
-      some {s with gateway := Machine.after E.world a (Machine.program e) s.gateway}
-    else none
-  | .stake e x => (e.code.exec E.self E.token x s.stake).map fun w => {s with stake := w}
+    ((gatewayModel E.world E.accept).commit s.gateway (e, a)).map fun t => {s with gateway := t}
+  | .stake e x =>
+    ((stakeModel E.self E.token).commit s.stake (e, x)).map fun w => {s with stake := w}
   | .finish g route ok =>
     if ok then (finish s.gateway g route).map fun t => {s with gateway := t} else none
 
@@ -46,10 +42,13 @@ structure Result (σ : Type) where
   ok : Bool
   state : State σ
 
+def executor : Lib.Execution.Model (State σ) Command := ⟨commit E⟩
+
+def Result.ofRun (out : Lib.Execution.Result (State σ)) : Result σ := ⟨out.ok, out.state⟩
+
 /-- All calls in this transaction commit together. A failed subcall propagates. -/
 def run (s : State σ) (calls : List Command) : Result σ :=
-  let out := calls.foldlM (commit E) s
-  ⟨out.isSome, out.getD s⟩
+  Result.ofRun ((executor E).run s calls)
 
 def step (s : State σ) (c : Command) : Result σ := run E s [c]
 
@@ -67,6 +66,12 @@ def observe (i g operator : Nat) (out : Result σ) : Observation :=
   ⟨out.ok, (s.gateway.withdraw g).status, (s.gateway.pegin i).status,
     s.stake.storage.stakes operator, s.stake.storage.lockedStakes operator,
     E.token.balance s.stake.storage.stakeToken E.self s.stake.tokens⟩
+
+/-- One observation per atomic command list, including failed transactions. -/
+def observationView (i g operator : Nat) :
+    Lib.Execution.View (State σ) Command (List Command) Observation where
+  calls := id
+  read _ out := observe E i g operator (Result.ofRun out)
 
 /-- Settlement status writes alone do not establish a Bitcoin or payment check.
 A successful projection needs witnesses for the corresponding original entry. -/
