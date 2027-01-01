@@ -32,6 +32,7 @@ SECTIONS = {
     "Chips": ("chips", FIELD),
     "Hash": ("chips", FIELD),
     "Encoding": ("encoding", FIELD + " [DecidableEq K]"),
+    "Wrap": ("chips", FIELD),
     "Lowering": ("lowering", FIELD),
     "Compiled": ("compiled", " zkm_recursion_core.compiler"),
 }

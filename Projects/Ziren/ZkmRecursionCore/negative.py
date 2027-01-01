@@ -37,6 +37,11 @@ BATCHES = [
         (CHIPS + "poseidon2_wide/air.rs", "AB::Expr::from_u32(RC_16_30_U32[round][0])",
          "AB::Expr::from_u32(RC_16_30_U32[round][1])", "constraints_eq"),
     ]),
+    # The chip of the wrap machine alone loses the first linear layer.
+    ("Wrap", [
+        (CHIPS + "poseidon2_wide/air.rs", "if r == 0 {\n            external_linear_layer(&mut local_state);",
+         "if r == 0 && DEGREE == 3 {\n            external_linear_layer(&mut local_state);", "wrap_constraints_eq"),
+    ]),
     ("Programs", [
         (COMPILER, "f(self.base_alu(DivFAssert, out, diff, Imm::F(C::F::ZERO)));",
          "f(self.base_alu(DivF, out, diff, Imm::F(C::F::ZERO)));", "assert_eq"),
@@ -61,6 +66,7 @@ BATCHES = [
     ]),
 ]
 MACHINE = "crates/recursion/core/src/machine.rs"
+PRIMITIVES = "crates/primitives/src/lib.rs"
 # Altered statements. Each must fail in its own proof.
 CLAIMS = [
     ("Memory", "memory_exists", "∀ a ∈ R, a.mult ≠ 0 → mem", "∀ a ∈ R, mem"),
@@ -88,6 +94,8 @@ CLAIMS = [
     ("Ends", "shrink_ends", "ends.shrinkEnd = shrinkT", "ends.shrinkEnd.reverse = shrinkT"),
     ("Members", "compose2_member2", "members.compose2Member2Map ends", "members.compose2Member1Map ends"),
     ("Members", "shrink_member1", "ends.shrinkEndMap 390", "ends.shrinkEndMap 391"),
+    ("Wrap", "samples_eq", "= s.2.map Nat.cast := by", "= s.2.reverse.map Nat.cast := by"),
+    ("HashForm", "diagonal_eq", "8⁻¹, (2 ^ 24)⁻¹, -(2 ^ 8)⁻¹", "8⁻¹, (2 ^ 23)⁻¹, -(2 ^ 8)⁻¹"),
 ]
 
 
@@ -146,10 +154,15 @@ def main():
                 print(f"PASS {Path(file).name} mutation rejected by {theorem}", flush=True)
             for file, text in originals.items():
                 (repo / file).write_text(text)
+        machine = (repo / MACHINE).read_text()
         replace(repo / MACHINE, "    PublicValues(PublicValuesChip),\n}",
                 "    PublicValues(PublicValuesChip),\n    KeccakSponge(SelectChip),\n}")
         probe(repo, DRIVERS[:1], rejection="non-exhaustive patterns")
         print("PASS a further chip of the recursion machine rejected by the probe", flush=True)
+        (repo / MACHINE).write_text(machine)
+        replace(repo / PRIMITIVES, "KoalaBear::from_u32(2110014213)", "KoalaBear::from_u32(2110014214)")
+        probe(repo, DRIVERS[:1], rejection="the two constant tables differ")
+        print("PASS a constant of the host permutation alone rejected by the probe", flush=True)
         for path in (ROOT / MODULE / "Generated").glob("*.lean"):
             shutil.copy(path, root / MODULE / "Generated")
         for module, theorem, before, after in CLAIMS:

@@ -1,7 +1,8 @@
 module
 
 public import Projects.Ziren.ZkmRecursionCore.Proofs.Example
-public import Projects.Ziren.ZkmRecursionCore.Proofs.HashSample
+public import Projects.Ziren.ZkmRecursionCore.Proofs.Wrap
+public import Projects.Ziren.ZkmRecursionCore.Proofs.HashForm
 public import Projects.Ziren.ZkmRecursionCore.Proofs.Balance
 
 /-! Claims about the chips of the recursion machine. -/
@@ -160,5 +161,51 @@ public theorem machine_hash (p v : Nat → Base) :
 public theorem machine_hash_sample :
     List.ofFn (hash fun i => (chips.sampleInput.getD i 0 : Base)) = chips.sampleOutput.map Nat.cast :=
   Hash.sample_eq
+
+/-- The permutation returns the host result on six further inputs: zero, minus one
+in every lane, two unit vectors, the lane indices and one scattered state. -/
+public theorem machine_hash_samples : chips.samples.length = 6 ∧ ∀ s ∈ chips.samples,
+    List.ofFn (hash fun i => (s.1.getD i 0 : Base)) = s.2.map Nat.cast :=
+  ⟨rfl, Hash.samples_eq⟩
+
+/-- A hash instruction holds on a memory exactly when its sixteen input blocks
+hold one field element each and the sixteen output blocks hold the permutation
+of these elements. -/
+public theorem machine_permute {input : Fin 16 → Base} {out : Fin 16 → Base × Base} :
+    Op.holds hash pv mem (.permute input out) ↔
+      (∀ i, mem (input i) = single (mem (input i) 0)) ∧
+      ∀ i, mem (out i).1 = single (hash (fun j => mem (input j) 0) i) :=
+  permute_iff
+
+/-- The wrap machine has the chips of the shrink machine. Its hash chip, built
+with degree 9, has the satisfying rows and the lookups of the chip of the other
+two machines, so its rows compute the same permutation. -/
+public theorem machine_wrap (p m v : Nat → Base) :
+    chips.wrapChips = encoding.shrinkChips ∧
+    ((∀ x ∈ chips.Poseidon2Wide9.constraints p m v, x = 0) ↔
+      ∀ x ∈ constraints .poseidon2Wide p m v, x = 0) ∧
+    chips.Poseidon2Wide9.sends p m = sends .poseidon2Wide p m ∧
+    chips.Poseidon2Wide9.receives p m = receives .poseidon2Wide p m ∧
+    ((∀ x ∈ chips.Poseidon2Wide9.constraints p m v, x = 0) →
+      (fun i : Fin 16 => m (163 + i)) = hash fun i => m i) :=
+  ⟨rfl, Hash.wrap_iff p m v, rfl, rfl, fun h => Hash.output_eq p m v ((Hash.wrap_iff p m v).mp h)⟩
+
+section Form
+open Spec.Ziren.Machine.Hash
+
+/-- The linear layers of the permutation are the matrices of Poseidon2: the
+circulant of `2 M, M, M, M` and the all-ones matrix plus a diagonal, which over
+KoalaBear is the vector listed by Plonky3. Cubing is a bijection of the field. -/
+public theorem machine_hash_form :
+    (∀ (s : State Base) i, external s i = ∑ j, (Hash.outer i j : Base) * s j) ∧
+    (∀ (s : State Base) i,
+      internal s i = ∑ j, ((if i = j then (diagonal i : Base) else 0) + 1) * s j) ∧
+    (fun i => (diagonal i : Base)) =
+      ![-2, 1, 2, 2⁻¹, 3, 4, -2⁻¹, -3, -4, (2 ^ 8)⁻¹, 8⁻¹, (2 ^ 24)⁻¹, -(2 ^ 8)⁻¹, -8⁻¹, -16⁻¹,
+        -(2 ^ 24)⁻¹] ∧
+    Function.Bijective (cube : Base → Base) :=
+  ⟨Hash.external_apply, Hash.internal_apply, Hash.diagonal_eq, Hash.cube_bijective⟩
+
+end Form
 
 end Formal
