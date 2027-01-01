@@ -1,0 +1,76 @@
+# Legacy principal reconciliation
+
+These records extend the [three legacy samples](../README.md). The ETH
+and Metis standard bridges match the legacy runtime fingerprints at the
+sampled endpoints. The [current ERC20 model](../../Principal/README.md)
+has separate prefix theorems. Its production status remains **Unknown**.
+
+## Ethereum to Metis
+
+The [LINK lock](../evidence/lock.json) increased escrow and the recorded
+deposit by 296317761233803264 base units. The [relay](../evidence/mint.json)
+minted exactly that amount to the intended beneficiary. The payer equation
+includes an earlier transfer in the Ethereum block.
+
+Two additional [observations](history.json) account for the difference
+between escrow and `deposits(LINK,1088,l2LINK)`.
+
+| Ethereum block | Transaction | Incoming LINK base units | Change in deposits |
+| ---: | --- | ---: | ---: |
+| 23466212 | [0x72c1fd34…](https://etherscan.io/tx/0x72c1fd348ed4657922f825ded503309a40fdd94f2eacd9712d98242aec5957d6) | 10000000000000 | 0 |
+| 25055160 | [0x427550a6…](https://etherscan.io/tx/0x427550a695df771a30684574f6031b77b9d56d5cb8f3435a3588fe5a4374fba0) | 1400000000000000 | 0 |
+
+The first transaction created the contract that sent LINK. The second
+called the sending contract. Each successful receipt contains one LINK
+transfer involving the bridge. The corresponding block query returns
+the same movement, no other LINK transfer involving the bridge and no
+bridge log. Both balance increases match those amounts exactly. The
+opening excess was zero. The two increases sum to 0.00141 LINK, the
+full excess before and after the later sampled lock. These measurements
+establish the net reconciliation at the sampled boundaries. Sender
+intent and any offsetting flows between samples remain unknown.
+
+## Metis to Ethereum
+
+The [USDT withdrawal](../evidence/burn.json) burned 3098420557 units.
+The debit and supply reduction match the outbound calldata and request.
+The search covers all Transfer events to the requested beneficiary on
+Ethereum and to the sender on Metis, including transfers from third
+parties. Both roles name the same address in this sample.
+
+| Chain | Inclusive blocks | End in UTC | Recipient balance at both ends | Inbound transfers |
+| --- | --- | --- | ---: | ---: |
+| Ethereum USDT | 26751422–26756545 | 2027-01-01 09:34:35 | 0 | 0 |
+| Metis USDT | 23716896–23720972 | 2027-01-01 09:34:25 | 0 | 0 |
+
+The Ethereum search begins at the L1 origin reported by the Metis
+transaction. The Metis search includes the burn block. Any inbound
+transfer requires separate review of its source and message identity.
+Payment and refund remain **Unknown**. The amount is unresolved in the
+observations. There is no claim about later settlement, different assets,
+finality, liveness or a protocol loss. Native fees are outside this ledger.
+
+## Checks
+
+Run from the repository root with the pinned Lean toolchain.
+
+```sh
+lake build +Composition.Metis.Mainnet.History.Balance
+lake env python3 Composition/Metis/Mainnet/History/verify.py
+```
+
+The offline check reuses the existing ABI decoder and verifies the
+evidence digest, historical runtimes, log provenance, complete pagination
+and a known positive transfer on each chain. Thirteen adapter mutations
+and seven kernel controls must fail their respective predicates. The
+[proofs](Balance.lean) and concrete replay allow only `propext` and
+`Quot.sound`. The three kernel checks require no axioms. The generated
+replay and report are in `.work/metis-mainnet/history/`.
+
+To compare fresh archive RPC responses with the stored records, run
+`python3 Composition/Metis/Mainnet/History/observe.py` explicitly.
+The [adapter](observe.py) queries the two named public archive providers
+in ranges of at most 50 blocks, with 103 Ethereum and 82 Metis search
+pages. It does not overwrite the evidence. These checks rely on RPC
+completeness, honest event reporting, token semantics and the reduction
+to recorded fields. No state proofs authenticate those responses.
