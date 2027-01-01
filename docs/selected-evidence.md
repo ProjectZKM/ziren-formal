@@ -1,6 +1,6 @@
 # Incremental theorem and query checks
 
-Run `python3 -m tools.reports.units` from the repository root. Its scope is a
+Run `./zf units` from the repository root. Its scope is a
 selection of individual public theorem audits and generated UNSAT queries.
 There are 16 registered theorems and eight generated queries in this revision.
 Repeat either selector to combine them. Omitting both selects all 24 units.
@@ -27,8 +27,8 @@ output directory. No part of this command downloads tools.
 
 ```sh
 python3 tools/reports/test_units.py -v
-python3 -m tools.reports.units plan
-python3 -m tools.reports.units verify --output .work/units-full
+./zf units plan
+./zf units verify --output .work/units-full
 ```
 
 Retain the reported `receipt_sha256` independently of the result directory.
@@ -37,10 +37,10 @@ an untrusted download does not authenticate the receipt.
 
 ```sh
 baseline=.work/units-full/units.json
-python3 -m tools.reports.units plan \
+./zf units plan \
   --theorem Formal.gateway_paid_once --query Goat/equivalence \
   --receipt "$baseline" --receipt-sha256 "$TRUSTED_SHA256"
-python3 -m tools.reports.units verify \
+./zf units verify \
   --theorem Formal.gateway_paid_once --query Goat/equivalence \
   --receipt "$baseline" --receipt-sha256 "$TRUSTED_SHA256" \
   --output .work/units-selected
@@ -49,8 +49,35 @@ python3 -m tools.reports.units verify \
 Run a single query without a receipt to force a new proof and certificate.
 
 ```sh
-python3 -m tools.reports.units verify --query Funding/symbolic --output .work/units-funding
+./zf units verify --query Funding/symbolic --output .work/units-funding
 ```
+
+## Selection from an upstream comparison
+
+The CLI can select every claim and query of affected properties directly.
+Use the target formal checkout and the [pinned histories and archives](upstream-impact.md).
+For example, run the following from a clean tree.
+
+```sh
+set -- --repository GOATNetwork/bitvm-L2-contracts --checkout ../bitvm-L2-contracts \
+       --commit 3fff0bc2aa2bf791a91fca0a3c4f0a695eee0a24
+./zf units plan "$@" --json
+./zf units verify "$@" --output .work/units-goat
+```
+
+Both commands check the upstream pin, project and source binding. The receipt
+keeps the source range, remaining gaps, fallback decision and formal revision.
+Incomplete source coverage selects every property of the registered project.
+A comparison cannot be narrowed by adding manual selectors. An empty selection
+is visible in the plan and cannot produce a successful verification receipt.
+The three documented comparisons select six theorem audits and one query for
+GOAT, three audits and one query for Metis, and seven audits and six queries
+for the Hyperliquid SDK. The SDK comparison covers the API reference only.
+
+Use `--json` to read structured results. The original
+`python3 -m tools.reports.units` entry point continues to emit JSON.
+The verification worker uses local modules from its own checkout. Run that
+checkout's `./zf` directly when switching formal revisions.
 
 ## Evidence and invalidation
 

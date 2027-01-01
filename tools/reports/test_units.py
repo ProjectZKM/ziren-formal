@@ -1,8 +1,10 @@
 """Fast negative controls for selected receipts. Fixture bytes are not proof evidence."""
 from copy import deepcopy
+import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 from types import SimpleNamespace
 from unittest.mock import patch
 import sys
@@ -86,6 +88,54 @@ class Units(unittest.TestCase):
         self.assertIn(fragment, bindings[query[1]]["files"])
         self.assertNotIn(fragment, bindings[query[0]]["files"])
         self.assertIn("Lib/SmtEval.lean", bindings[query[0]]["files"])
+
+    def test_zf_unit_selection(self):
+        command = [ROOT/"zf", "units"]
+        keys = ["Formal.gateway_paid_once", "Goat/equivalence"]
+        args = ["plan", "--theorem", keys[0], "--query", keys[1]]
+        data = json.loads(subprocess.check_output([*command, *args, "--json"]))
+        self.assertEqual(data["status"], "plan-only")
+        self.assertEqual(sorted(data["units"]), keys)
+        text = subprocess.check_output([*command, *args], text=True)
+        for key in keys:
+            self.assertIn("run " + key, text)
+        for flags in (["plan", "--base", "HEAD"], ["verify"], ["plan", "--receipt", "old"],
+                      [*args, "--repository", "x", "--checkout", ".", "--commit", "HEAD"],
+                      ["plan", "--root", str(self.base)]):
+            p = subprocess.run([*command, *flags], capture_output=True, text=True)
+            self.assertEqual(p.returncode, 2)
+            self.assertNotIn("Traceback", p.stderr)
+
+    def test_source_owners(self):
+        available = u.inventory(ROOT)
+        for project, size in (("goat", 7), ("metis", 4), ("hyperliquid", 13)):
+            owners = [pid for pid, row in u.properties.load(ROOT).items() if row["project"] == project]
+            selected = u.source_units(available, owners)
+            self.assertEqual(len(selected), size)
+            self.assertTrue(all(set(item["owners"]) <= set(owners) for item in selected.values()))
+        available["shared"] = dict(owners=["a", "b"])
+        self.assertEqual(list(u.source_units(available, ["b", "a"])), ["shared"])
+        with self.assertRaisesRegex(ValueError, "without proof units"):
+            u.source_units(available, ["a", "unknown"])
+
+    def test_bound_source_and_empty_selection(self):
+        args = SimpleNamespace(command="plan", repository="example", checkout=self.base, base=None,
+                               commit="a"*40, theorem=[], query=[], output=self.base/"out",
+                               receipt=None, receipt_sha256=None)
+        source = dict(recheck=["metis-principal", "metis-settlement"], fallback=True, impact="unknown")
+        with patch.object(u, "revision", return_value="b"*40), patch(
+                "tools.reports.upstream_run.prepare", return_value=dict(source=source)):
+            result = u.run(ROOT, args)
+            self.assertTrue(result["source"]["fallback"])
+            self.assertEqual(result["formal_revision"], "b"*40)
+            self.assertIn("Metis/equivalence", result["units"])
+            self.assertEqual(len(result["units"]), 4)
+            source["recheck"] = []
+            self.assertEqual(u.run(ROOT, args)["units"], {})
+            args.command = "verify"
+            with self.assertRaisesRegex(ValueError, "no registered proof units"):
+                u.run(ROOT, args)
+            self.assertFalse(args.output.exists())
 
     def test_plan_and_reuse(self):
         self.assertEqual(u.decide(self.binding, self.old, self.base)[0], "candidate")

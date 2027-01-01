@@ -661,6 +661,8 @@ check-reports:
 	python3 tools/reports/test_plan.py
 	python3 tools/reports/test_local_symbols.py
 	python3 tools/reports/test_upstream.py
+	python3 tools/reports/test_units.py
+	python3 tools/test_mutation_properties.py
 	python3 tools/reports/test_contract.py
 	python3 tools/reports/test_channels.py
 	python3 tools/reports/test_export.py
