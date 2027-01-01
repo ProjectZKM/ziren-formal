@@ -1,0 +1,94 @@
+# Incremental property verification
+
+The unit of reuse is a registered Make target. The current catalog contains
+seven distinct targets and sixteen public claims for GOAT, Metis and
+Hyperliquid. Every execution first builds the claim modules with Lake and
+checks the compiled dependency closures and axioms. Lake can reuse its own
+build artifacts. The proof graph walks elaborated types, definitions and
+proof terms, treating external packages as leaves.
+
+## Use
+
+Run the controller from this revision. Supply a clean, trusted target checkout
+with its normal toolchain and dependencies. Historical targets need not contain
+the controller. Use separate output directories outside the checkouts.
+
+```sh
+work=$(mktemp -d)
+git worktree add --detach "$work/data" 42a00f9
+git worktree add --detach "$work/bridges" 4a7489a
+git worktree add --detach "$work/btc" 60e8d5e
+
+./zf --root "$work/data" verify --commit 42a00f9 --full --output "$work/base"
+receipt="$work/base/receipt.json"
+digest=$(sha256sum "$receipt" | cut -d' ' -f1)
+./zf impact --commit 4a7489a --receipt "$receipt" --receipt-sha256 "$digest"
+./zf --root "$work/bridges" verify --commit 4a7489a --receipt "$receipt" \
+  --receipt-sha256 "$digest" --output "$work/target" --json
+```
+
+The default paths use `.work/property-checks/<full commit>/receipt.json`
+in the specified checkout. Use `--base` for a comparison other than the first
+parent. `impact` reads Git objects and gives a provisional plan. `verify`
+executes trusted build code. It checks the target before and after execution
+and only runs commands in the built-in inventory. It executes an audit followed
+by the unique property checks in stable order. Use `--full` to disable reuse.
+
+## Evidence and limitations
+
+A receipt records the controller digest, tool versions, target, inputs, public
+proof fingerprints, permitted axiom sets, command, origin and log hashes.
+An interrupted run leaves a pending or failed receipt. The output includes
+the build and audit logs, `graph.json`, and one log per target. Reused logs
+retain the original revision. The compiled graph comparison in
+`plan.declarations` lists changed symbols and affected roots when a valid
+baseline is available. Source-level caller hints alone never authorize reuse.
+
+The controller requires a trusted checkout, build environment, package cache
+and evidence store. Checksums detect drift. Pin a digest obtained independently
+from a trusted producer if a receipt crosses a trust boundary. A digest taken
+from the same directory, as in the example, provides no authentication.
+Keep one writer per checkout and output directory. Use full verification after
+changing untracked inputs, tool configuration or external data.
+
+All tracked paths contribute to every task's input fingerprint except for the
+explicitly assigned query proof fragments in `impact.FRAGMENTS`. These enter
+the fingerprints of their consumers. A common input change can therefore
+force all seven targets even if the candidate list is shorter. Any incomplete
+impact, missing log, incompatible baseline or upstream comparison prevents
+reuse. A mismatched theorem closure or changed axiom set invalidates the
+corresponding check. Unapproved axioms or build failures fail verification.
+
+The scope excludes the combined query generator, certificate and witness
+checks, full native suites and the rest of the repository. Re-run
+`make check-generated-evidence` on a revision providing it and `make check-all`
+for integration acceptance. Historical property checks do not certify new
+query templates. The property receipt does not replace a solver report.
+
+## Reproduction
+
+Use the three worktrees above with the pinned packages and test data available.
+Run `make check-reports` and `make check-lean-dependencies` on the controller.
+On Linux, adjust the CPU identifiers to the available allocation.
+
+```sh
+LEAN_NUM_THREADS=2 CARGO_BUILD_JOBS=2 nice -n 5 taskset -c 108-111 \
+  python3 tools/benchmark_properties.py "$work" "$work/results"
+```
+
+The driver warms each worktree with a full run, then measures full,
+incremental, incremental and full sequentially per target. Timing includes
+process startup, Git comparison, dependency extraction, axiom audit, planning,
+receipt validation and target execution. The two pairs use the same warm
+worktree for both modes. Baseline preparation is excluded. The driver verifies
+input fingerprints, proof closures, axioms, commands, exit status and evidence
+origin before reporting means in `summary.json`. It requires both bridge
+settlement checks at `4a7489a` and both BTC tier checks at `60e8d5e`.
+The results measure this seven-command suite under warm caches.
+
+For a controlled failure, use a separate disposable worktree at `60e8d5e`.
+Replace `then 40 else 20` by `then 41 else 20` in
+`Claims/HyperliquidMargin.lean` and commit locally. Run both modes on that
+commit with distinct output directories and the original BTC warm receipt.
+Both must reject the altered tier theorem at the build step. Check the
+diagnostic in `build.log` and the failed status in each receipt.

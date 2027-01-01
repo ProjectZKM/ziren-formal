@@ -55,8 +55,8 @@ verification inputs. It never checks out a revision or runs its scripts.
 Upstream comparisons require the repository name and a local Git checkout.
 They use this checkout's property registry. At least one endpoint must agree
 with each applicable source pin. A version change requires review before
-rerunning the listed commands. The analysis is file-level even for source
-registrations with line numbers.
+rerunning the listed commands. See [upstream declaration and import traces](../../docs/upstream-impact.md).
+Property attribution remains conservative at file level.
 
 `affected` identifies evidence to recheck. The logical identifiers under
 `invalidated` and `obligations` describe public claims, queries, solver
@@ -68,6 +68,9 @@ imports and upstream call graphs may require manual review. Missing history,
 unreadable catalogs, unmatched pins or unmapped code produce `unknown`
 and exit 1, preserving any known impact. In that case the command list
 is incomplete. Invalid CLI options exit 2.
+
+See [incremental verification](../../docs/property-verification.md) for
+the provisional task plan and the evidence required by `./zf verify`.
 
 ### Declaration changes
 
