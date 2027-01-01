@@ -166,6 +166,8 @@ check-vm-alu-negative:
 .PHONY: check-vm-rows
 check-all: check-vm-rows
 check-vm-rows: build
+	python3 Projects/Ziren/ZkmCoreMachine/Trace/test_proof_workers.py
+	python3 Projects/Ziren/ZkmCoreMachine/Trace/test_overlap.py
 	lake env python3 Projects/Ziren/ZkmCoreMachine/Trace/native.py
 
 .PHONY: check-vm-integer-negative
