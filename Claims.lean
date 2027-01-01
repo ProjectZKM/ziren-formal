@@ -32,3 +32,4 @@ import Claims.Memory
 import Claims.WrapOuter
 import Claims.CoreBalance
 import Claims.Poseidon2
+import Claims.Chain

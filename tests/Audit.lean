@@ -338,3 +338,5 @@ import Claims
 #print axioms Formal.core_global_padded
 #print axioms Formal.core_global
 #print axioms Formal.core_bound
+#print axioms Formal.bus_order
+#print axioms Formal.bus_run
