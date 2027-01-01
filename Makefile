@@ -433,14 +433,20 @@ check-recursion-machine-negative:
 .PHONY: check-folders check-folders-all
 check: check-folders
 check-folders: build
-	lake build +Projects.Ziren.ZkmRecursionCore.Proofs.Folders
+	lake build +Claims.Conformance
 	python3 Projects/Ziren/ZkmRecursionCore/folders.py
 
 FOLDER_WORKERS ?= 4
 check-all: check-folders-all
 check-folders-all: build
-	lake build +Projects.Ziren.ZkmRecursionCore.Proofs.Folders
+	lake build +Claims.Conformance
 	python3 Projects/Ziren/ZkmRecursionCore/folders.py --all --workers $(FOLDER_WORKERS)
+
+# A test that the recursion programs cover the chips of the native machine.
+.PHONY: check-chip-sets
+check-all: check-chip-sets
+check-chip-sets:
+	python3 Projects/Ziren/ZkmRecursionCore/chipsets.py
 
 .PHONY: check-poseidon2-precompile check-poseidon2-precompile-negative
 check: check-poseidon2-precompile
