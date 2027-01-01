@@ -39,6 +39,15 @@ check-conformance-history:
 	lake env lean -DwarningAsError=true tests/ObservedHistory.lean
 	lake env python3 Composition/BitVM/History/conformance.py "$(HISTORY)"
 
+.PHONY: check-hyperliquid-liquidation
+check: check-hyperliquid-liquidation
+ifneq ($(filter check check-all,$(MAKECMDGOALS)),)
+check-hyperliquid-liquidation: build
+endif
+check-hyperliquid-liquidation:
+	lake build +Claims.HyperliquidLiquidation +Projects.Hyperliquid.Liquidation.Boundary
+	lake env python3 Projects/Hyperliquid/Liquidation/check.py
+
 .PHONY: check-composition
 check-composition: build
 	lake build +Claims.Composition
