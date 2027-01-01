@@ -53,6 +53,8 @@ def check(rows, text):
             item = reports.pop((stem, ordinal))
             require(item['source'] == source and item['reference'] == item['cpu']['verdict']
                     and item['cpu']['first_difference'] is None, 'case mismatch')
+            if item['gpu'] is not None:
+                require(item['gpu'] == item['cpu'], 'GPU disagreement')
             if item['class'] == 'unknown':
                 label, detail = classify(lines[base], lines[i], layout, ports[base] == ports[i])
                 if "key" in detail:
@@ -65,9 +67,24 @@ def check(rows, text):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('stage', type=Path)
-    parser.add_argument('binary', type=Path)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('binary', type=Path, nargs='?')
+    mode.add_argument('--audit', type=Path, nargs=2, metavar=('MACHINE', 'SHA'))
     args = parser.parse_args()
-    output = subprocess.check_output([args.binary.resolve(), args.stage], text=True)
+    if args.audit:
+        machine, sha = args.audit
+        records = []
+        for chip, directory in [('Jump', machine), ('MemoryBump', machine),
+                                ('ShaExtend', sha), ('ShaCompress', sha)]:
+            cases = (directory / f"{chip}.cases.json").read_text()
+            require(all(c['stem'].startswith(chip + '.') for c in json.loads(cases)),
+                    'wrong chip in audit')
+            lines = (directory / f"{chip}.impacts.tsv").read_text().splitlines()
+            require(all(line.startswith(chip + '.') for line in lines), 'wrong chip in impact')
+            records.extend([cases, *lines])
+        output = '\n'.join(records)
+    else:
+        output = subprocess.check_output([args.binary.resolve(), args.stage], text=True)
     print(check(args.stage / 'rows', output))
     corrupted = output.replace('"label":"bus_delta"', '"label":"unresolved"', 1)
     require(corrupted != output, 'no positive control')

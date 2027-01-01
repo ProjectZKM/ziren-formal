@@ -8,7 +8,7 @@ use std::{
 };
 use zf_trace::{
     air::{self, Chip},
-    mutation, replay,
+    replay, triage,
 };
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
@@ -41,21 +41,38 @@ struct Job<'a> {
 impl Job<'_> {
     fn emit(&self, batch: &replay::Batch, cpu: &[u32], gpu: Option<&[u32]>) -> Res<()> {
         let name = self.chip.name();
-        if batch.rows.iter().any(|r| r.tag.starts_with("mutated ")) {
-            let audit = mutation::audit(batch, self.seed, cpu, gpu)?;
-            fs::write(
-                self.dir.join(format!("{name}.cases.json")),
-                audit.cases_json(),
-            )?;
-            println!("{}", audit.json());
-            if !audit.ok() {
-                return Err(format!("{name} mutation differences").into());
+        let stats = if batch.rows.iter().any(|r| r.tag.starts_with("mutated ")) {
+            let review = triage::inspect(batch, self.seed, cpu, gpu, |audit| {
+                fs::write(
+                    self.dir.join(format!("{name}.cases.json")),
+                    audit.cases_json(),
+                )
+                .map_err(|e| e.to_string())?;
+                println!("{}", audit.json());
+                Ok(())
+            })?;
+            let writing = Instant::now();
+            let mut out = BufWriter::new(fs::File::create(
+                self.dir.join(format!("{name}.impacts.tsv")),
+            )?);
+            for case in review.cases {
+                writeln!(out, "{}", case.line())?;
             }
-        }
-        let stats = batch.check(cpu)?;
-        if let Some(values) = gpu {
-            batch.check(values)?;
-        }
+            out.flush()?;
+            if env::var_os("ZF_TRACE_PHASE_TIMINGS").is_some() {
+                eprintln!(
+                    "context_ns {name} {}",
+                    (review.classify_time + writing.elapsed()).as_nanos()
+                );
+            }
+            review.stats
+        } else {
+            let stats = batch.check(cpu)?;
+            if let Some(values) = gpu {
+                batch.check(values)?;
+            }
+            stats
+        };
         println!(
             r#"{{"chip":"{name}","rows":{},"unique_real":{},"zero":{},"mutations":{},"accepted":{},"rejected":{},"constraints":{},"messages":{},"bytes":{},"ports":{},"projected":{},"projection_only":{}}}"#,
             stats.rows,

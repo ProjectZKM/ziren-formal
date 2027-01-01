@@ -1,7 +1,10 @@
 //! Refine accepted controls with changed native words, preserving the
 //! independent row verdict and the original mutation audit.
 use crate::air::{Chip, Message, MODULUS};
-use crate::{mutation, replay::Batch};
+use crate::{
+    mutation,
+    replay::{Batch, Stats},
+};
 use std::collections::BTreeMap;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -70,17 +73,39 @@ pub fn review<'a>(
     cpu: &[u32],
     gpu: Option<&[u32]>,
 ) -> Result<(mutation::Report, Vec<Case<'a>>), String> {
+    let review = inspect(batch, seed, cpu, gpu, |_| Ok(()))?;
+    Ok((review.report, review.cases))
+}
+
+pub struct Inspection<'a> {
+    pub report: mutation::Report,
+    pub cases: Vec<Case<'a>>,
+    pub stats: Stats,
+    pub classify_time: std::time::Duration,
+}
+
+/// Keep diagnostics even when a backend disagrees. Only return context
+/// classifications after the draw audit and all row comparisons have succeeded.
+pub fn inspect<'a>(
+    batch: &'a Batch,
+    seed: u64,
+    cpu: &[u32],
+    gpu: Option<&[u32]>,
+    report_diagnostics: impl FnOnce(&mutation::Report) -> Result<(), String>,
+) -> Result<Inspection<'a>, String> {
     if batch.chip == Chip::Lookup {
         return Err("requires a local AIR".into());
     }
     let report = mutation::audit(batch, seed, cpu, gpu)?;
+    report_diagnostics(&report)?;
     if !report.ok() {
         return Err("backend mismatch".into());
     }
-    batch.check(cpu)?;
+    let stats = batch.check(cpu)?;
     if let Some(words) = gpu {
         batch.check(words)?;
     }
+    let started = std::time::Instant::now();
     let mut cases = Vec::with_capacity(report.unknown);
     for &(base, index, ordinal) in &report.pending {
         let a = &batch.rows[base];
@@ -101,7 +126,34 @@ pub fn review<'a>(
             ),
         });
     }
-    Ok((report, cases))
+    Ok(Inspection {
+        report,
+        cases,
+        stats,
+        classify_time: started.elapsed(),
+    })
+}
+
+impl Case<'_> {
+    pub fn line(&self) -> String {
+        let result = match &self.impact {
+            Impact::BusDelta {
+                kind,
+                payload,
+                delta,
+            } => format!(
+                r#"{{"label":"bus_delta","key":["{kind}","local",{}],"delta":{delta}}}"#,
+                payload
+                    .iter()
+                    .map(u32::to_string)
+                    .collect::<Vec<_>>()
+                    .join(",")
+            ),
+            Impact::SameObservations => r#"{"label":"same_observations"}"#.to_owned(),
+            Impact::Unresolved => r#"{"label":"unresolved"}"#.to_owned(),
+        };
+        format!("{}\t{}\t{}\t{result}", self.stem, self.ordinal, self.source)
+    }
 }
 
 #[cfg(test)]
