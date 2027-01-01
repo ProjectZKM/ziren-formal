@@ -368,6 +368,7 @@ check-gateway-scenarios: check-gateway-regions
 check-dashboard: check-reports
 check-reports:
 	python3 tools/reports/test_contract.py
+	python3 tools/reports/test_channels.py
 	python3 tools/reports/test_export.py
 	python3 Composition/BitVM/Reports/test_export.py
 
