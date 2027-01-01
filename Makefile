@@ -304,6 +304,12 @@ check-all: check-poseidon2-precompile-negative
 check-poseidon2-precompile-negative: build
 	python3 Projects/Ziren/ZkmCoreMachine/Poseidon2/negative.py
 
+.PHONY: check-shard-level
+check: check-shard-level
+check-shard-level: build
+	lake build +Claims.ShardLevel
+	lake env python3 Composition/Ziren/Soundness/negative.py
+
 .PHONY: check-balance
 check: check-balance
 check-balance: build

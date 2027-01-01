@@ -320,4 +320,25 @@ theorem shard_count (S : Shard F) (k R K : ℕ) (hk : 0 < k) (hR : 0 < R) (T L :
           apply Nat.add_le_add_right; apply Nat.mul_le_mul_right; apply Nat.mul_le_mul_right
           omega
 
+omit [Field F] [DecidableEq F] in
+/-- **Over the KoalaBear quintic extension.** If `3·K + k + R` plus the zerocheck bound is at
+    most `2 ^ 20`, the bound of `shard_count` is less than a `2 ^ -134` fraction of the challenge
+    vectors. -/
+theorem shard_quintic (card : Fintype.card F = 2130706433 ^ 5) (K k R B : ℕ) (hK : 0 < K) (M : ℕ)
+    (small : 3 * K + (k + R) + B ≤ 2 ^ 20) :
+    ((3 * K + (k + R)) * Fintype.card F ^ (K - 1) * Fintype.card F ^ (M + 4) +
+      Fintype.card F ^ K * (B * Fintype.card F ^ (M + 3))) * 2 ^ 134 <
+      Fintype.card F ^ (K + (M + 4)) := by
+  set q := Fintype.card F
+  have big : 2 ^ 154 < q := by rw [card]; decide
+  have e1 : q ^ (K - 1) * q ^ (M + 4) = q ^ (K + M + 3) := by rw [← pow_add]; congr 1; omega
+  have e2 : q ^ K * q ^ (M + 3) = q ^ (K + M + 3) := by rw [← pow_add]; rfl
+  have pos : 0 < q ^ (K + M + 3) := pow_pos (by omega) _
+  calc _ = (3 * K + (k + R) + B) * q ^ (K + M + 3) * 2 ^ 134 := by
+        rw [mul_assoc (3 * K + (k + R)), e1, mul_comm B, ← mul_assoc, e2]; ring
+    _ ≤ 2 ^ 20 * q ^ (K + M + 3) * 2 ^ 134 := by gcongr
+    _ = q ^ (K + M + 3) * 2 ^ 154 := by ring
+    _ < q ^ (K + M + 3) * q := Nat.mul_lt_mul_of_pos_left big pos
+    _ = q ^ (K + (M + 4)) := by rw [← pow_succ]; rfl
+
 end Composition.Ziren.Soundness
