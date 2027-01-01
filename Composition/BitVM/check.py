@@ -119,6 +119,8 @@ def compare(probe, path):
     failed = {name: t["reason"] for name, t in tests.items() if t["status"] != "Success"}
     check(len(tests) == 17 and not failed, f"Gateway replay failed {failed}")
     print("Checked 56 dispute transactions under every type, shared peg-ins and 462 status transitions")
+    from Composition.BitVM.Coverage.check import compare_coverage
+    compare_coverage(path, layout, rows[0], table)
 
 
 def audit():

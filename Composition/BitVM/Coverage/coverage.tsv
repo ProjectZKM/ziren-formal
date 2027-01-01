@@ -1,0 +1,16 @@
+entry	op	guard	pass	fail	addedPass	addedFail	rejectionSetup
+postPeginRequest	0	peginIs	6	36	0	0	-
+answerPeginRequest	0	peginIs	6	36	0	0	-
+postPeginData	0	peginIs	6	36	2	0	-
+postPeginData	1	instanceParsed	6	0	1	1	calls
+postPeginData	2	verified	6	0	0	1	calls
+postGraphData	0	graphUnposted	42	0	1	1	calls
+postGraphData	1	graphOnPegin	42	0	0	1	calls
+initWithdraw	0	withdrawIn	14	28	1	0	-
+initWithdraw	1	peginIs	2	12	1	0	-
+initWithdraw	2	graphBound.pegin	2	0	0	1	calls
+committeeCancelWithdraw	0	withdrawIn	7	35	0	0	-
+proceedWithdraw	0	withdrawIn	7	35	3	0	-
+proceedWithdraw	1	graphBound.withdrawal	7	0	2	1	synthetic
+proceedWithdraw	2	txidIs.kickoffTxid	7	0	1	1	calls
+proceedWithdraw	3	verified	7	0	0	1	calls
