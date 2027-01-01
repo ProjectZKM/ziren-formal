@@ -360,3 +360,12 @@ import Claims
 #print axioms Formal.native_zerocheck
 #print axioms Formal.native_transcript
 #print axioms Formal.native_order
+#print axioms Formal.hash_messages
+#print axioms Formal.hash_pointers
+#print axioms Formal.hash_history
+#print axioms Formal.hash_stored
+#print axioms Formal.sha_extend_row
+#print axioms Formal.sha_extend_call
+#print axioms Formal.sha_compress_call
+#print axioms Formal.sha_compress_block
+#print axioms Formal.keccak_sponge_call
