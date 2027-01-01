@@ -61,6 +61,47 @@ def index(bundle):
     return props, list(artifacts.values())
 
 
+def source_impact(root, checkout, data):
+    """Keep unregistered dependencies visible as candidates, including their rechecks."""
+    from . import upstream
+    catalog = properties.load(root) if data["pins"] else {}
+    original_status = data["status"]
+    upstream.enrich(checkout, catalog, data)
+    rows = {p["id"]: p for p in data["properties"]}
+    for edge in data["dependencies"]:
+        if len(edge["chain"]) == 1:
+            continue
+        reason = "source dependency: " + " -> ".join(edge["chain"])
+        for pid in edge["properties"]:
+            if pid not in rows:
+                prop = catalog[pid]
+                profile = prop["profile"]
+                if profile and profile not in ev.PROFILES:
+                    data["unknown"].append(f"No query inventory for {profile}")
+                    profile = None
+                queries = sorted(ev.inventory(profile))
+                obligations = dict(
+                    public_theorems=sorted(prop["claims"]),
+                    solver=[q+"/"+b for q in queries for b in sorted(ev.BACKENDS)],
+                    certificates=[q for q in queries if q.split("/")[1] in ev.NORMAL],
+                    witness_replay=[q for q in queries if q.split("/")[1] not in ev.NORMAL])
+                rows[pid] = dict(id=pid, project=prop["project"], command=prop["command"],
+                                 reasons=[], invalidated=sorted(prop["claims"] + queries),
+                                 obligations=obligations)
+            if reason not in rows[pid]["reasons"]:
+                rows[pid]["reasons"].append(reason)
+    data["properties"] = [rows[k] for k in sorted(rows)]
+    if rows:
+        generated = "make check-generated-evidence"
+        commands = set(data["commands"]) | {row["command"] for row in rows.values()}
+        data["commands"] = sorted(commands - {generated}) + [generated]
+    if data["unknown"]:
+        data["status"] = "unknown"
+        if original_status != "unknown":
+            data["warnings"].append("Incomplete source mapping. Review the full validation scope.")
+    return data
+
+
 def run(args):
     root = args.root.resolve()
     if args.command == "impact":
@@ -70,6 +111,8 @@ def run(args):
         if data["repository"] == paths.LOCAL:
             from . import local_symbols
             data["syntax"] = local_symbols.enrich(args.checkout or root, data)
+        else:
+            return source_impact(root, args.checkout, data)
         return data
     if args.command == "projects":
         projects, _ = c.discover(root/"registry", c.read(root/"sources.json"))
@@ -133,6 +176,19 @@ def display_impact(data):
         print(sym["change"], sym["name"], sym["path"], "->", *sym["properties"])
         if sym["callers"]:
             print("  callers", *sym["callers"])
+    if data.get("symbols"):
+        print("Changed declarations")
+        for item in data["symbols"]:
+            before, after = [f"L{s[0]}-L{s[1]}" if s else "-" for s in (item["before"], item["after"])]
+            print(" ", item["status"], item["kind"], item["name"], item["path"],
+                  before, "->", after, *item["properties"])
+    if data.get("unregistered"):
+        print("Unregistered dependencies", *data["unregistered"])
+    for edge in data.get("dependencies", []):
+        if len(edge["chain"]) > 1:
+            print("Import path", edge["revision"], " -> ".join(edge["chain"]), *edge["properties"])
+            for ref in edge["references"]:
+                print("  lexical reference", f"{ref['path']}#L{ref['line']}", ref["caller"], "->", ref["callee"])
     for prop in data["properties"]:
         print(prop["id"])
         for reason in prop["reasons"]:
