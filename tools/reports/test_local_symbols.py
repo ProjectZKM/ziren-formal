@@ -48,7 +48,7 @@ class Syntax(unittest.TestCase):
         checks = self.compare()
         both = ["goat-settlement", "metis-settlement"]
         self.assertEqual(self.detail["candidate_properties"], both)
-        self.assertIn("hyperliquid-funding", checks)
+        self.assertEqual(checks, set(both))
         self.assertEqual(self.symbols["Meaning.Goat.safe"]["properties"], ["goat-settlement"])
         self.assertEqual(self.symbols["Meaning.Metis.safe"]["properties"], ["metis-settlement"])
         path.write_text(path.read_text().replace("cases x <;> cases y", "cases y <;> cases x", 1))

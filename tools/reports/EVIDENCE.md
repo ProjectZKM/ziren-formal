@@ -69,6 +69,19 @@ unreadable catalogs, unmatched pins or unmapped code produce `unknown`
 and exit 1, preserving any known impact. In that case the command list
 is incomplete. Invalid CLI options exit 2.
 
+### Declaration changes
+
+`./zf impact --commit 4a7489a` selects the two bridge settlement properties
+for the shared bridge template. `./zf impact --commit 60e8d5e` selects
+margin and liquidation. These templates have distinct consumers in the
+[proof generator](../solvers/kernel/meaning.py). Other shared pipeline
+changes still reach all profiled properties.
+
+`syntax` in JSON describes changed Lean declarations, possible callers,
+imports and candidate properties. Name resolution is approximate.
+Syntax diagnostics alone never authorize reuse. In particular, a local
+change to one declaration in a shared file can still require both consumers.
+
 ## Generating a report
 
 Use the [solver dependencies](../solvers/README.md), the pinned
