@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from tools.reports import impact, properties, upstream
+from tools.reports import impact, properties, upstream_symbols
 from tools.reports.test_impact import GATEWAY, NODE, commit, init
 from tools.reports.test_properties import stage
 
@@ -47,7 +47,7 @@ class Upstream(unittest.TestCase):
         report = impact.analyze(root, revision, repository=repo, checkout=tree)
         unknown = set(report["unknown"])
         commands = list(report["commands"])
-        result = upstream.enrich(tree, properties.load(root), report)
+        result = upstream_symbols.enrich(tree, properties.load(root), report)
         self.assertTrue(unknown.issubset(result["unknown"]))
         self.assertTrue(set(commands) <= set(result["commands"]))
         json.dumps(result, allow_nan=False)
