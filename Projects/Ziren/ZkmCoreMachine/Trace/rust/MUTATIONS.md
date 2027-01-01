@@ -47,3 +47,5 @@ for other inputs.
 Run the deterministic unit controls from this directory with
 `cargo test --locked --offline mutation::`. The GPU arrays used by these
 unit tests are fixtures. A hardware run requires the CUDA evaluator.
+
+Replay a staged corpus with `cargo run --locked --offline --release --example mutations -- STAGE 20261231`.
