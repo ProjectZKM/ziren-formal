@@ -335,15 +335,45 @@ theorem circuit_operator_constant {g g' ge ge' gw gw' it it' : Bytes} {keys keys
     Collision sha256 ∨ (g = g' ∧ ge = ge' ∧ gw = gw' ∧ it = it' ∧ keys = keys') :=
   Operator.constant_inj l l' h
 
-/-- The inclusion premise of the settlement claims for the guest programs: an
-id that their inclusion check accepts against a state reached by the
+/-- What the inclusion check of the guest programs gives without a condition
+on the path length: an id that it accepts against a state reached by the
 header-chain program has a Merkle path to the root of a block of the consumed
-chain, unless SHA-256 or the double hash collides. -/
+chain, unless SHA-256 or the double hash collides. A path does not make the
+id a transaction id (`circuit_inclusion_root`). `circuit_inclusion_listed` is
+the statement the settlement claims can use. -/
 theorem circuit_inclusion_premise {n : Network} (pl : Plain n) {s : ChainState}
     {chain : List Header} (r : Reach n s chain) (hroots : ∀ b ∈ chain, b.root.length = 32) :
     Collision sha256 ∨ Collision doubleSha ∨
       ∀ x, Composition.BitVM.Inclusion.Verified s x → Composition.BitVM.Inclusion.Included chain x :=
   Composition.BitVM.Inclusion.spv_premise pl r hroots
+
+/-- The inclusion premise of the settlement claims for the guest programs. An
+id that their check accepts with a path as long as the tree of the
+authenticated block is deep is a transaction id of a block of the consumed
+chain, unless SHA-256 or the double hash collides. The programs do not check
+the path length. It is part of `Exact`. -/
+theorem circuit_inclusion_listed {n : Network} (pl : Plain n) {s : ChainState}
+    {blocks : Composition.BitVM.Inclusion.Blocks} (r : Reach n s (blocks.map Prod.fst))
+    (rooted : Composition.BitVM.Inclusion.Rooted blocks)
+    (hroots : ∀ b ∈ blocks.map Prod.fst, b.root.length = 32) :
+    Collision sha256 ∨ Collision doubleSha ∨
+      ∀ x, Composition.BitVM.Inclusion.Exact s blocks x →
+        Composition.BitVM.Inclusion.Listed blocks x :=
+  Composition.BitVM.Inclusion.spv_listed pl r rooted hroots
+
+/-- A Merkle path of any length is too weak a notion of inclusion for the
+settlement claims. The root of every block has the empty path. If every value
+with a path were confirmed, final and named on the ledger, the ledger would
+hold an entry whose id is the Merkle root of each block. -/
+theorem circuit_inclusion_root {chain : List Header}
+    {ledger : List (Composition.BitVM.Spend Bytes)} {confirmed finalized : Bytes → Prop}
+    (depth : ∀ x, Composition.BitVM.Inclusion.Included chain x → confirmed x)
+    (finality : ∀ x, confirmed x → finalized x)
+    (named : ∀ x, finalized x → ∃ t ∈ ledger, t.txid = x)
+    {height : Nat} {blk : Header} (h : chain[height]? = some blk) :
+    Composition.BitVM.Inclusion.Included chain blk.root ∧ ∃ t ∈ ledger, t.txid = blk.root :=
+  ⟨Composition.BitVM.Inclusion.included_root h,
+    Composition.BitVM.Inclusion.root_named depth finality named h⟩
 
 /-- The withdrawal behind an accepted operator proof. With the assumptions of
 `circuit_operator`, the executor assumption, and the proof-system assumption

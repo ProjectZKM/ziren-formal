@@ -279,10 +279,10 @@ predicate is the Gateway's light client on GOAT.
 
 |Premise|Status for the guest programs|
 |---|---|
-|`spv`: a verified id is included|`Composition/BitVM/Circuits.lean`, `spv_premise`: proved for the inclusion check of the guest programs against a header state reached by the header-chain program, up to hash collisions. `view` builds a `View` from it|
-|`depth`, `finality`|Premises. A proof has no notion of confirmations beyond the work it reports, and the Gateway compares no height with the latest one|
+|`spv`: a verified id is included|`Composition/BitVM/Circuits.lean`, `spv_listed` (`circuit_inclusion_listed`): an id verified against a header state reached by the header-chain program with a path as long as the tree is deep is a transaction id of a block, up to hash collisions. The programs do not check the path length. It is the premise `Exact`. `view` builds a `View` from it. Without the length, `spv_premise` gives a Merkle path only, which also the root of a block has (`circuit_inclusion_root`)|
+|`depth`, `finality`|Premises. A proof has no notion of confirmations beyond the work it reports, and the Gateway compares no height with the latest one. `depth` is asked of the verified transaction ids of the blocks, not of every value with a Merkle path|
 |`single`, `named`, `represented`|Premises about the ledger. Neither the guest programs nor the Gateway see a ledger|
-|`spv` for the Gateway's own verifier|`gateway_spv_premise`: proved for the [Solidity inclusion check](../../BitVML2Contracts/Spv/README.md) against a block-hash oracle that tracks a list of headers (`Tracks`), up to hash collisions|
+|`spv` for the Gateway's own verifier|`gateway_spv_listed`: proved for the [Solidity inclusion check](../../BitVML2Contracts/Spv/README.md) against a block-hash oracle that tracks a list of headers (`Tracks`), for proofs as long as the tree is deep (`Exact`), up to hash collisions|
 |`parsed`|`gateway_parsed_premise`: proved for the Gateway's input parser on a ledger of serialized transactions (`Serialized`) from `named`, up to hash collisions|
 |A correct operator proof|`circuit_operator`, `circuit_operator_claim`, `circuit_operator_withdrawal`: what an accepted proof attests, under the zkVM assumptions named there|
 |The three public values on Bitcoin|`operator_assertion`, `operator_settlement`, `operator_settlement_withdrawal`: behind a confirmed Take2 the values signed on Bitcoin are the output of an accepted run for the graph's own constant, under the assumptions of the [assertion scripts](../Assert/README.md) and of [`Claims/OperatorSettlement.lean`](../../../Claims/OperatorSettlement.lean)|

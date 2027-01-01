@@ -149,14 +149,32 @@ Bitcoin, whoever produced them.
 [GatewaySpv.lean](GatewaySpv.lean) instantiates the `verified` predicate,
 the identifier and the parser of the claims above with the
 [Gateway's own code](../../Projects/BitVML2Contracts/Spv/README.md).
-`gateway_spv_premise` and `gateway_parsed_premise` replace the premises `spv`
+`gateway_spv_listed` and `gateway_parsed_premise` replace the premises `spv`
 and `parsed` by an oracle that tracks a list of headers (`Tracks`) and a
 ledger of serialized transactions (`Serialized`), up to collisions of
 SHA-256. `gateway_spv_disprove` restates `disprove_excludes` on these
-premises. The premises `depth`, `finality`, `single`, `named` and
-`represented` remain. The Gateway checks no confirmation count, and the
-correspondence between the ledger and Bitcoin is not something a contract
-observes.
+premises.
+
+Inclusion here means that the id is a transaction id of a block (`Listed`).
+This needs a premise that the contract does not establish: the ids that the
+call verified were accepted with a proof as long as the tree of the block is
+deep (`own`, `Exact`). A Merkle path of any length is not enough. The root of
+every block has the empty path, so a `depth` premise over all values with a
+path would require a ledger entry whose id is a Merkle root
+(`circuit_inclusion_root`). An earlier form of `gateway_spv_disprove` and of
+the two `view` constructions had that premise and could not be applied to a
+block of two or more transactions. The `depth` premise now speaks about the
+transaction ids of the blocks that the call verified. It is not asked of
+every id of every block, because the ledger spends each outpoint once and
+the coinbase transactions of two blocks have the same input.
+`gateway_spv_premises` exhibits a block with two transactions, a ledger of
+three serialized transactions and a QuickChallenge call for which all
+premises hold together, and `gateway_spv_length` shows that the root of that
+block is excluded by the length premise.
+
+The premises `depth`, `finality`, `single`, `named` and `represented`
+remain. The Gateway checks no confirmation count, and the correspondence
+between the ledger and Bitcoin is not something a contract observes.
 
 ## Source correspondence
 

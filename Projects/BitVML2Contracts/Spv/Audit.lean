@@ -8,6 +8,7 @@ open Gateway
 #print axioms Spv.inclusion_path
 #print axioms Spv.inclusion_node
 #print axioms Spv.inclusion_transaction
+#print axioms Spv.inclusion_listed
 #print axioms Spv.verify_high
 #print axioms Spv.compactSize_local
 #print axioms Spv.txIn_local

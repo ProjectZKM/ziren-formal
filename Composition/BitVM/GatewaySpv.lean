@@ -4,18 +4,20 @@ import Projects.BitVML2Contracts.Spv.Proofs
 /-! The inclusion premise and the `parsed` premise of the settlement claims,
 for the Gateway's own verifier. `Circuits.lean` proves `spv` for the check of
 the guest programs. The Gateway runs a second implementation in Solidity
-against a block-hash oracle. Here the same conclusion is proved for it, and
-`parsed` is reduced to the serialization of the ledger. -/
+against a block-hash oracle. Here the same conclusions are proved for it, and
+`parsed` is reduced to the serialization of the ledger. As for the guest
+programs, a `View` needs a proof as long as the tree is deep (`Exact`), which
+the contract does not check. -/
 
 open BitVM.Circuits
 open BitVM.Circuits.Sha256 (Bytes sha256)
 open BitVM.Circuits.Consensus (Header serialize)
-open BitVM.Circuits.Merkle (Collision)
+open BitVM.Circuits.Merkle (Collision level merkleRoot)
 open Gateway.Spv
 
 namespace Composition.BitVM.GatewaySpv
 open Composition.BitVM (View Spend Single Raw)
-open Composition.BitVM.Inclusion (Included)
+open Composition.BitVM.Inclusion (Included Blocks Rooted Listed Full)
 
 /-- The Gateway's inclusion check accepts the id with some proof. -/
 def Verified (oracle : Nat → Bytes) (load : Bytes → Bytes) (x : Bytes) : Prop :=
@@ -47,6 +49,36 @@ theorem spv_premise {oracle : Nat → Bytes} {load : Bytes → Bytes} (hl : Load
   rcases inclusion_path hl hp hr ho h with h1 | h1
   · exact absurd h1 hc
   · exact ⟨p.height, b, p.index, p.proof, hb, h1⟩
+
+/-- `Verified` with values of their Solidity width and a proof as long as
+the tree of the block at the proof's height is deep. The contract does not
+check that length. -/
+def Exact (oracle : Nat → Bytes) (load : Bytes → Bytes) (blocks : Blocks) (x : Bytes) : Prop :=
+  ∃ p : TxProof, verifyInclusion oracle load p x = true ∧ x.length = 32 ∧
+    (∀ s ∈ p.proof, s.length = 32) ∧ Full blocks p.height p.proof.length
+
+/-- An id that `_verifyMerkleInclusion` accepts with a proof of the tree's
+depth is a transaction id of a block of the chain the oracle tracks, unless
+SHA-256 collides. -/
+theorem spv_listed {oracle : Nat → Bytes} {load : Bytes → Bytes} (hl : Loads load)
+    {blocks : Blocks} (t : Tracks oracle (blocks.map Prod.fst)) (rooted : Rooted blocks) :
+    Collision sha256 ∨ ∀ x, Exact oracle load blocks x → Listed blocks x := by
+  by_cases hc : Collision sha256
+  · exact .inl hc
+  refine .inr fun x ⟨p, h, hx, hpath, b, hb, hdeep⟩ => ?_
+  have hh : oracle p.height = hash256 p.rawHeader := by
+    simp only [verifyInclusion, decide_eq_true_eq] at h
+    exact h.1
+  obtain ⟨b', hb', ho⟩ := t.known _ _ hh
+  have e : b' = b.1 := by
+    rw [List.getElem?_map, hb] at hb'
+    exact (Option.some.inj hb').symm
+  obtain ⟨hp, _⟩ := t.sized b' (List.mem_of_getElem? hb')
+  obtain ⟨h32, hr⟩ := rooted b (List.mem_of_getElem? hb)
+  rw [e] at hp ho
+  rcases inclusion_listed hl hp b.2 h32 hr hx hpath ho h hdeep with h1 | h1
+  · exact absurd h1 hc
+  · exact ⟨p.height, b, hb, h1⟩
 
 /-- `_computeTxid` on the four fields of a supplied transaction. -/
 def digest (raw : List UInt8) : Bytes := hash256 (raw.map UInt8.toNat)
@@ -85,18 +117,24 @@ theorem parsed_premise {ledger : List (Spend Bytes)} (ser : Serialized ledger)
     exact hs
   · exact .inl (collision_sha e (hid.symm.trans htx))
 
-/-- A `View` whose verifier is the Gateway's inclusion check and whose
-identifier and parser are the Gateway's. The fields `spv` and `parsed` are
-the two theorems above. The others are still supplied by the caller. -/
-def view {oracle : Nat → Bytes} {load : Bytes → Bytes} (hl : Loads load) {chain : List Header}
-    (t : Tracks oracle chain) (nc : ¬ Collision sha256) {ledger : List (Spend Bytes)}
-    (ser : Serialized ledger) (confirmed finalized : Bytes → Prop)
-    (depth : ∀ x, Included chain x → confirmed x) (finality : ∀ x, confirmed x → finalized x)
+/-- A `View` for ids that the Gateway's inclusion check accepted with a
+proof of the tree's depth (`own`), with the Gateway's identifier and parser.
+The fields `spv` and `parsed` are the theorems above. `depth` speaks about
+transaction ids of the blocks that were verified, as in `Inclusion.view`. The
+other fields are still supplied by the caller. -/
+def view {oracle : Nat → Bytes} {load : Bytes → Bytes} (hl : Loads load) {blocks : Blocks}
+    (t : Tracks oracle (blocks.map Prod.fst)) (rooted : Rooted blocks) (nc : ¬ Collision sha256)
+    {ledger : List (Spend Bytes)} (ser : Serialized ledger) {verified : Bytes → Prop}
+    (own : ∀ x, verified x → Exact oracle load blocks x) (confirmed finalized : Bytes → Prop)
+    (depth : ∀ x, verified x → Listed blocks x → confirmed x)
+    (finality : ∀ x, confirmed x → finalized x)
     (single : Single ledger) (named : ∀ x, finalized x → ∃ s ∈ ledger, s.txid = x) :
-    View digest parse (Verified oracle load) ledger :=
-  { included := Included chain, confirmed := confirmed, finalized := finalized
-    spv := (spv_premise hl t).resolve_left nc
-    depth := depth, finality := finality, single := single, named := named
+    View digest parse verified ledger :=
+  { included := fun x => verified x ∧ Listed blocks x, confirmed := confirmed
+    finalized := finalized
+    spv := fun x h => ⟨h, (spv_listed hl t rooted).resolve_left nc x (own x h)⟩
+    depth := fun x h => depth x h.1 h.2
+    finality := finality, single := single, named := named
     parsed := fun r l hp hf => (parsed_premise ser named r l hp hf).resolve_left nc }
 
 end Composition.BitVM.GatewaySpv
