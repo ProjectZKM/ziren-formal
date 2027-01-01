@@ -1,5 +1,6 @@
 //! Collect columns and native rows inside a freshly unpacked, authenticated stage.
 //! The host checks the pinned Lean inventory before promoting the rows.
+mod staged;
 use std::{
     env,
     fs::{self, File},
@@ -107,6 +108,17 @@ fn collect(
     let log = File::create_new(stage.join("extract.log"))?;
     fs::create_dir(stage.join("empty"))?;
     patch(&repo)?;
+    let repo = if env::var("ZF_PICUS_PROFILE").as_deref() == Ok("trace") {
+        // The key only selects a path. Compare every file before running Cargo.
+        use std::hash::{DefaultHasher, Hash, Hasher};
+        let mut key = DefaultHasher::new();
+        include_bytes!("columns.patch").hash(&mut key);
+        include_bytes!("trace_rows.rs").hash(&mut key);
+        let dir = target.join(format!("inputs-{rev}-{:016x}", key.finish()));
+        staged::checked(&repo, &dir)?
+    } else {
+        repo
+    };
     let path = |name| {
         stage
             .join(name)
