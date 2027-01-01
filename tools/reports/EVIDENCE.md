@@ -19,6 +19,23 @@ lists projects, registered properties and their declared claims.
 ./zf trace --counterexample Goat/Ok
 ```
 
+## From a file to its properties
+
+```sh
+./zf trace --source GOATNetwork/bitvm-node:crates/goat/src/transactions/take1.rs#L85
+./zf trace --source spec/protocol/bridge.json --json
+./zf trace --model Projects/Hyperliquid/Rules/Model.lean
+```
+
+An upstream selector accepts a repository-relative path, optionally qualified
+by `owner/repository:` or `owner/repository@<40-hex-commit>:`. A bare path
+returns matches across all registered repositories. A model selector is local
+to this checkout and returns its file digest. Either selector can end in
+`#L85` or an inclusive range such as `#L85-L106`. File-wide registrations
+cannot establish line-level coverage. A missing registration exits 2.
+The matches describe registered dependencies even without a verification
+report. Check the attached status before relying on evidence.
+
 ## Generating a report
 
 Use the [solver dependencies](../solvers/README.md), the pinned
