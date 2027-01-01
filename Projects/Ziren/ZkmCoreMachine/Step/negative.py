@@ -58,6 +58,12 @@ INTERACTIONS = [
     ("Extraction", "(1, [w.v0, w.v18, w.v3, w.v10,", "(1, [w.v0, w.v18, w.v4, w.v10,"),
     # The branch row returns its first operand with two limbs exchanged.
     ("Extraction", "w.v3, w.v14, w.v15, w.v16, w.v17])]", "w.v3, w.v15, w.v14, w.v16, w.v17])]"),
+    # The jump row sends the delay slot as its target.
+    ("Extraction", "w.v40 +\n    w.v41 * 256 + w.v42 * 65536 + w.v43 * 16777216]",
+     "w.v35 +\n    w.v36 * 256 + w.v37 * 65536 + w.v38 * 16777216]"),
+    # The jump row writes the link to the register of its second operand.
+    ("Extraction", "(1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v19,",
+     "(1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v4, w.v19,"),
 ]
 CLAIMS = [
     ("Rows", "RegisterStep p s s' Isa.Opc.ADD (AddSub_is_add_state_send w)",
@@ -92,13 +98,20 @@ CLAIMS = [
     ("Branch", "else if op = Isa.Opc.BGEZ then !a.msb", "else if op = Isa.Opc.BGEZ then a.msb"),
     ("Branch", "BranchStep p s s' Isa.Opc.BNE (Branch_is_bne_state_send w)",
      "BranchStep p s s' Isa.Opc.BEQ (Branch_is_bne_state_send w)"),
+    # J and JAL keep the region bits of the delay slot.
+    ("Jump", "else if op = Isa.Opc.Jumpi then ((s.pc + 4) &&& 0xf0000000) ||| BitVec.ofNat 32 b",
+     "else if op = Isa.Opc.Jumpi then BitVec.ofNat 32 b"),
+    # The link register receives the address after the delay slot.
+    ("Jump", "Isa.State.setReg { s with pc := s.nextPc, nextPc := jumpTarget op b s } rd (s.pc + 8)",
+     "Isa.State.setReg { s with pc := s.nextPc, nextPc := jumpTarget op b s } rd (s.pc + 4)"),
 ]
 # Each module with the modules that import it, in build order.
-AFFECTED = {"Model": ["Model", "Fetch", "Register", "Immediate", "Rows", "Branch"],
-            "Fetch": ["Fetch", "Register", "Immediate", "Rows", "Branch"],
-            "Extraction": ["Extraction", "Rows", "Branch"],
-            "Register": ["Register", "Immediate", "Rows", "Branch"],
-            "Immediate": ["Immediate", "Rows", "Branch"], "Rows": ["Rows"], "Branch": ["Branch"]}
+AFFECTED = {"Model": ["Model", "Fetch", "Register", "Immediate", "Rows", "Branch", "Jump"],
+            "Fetch": ["Fetch", "Register", "Immediate", "Rows", "Branch", "Jump"],
+            "Extraction": ["Extraction", "Rows", "Branch", "Jump"],
+            "Register": ["Register", "Immediate", "Rows", "Branch", "Jump"],
+            "Immediate": ["Immediate", "Rows", "Branch", "Jump"], "Rows": ["Rows"],
+            "Branch": ["Branch", "Jump"], "Jump": ["Jump"]}
 
 
 def compiles(stage, env, module):

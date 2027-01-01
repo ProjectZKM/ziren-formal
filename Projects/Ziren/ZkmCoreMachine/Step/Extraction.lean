@@ -8,6 +8,7 @@ import ZirenDet.Chips.LtImm
 import ZirenDet.Chips.ShiftLeftImm
 import ZirenDet.Chips.ShiftRightImm
 import ZirenDet.Chips.Branch
+import ZirenDet.Chips.Jump
 
 
 namespace ZirenDet.Step
@@ -742,5 +743,86 @@ def Branch_is_bne_memory_receives (w : Chips.Branch.Branch_is_bne.W) :
     List (F × List F) :=
   [(1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
    (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `Jump_is_jump` row. -/
+def Jump_is_jump_fetch (w : Chips.Jump.Jump_is_jump.W) : List F :=
+  [w.v34, 27, w.v3, w.v4, w.v5, w.v6, w.v7, w.v8, w.v9, w.v10, w.v11, w.v12, w.v13, w.v14]
+
+/-- State received by the `Jump_is_jump` row. -/
+def Jump_is_jump_state_receive (w : Chips.Jump.Jump_is_jump.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v34, w.v35 + w.v36 * 256 + w.v37 * 65536 + w.v38 * 16777216]
+
+/-- State sent by the `Jump_is_jump` row. -/
+def Jump_is_jump_state_send (w : Chips.Jump.Jump_is_jump.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v35 + w.v36 * 256 + w.v37 * 65536 + w.v38 * 16777216, w.v40 +
+    w.v41 * 256 + w.v42 * 65536 + w.v43 * 16777216]
+
+/-- Memory tuples consumed by the `Jump_is_jump` row, with their multiplicities. -/
+def Jump_is_jump_memory_sends (w : Chips.Jump.Jump_is_jump.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, w.v28, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, w.v33, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, w.v23, w.v3, w.v15, w.v16, w.v17, w.v18])]
+
+/-- Memory tuples produced by the `Jump_is_jump` row, with their multiplicities. -/
+def Jump_is_jump_memory_receives (w : Chips.Jump.Jump_is_jump.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, 1 + w.v1 + w.v2 * 65536, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v19, w.v20, w.v21, w.v22])]
+
+/-- Instruction sent on the Program bus by the `Jump_is_jumpdirect` row. -/
+def Jump_is_jumpdirect_fetch (w : Chips.Jump.Jump_is_jumpdirect.W) : List F :=
+  [w.v34, 29, w.v3, w.v4, w.v5, w.v6, w.v7, w.v8, w.v9, w.v10, w.v11, w.v12, w.v13, w.v14]
+
+/-- State received by the `Jump_is_jumpdirect` row. -/
+def Jump_is_jumpdirect_state_receive (w : Chips.Jump.Jump_is_jumpdirect.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v34, w.v35 + w.v36 * 256 + w.v37 * 65536 + w.v38 * 16777216]
+
+/-- State sent by the `Jump_is_jumpdirect` row. -/
+def Jump_is_jumpdirect_state_send (w : Chips.Jump.Jump_is_jumpdirect.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v35 + w.v36 * 256 + w.v37 * 65536 + w.v38 * 16777216, w.v40 +
+    w.v41 * 256 + w.v42 * 65536 + w.v43 * 16777216]
+
+/-- Memory tuples consumed by the `Jump_is_jumpdirect` row, with their multiplicities. -/
+def Jump_is_jumpdirect_memory_sends (w : Chips.Jump.Jump_is_jumpdirect.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, w.v28, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, w.v33, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, w.v23, w.v3, w.v15, w.v16, w.v17, w.v18])]
+
+/-- Memory tuples produced by the `Jump_is_jumpdirect` row, with their multiplicities. -/
+def Jump_is_jumpdirect_memory_receives (w : Chips.Jump.Jump_is_jumpdirect.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, 1 + w.v1 + w.v2 * 65536, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v19, w.v20, w.v21, w.v22])]
+
+/-- Instruction sent on the Program bus by the `Jump_is_jumpi` row. -/
+def Jump_is_jumpi_fetch (w : Chips.Jump.Jump_is_jumpi.W) : List F :=
+  [w.v34, 28, w.v3, w.v4, w.v5, w.v6, w.v7, w.v8, w.v9, w.v10, w.v11, w.v12, w.v13, w.v14]
+
+/-- State received by the `Jump_is_jumpi` row. -/
+def Jump_is_jumpi_state_receive (w : Chips.Jump.Jump_is_jumpi.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v34, w.v35 + w.v36 * 256 + w.v37 * 65536 + w.v38 * 16777216]
+
+/-- State sent by the `Jump_is_jumpi` row. -/
+def Jump_is_jumpi_state_send (w : Chips.Jump.Jump_is_jumpi.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v35 + w.v36 * 256 + w.v37 * 65536 + w.v38 * 16777216, w.v40 +
+    w.v41 * 256 + w.v42 * 65536 + w.v43 * 16777216]
+
+/-- Memory tuples consumed by the `Jump_is_jumpi` row, with their multiplicities. -/
+def Jump_is_jumpi_memory_sends (w : Chips.Jump.Jump_is_jumpi.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, w.v28, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, w.v33, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, w.v23, w.v3, w.v15, w.v16, w.v17, w.v18])]
+
+/-- Memory tuples produced by the `Jump_is_jumpi` row, with their multiplicities. -/
+def Jump_is_jumpi_memory_receives (w : Chips.Jump.Jump_is_jumpi.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, 1 + w.v1 + w.v2 * 65536, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v19, w.v20, w.v21, w.v22])]
 
 end ZirenDet.Step
