@@ -58,7 +58,7 @@ class ReferenceTests(unittest.TestCase):
                     air.load(root, chip)
 
 
-def fixture_tests(stage, machine):
+def fixture_tests(stage, machine, require_full=False):
     groups = {
         "Jump": ["top", "Jump_is_jump", "Jump_is_jumpi", "Jump_is_jumpdirect"],
         "MemoryBump": ["MemoryBump"],
@@ -82,8 +82,12 @@ def fixture_tests(stage, machine):
                     lean = path.with_suffix(".lean").read_text().splitlines()
                     self.assertGreater(len(raw), 1)
                     kinds = raw[0].split(" | ")[1].split()
-                    for main, native, verdict in zip(path.read_text().splitlines(), raw[1:],
-                                                      lean[1:], strict=True):
+                    main_rows = path.read_text().splitlines()
+                    has_full = require_full and (machine or module == "top")
+                    full = (path.with_suffix(".full").read_text().splitlines()
+                            if has_full else [None] * len(main_rows))
+                    for main, native, verdict, result in zip(main_rows, raw[1:], lean[1:], full,
+                                                             strict=True):
                         tag, data = main.split(" |")
                         label, sparse, messages = native.split(" |")
                         self.assertEqual(label, tag)
@@ -110,6 +114,11 @@ def fixture_tests(stage, machine):
                         expected.append(int(accepted))
                         self.assertEqual(evaluate(list(map(int, data.split()))), expected,
                                          f"{path.name} {tag}")
+                        if has_full:
+                            identity, words = result.split(" | ")
+                            self.assertEqual(identity, tag)
+                            self.assertEqual(list(map(int, words.split())), expected,
+                                             f"complete Lean row {path.name} {tag}")
                         checked += 1
                 del evaluate
                 print(f"{chip} reference matched {checked} rows")
@@ -120,9 +129,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--stage", type=Path)
     parser.add_argument("--machine", action="store_true")
+    parser.add_argument("--require-full", action="store_true")
     args, remaining = parser.parse_known_args()
-    if args.machine and not args.stage:
-        parser.error("--machine requires --stage")
+    if (args.machine or args.require_full) and not args.stage:
+        parser.error("row comparisons require --stage")
     if args.stage:
-        NativeRows = fixture_tests(args.stage, args.machine)
+        NativeRows = fixture_tests(args.stage, args.machine, args.require_full)
     unittest.main(argv=[sys.argv[0], *remaining])

@@ -160,7 +160,7 @@ impl Backend {
         }
         Ok(s)
     }
-    fn initialize(&mut self) -> Res<()> {
+    pub(super) fn initialize(&mut self) -> Res<()> {
         #[cfg(feature = "cuda")]
         {
             if self.gpu.is_none() {

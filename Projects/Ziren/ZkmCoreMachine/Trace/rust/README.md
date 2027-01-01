@@ -130,8 +130,11 @@ exceeds that cost. Warm workers use the original 5% margin. Version 1
 retains the warm-only policy. A version 2 profile is required for
 startup-aware routing. Calibrate again when the operating environment changes.
 
-The paired experiment rotates individual queries across four processes
-on one allocated GPU. It reports startup, the first amortized request,
+The paired experiment alternates CPU and GPU calibration requests on training
+rows, then rotates the four modes for each held-out request on one allocated
+GPU. The harness sends `warm` to the auto worker after measuring cold
+decisions. This explicitly prices any outstanding setup before the warm
+comparison. The runtime never sends this command itself. It reports startup, the first amortized request,
 subsequent checks, in-process latency and pipe round trips separately.
 Compare per-mode medians for the same split, group and factor. Differences
 near the crossover can change sign across runs.
@@ -159,3 +162,11 @@ training bounds the lowest comparison size. The corpus also includes
 specializations and mutations. Jump.top checks a projection in Lean and
 reports disagreements with the complete native lookup decision separately.
 This comparison covers neither the entire CPU nor global memory consistency.
+
+
+For the pinned integrated run, set `ZF_TRACE_LOOKUP=1` on the initial
+`native.py` extraction with all four chip flags (ShaExtend, ShaCompress,
+Jump and MemoryBump). Use `--require-full` on both Python reference
+commands to check each complete Lean vector for ShaCompress.top, Jump
+and MemoryBump. See [Lookup](../Lookup/README.md) for the grouped bus
+audit. Run `python3 tests/test_rotating.py` to check pairing and exclusions.

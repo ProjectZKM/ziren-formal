@@ -1,0 +1,90 @@
+"""Time checked requests on alternating resident processes, including dispatch and replies."""
+import json
+from statistics import median
+import subprocess
+from time import perf_counter
+
+
+def require(test, message):
+    if not test:
+        raise ValueError(message)
+
+
+class Client:
+    def __init__(self, stack, cmd, log):
+        self.log = stack.enter_context(log.open("x"))
+        start = perf_counter()
+        self.process = stack.enter_context(subprocess.Popen(
+            cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True))
+        stack.callback(self.process.stdin.close)
+        self.audits = []
+        while not (entry := self.read()).get("ready"):
+            self.audits.append(entry)
+        self.start_ms = (perf_counter() - start) * 1000
+
+    def read(self):
+        raw = self.process.stdout.readline()
+        require(raw, "resident process terminated before completing request")
+        self.log.write(raw)
+        return json.loads(raw)
+
+    def send(self, chip, group, factor, count=1):
+        start = perf_counter()
+        self.process.stdin.write(f"{chip} {group} {factor} {count}\n")
+        self.process.stdin.flush()
+        records = [self.read() for _ in range(count)]
+        for i, r in enumerate(records, 1):
+            require((r["chip"], r["group"], r["factor"], r["trial"]) == (chip, group, factor, i),
+                    "unexpected response")
+        return records, (perf_counter() - start) * 1000
+
+    def warm(self):
+        self.process.stdin.write("warm\n")
+        self.process.stdin.flush()
+        return self.read()["prewarm_ms"]
+
+    def finish(self):
+        self.process.stdin.close()
+        require(self.process.wait(timeout=60) == 0, "resident process failure")
+
+
+def rotate(clients, requests, rounds):
+    """Pair modes by input and round. Exclude one warm-up for each input."""
+    modes = list(clients)
+    samples = {m: {} for m in modes}
+    for chip, group, factor in requests:
+        for trial in range(rounds + 1):
+            modes.append(modes.pop(0))
+            for m in modes:
+                [r], ipc = clients[m].send(chip, group, factor)
+                require(r["selected"] in (("cpu", "cuda") if m == "auto" else (m,)),
+                        "unexpected device")
+                if trial:
+                    key = (chip, group, r["rows"], factor)
+                    samples[m].setdefault(key, []).append(dict(r, ipc_ms=ipc))
+    for client in clients.values():
+        client.finish()
+    keys = samples[modes[0]].keys()
+    require(keys and all(table.keys() == keys and all(len(v) == rounds for v in table.values())
+                         for table in samples.values()), "incomplete timing pairs")
+    return samples
+
+
+def profile(samples, workers, init_ms):
+    """Only real training groups and their prefixes may set policy."""
+    require(init_ms > 0 and samples["cpu"].keys() == samples["cuda"].keys(), "bad calibration")
+    lines = [f"zf-row-cost-v2 {workers} {round(init_ms*1e6)}"]
+    seen = set()
+    for key in sorted(samples["cpu"]):
+        chip, group, n, _ = key
+        require((chip, n) not in seen and (group == "real" or group.startswith("prefix")),
+                "duplicate or ineligible training job")
+        seen.add((chip, n))
+        costs = []
+        for mode in ("cpu", "cuda"):
+            batch = samples[mode][key]
+            require(batch and all((r["split"], r["chip"], r["group"], r["rows"], r["selected"]) ==
+                                  ("train", chip, group, n, mode) for r in batch), "bad training record")
+            costs.append(max(1, round(median(r["total_ms"] for r in batch) * 1e6)))
+        lines.append(f"{chip} {n} {costs[0]} {costs[1]}")
+    return "\n".join(lines) + "\n"

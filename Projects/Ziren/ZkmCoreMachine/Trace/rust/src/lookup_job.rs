@@ -115,14 +115,20 @@ fn benchmark(job: Job<'_>, backend: &mut Backend, rounds: usize) -> Res<()> {
 
 pub(super) fn run(args: &[String]) -> Res<()> {
     let (bench, args) = match args {
-        [command, split, rounds, rest @ ..] if command == "bench" => {
+        [command, split, rounds, rest @ ..] if command == "bench" || command == "resident" => {
             let parity = match split.as_str() {
                 "train" => Some(0),
                 "test" => Some(1),
                 "all" => None,
                 _ => return Err("expected train, test or all".into()),
             };
-            (Some((parity, rounds.parse::<usize>()?)), rest)
+            let count = rounds.parse::<usize>()?;
+            if (command == "resident") != (count == 0) {
+                return Err(
+                    "resident expects zero rounds and bench expects positive rounds".into(),
+                );
+            }
+            (Some((parity, count)), rest)
         }
         _ => (None, args),
     };
@@ -151,15 +157,18 @@ pub(super) fn run(args: &[String]) -> Res<()> {
             backend.label(),
             ms(start)
         );
-        let job = Job {
+        let job = |chip| Job {
             stage: dir,
             dir,
-            chip: Chip::Lookup,
+            chip,
             workers,
             split,
             seed: 0,
         };
-        return benchmark(job, &mut backend, rounds);
+        if rounds == 0 {
+            return super::serve(&mut backend, &[Chip::Lookup], job);
+        }
+        return benchmark(job(Chip::Lookup), &mut backend, rounds);
     }
     let layout = Chip::Lookup.layout();
     let rows = parse(&fs::read_to_string(dir.join("lookup.rows"))?, layout.width)?;

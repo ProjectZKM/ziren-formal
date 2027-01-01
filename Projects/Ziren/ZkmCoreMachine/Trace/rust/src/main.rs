@@ -364,26 +364,37 @@ fn main() -> Res<()> {
         }
     }
     if resident {
-        use std::io::{stdin, stdout, BufRead};
-        println!(r#"{{"ready":true}}"#);
-        stdout().flush()?;
-        for line in stdin().lock().lines() {
-            let line = line?;
-            let (chip, group, factor, count) = request(&line, &chips)?;
-            let job = Job {
-                stage: Path::new(stage),
-                dir,
-                chip,
-                workers,
-                seed,
-                split,
-            };
+        serve(&mut chosen, &chips, |chip| Job {
+            stage: Path::new(stage),
+            dir,
+            chip,
+            workers,
+            seed,
+            split,
+        })?;
+    }
+    Ok(())
+}
+
+fn serve<'a>(backend: &mut Backend, chips: &[Chip], job: impl Fn(Chip) -> Job<'a>) -> Res<()> {
+    use std::io::{stdin, stdout, BufRead};
+    println!(r#"{{"ready":true}}"#);
+    stdout().flush()?;
+    for line in stdin().lock().lines() {
+        let line = line?;
+        if line == "warm" && backend.mode == Mode::Auto {
+            let start = Instant::now();
+            backend.initialize()?;
+            println!(r#"{{"prewarm_ms":{}}}"#, ms(start));
+        } else {
+            let (chip, group, factor, count) = request(&line, chips)?;
+            let batch = job(chip);
             for trial in 1..=count {
-                chosen.repeats = (count + 1 - trial) as u32;
-                job.run(&mut chosen, group, factor, trial)?;
+                backend.repeats = (count + 1 - trial) as u32;
+                batch.run(backend, group, factor, trial)?;
             }
-            stdout().flush()?;
         }
+        stdout().flush()?;
     }
     Ok(())
 }
@@ -402,7 +413,19 @@ fn request<'a>(line: &'a str, chips: &[Chip]) -> Res<(Chip, &'a str, usize, usiz
     if !(1..=512).contains(&factor)
         || !factor.is_power_of_two()
         || !(1..=1024).contains(&count)
-        || !matches!(*group, "real" | "mutated" | "stage")
+        || !(matches!(*group, "real" | "mutated")
+            || if chip == Chip::Lookup {
+                group
+                    .strip_prefix("prefix")
+                    .and_then(|n| n.parse::<usize>().ok())
+                    .is_some_and(|n| {
+                        n.is_power_of_two()
+                            && (64..=4096).contains(&n)
+                            && *group == format!("prefix{n}")
+                    })
+            } else {
+                *group == "stage"
+            })
         || (*group != "real" && factor != 1)
     {
         return Err("invalid request".into());
@@ -427,6 +450,22 @@ mod tests {
             assert!(request(bad, &chips).is_err());
         }
         assert!(request("ShaExtend real 512 1024", &chips).is_ok());
+    }
+    #[test]
+    fn bound_lookup_requests_to_compact_inputs() {
+        for group in [
+            "prefix../4096",
+            "stage",
+            "prefix0",
+            "prefix48",
+            "prefix8192",
+            "prefix+64",
+        ] {
+            assert!(request(&format!("Lookup {group} 1 1"), &[Chip::Lookup]).is_err());
+        }
+        assert!(request("Lookup prefix4096 1 1", &[Chip::Lookup]).is_ok());
+        assert!(request("Lookup prefix64 2 1", &[Chip::Lookup]).is_err());
+        assert!(request("Jump prefix64 1 1", &[Chip::Jump]).is_err());
     }
     #[test]
     fn reject_short_swapped_or_excessive_batches() {
