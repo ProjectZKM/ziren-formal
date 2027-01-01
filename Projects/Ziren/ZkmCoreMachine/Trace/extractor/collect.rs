@@ -1,0 +1,156 @@
+//! Collect columns and native rows inside a freshly unpacked, authenticated stage.
+//! The host checks the pinned Lean inventory before promoting the rows.
+use std::{
+    env,
+    fs::{self, File},
+    io::{self, Write},
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+};
+
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+fn source(stage: &Path, rev: &str) -> Result<PathBuf> {
+    if rev.len() != 40 || !rev.bytes().all(|c| c.is_ascii_hexdigit()) {
+        return Err("expected a full Ziren revision".into());
+    }
+    let repo = stage.join(format!("Ziren-{rev}"));
+    if repo.canonicalize()? != repo || !repo.join("Cargo.lock").is_file() {
+        return Err("expected an isolated source tree".into());
+    }
+    let picus = repo.join("crates/fv/picus/src");
+    if picus.canonicalize()? != picus || !picus.join("main.rs").symlink_metadata()?.is_file() {
+        return Err("invalid Picus source directory".into());
+    }
+    Ok(repo)
+}
+
+fn patch(repo: &Path) -> Result<()> {
+    let mut child = Command::new("patch")
+        .args(["--batch", "--forward", "--fuzz=0", "--quiet", "-p1"])
+        .current_dir(repo)
+        .stdin(Stdio::piped())
+        .spawn()?;
+    let sent = child
+        .stdin
+        .take()
+        .ok_or("missing patch input")?
+        .write_all(include_bytes!("columns.patch"));
+    let status = child.wait()?;
+    sent?;
+    if !status.success() {
+        return Err(format!("column patch failed: {status}").into());
+    }
+    File::create_new(repo.join("crates/fv/picus/src/trace_rows.rs"))?
+        .write_all(include_bytes!("trace_rows.rs"))?;
+    Ok(())
+}
+
+fn invoke(repo: &Path, target: &Path, stage: &Path, log: &File, args: &[&str]) -> Result<()> {
+    let status = Command::new("cargo")
+        .args([
+            "run",
+            "--locked",
+            "--quiet",
+            "-p",
+            "zkm-picus",
+            "--",
+            "--all",
+        ])
+        .args(args)
+        .env("CARGO_TARGET_DIR", target)
+        .env("CARGO_PROFILE_DEV_DEBUG", "0")
+        .env("PICUS_SNIPPET_DIR", stage.join("empty"))
+        .current_dir(repo)
+        .stderr(log.try_clone()?)
+        .stdout(log.try_clone()?)
+        .status()?;
+    if !status.success() {
+        return Err(format!("Picus failed at {}: {status}, see extract.log", args[0]).into());
+    }
+    Ok(())
+}
+
+fn collect(
+    stage: &Path,
+    rev: &str,
+    target: &Path,
+    cap: usize,
+    mutations: usize,
+    seed: u64,
+) -> Result<()> {
+    let stage = stage.canonicalize()?;
+    let repo = source(&stage, rev)?;
+    if !target.is_absolute() {
+        return Err("expected an absolute Cargo target directory".into());
+    }
+    for child in ["rows", "pending", "columns", "lean", "empty", "extract.log"] {
+        if stage.join(child).try_exists()? {
+            return Err(format!("already staged: {child}").into());
+        }
+    }
+    let log = File::create_new(stage.join("extract.log"))?;
+    fs::create_dir(stage.join("empty"))?;
+    patch(&repo)?;
+    let path = |name| {
+        stage
+            .join(name)
+            .into_os_string()
+            .into_string()
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "non-UTF8 stage"))
+    };
+    invoke(
+        &repo,
+        target,
+        &stage,
+        &log,
+        &[
+            "--format",
+            "lean",
+            "--lean-out-dir",
+            &path("lean")?,
+            "--columns",
+            &path("columns")?,
+        ],
+    )?;
+    invoke(
+        &repo,
+        target,
+        &stage,
+        &log,
+        &[
+            "--rows",
+            &path("pending")?,
+            "--rows-cap",
+            &cap.to_string(),
+            "--mutations",
+            &mutations.to_string(),
+            "--seed",
+            &seed.to_string(),
+        ],
+    )?;
+    for file in ["summary", "byte_table"] {
+        if !stage.join("pending").join(file).is_file() {
+            return Err(format!("missing capture {file}").into());
+        }
+    }
+    if env::var_os("ZF_TRACE_LOOKUP").is_some() && !stage.join("pending/lookup_bus").is_file() {
+        return Err("missing lookup capture".into());
+    }
+    Ok(())
+}
+
+fn main() -> Result<()> {
+    let args: Vec<_> = env::args().skip(1).collect();
+    let [stage, rev, target, cap, mutations, seed] = args.as_slice() else {
+        return Err("expected STAGE REV TARGET CAP MUTATIONS SEED".into());
+    };
+    collect(
+        Path::new(stage),
+        rev,
+        Path::new(target),
+        cap.parse()?,
+        mutations.parse()?,
+        seed.parse()?,
+    )
+}
