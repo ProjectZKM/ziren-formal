@@ -96,6 +96,25 @@ CLAIMS = [
     ("Members", "shrink_member1", "ends.shrinkEndMap 390", "ends.shrinkEndMap 391"),
     ("Wrap", "samples_eq", "= s.2.map Nat.cast := by", "= s.2.reverse.map Nat.cast := by"),
     ("HashForm", "diagonal_eq", "8⁻¹, (2 ^ 24)⁻¹, -(2 ^ 8)⁻¹", "8⁻¹, (2 ^ 23)⁻¹, -(2 ^ 8)⁻¹"),
+    ("Folded", "baseAlu", "fold a (chips.BaseAlu.constraints p m v)", "fold (a + 1) (chips.BaseAlu.constraints p m v)"),
+    ("Folded", "poseidon2Wide", "fold a (chips.Poseidon2Wide.constraints p m v)",
+     "fold a (chips.Poseidon2Wide.constraints m p v)"),
+    ("Folded", "zero_checks", "zeroRow.map Nat.cast := by", "zeroRow.reverse.map Nat.cast := by"),
+]
+FOLDER = "crates/recursion/circuit/src/constraint_folder.rs"
+ZEROCHECK = "crates/recursion/circuit/src/zerocheck.rs"
+# Changes of the recursive folder and the assertion of the probe that must fail.
+FOLDERS = [
+    (FOLDER, "self.accumulator *= self.alpha;", "self.accumulator += self.alpha;", "the native folder differs"),
+    (FOLDER, "self.accumulator = if acc_is_zero { x } else { self.accumulator + x };",
+     "self.accumulator = if acc_is_zero { x } else { self.accumulator - x };", "the native folder differs"),
+    (ZEROCHECK, "vec![SymbolicExt::ZERO; main_width]", "vec![SymbolicExt::ONE; main_width]",
+     "the native padding differs"),
+]
+# Changes of the generated folder and the theorem that must fail.
+GENERATED = [
+    ("let t22 := ((t5 + t21) + 2110014213)", "let t22 := ((t5 + t21) + 2110014214)", "poseidon2Wide"),
+    ("(p 5 * (m 0 - (m 1 * m 2)))) * a)", "(p 5 * (m 0 - (m 1 * m 2)))) * 1)", "baseAlu"),
 ]
 
 
@@ -164,12 +183,25 @@ def main():
         replace(repo / PRIMITIVES, "KoalaBear::from_u32(2110014213)", "KoalaBear::from_u32(2110014214)")
         probe(repo, DRIVERS[:1], rejection="the two constant tables differ")
         print("PASS a constant of the host permutation alone rejected by the probe", flush=True)
+        (repo / PRIMITIVES).write_text(primitives)
+        for file, before, after, message in FOLDERS:
+            original = (repo / file).read_text()
+            replace(repo / file, before, after)
+            probe(repo, DRIVERS[-1:], rejection=message)
+            (repo / file).write_text(original)
+            print(f"PASS {Path(file).name} mutation rejected by the comparison with the native folder", flush=True)
         # Cargo reuses the shared target directory for a later checkout whose files are older
         # than the objects, so the last build must be one of the pinned sources.
-        (repo / PRIMITIVES).write_text(primitives)
         probe(repo)
         for path in (ROOT / MODULE / "Generated").glob("*.lean"):
             shutil.copy(path, root / MODULE / "Generated")
+        for before, after, theorem in GENERATED:
+            path = root / MODULE / "Generated/Folded.lean"
+            original = path.read_text()
+            replace(path, before, after)
+            reject(root, "Folded", [theorem])
+            path.write_text(original)
+            print(f"PASS altered folder rejected by {theorem}", flush=True)
         for module, theorem, before, after in CLAIMS:
             path = root / MODULE / f"Proofs/{module}.lean"
             original = path.read_text()
