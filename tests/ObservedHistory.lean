@@ -3,6 +3,7 @@ import Composition.BitVM.History.Profile
 
 open Composition.BitVM.Execution Composition.BitVM.Execution.Fixture BitVMOffline
 open Lib.Conformance
+open Stake.Lifecycle.Example
 
 abbrev Input := Nat × Nat
 
