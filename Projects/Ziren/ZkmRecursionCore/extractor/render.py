@@ -47,6 +47,8 @@ DRIVERS = [
 PACKAGES = {"zkm-recursion-core": "core", "zkm-recursion-compiler": "compiler"}
 # Drivers that print operations and instructions with the shared module.
 PRINTED = {"compiled.rs"}
+# Drivers that print symbolic constraints with the shared module.
+SYMBOLIC = {"chips.rs"}
 
 
 def probe(repo, drivers=DRIVERS, *, rejection=None, observed=None):
@@ -58,6 +60,8 @@ def probe(repo, drivers=DRIVERS, *, rejection=None, observed=None):
         shutil.copyfile(HERE / source, folder / "main.rs")
         if source in PRINTED:
             shutil.copyfile(HERE / "print.rs", folder / "print.rs")
+        if source in SYMBOLIC:
+            shutil.copyfile(HERE / "symbolic.rs", folder / "symbolic.rs")
         output.append(run(repo, package, name, rejection=rejection, observed=observed))
     return None if rejection else "".join(output)
 
