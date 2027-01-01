@@ -1,4 +1,4 @@
-"""Regenerate the remaining integer row relations and audit their MIPS results."""
+"""Regenerate the integer, memory and jump row relations and audit their MIPS results."""
 import argparse
 from hashlib import sha256
 import importlib.util
@@ -42,6 +42,12 @@ CHIPS = {
     "Mul": ("9fddf04cbc0e46c0acee99041fc2bc156a4ca3a4bc2f1f85fd986b2b1ae79f9f", 4),
     "DivRem": ("7fc558a1f6bef4bc76207d695d90350188a108ccf8192a692f33669580b9c4d1", 5),
     "MiscInstrs": ("9f54d592933069cbb60a6dce33db8fb3d7a62cf2bc8e19ad0a7ea19d551d5a72", 9),
+    "LoadWord": ("68778934c393970ebe639f0b055e789e736c8f4848f850f9c711e7f5ba50981a", 3),
+    "LoadNarrow": ("0fb151d38dd1db6144bc6e8d8a0db8bb625b046e45b9998d6af282045d1e169d", 5),
+    "StoreWord": ("c1bd72b79160dc63685f93aba7c5f8d7226624d2572c81180a3f440dfa2a7685", 3),
+    "StoreNarrow": ("5dd36e0876d2fc3e05ab556aad57393bae67be2b0456673e2d2a59885ce7bc89", 3),
+    "Jump": ("579be1a9aeb10567331eb2d7a687cda16c08392abe808b1c57dceec42bd6fc3b", 4),
+    "MemoryUnaligned": ("72691156cac047503b88f89d2b0dcd673c71b04a4e80133a082d43b5d9e241da", 5),
 }
 # Executor functions whose meaning the theorems state. A changed function needs a new review.
 EXECUTOR = {
@@ -59,6 +65,11 @@ EXECUTOR = {
     "execute_msubu": "d6672dad579c92773bf2f47a05c9225793fe620629532ca832291224d3abc056",
     "execute_madd": "6261b4881500e3ccb3da614c3aaeaa42969dee7dfdaa4d6a83cba4387bb4220e",
     "execute_msub": "32ebeb414265d8052ec593706ea13032efcc3339977d59eb6eb5a576d0cdca7d",
+    "execute_load": "fa70fc2865294b9811198f35b2353421760f9ed7d33bb1eefa26933430f5e768",
+    "execute_store": "e83fbcec0a1385ebe775239d100c8b8fadd0499832139e122f3992907ea1e99b",
+    "execute_jump": "41794ce92f52ed3066cdc98504eb32a6fd2ffb6d69954d78d6c9a6115d9c67da",
+    "execute_jumpi": "e6e9ca0a3d13aaa5ef9c09abd054a351e6ca869d00147cee14920c59cb55f6c6",
+    "execute_jump_direct": "e113b4b4cc155fd95c3a77cf42a83c99fe56cb6c962f81b8b252344d57b7e460",
 }
 INSTRUCTIONS = (
     [f"{op}_imm" for op in ("add", "sub", "and", "or", "xor", "slt", "sltu", "sll", "srl", "sra",
@@ -66,6 +77,9 @@ INSTRUCTIONS = (
     + ["srl", "sra", "ror", "clz", "clo", "movn", "movz", "wsbh", "beq", "bne", "bltz", "bgez",
        "blez", "bgtz", "mul", "mult", "multu", "div", "divu", "mod", "modu", "sext", "teq",
        "maddu", "madd", "msubu", "msub", "ext", "ins"])
+# Memory and jump rows have a result theorem only. No row is constructed for them.
+RESULTS = ["lw", "ll", "lb", "lbu", "lh", "lhu", "sw", "sc", "sb", "sh", "lwl", "lwr", "swl", "swr",
+           "jump", "jumpi", "jumpdirect"]
 SHIFT = """/-- Membership of the lookup `(ShrCarry, a, r, b, c)` in the extracted Byte table. -/
 def rel : List F → List F → Prop
   | [b, c], [a, r] => Ziren.Lookup.InTable ⟨5, a.val, r.val, b.val, c.val⟩
@@ -76,8 +90,9 @@ REUSED = [*alu.IMPORTED, MACHINE / "Lookup/Bytes",
                                                 "Existence"))]
 MODULES = ["Lift", "Shift", "ShiftWitness", "Immediate", "ShiftLeftImm", "ShiftRight",
            "ShiftRightExistence", "CloClz", "MovCond", "Branch", "Mul", "DivRem", "Misc",
-           "BitField", "BitFieldExistence", "Semantics", "Extraction", "Table", "Lookups",
-           "Source"]
+           "BitField", "BitFieldExistence", "Address", "Load", "Store", "Unaligned", "JumpLink",
+           "Semantics",
+           "MemorySemantics", "Extraction", "Table", "Lookups", "Source", "MemorySource"]
 GENERATED = ("Extraction", "Lookups")
 
 
@@ -179,6 +194,8 @@ def claims():
     for op in INSTRUCTIONS:
         require({f"{op}_computes", f"{op}_computes_alu"} & set(names) and f"{op}_exists" in names,
                 f"Missing theorem of {op}")
+    for op in RESULTS:
+        require(f"{op}_computes" in names, f"Missing theorem of {op}")
     return {f"ZirenDet.Bridge.Integer.{name}" for name in names}
 
 
@@ -203,8 +220,8 @@ def check(stage, write):
     env = prepare(stage, repo, registers, sources)
     alu.compile(stage, env, [*BASE, *(PROOFS / name for name in MODULES)])
     audit(stage, env, PROOFS / "Audit.lean", expected)
-    print(f"PASS {len(INSTRUCTIONS)} instruction forms, results and operand existence, "
-          f"{len(expected)} theorems")
+    print(f"PASS {len(INSTRUCTIONS)} instruction forms with results and operand existence, "
+          f"{len(RESULTS)} memory and jump forms with results, {len(expected)} theorems")
 
 
 if __name__ == "__main__":

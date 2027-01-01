@@ -135,9 +135,17 @@ class Prover:
         return all(value(row) == target(row) for row in self.rows)
 
     def link(self, value, target, text):
-        """A fact without the multiplicity as a factor needs no correction."""
-        free = all(value(row) == target(row) for row in self.free)
-        return "(link! 0 h)" if free else f"(link! ({text}) h)"
+        """A fact without the multiplicity as a factor needs no correction. Otherwise the fact
+        and the field differ by a multiple of the multiplicity minus one. The factor is the field
+        itself, or the field minus one where the fact adds the complement of the multiplicity."""
+        if all(value(row) == target(row) for row in self.free):
+            return "(link! 0 h)"
+        for factor in (f"{text}", f"{text} - 1"):
+            scale = expression(factor)
+            if all((value(row) - target(row) - scale(row) * (self.gate.eval(row) - 1)) % PRIME == 0
+                   for row in self.free):
+                return f"(link! ({factor}) h)"
+        raise SystemExit(f"No correction for a send of {self.module.name}")
 
     def find(self, kind, test):
         for fact in self.module.facts[kind]:

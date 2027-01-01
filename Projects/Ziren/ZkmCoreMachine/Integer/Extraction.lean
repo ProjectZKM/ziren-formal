@@ -12,6 +12,12 @@ import ZirenDet.Chips.Branch
 import ZirenDet.Chips.Mul
 import ZirenDet.Chips.DivRem
 import ZirenDet.Chips.MiscInstrs
+import ZirenDet.Chips.LoadWord
+import ZirenDet.Chips.LoadNarrow
+import ZirenDet.Chips.StoreWord
+import ZirenDet.Chips.StoreNarrow
+import ZirenDet.Chips.Jump
+import ZirenDet.Chips.MemoryUnaligned
 
 
 namespace ZirenDet.Bridge.Integer
@@ -1342,5 +1348,331 @@ def MiscInstrs_is_teq_sends (w : Chips.MiscInstrs.MiscInstrs_is_teq.W) :
    (1, [8, 2 + w.v1 + w.v2 * 65536 - w.v23, 0, 0, 0]),
    (1, [4, 0, 0, w.v19, w.v20]),
    (1, [4, 0, 0, w.v21, w.v22])]
+
+/-- Instruction fetched by the `LoadWord_is_ll` row. -/
+def LoadWord_is_ll_fetch (w : Chips.LoadWord.LoadWord_is_ll.W) : List F :=
+  [w.v24, 38, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- Byte sends of the `LoadWord_is_ll` row with their multiplicities. -/
+def LoadWord_is_ll_sends (w : Chips.LoadWord.LoadWord_is_ll.W) :
+    List (F × List F) :=
+  [(1, [4, 0, 0, w.v26, w.v27]),
+   (1, [4, 0, 0, w.v28, w.v29]),
+   (1 - w.v31, [6, 1, 0, w.v29, 127]),
+   (w.v33, [6, 1, 0, 35, w.v26]),
+   (1, [0, w.v30, 0, w.v26, 3]),
+   (1, [8, w.v41, 0, 0, 0]),
+   (1, [10, w.v42, 0, 10, 0]),
+   (1, [8, w.v1, 0, 0, 0]),
+   (1, [10, w.v2, 0, 10, 0]),
+   (1, [8, 1 + w.v1 + w.v2 * 65536 - w.v23, 0, 0, 0]),
+   (1, [8, 2 + w.v1 + w.v2 * 65536 - w.v18, 0, 0, 0])]
+
+/-- Instruction fetched by the `LoadWord_is_lw` row. -/
+def LoadWord_is_lw_fetch (w : Chips.LoadWord.LoadWord_is_lw.W) : List F :=
+  [w.v24, 35, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- Byte sends of the `LoadWord_is_lw` row with their multiplicities. -/
+def LoadWord_is_lw_sends (w : Chips.LoadWord.LoadWord_is_lw.W) :
+    List (F × List F) :=
+  [(1, [4, 0, 0, w.v26, w.v27]),
+   (1, [4, 0, 0, w.v28, w.v29]),
+   (1 - w.v31, [6, 1, 0, w.v29, 127]),
+   (w.v33, [6, 1, 0, 35, w.v26]),
+   (1, [0, w.v30, 0, w.v26, 3]),
+   (1, [8, w.v41, 0, 0, 0]),
+   (1, [10, w.v42, 0, 10, 0]),
+   (1, [8, w.v1, 0, 0, 0]),
+   (1, [10, w.v2, 0, 10, 0]),
+   (1, [8, 1 + w.v1 + w.v2 * 65536 - w.v23, 0, 0, 0]),
+   (1, [8, 2 + w.v1 + w.v2 * 65536 - w.v18, 0, 0, 0])]
+
+/-- Instruction fetched by the `LoadNarrow_is_lb` row. -/
+def LoadNarrow_is_lb_fetch (w : Chips.LoadNarrow.LoadNarrow_is_lb.W) : List F :=
+  [w.v24, 31, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- Byte sends of the `LoadNarrow_is_lb` row with their multiplicities. -/
+def LoadNarrow_is_lb_sends (w : Chips.LoadNarrow.LoadNarrow_is_lb.W) :
+    List (F × List F) :=
+  [(1, [4, 0, 0, w.v26, w.v27]),
+   (1, [4, 0, 0, w.v28, w.v29]),
+   (1 - w.v31, [6, 1, 0, w.v29, 127]),
+   (w.v33, [6, 1, 0, 35, w.v26]),
+   (1, [0, w.v30, 0, w.v26, 3]),
+   (1, [8, w.v41, 0, 0, 0]),
+   (1, [10, w.v42, 0, 10, 0]),
+   (1, [7, w.v53, 0, w.v52, 0]),
+   (1, [8, w.v1, 0, 0, 0]),
+   (1, [10, w.v2, 0, 10, 0]),
+   (1, [8, 1 + w.v1 + w.v2 * 65536 - w.v23, 0, 0, 0]),
+   (1, [8, 2 + w.v1 + w.v2 * 65536 - w.v18, 0, 0, 0])]
+
+/-- Instruction fetched by the `LoadNarrow_is_lbu` row. -/
+def LoadNarrow_is_lbu_fetch (w : Chips.LoadNarrow.LoadNarrow_is_lbu.W) : List F :=
+  [w.v24, 32, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- Byte sends of the `LoadNarrow_is_lbu` row with their multiplicities. -/
+def LoadNarrow_is_lbu_sends (w : Chips.LoadNarrow.LoadNarrow_is_lbu.W) :
+    List (F × List F) :=
+  [(1, [4, 0, 0, w.v26, w.v27]),
+   (1, [4, 0, 0, w.v28, w.v29]),
+   (1 - w.v31, [6, 1, 0, w.v29, 127]),
+   (w.v33, [6, 1, 0, 35, w.v26]),
+   (1, [0, w.v30, 0, w.v26, 3]),
+   (1, [8, w.v41, 0, 0, 0]),
+   (1, [10, w.v42, 0, 10, 0]),
+   (1, [8, w.v1, 0, 0, 0]),
+   (1, [10, w.v2, 0, 10, 0]),
+   (1, [8, 1 + w.v1 + w.v2 * 65536 - w.v23, 0, 0, 0]),
+   (1, [8, 2 + w.v1 + w.v2 * 65536 - w.v18, 0, 0, 0])]
+
+/-- Instruction fetched by the `LoadNarrow_is_lh` row. -/
+def LoadNarrow_is_lh_fetch (w : Chips.LoadNarrow.LoadNarrow_is_lh.W) : List F :=
+  [w.v24, 33, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- Byte sends of the `LoadNarrow_is_lh` row with their multiplicities. -/
+def LoadNarrow_is_lh_sends (w : Chips.LoadNarrow.LoadNarrow_is_lh.W) :
+    List (F × List F) :=
+  [(1, [4, 0, 0, w.v26, w.v27]),
+   (1, [4, 0, 0, w.v28, w.v29]),
+   (1 - w.v31, [6, 1, 0, w.v29, 127]),
+   (w.v33, [6, 1, 0, 35, w.v26]),
+   (1, [0, w.v30, 0, w.v26, 3]),
+   (1, [8, w.v41, 0, 0, 0]),
+   (1, [10, w.v42, 0, 10, 0]),
+   (1, [7, w.v53, 0, w.v52, 0]),
+   (1, [8, w.v1, 0, 0, 0]),
+   (1, [10, w.v2, 0, 10, 0]),
+   (1, [8, 1 + w.v1 + w.v2 * 65536 - w.v23, 0, 0, 0]),
+   (1, [8, 2 + w.v1 + w.v2 * 65536 - w.v18, 0, 0, 0])]
+
+/-- Instruction fetched by the `LoadNarrow_is_lhu` row. -/
+def LoadNarrow_is_lhu_fetch (w : Chips.LoadNarrow.LoadNarrow_is_lhu.W) : List F :=
+  [w.v24, 34, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- Byte sends of the `LoadNarrow_is_lhu` row with their multiplicities. -/
+def LoadNarrow_is_lhu_sends (w : Chips.LoadNarrow.LoadNarrow_is_lhu.W) :
+    List (F × List F) :=
+  [(1, [4, 0, 0, w.v26, w.v27]),
+   (1, [4, 0, 0, w.v28, w.v29]),
+   (1 - w.v31, [6, 1, 0, w.v29, 127]),
+   (w.v33, [6, 1, 0, 35, w.v26]),
+   (1, [0, w.v30, 0, w.v26, 3]),
+   (1, [8, w.v41, 0, 0, 0]),
+   (1, [10, w.v42, 0, 10, 0]),
+   (1, [8, w.v1, 0, 0, 0]),
+   (1, [10, w.v2, 0, 10, 0]),
+   (1, [8, 1 + w.v1 + w.v2 * 65536 - w.v23, 0, 0, 0]),
+   (1, [8, 2 + w.v1 + w.v2 * 65536 - w.v18, 0, 0, 0])]
+
+/-- Instruction fetched by the `StoreWord_is_sc` row. -/
+def StoreWord_is_sc_fetch (w : Chips.StoreWord.StoreWord_is_sc.W) : List F :=
+  [w.v24, 44, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- Byte sends of the `StoreWord_is_sc` row with their multiplicities. -/
+def StoreWord_is_sc_sends (w : Chips.StoreWord.StoreWord_is_sc.W) :
+    List (F × List F) :=
+  [(1, [4, 0, 0, w.v26, w.v27]),
+   (1, [4, 0, 0, w.v28, w.v29]),
+   (1 - w.v31, [6, 1, 0, w.v29, 127]),
+   (w.v33, [6, 1, 0, 35, w.v26]),
+   (1, [0, w.v30, 0, w.v26, 3]),
+   (1, [8, w.v41, 0, 0, 0]),
+   (1, [10, w.v42, 0, 10, 0]),
+   (1, [8, w.v1, 0, 0, 0]),
+   (1, [10, w.v2, 0, 10, 0]),
+   (1, [8, 1 + w.v1 + w.v2 * 65536 - w.v23, 0, 0, 0]),
+   (1, [8, 2 + w.v1 + w.v2 * 65536 - w.v18, 0, 0, 0])]
+
+/-- Instruction fetched by the `StoreWord_is_sw` row. -/
+def StoreWord_is_sw_fetch (w : Chips.StoreWord.StoreWord_is_sw.W) : List F :=
+  [w.v24, 41, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- Byte sends of the `StoreWord_is_sw` row with their multiplicities. -/
+def StoreWord_is_sw_sends (w : Chips.StoreWord.StoreWord_is_sw.W) :
+    List (F × List F) :=
+  [(1, [4, 0, 0, w.v26, w.v27]),
+   (1, [4, 0, 0, w.v28, w.v29]),
+   (1 - w.v31, [6, 1, 0, w.v29, 127]),
+   (w.v33, [6, 1, 0, 35, w.v26]),
+   (1, [0, w.v30, 0, w.v26, 3]),
+   (1, [8, w.v41, 0, 0, 0]),
+   (1, [10, w.v42, 0, 10, 0]),
+   (1, [8, w.v1, 0, 0, 0]),
+   (1, [10, w.v2, 0, 10, 0]),
+   (1, [8, 1 + w.v1 + w.v2 * 65536 - w.v23, 0, 0, 0]),
+   (1, [8, 2 + w.v1 + w.v2 * 65536 - w.v18, 0, 0, 0])]
+
+/-- Instruction fetched by the `StoreNarrow_is_sb` row. -/
+def StoreNarrow_is_sb_fetch (w : Chips.StoreNarrow.StoreNarrow_is_sb.W) : List F :=
+  [w.v24, 39, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- Byte sends of the `StoreNarrow_is_sb` row with their multiplicities. -/
+def StoreNarrow_is_sb_sends (w : Chips.StoreNarrow.StoreNarrow_is_sb.W) :
+    List (F × List F) :=
+  [(1, [4, 0, 0, w.v26, w.v27]),
+   (1, [4, 0, 0, w.v28, w.v29]),
+   (1 - w.v31, [6, 1, 0, w.v29, 127]),
+   (w.v33, [6, 1, 0, 35, w.v26]),
+   (1, [0, w.v30, 0, w.v26, 3]),
+   (1, [8, w.v45, 0, 0, 0]),
+   (1, [10, w.v46, 0, 10, 0]),
+   (1, [8, w.v1, 0, 0, 0]),
+   (1, [10, w.v2, 0, 10, 0]),
+   (1, [8, 1 + w.v1 + w.v2 * 65536 - w.v23, 0, 0, 0]),
+   (1, [8, 2 + w.v1 + w.v2 * 65536 - w.v18, 0, 0, 0])]
+
+/-- Instruction fetched by the `StoreNarrow_is_sh` row. -/
+def StoreNarrow_is_sh_fetch (w : Chips.StoreNarrow.StoreNarrow_is_sh.W) : List F :=
+  [w.v24, 40, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- Byte sends of the `StoreNarrow_is_sh` row with their multiplicities. -/
+def StoreNarrow_is_sh_sends (w : Chips.StoreNarrow.StoreNarrow_is_sh.W) :
+    List (F × List F) :=
+  [(1, [4, 0, 0, w.v26, w.v27]),
+   (1, [4, 0, 0, w.v28, w.v29]),
+   (1 - w.v31, [6, 1, 0, w.v29, 127]),
+   (w.v33, [6, 1, 0, 35, w.v26]),
+   (1, [0, w.v30, 0, w.v26, 3]),
+   (1, [8, w.v45, 0, 0, 0]),
+   (1, [10, w.v46, 0, 10, 0]),
+   (1, [8, w.v1, 0, 0, 0]),
+   (1, [10, w.v2, 0, 10, 0]),
+   (1, [8, 1 + w.v1 + w.v2 * 65536 - w.v23, 0, 0, 0]),
+   (1, [8, 2 + w.v1 + w.v2 * 65536 - w.v18, 0, 0, 0])]
+
+/-- Instruction fetched by the `Jump_is_jump` row. -/
+def Jump_is_jump_fetch (w : Chips.Jump.Jump_is_jump.W) : List F :=
+  [w.v34, 27, w.v3, w.v4, w.v5, w.v6, w.v7, w.v8, w.v9, w.v10, w.v11, w.v12, w.v13, w.v14]
+
+/-- Byte sends of the `Jump_is_jump` row with their multiplicities. -/
+def Jump_is_jump_sends (w : Chips.Jump.Jump_is_jump.W) :
+    List (F × List F) :=
+  [(1, [8, w.v1, 0, 0, 0]),
+   (1, [10, w.v2, 0, 10, 0]),
+   (1 - w.v13, [8, 1 + w.v1 + w.v2 * 65536 - w.v28, 0, 0, 0]),
+   (1 - w.v14, [8, w.v1 + w.v2 * 65536 - w.v33, 0, 0, 0]),
+   (1, [8, 2 + w.v1 + w.v2 * 65536 - w.v23, 0, 0, 0]),
+   (1, [4, 0, 0, w.v19, w.v20]),
+   (1, [4, 0, 0, w.v21, w.v22]),
+   (1 - w.v49, [6, 1, 0, w.v22, 127]),
+   (1 - w.v39, [6, 1, 0, w.v38, 127]),
+   (1 - w.v44, [6, 1, 0, w.v43, 127])]
+
+/-- Instruction fetched by the `Jump_is_jumpdirect` row. -/
+def Jump_is_jumpdirect_fetch (w : Chips.Jump.Jump_is_jumpdirect.W) : List F :=
+  [w.v34, 29, w.v3, w.v4, w.v5, w.v6, w.v7, w.v8, w.v9, w.v10, w.v11, w.v12, w.v13, w.v14]
+
+/-- Byte sends of the `Jump_is_jumpdirect` row with their multiplicities. -/
+def Jump_is_jumpdirect_sends (w : Chips.Jump.Jump_is_jumpdirect.W) :
+    List (F × List F) :=
+  [(1, [8, w.v1, 0, 0, 0]),
+   (1, [10, w.v2, 0, 10, 0]),
+   (1 - w.v13, [8, 1 + w.v1 + w.v2 * 65536 - w.v28, 0, 0, 0]),
+   (1 - w.v14, [8, w.v1 + w.v2 * 65536 - w.v33, 0, 0, 0]),
+   (1, [8, 2 + w.v1 + w.v2 * 65536 - w.v23, 0, 0, 0]),
+   (1, [4, 0, 0, w.v19, w.v20]),
+   (1, [4, 0, 0, w.v21, w.v22]),
+   (1 - w.v49, [6, 1, 0, w.v22, 127]),
+   (1 - w.v39, [6, 1, 0, w.v38, 127]),
+   (1 - w.v44, [6, 1, 0, w.v43, 127]),
+   (1, [4, 0, 0, w.v35, w.v36]),
+   (1, [4, 0, 0, w.v37, w.v38]),
+   (1, [4, 0, 0, w.v40, w.v41]),
+   (1, [4, 0, 0, w.v42, w.v43])]
+
+/-- Instruction fetched by the `Jump_is_jumpi` row. -/
+def Jump_is_jumpi_fetch (w : Chips.Jump.Jump_is_jumpi.W) : List F :=
+  [w.v34, 28, w.v3, w.v4, w.v5, w.v6, w.v7, w.v8, w.v9, w.v10, w.v11, w.v12, w.v13, w.v14]
+
+/-- Byte sends of the `Jump_is_jumpi` row with their multiplicities. -/
+def Jump_is_jumpi_sends (w : Chips.Jump.Jump_is_jumpi.W) :
+    List (F × List F) :=
+  [(1, [8, w.v1, 0, 0, 0]),
+   (1, [10, w.v2, 0, 10, 0]),
+   (1 - w.v13, [8, 1 + w.v1 + w.v2 * 65536 - w.v28, 0, 0, 0]),
+   (1 - w.v14, [8, w.v1 + w.v2 * 65536 - w.v33, 0, 0, 0]),
+   (1, [8, 2 + w.v1 + w.v2 * 65536 - w.v23, 0, 0, 0]),
+   (1, [4, 0, 0, w.v19, w.v20]),
+   (1, [4, 0, 0, w.v21, w.v22]),
+   (1 - w.v49, [6, 1, 0, w.v22, 127]),
+   (1 - w.v39, [6, 1, 0, w.v38, 127]),
+   (1 - w.v44, [6, 1, 0, w.v43, 127])]
+
+/-- Instruction fetched by the `MemoryUnaligned_is_lwl` row. -/
+def MemoryUnaligned_is_lwl_fetch (w : Chips.MemoryUnaligned.MemoryUnaligned_is_lwl.W) : List F :=
+  [w.v24, 36, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- Byte sends of the `MemoryUnaligned_is_lwl` row with their multiplicities. -/
+def MemoryUnaligned_is_lwl_sends (w : Chips.MemoryUnaligned.MemoryUnaligned_is_lwl.W) :
+    List (F × List F) :=
+  [(1, [4, 0, 0, w.v26, w.v27]),
+   (1, [4, 0, 0, w.v28, w.v29]),
+   (1 - w.v31, [6, 1, 0, w.v29, 127]),
+   (w.v33, [6, 1, 0, 35, w.v26]),
+   (1, [0, w.v30, 0, w.v26, 3]),
+   (1, [8, w.v45, 0, 0, 0]),
+   (1, [10, w.v46, 0, 10, 0]),
+   (1, [8, w.v1, 0, 0, 0]),
+   (1, [10, w.v2, 0, 10, 0]),
+   (1, [8, 1 + w.v1 + w.v2 * 65536 - w.v23, 0, 0, 0]),
+   (1, [8, 2 + w.v1 + w.v2 * 65536 - w.v18, 0, 0, 0])]
+
+/-- Instruction fetched by the `MemoryUnaligned_is_lwr` row. -/
+def MemoryUnaligned_is_lwr_fetch (w : Chips.MemoryUnaligned.MemoryUnaligned_is_lwr.W) : List F :=
+  [w.v24, 37, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- Byte sends of the `MemoryUnaligned_is_lwr` row with their multiplicities. -/
+def MemoryUnaligned_is_lwr_sends (w : Chips.MemoryUnaligned.MemoryUnaligned_is_lwr.W) :
+    List (F × List F) :=
+  [(1, [4, 0, 0, w.v26, w.v27]),
+   (1, [4, 0, 0, w.v28, w.v29]),
+   (1 - w.v31, [6, 1, 0, w.v29, 127]),
+   (w.v33, [6, 1, 0, 35, w.v26]),
+   (1, [0, w.v30, 0, w.v26, 3]),
+   (1, [8, w.v45, 0, 0, 0]),
+   (1, [10, w.v46, 0, 10, 0]),
+   (1, [8, w.v1, 0, 0, 0]),
+   (1, [10, w.v2, 0, 10, 0]),
+   (1, [8, 1 + w.v1 + w.v2 * 65536 - w.v23, 0, 0, 0]),
+   (1, [8, 2 + w.v1 + w.v2 * 65536 - w.v18, 0, 0, 0])]
+
+/-- Instruction fetched by the `MemoryUnaligned_is_swl` row. -/
+def MemoryUnaligned_is_swl_fetch (w : Chips.MemoryUnaligned.MemoryUnaligned_is_swl.W) : List F :=
+  [w.v24, 42, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- Byte sends of the `MemoryUnaligned_is_swl` row with their multiplicities. -/
+def MemoryUnaligned_is_swl_sends (w : Chips.MemoryUnaligned.MemoryUnaligned_is_swl.W) :
+    List (F × List F) :=
+  [(1, [4, 0, 0, w.v26, w.v27]),
+   (1, [4, 0, 0, w.v28, w.v29]),
+   (1 - w.v31, [6, 1, 0, w.v29, 127]),
+   (w.v33, [6, 1, 0, 35, w.v26]),
+   (1, [0, w.v30, 0, w.v26, 3]),
+   (1, [8, w.v45, 0, 0, 0]),
+   (1, [10, w.v46, 0, 10, 0]),
+   (1, [8, w.v1, 0, 0, 0]),
+   (1, [10, w.v2, 0, 10, 0]),
+   (1, [8, 1 + w.v1 + w.v2 * 65536 - w.v23, 0, 0, 0]),
+   (1, [8, 2 + w.v1 + w.v2 * 65536 - w.v18, 0, 0, 0])]
+
+/-- Instruction fetched by the `MemoryUnaligned_is_swr` row. -/
+def MemoryUnaligned_is_swr_fetch (w : Chips.MemoryUnaligned.MemoryUnaligned_is_swr.W) : List F :=
+  [w.v24, 43, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- Byte sends of the `MemoryUnaligned_is_swr` row with their multiplicities. -/
+def MemoryUnaligned_is_swr_sends (w : Chips.MemoryUnaligned.MemoryUnaligned_is_swr.W) :
+    List (F × List F) :=
+  [(1, [4, 0, 0, w.v26, w.v27]),
+   (1, [4, 0, 0, w.v28, w.v29]),
+   (1 - w.v31, [6, 1, 0, w.v29, 127]),
+   (w.v33, [6, 1, 0, 35, w.v26]),
+   (1, [0, w.v30, 0, w.v26, 3]),
+   (1, [8, w.v45, 0, 0, 0]),
+   (1, [10, w.v46, 0, 10, 0]),
+   (1, [8, w.v1, 0, 0, 0]),
+   (1, [10, w.v2, 0, 10, 0]),
+   (1, [8, 1 + w.v1 + w.v2 * 65536 - w.v23, 0, 0, 0]),
+   (1, [8, 2 + w.v1 + w.v2 * 65536 - w.v18, 0, 0, 0])]
 
 end ZirenDet.Bridge.Integer
