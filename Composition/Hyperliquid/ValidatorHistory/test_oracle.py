@@ -6,7 +6,7 @@ import json
 import unittest
 
 from collect import HERE, ORACLE, extract
-from check import analyze, interval, price_e6, scenario, validate
+from check import analyze, compare_credits, credit_inputs, interval, price_e6, scenario, sensitivity, validate
 
 
 class Controls(unittest.TestCase):
@@ -65,6 +65,51 @@ class Controls(unittest.TestCase):
         for known, stake, bounds in proofs:
             self.assertIsNone(bounds)
             self.assertLess(2 * sum(weight for _, weight in known), stake)
+
+    def test_longer_scenarios(self):
+        sample = json.loads((HERE / 'sample.json').read_text())
+        prefixes = json.loads((HERE / 'prefixes.json').read_text())
+        results, checks = sensitivity(sample, prefixes)
+        self.assertEqual(len(checks), 24)
+        self.assertEqual([r['lookbackMs'] for r in results], [5000, 8000])
+        for known, cap, bounds in checks:
+            if not bounds:
+                self.assertLessEqual(sum(w for _, w in known) * 2, cap)
+                continue
+            lo, hi = bounds
+            supporting = min(sum(w for x, w in known if x >= lo),
+                             sum(w for x, w in known if x <= hi))
+            self.assertEqual(supporting * 2, cap + 1)
+        for report in results:
+            for row in report['windows']:
+                self.assertEqual(row['settlementOracle'], 'Unknown')
+        for mutated in (prefixes[:-1], [prefixes[0][1:]] + prefixes[1:],
+                        [prefixes[0][:-1]] + prefixes[1:]):
+            with self.assertRaises(ValueError):
+                sensitivity(sample, mutated)
+
+    def test_independent_credits(self):
+        sample = json.loads((HERE / 'sample.json').read_text())
+        report, _ = analyze(sample)
+        extended, _ = sensitivity(sample, json.loads((HERE / 'prefixes.json').read_text()))
+        account, rates = credit_inputs()
+        self.assertEqual(compare_credits([report], account, rates), [])
+        self.assertTrue(all(w['before']['creditCheck'] == 'Unknown' for w in report['windows']))
+        expected = compare_credits(extended, account, rates)
+        self.assertEqual(len(expected), 24)
+        for r in extended:
+            for key in ('before', 'through'):
+                self.assertEqual([w[key]['expectedCreditE6'] for w in r['windows']],
+                                 [277, 187, 277, 276, 276, 276])
+                self.assertTrue(all(w[key]['creditCheck'] == 'ConditionalMatch' for w in r['windows']))
+        account['hours'][0]['observed']['usdc'] = '0.000276'
+        self.assertEqual(compare_credits(extended, account, rates), expected)
+        self.assertEqual(extended[0]['windows'][0]['before']['creditCheck'], 'Mismatch')
+        with self.assertRaises(ValueError):
+            compare_credits(extended, account, [])
+        account['fills'].pop()
+        with self.assertRaises(ValueError):
+            compare_credits(extended, account, rates)
 
     def test_window(self):
         sample = json.loads((HERE / 'sample.json').read_text())
