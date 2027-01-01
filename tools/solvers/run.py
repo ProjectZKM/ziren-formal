@@ -65,7 +65,7 @@ def main():
     (args.out/"results.json").write_text(json.dumps(results, indent=2)+"\n")
     if not all(r["ok"] for r in results):
         raise SystemExit("Unconfirmed obligations. Inspect results.json.")
-    print(f"PASS {len(results)} checks, {sum(r['replayed'] is True for r in results)} reproduced witnesses")
+    print(f"PASS {len(results)} checks, {sum(r.get('replayed') is True or r.get('replay', {}).get('ok', False) for r in results)} reproduced witnesses")
 
 
 if __name__ == "__main__":
