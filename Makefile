@@ -99,7 +99,7 @@ check-settlement-native: build
 	lake env python3 Composition/BitVM/check.py --native
 
 .PHONY: check-vm check-vm-addsub check-vm-alu check-vm-cpu check-vm-memory check-vm-lookup check-vm-zirendet check-vm-integer
-check-vm: check-vm-addsub check-vm-alu check-vm-integer check-vm-step check-vm-syscall check-vm-cpu check-vm-memory check-vm-lookup check-vm-legacy check-vm-zirendet check-vm-forms check-vm-isa check-vm-decode
+check-vm: check-vm-addsub check-vm-alu check-vm-integer check-vm-step check-vm-syscall check-vm-receivers check-vm-cpu check-vm-memory check-vm-lookup check-vm-legacy check-vm-zirendet check-vm-forms check-vm-isa check-vm-decode
 
 # The vendored ZirenDet sources still equal their manifest and the pinned Ziren tree.
 check-vm-zirendet:
@@ -204,6 +204,14 @@ check-vm-precompile-fields: build
 check-vm-precompile-negative: build
 	lake env python3 Projects/Ziren/ZkmCoreMachine/Precompile/negative.py
 	lake env python3 Projects/Ziren/ZkmCoreMachine/Precompile/negative.py --fields
+
+.PHONY: check-vm-receivers check-vm-receivers-negative
+check-all: check-vm-receivers-negative
+check-vm-receivers: build
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Receivers/check.py
+
+check-vm-receivers-negative: build
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Receivers/negative.py
 
 proof: build
 	lake build

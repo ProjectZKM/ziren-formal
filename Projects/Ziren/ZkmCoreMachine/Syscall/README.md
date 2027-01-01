@@ -162,8 +162,9 @@ each other for these four calls and say nothing about other rows.
   public values, which are outside this target.
 - The row leaves the value of `$v0` after the call with the identifier 240 and after a Linux
   call to the prover, subject to the SyscallResult tuple for a Linux call. The chips that
-  receive the Syscall and SyscallResult tuples, and the balance of these buses, are outside
-  this target. So are the memory effects of a call.
+  receive the Syscall and SyscallResult tuples, and the balance of these buses, are the subject
+  of the [receiver target](../Receivers/README.md). The memory effects of a call are outside this
+  target.
 - The order of the rows in `shard_run` is derived, and no premise names a first or a last row.
   Whether the last row of an execution is a halting row, and how the public values of
   consecutive shards connect, are outside this target.
