@@ -208,3 +208,13 @@ The default row target also checks [ShaCompress](FULL.md) and
 [Jump and MemoryBump](MACHINE.md) with local lookups. It audits the concrete
 projection regressions in the Lean kernel. The Jump and MemoryBump check
 requires the default cap, seed and mutation count, and both chips.
+
+### Scoped capture
+
+Pass `--selected-rows` with one or more `--chip` arguments to `native.py` to
+limit the witness and mutation files. The default still exports every module.
+All 72 chip fingerprints, program executions, trace heights, committed message
+comparisons and enabled lookup captures remain in scope. A retained subset may
+only be reused for chips present in that subset. The summary lists module
+counts only for collected chips. To compare the four-chip subset with the
+unfiltered exporter, run `lake env python3 Projects/Ziren/ZkmCoreMachine/Trace/extractor/test_selection.py`.

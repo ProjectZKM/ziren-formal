@@ -78,6 +78,7 @@ fn collect(
     cap: usize,
     mutations: usize,
     seed: u64,
+    chips: &[String],
 ) -> Result<()> {
     let stage = stage.canonicalize()?;
     let repo = source(&stage, rev)?;
@@ -113,22 +114,30 @@ fn collect(
             &path("columns")?,
         ],
     )?;
-    invoke(
-        &repo,
-        target,
-        &stage,
-        &log,
-        &[
-            "--rows",
-            &path("pending")?,
-            "--rows-cap",
-            &cap.to_string(),
-            "--mutations",
-            &mutations.to_string(),
-            "--seed",
-            &seed.to_string(),
-        ],
-    )?;
+    let (pending, cap, mutations, seed) = (
+        path("pending")?,
+        cap.to_string(),
+        mutations.to_string(),
+        seed.to_string(),
+    );
+    let mut args = vec![
+        "--rows",
+        &pending,
+        "--rows-cap",
+        &cap,
+        "--mutations",
+        &mutations,
+        "--seed",
+        &seed,
+    ];
+    for chip in chips {
+        args.extend(["--row-chip", chip.as_str()]);
+    }
+    invoke(&repo, target, &stage, &log, &args)?;
+    if !chips.is_empty() && fs::read_to_string(stage.join("pending/selected"))? != chips.join("\n")
+    {
+        return Err("row selection mismatch".into());
+    }
     for file in ["summary", "byte_table"] {
         if !stage.join("pending").join(file).is_file() {
             return Err(format!("missing capture {file}").into());
@@ -142,7 +151,7 @@ fn collect(
 
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
-    let [stage, rev, target, cap, mutations, seed] = args.as_slice() else {
+    let [stage, rev, target, cap, mutations, seed, chips @ ..] = args.as_slice() else {
         return Err("expected STAGE REV TARGET CAP MUTATIONS SEED".into());
     };
     collect(
@@ -152,5 +161,6 @@ fn main() -> Result<()> {
         cap.parse()?,
         mutations.parse()?,
         seed.parse()?,
+        chips,
     )
 }
