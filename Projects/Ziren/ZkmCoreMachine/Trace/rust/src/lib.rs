@@ -2,3 +2,6 @@
 pub mod air;
 pub mod mutation;
 pub mod replay;
+
+#[cfg(feature = "cuda")]
+pub mod cuda;
