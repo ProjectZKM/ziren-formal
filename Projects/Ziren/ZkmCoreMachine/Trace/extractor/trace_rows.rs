@@ -7,6 +7,8 @@
 //!
 //! - `<Chip>.<Module>.rows`: one witness per line, in the order of the fields of `W`, for the
 //!   real rows the module's specialization covers and for single-cell perturbations of them;
+//! - `<Chip>.<Module>.main` (ShaExtend and ShaCompress): the complete main row, including
+//!   columns a specialization omits from its witness, with the same tag as the Rust reference.
 //! - `<Chip>.<Module>.rust`: for the same rows, every value the chip's `eval` passes to
 //!   `assert_zero` and every message it sends or receives, from [`RowBuilder`].
 //!
@@ -1245,6 +1247,8 @@ pub fn run(args: &Args, selected: &[&MipsChip], dir: &Path) {
             let stem = format!("{}.{}", lean::lean_ident(&name), lean::lean_ident(&m.name));
             let mut witness = BufWriter::new(fs::File::create(dir.join(format!("{stem}.rows"))).unwrap());
             let mut rust = BufWriter::new(fs::File::create(dir.join(format!("{stem}.rust"))).unwrap());
+            let mut main = matches!(lean::lean_ident(&name).as_str(), "ShaExtend" | "ShaCompress")
+                .then(|| BufWriter::new(fs::File::create(dir.join(format!("{stem}.main"))).unwrap()));
             let covered: Vec<usize> = (0..chip_rows.len()).filter(|i| in_env(m, &chip_rows[*i])).collect();
             let kept: Vec<usize> = if covered.len() > args.rows_cap {
                 // Keep the zero row and an even sample of the rest.
@@ -1264,6 +1268,9 @@ pub fn run(args: &Args, selected: &[&MipsChip], dir: &Path) {
                     true => row.source.clone(),
                     false => format!("real {}", row.source),
                 };
+                if let Some(out) = &mut main {
+                    writeln!(out, "{tag} | {}", numbers(&row.main)).unwrap();
+                }
                 writeln!(witness, "{}", numbers(&complete(info, m, row))).unwrap();
                 writeln!(rust, "{}", rust_line(&tag, &evaluations[*i])).unwrap();
             }
@@ -1293,9 +1300,15 @@ pub fn run(args: &Args, selected: &[&MipsChip], dir: &Path) {
                     ("main", col, old, new)
                 };
                 let tag = format!("mutated {} {place} {col} {old} {new}", row.source);
+                if let Some(out) = &mut main {
+                    writeln!(out, "{tag} | {}", numbers(&row.main)).unwrap();
+                }
                 writeln!(witness, "{}", numbers(&complete(info, m, &row))).unwrap();
                 writeln!(rust, "{}", rust_line(&tag, &evaluate(chip, &row))).unwrap();
                 written += 1;
+            }
+            if let Some(out) = &mut main {
+                out.flush().unwrap();
             }
             let _ = writeln!(
                 summary,
