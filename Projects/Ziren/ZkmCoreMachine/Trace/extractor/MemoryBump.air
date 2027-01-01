@@ -1,0 +1,23 @@
+/-- 14 main columns and 5 constraints. -/
+def constraints (p m v : Nat → K) : List K :=
+  let t0 := (1 - m 6)
+  [
+  (m 13 * (m 13 - 1)),
+  (m 13 * (m 13 - 1)),
+  (m 13 * (m 6 * (m 6 - 1))),
+  (m 13 * (m 6 * (m 9 - m 4))),
+  (m 13 * (((((m 6 * (m 10 + (m 11 * 65536))) + (t0 * m 9)) - ((m 6 * m 5) + (t0 * m 4))) - 1) - (m 7 + (m 8 * 65536))))]
+
+def sends (p m : Nat → K) : List (Lookup K) := [
+  ⟨.byte, [8, m 9, 0, 0, 0], m 13⟩,
+  ⟨.byte, [6, 1, 0, m 12, 36], m 13⟩,
+  ⟨.byte, [8, m 10, 0, 0, 0], m 13⟩,
+  ⟨.byte, [10, m 11, 0, 10, 0], m 13⟩,
+  ⟨.byte, [8, m 7, 0, 0, 0], m 13⟩,
+  ⟨.byte, [10, m 8, 0, 10, 0], m 13⟩,
+  ⟨.byte, [4, 0, 0, m 0, m 1], m 13⟩,
+  ⟨.byte, [4, 0, 0, m 2, m 3], m 13⟩,
+  ⟨.memory, [m 4, m 5, m 12, m 0, m 1, m 2, m 3], m 13⟩]
+
+def receives (p m : Nat → K) : List (Lookup K) := [
+  ⟨.memory, [m 9, m 10 + 65536 * m 11, m 12, m 0, m 1, m 2, m 3], m 13⟩]

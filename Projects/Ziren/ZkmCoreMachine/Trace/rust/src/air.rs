@@ -3,9 +3,12 @@
 //! Acceptance includes bounds on gated memory reads, but no cross-row balance.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(i32)] // Shared with the zf_launch switch.
 pub enum Chip {
-    ShaExtend,
-    ShaCompress,
+    ShaExtend = 0,
+    ShaCompress = 1,
+    Jump = 2,
+    MemoryBump = 3,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -13,6 +16,8 @@ pub enum Kind {
     Byte,
     Memory,
     PrecompileChain,
+    Program,
+    State,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,10 +49,20 @@ impl Layout {
 include!(concat!(env!("OUT_DIR"), "/air.rs"));
 
 impl Chip {
+    /// AIRs with complete witness, reference and mutation replay.
+    pub const ALL: [Self; 4] = [
+        Self::ShaExtend,
+        Self::ShaCompress,
+        Self::Jump,
+        Self::MemoryBump,
+    ];
+
     pub const fn name(self) -> &'static str {
         match self {
             Self::ShaExtend => "ShaExtend",
             Self::ShaCompress => "ShaCompress",
+            Self::Jump => "Jump",
+            Self::MemoryBump => "MemoryBump",
         }
     }
 
@@ -55,6 +70,8 @@ impl Chip {
         match self {
             Self::ShaExtend => SHA_EXTEND_LAYOUT,
             Self::ShaCompress => SHA_COMPRESS_LAYOUT,
+            Self::Jump => JUMP_LAYOUT,
+            Self::MemoryBump => MEMORY_BUMP_LAYOUT,
         }
     }
 
@@ -62,6 +79,8 @@ impl Chip {
         match self {
             Self::ShaExtend => SHA_EXTEND_MESSAGES,
             Self::ShaCompress => SHA_COMPRESS_MESSAGES,
+            Self::Jump => JUMP_MESSAGES,
+            Self::MemoryBump => MEMORY_BUMP_MESSAGES,
         }
     }
 
@@ -70,6 +89,8 @@ impl Chip {
         let eval = match self {
             Self::ShaExtend => sha_extend,
             Self::ShaCompress => sha_compress,
+            Self::Jump => jump,
+            Self::MemoryBump => memory_bump,
         };
         for (row, dest) in rows
             .chunks_exact(layout.width)
@@ -182,6 +203,7 @@ mod tests {
                     (0, b & c, 0),
                     (2, b ^ c, 0),
                     (4, 0, 0),
+                    (6, u32::from(b < c), 0),
                     (5, b / scale, b % scale),
                 ] {
                     assert_eq!(zf_air_byte(1, op, a, high, b, c), 1);

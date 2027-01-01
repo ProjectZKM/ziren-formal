@@ -20,7 +20,7 @@ extern "C" {
     fn cudaEventRecord(event: Handle, stream: Handle) -> Status;
     fn cudaEventElapsedTime(time: *mut f32, start: Handle, end: Handle) -> Status;
     fn zf_launch(
-        extend: c_int,
+        chip: c_int,
         input: *const u32,
         output: *mut u32,
         n: usize,
@@ -134,7 +134,7 @@ impl Device {
                 times.upload_ms += t.elapsed().as_secs_f64() * 1e3;
                 check(cudaEventRecord(self.start.ptr(), self.stream.ptr()))?;
                 check(zf_launch(
-                    matches!(chip, Chip::ShaExtend) as i32,
+                    chip as i32,
                     src.ptr().cast(),
                     dst.ptr().cast(),
                     n,

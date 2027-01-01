@@ -3,7 +3,7 @@ mod parser;
 use parser::{Air, P};
 use std::{env, fmt::Write, fs, path::PathBuf};
 
-// Opcode subset of Lookup/Extraction.lean exercised by these two chips.
+// Opcode subset of Lookup/Extraction.lean exercised by the registered chips.
 // In particular, ShrCarry takes c modulo 8 and Range admits widths 0..=10.
 // This Boolean expression uses only operators common to Rust and CUDA C++.
 const BYTE: &str = r#"mult == 0 ||
@@ -12,6 +12,7 @@ const BYTE: &str = r#"mult == 0 ||
         (op == 2 && a == (b ^ c) && hi == 0) ||
         (op == 4 && a == 0 && hi == 0) ||
         (op == 5 && a == (b >> (c & 7)) && hi == (b & ((1 << (c & 7)) - 1))) ||
+        (op == 6 && ((a == 1 && b < c) || (a == 0 && b >= c)) && hi == 0) ||
         (op == 8 && a < 65536 && hi == 0 && b == 0 && c == 0) ||
         (op == 10 && hi == 0 && c == 0 && b <= 10 && a < (1 << b))
     ))"#;
@@ -74,6 +75,8 @@ fn emit(name: &str, air: &Air, cuda: bool, output: &mut String) {
         match name {
             "sha_extend" => (78, 6, 72, 675),
             "sha_compress" => (119, 2, 116, 1391),
+            "jump" => (19, 4, 14, 216),
+            "memory_bump" => (9, 1, 8, 78),
             _ => unreachable!(),
         },
         "review changed AIR layout"
@@ -156,8 +159,17 @@ fn main() {
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     let mut rust = prelude(false);
     let mut cuda = prelude(true);
-    for (chip, name) in [("ShaExtend", "sha_extend"), ("ShaCompress", "sha_compress")] {
-        let file = format!("../../Hash/Generated/{chip}.lean");
+    for (chip, name) in [
+        ("ShaExtend", "sha_extend"),
+        ("ShaCompress", "sha_compress"),
+        ("Jump", "jump"),
+        ("MemoryBump", "memory_bump"),
+    ] {
+        let file = if chip.starts_with("Sha") {
+            format!("../../Hash/Generated/{chip}.lean")
+        } else {
+            format!("../extractor/{chip}.air")
+        };
         println!("cargo:rerun-if-changed={file}");
         let air = parser::parse(chip, &fs::read_to_string(file).unwrap());
         emit(name, &air, false, &mut rust);

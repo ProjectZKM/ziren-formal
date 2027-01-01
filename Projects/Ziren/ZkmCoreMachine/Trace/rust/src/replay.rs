@@ -381,6 +381,30 @@ fn port_field(m: &Message, origin: &str, access: usize) -> Res<usize> {
                 3 + limb
             }
         }
+        Kind::State => indexed(origin, if m.send { "state_send" } else { "state_recv" })?,
+        Kind::Program => {
+            ensure!(m.send, "unexpected program receive");
+            const LABELS: [&str; 14] = [
+                "program.pc",
+                "program.opcode",
+                "program.op_a",
+                "program.op_b[0]",
+                "program.op_b[1]",
+                "program.op_b[2]",
+                "program.op_b[3]",
+                "program.op_c[0]",
+                "program.op_c[1]",
+                "program.op_c[2]",
+                "program.op_c[3]",
+                "program.op_a_0",
+                "program.imm_b",
+                "program.imm_c",
+            ];
+            match LABELS.iter().position(|&s| s == origin) {
+                Some(col) => col,
+                None => indexed(origin, "program")?,
+            }
+        }
         Kind::PrecompileChain => indexed(
             origin,
             if m.send {
@@ -482,8 +506,9 @@ impl Module {
         let widths = [module.get("inputs")?.num()?, module.get("outputs")?.num()?];
         // Picus clears the original outputs after recording the origins and
         // emits the three selectors instead (fv/picus/src/main.rs:145-152).
-        // Their order comes from sha256/compress/columns.rs:109-114.
-        let top = chip == Chip::ShaCompress && module.get("lean")?.text()? == "top";
+        // Order follows the respective Rust column structs.
+        let top =
+            matches!(chip, Chip::ShaCompress | Chip::Jump) && module.get("lean")?.text()? == "top";
         ensure!(projected == top, "unexpected lookup projection");
         let mut direct = Vec::new();
         if top {
@@ -491,11 +516,13 @@ impl Module {
                 widths == [0, 3] && origins.iter().all(|o| o.is_empty()),
                 "unexpected selector outputs"
             );
-            for (slot, name) in ["is_initialize", "is_compression", "is_finalize"]
-                .iter()
-                .enumerate()
-            {
-                let col = 245 + slot;
+            let (offset, labels) = match chip {
+                Chip::ShaCompress => (245, ["is_initialize", "is_compression", "is_finalize"]),
+                Chip::Jump => (46, ["is_jump", "is_jumpi", "is_jumpdirect"]),
+                _ => return Err("unknown selector module".into()),
+            };
+            for (slot, name) in labels.iter().enumerate() {
+                let col = offset + slot;
                 ensure!(
                     info.get("names")?.get(&col.to_string())?.text()? == format!("{name}_{col}")
                         && vars.contains(&col),
@@ -861,7 +888,7 @@ fn module_counts(summary: &str, chip: Chip) -> Res<BTreeMap<String, (usize, usiz
     Ok(counts)
 }
 
-/// Read all nonopaque SHA modules in the stage, including their perturbations.
+/// Read all nonopaque chip modules in the stage, including their perturbations.
 /// Both references are checked before publishing a batch to a benchmark.
 pub fn load(stage: &Path, chip: Chip) -> Res<Batch> {
     let dir = stage.join("rows");
@@ -877,6 +904,8 @@ pub fn load(stage: &Path, chip: Chip) -> Res<Batch> {
     let mut counts = module_counts(&read(&dir.join("summary"))?, chip)?;
     let modules: &[&str] = match chip {
         Chip::ShaExtend => &["ShaExtend"],
+        Chip::Jump => &["Jump_is_jump", "Jump_is_jumpi", "Jump_is_jumpdirect", "top"],
+        Chip::MemoryBump => &["MemoryBump"],
         Chip::ShaCompress => &[
             "ShaCompress_is_initialize",
             "ShaCompress_is_compression",
@@ -889,7 +918,7 @@ pub fn load(stage: &Path, chip: Chip) -> Res<Batch> {
             && modules
                 .iter()
                 .all(|m| counts.contains_key(&format!("{}.{m}", chip.name()))),
-        "expected all SHA modules in the stage summary"
+        "expected all chip modules in the stage summary"
     );
     let text = read(&stage.join("columns").join(format!("{}.json", chip.name())))?;
     let mut json = text.as_str();
@@ -901,7 +930,7 @@ pub fn load(stage: &Path, chip: Chip) -> Res<Batch> {
             && info.get("main_width")?.num()? == chip.layout().width
             && info.get("main")?.num()? == 0
             && !info.get("has_preprocessed")?.flag()?,
-        "unsupported SHA column layout"
+        "unsupported chip column layout"
     );
     let mut rows = Vec::new();
     let mut sources = BTreeMap::new();
