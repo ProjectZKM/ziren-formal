@@ -24,4 +24,4 @@ name = "Projects"
 globs = ["Projects.BitVMNode.+", "Projects.BitVML2Contracts.+", "Projects.ZkmFleet.+",
          "Projects.BitcoinStarkVerifier.+", "Projects.Plonky3.+", "Projects.ZirenMetis.+",
          "Projects.Ziren.ZkmProver.+", "Projects.Ziren.ZkmRecursionCircuit.+",
-         "Projects.Ziren.ZkmRecursionCore.+"]
+         "Projects.Ziren.ZkmRecursionCore.+", "Projects.Ziren.ZkmRecursionGnark.+"]
