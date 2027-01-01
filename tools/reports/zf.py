@@ -65,8 +65,12 @@ def run(args):
     root = args.root.resolve()
     if args.command == "impact":
         from . import impact
-        return impact.analyze(root, args.commit, base=args.base,
+        data = impact.analyze(root, args.commit, base=args.base,
                               repository=args.repository, checkout=args.checkout)
+        if data["repository"] == paths.LOCAL:
+            from . import local_symbols
+            data["syntax"] = local_symbols.enrich(args.checkout or root, data)
+        return data
     if args.command == "projects":
         projects, _ = c.discover(root/"registry", c.read(root/"sources.json"))
         catalog = properties.load(root)
@@ -122,6 +126,13 @@ def display_impact(data):
     for change in data["changes"]:
         old = change["old_path"]
         print(change["status"], (old+" -> " if old else "")+change["path"])
+    detail = data.get("syntax", {})
+    for note in detail.get("fallback", []):
+        print(note)
+    for sym in detail.get("symbols", []):
+        print(sym["change"], sym["name"], sym["path"], "->", *sym["properties"])
+        if sym["callers"]:
+            print("  callers", *sym["callers"])
     for prop in data["properties"]:
         print(prop["id"])
         for reason in prop["reasons"]:
