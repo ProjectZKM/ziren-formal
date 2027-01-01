@@ -204,6 +204,11 @@ check-metis-erc20:
 	lake env python3 Composition/Metis/ERC20/verify.py
 
 .PHONY: check-metis-settlement check-metis-settlement-native
+check: check-metis-settlement
+check-all: check-metis-settlement-native
+ifneq ($(filter check check-all,$(MAKECMDGOALS)),)
+check-metis-settlement: build
+endif
 check-metis-settlement:
 	lake build +Composition.Metis.Settlement.Proofs
 	lake env python3 Composition/Metis/Settlement/verify.py
