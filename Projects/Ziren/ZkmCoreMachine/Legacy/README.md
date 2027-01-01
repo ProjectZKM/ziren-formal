@@ -38,7 +38,7 @@ It compares all 72 regenerated interfaces with the base extraction. Regeneration
 The [second batch](Batch/second.md) proves the 29 determinism and six selector statements that have no
 historical counterpart. Run `make check-vm-second`. Together the three checks cover all 131 determinism and
 29 selector statements of the pinned machine under the premises recorded for each claim.
-Run `make check-vm-tables` to remove the byte helper premises from 30 of the 32 first-batch claims that have them.
+Run `make check-vm-tables` to remove the byte helper premises from the 32 first-batch claims that have them.
 It reads each helper from the extracted table.
 
 ## Determinism replay

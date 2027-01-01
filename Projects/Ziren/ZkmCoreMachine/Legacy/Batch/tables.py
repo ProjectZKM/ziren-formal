@@ -1,7 +1,7 @@
 """Discharge the byte premises of the first batch with the extracted table.
 
 Of the 102 claims in current.json, 32 assume that a byte helper is a function.
-For 30 of them this check defines each helper as membership in the Byte table,
+For each of them this check defines each helper as membership in the Byte table,
 replays the generated proof over that definition and applies the proof in
 ByteTables.lean that the table is a function. It adds no claim and leaves current.json alone.
 """
@@ -29,9 +29,8 @@ RECEIPT = HERE / "tables.json"
 COUNT = 32
 # These need more than 16 GB as one Lean process and also in the usual 40 KB parts.
 LARGE = {"MemoryUnaligned_is_lwl", "MemoryUnaligned_is_lwr"}
-# The last theorem of each split needs more than 16 GB. These are no part of the
-# receipt and run only when named by --only, on a host with more memory.
-OPEN = {"KeccakSpongeControl", "ShaCompress_is_compression"}
+# These are split as well. The last theorem of each split needs more than 16 GB.
+WIDE = {"KeccakSpongeControl", "ShaCompress_is_compression"}
 
 
 def claims():
@@ -136,12 +135,11 @@ def report(rows, expected, lemmas, tables):
 
 def validate(document, expected):
     results = document["results"]
-    covered = {name for name in expected if name.split(".")[3] not in OPEN}
-    require(document["generated"] == inputs.DERIVED and results.keys() == covered and
+    require(document["generated"] == inputs.DERIVED and results.keys() == expected.keys() and
             all(row["status"] == "pass" and set(row["axioms"]) <= current.ALLOWED and
                 all(row[k] == expected[name][k] for k in ("helpers", "air", "ports"))
                 for name, row in results.items()),
-            f"Expected {COUNT - len(OPEN)} audited claims without helper premises")
+            f"Expected {COUNT} audited claims without helper premises")
 
 
 def main():
@@ -164,10 +162,10 @@ def main():
     root, lean4, archive, base, generated, lemmas = second.start(args)
     pins = inputs.scanner(lean4, archive, base)
     jobs = prepare(pins, generated, root / "direct", args.timeout, expected)
-    jobs = [j for j in jobs if (j[1]["module"] in args.only if args.only else j[1]["module"] not in OPEN)]
+    jobs = [j for j in jobs if not args.only or j[1]["module"] in args.only]
     require(jobs, "No such module")
     begin = time.monotonic()
-    current_split.SPLIT |= LARGE | OPEN
+    current_split.SPLIT |= LARGE | WIDE
     done = {job[1]["name"]: row for job in jobs
             if job[1]["module"] in current_split.SPLIT and (row := finished(pins, job))}
     todo = [job for job in jobs if job[1]["name"] not in done]
@@ -191,8 +189,7 @@ def main():
     else:
         require(RECEIPT.read_text() == text, "Table receipt changed")
     split = sum(module in current_split.SPLIT for module in (row["module"] for row in rows))
-    print(f"PASS {len(rows)} claims without helper premises, {split} of them split into modules. "
-          f"Left out {', '.join(sorted(OPEN))}")
+    print(f"PASS {len(rows)} claims without helper premises, {split} of them split into modules")
     return 0
 
 
