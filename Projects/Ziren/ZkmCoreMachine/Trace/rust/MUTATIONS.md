@@ -112,3 +112,26 @@ changes from native text and the corresponding Lean lines, compares
 every affected module, draw, key and signed delta and changes one label
 to exercise the rejection path. The Rust implementation uses the parsed
 row layout in memory and never invokes the Python classifier.
+
+### Single-pass replay
+
+The normal audit now writes `CHIP.impacts.tsv` next to the unchanged
+`CHIP.cases.json`. It uses the batch, outputs, pending draw indices and
+checked ports already in memory. CPU and GPU differences still prevent
+classification. The context label supplements the original verdict.
+The standalone triage example remains available for independent testing.
+
+```sh
+export ZF_TRACE_PHASE_TIMINGS=1
+"$bin" --machine --device cpu "$stage" "$out/machine" 1 20261231 0 1
+"$bin" --device cpu "$stage" "$out/sha" 1 20261231 0 1
+python3 verify_triage.py "$stage" --audit "$out/machine" "$out/sha"
+python3 tests/test_inline.py "$stage" "$bin"
+```
+
+Use a fresh output directory for each run. The optional `context_ns` record
+on stderr measures the classification and TSV write within replay. Do not
+add it to total time again. The Python differential check reads the emitted
+records and the independent native and Lean rows. It never launches an AIR
+evaluator in audit mode. The test also removes one record and checks that
+the missing evidence is rejected.

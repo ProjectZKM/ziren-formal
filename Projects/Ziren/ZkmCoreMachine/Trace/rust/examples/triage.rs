@@ -1,8 +1,7 @@
 //! Emit a stable comparison stream after the native replay and draw audit.
 use zf_trace::{
     air::{self, Chip},
-    mutation, replay,
-    triage::{self, Impact},
+    mutation, replay, triage,
 };
 
 fn main() -> Result<(), String> {
@@ -19,23 +18,7 @@ fn main() -> Result<(), String> {
         eprintln!("{}", audit.json());
         println!("{}", audit.cases_json());
         for case in cases {
-            let result = match case.impact {
-                Impact::BusDelta {
-                    kind,
-                    payload,
-                    delta,
-                } => format!(
-                    r#"{{"label":"bus_delta","key":["{kind}","local",{}],"delta":{delta}}}"#,
-                    payload
-                        .iter()
-                        .map(u32::to_string)
-                        .collect::<Vec<_>>()
-                        .join(",")
-                ),
-                Impact::SameObservations => r#"{"label":"same_observations"}"#.to_owned(),
-                Impact::Unresolved => r#"{"label":"unresolved"}"#.to_owned(),
-            };
-            println!("{}\t{}\t{}\t{result}", case.stem, case.ordinal, case.source);
+            println!("{}", case.line());
         }
     }
     Ok(())
