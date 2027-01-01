@@ -29,7 +29,7 @@ The last column records independent checks or the work remaining. A declaration 
 | EdDecompress | 1 / 0 / 0 | 1 / 0 / 0 | AIR, ports | Review current proofs |
 | Global | 1 / 0 / 0 | — | removed | Absent from the current machine |
 | Jump | 3 / 1 / 0 | 3 / 1 / 0 | AIR, ports, statement | CPU transition proofs |
-| KeccakSponge | 1 / 0 / 0 | 6 / 1 / 0 | AIR, ports, assumptions, statement | Review current proofs |
+| KeccakSponge | 1 / 0 / 0 | 6 / 1 / 0 | AIR, ports, assumptions, statement | Second batch. Layer relation assumed |
 | KeccakSpongeControl | 1 / 0 / 1 | 1 / 0 / 1 | AIR, ports | Review current proofs |
 | LoadNarrow | 4 / 1 / 1 | 4 / 1 / 1 | AIR, ports, statement | Review current proofs |
 | LoadWord | 2 / 1 / 1 | 2 / 1 / 1 | AIR, ports, statement | Memory row proofs |
@@ -38,9 +38,9 @@ The last column records independent checks or the work remaining. A declaration 
 | MemoryBump | 1 / 0 / 0 | 1 / 0 / 0 | AIR, ports | Memory row proofs |
 | MemoryGlobalFinalize | 1 / 0 / 0 | 1 / 0 / 0 | AIR, ports | Memory row proofs |
 | MemoryGlobalInit | 1 / 0 / 0 | 1 / 0 / 0 | AIR, ports | Memory row proofs |
-| MemoryImage | — | 1 / 0 / 0 | new | No archived proof |
+| MemoryImage | — | 1 / 0 / 0 | new | Second batch |
 | MemoryLocal | 1 / 0 / 0 | 1 / 0 / 0 | AIR, ports | Memory row proofs |
-| MemoryProgram | — | 1 / 0 / 0 | new | No archived proof |
+| MemoryProgram | — | 1 / 0 / 0 | new | Second batch |
 | MemoryUnaligned | 4 / 1 / 1 | 4 / 1 / 1 | AIR, ports, statement | Review current proofs |
 | MiscInstrs | 8 / 1 / 1 | 8 / 1 / 1 | AIR, ports, statement | Review current proofs |
 | MovCond | 3 / 1 / 0 | 3 / 1 / 0 | AIR, ports | Review current proofs |
@@ -55,9 +55,9 @@ The last column records independent checks or the work remaining. A declaration 
 | Secp256r1Decompress | 1 / 0 / 0 | 1 / 0 / 0 | AIR, ports | Review current proofs |
 | Secp256r1DoubleAssign | 1 / 0 / 0 | 1 / 0 / 0 | AIR, ports | Review current proofs |
 | ShaCompress | 3 / 1 / 3 | 3 / 1 / 3 | AIR, ports | Review current proofs |
-| ShaCompressControl | 0 / 0 / 1 | 1 / 0 / 0 | AIR, ports, assumptions, statement | Review current proofs |
+| ShaCompressControl | 0 / 0 / 1 | 1 / 0 / 0 | AIR, ports, assumptions, statement | Second batch. Initial state assumed |
 | ShaExtend | 1 / 0 / 2 | 1 / 0 / 2 | AIR, ports | Review current proofs |
-| ShaExtendControl | 0 / 0 / 1 | 1 / 0 / 0 | AIR, ports, assumptions, statement | Review current proofs |
+| ShaExtendControl | 0 / 0 / 1 | 1 / 0 / 0 | AIR, ports, assumptions, statement | Second batch |
 | ShiftLeft | 1 / 0 / 0 | 1 / 0 / 0 | AIR, ports | Review current proofs |
 | ShiftLeftImm | 1 / 0 / 0 | 1 / 0 / 0 | AIR, ports | Both revisions audited separately |
 | ShiftRight | 3 / 1 / 1 | 3 / 1 / 1 | AIR, ports | Review current proofs |
@@ -68,14 +68,14 @@ The last column records independent checks or the work remaining. A declaration 
 | SyscallCore | 1 / 0 / 0 | 1 / 0 / 0 | AIR, ports | Review current proofs |
 | SyscallInstrs | 1 / 0 / 0 | 1 / 0 / 0 | AIR, ports | Review current proofs |
 | SyscallPrecompile | 1 / 0 / 0 | 1 / 0 / 0 | AIR, ports | Review current proofs |
-| U256AddSub | — | 2 / 1 / 0 | new | No archived proof |
-| U256Bitwise | — | 4 / 1 / 3 | new | No archived proof |
-| U256Compare | — | 6 / 1 / 0 | new | No archived proof |
-| U256Copy | — | 1 / 0 / 0 | new | No archived proof |
-| U256RevCopy | — | 1 / 0 / 0 | new | No archived proof |
-| U256Set | — | 1 / 0 / 0 | new | No archived proof |
-| U256Shl | — | 1 / 1 / 0 | new | No archived proof |
-| U256Shr | — | 2 / 1 / 0 | new | No archived proof |
-| U256Swap | — | 1 / 0 / 0 | new | No archived proof |
+| U256AddSub | — | 2 / 1 / 0 | new | Second batch |
+| U256Bitwise | — | 4 / 1 / 3 | new | Second batch. Byte table replaces the helpers |
+| U256Compare | — | 6 / 1 / 0 | new | Second batch |
+| U256Copy | — | 1 / 0 / 0 | new | Second batch |
+| U256RevCopy | — | 1 / 0 / 0 | new | Second batch |
+| U256Set | — | 1 / 0 / 0 | new | Second batch |
+| U256Shl | — | 1 / 1 / 0 | new | Second batch |
+| U256Shr | — | 2 / 1 / 0 | new | Second batch |
+| U256Swap | — | 1 / 0 / 0 | new | Second batch |
 | U256XU2048Mul | 1 / 0 / 0 | 1 / 0 / 0 | AIR, ports | Review current proofs |
 | Uint256MulMod | 1 / 0 / 0 | 1 / 0 / 0 | AIR, ports | Review current proofs |

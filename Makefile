@@ -221,3 +221,19 @@ check-circuits: build
 check-all: check-circuits-hax
 check-circuits-hax:
 	python3 Projects/BitVMNode/Circuits/upstream.py
+
+SECOND_WORKERS ?= 3
+SECOND_RUN := .work/second-dets/verified.path
+
+.PHONY: check-vm-second
+check-all: check-vm-second
+check-vm-second: build
+	python3 $(LEGACY_BATCH)/second_test.py
+	lake env python3 $(LEGACY_BATCH)/second.py --workers $(SECOND_WORKERS) --run-file $(SECOND_RUN)
+	lake env python3 $(LEGACY_BATCH)/second_controls.py "$$(cat $(SECOND_RUN))"
+
+.PHONY: check-vm-tables
+check-all: check-vm-tables
+check-vm-tables: build
+	python3 $(LEGACY_BATCH)/second_test.py
+	lake env python3 $(LEGACY_BATCH)/tables.py --workers $(SECOND_WORKERS)
