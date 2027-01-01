@@ -74,7 +74,12 @@ mutations. Each batch contributes one selection decision. A miss means
 automatic selection differs from the lower CPU or CUDA median, with exact
 ties assigned to CPU.
 
-Per-batch medians exclude trial zero. The raw JSON lines retain each trial.
+The benchmark alternates resident calibration requests, then rotates the
+four modes per held-out or all-data request. It uses a version 2 setup cost.
+The first automatic request and any explicit device warm-up are recorded
+separately. Per-batch medians exclude the first round. The raw JSON lines
+retain every request in order. Each single request has a local trial index
+of one.
 The separate process audit measures three fresh invocations per mode,
 including raw input aggregation, replay and output writing. Setup time
 includes Python reference generation and Lean verification. Operating system

@@ -1,15 +1,19 @@
 """Train a local Lookup cost profile and compare hardware on held-out messages."""
 import argparse
-from collections import defaultdict
+from contextlib import ExitStack
 from hashlib import sha256
 import json
 from pathlib import Path
 from statistics import median
 import struct
 import subprocess
+import sys
 from time import perf_counter
 
 from verify import RUST, compare, digest, lean, prepare, require
+
+sys.path.insert(0, str(RUST))
+from rotating import Client, profile, rotate
 
 MODES = ("cpu", "cuda", "auto", "both")
 
@@ -78,37 +82,34 @@ def validate_route(record, mode):
             "incorrect device")
 
 
-def measure(args, split, directory, device, jobs):
-    cmd = command(args, device, directory, ["bench", split, str(args.rounds)])
-    records, elapsed = timed(cmd, args.out / f"{split}-{device}.jsonl")
-    trials = defaultdict(list)
-    for r in records[1:]:
-        validate_route(r, device)
-        key = r["group"], r["factor"]
-        require(jobs.get(key) == r["rows"] and r["split"] == split, "wrong count or split")
-        trials[key].append(r)
-    require(trials.keys() == jobs.keys() and all(
-        [r["trial"] for r in chunk] == list(range(args.rounds + 1)) for chunk in trials.values()),
-        "missing trial or group")
-    return {k: v[1:] for k, v in trials.items()}, dict(process_ms=elapsed, init_ms=records[0]["init_ms"])
+def interleave(args, split, folder, order, jobs):
+    processes = {}
+    with ExitStack() as stack:
+        clients = {}
+        for mode in order:
+            cmd = command(args, mode, folder, ["resident", split, "0"])
+            worker = Client(stack, cmd, args.out / f"{split}-{mode}.jsonl")
+            clients[mode] = worker
+            processes[mode] = dict(start_ms=worker.start_ms, init_ms=worker.audits[0]["init_ms"])
+        if "auto" in clients:
+            client = clients["auto"]
+            [cold], elapsed = client.send("Lookup", "real", 1)
+            validate_route(cold, "auto")
+            processes["auto"].update(first=cold, first_roundtrip_ms=elapsed)
+            if not args.cpu_only:
+                processes["auto"]["explicit_setup_ms"] = client.warm()
+        raw = rotate(clients, [("Lookup", group, n) for group, n in jobs], args.rounds)
+        for mode, samples in raw.items():
+            for (_, group, n, repeat), batch in samples.items():
+                require(jobs[group, repeat] == n and all(x["split"] == split for x in batch),
+                        "wrong count or split")
+                if mode == "auto" and group != "mutated" and not args.cpu_only:
+                    require(all(x["reason"] != "no_sample" for x in batch), "missing calibration")
+    return raw, processes
 
 
 def cost(rows):
     return median(r["total_ms"] for r in rows)
-
-
-def profile(results, workers):
-    require(results["cpu"].keys() == results["cuda"].keys(), "unequal calibration batches")
-    lines = [f"zf-row-cost-v1 {workers}"]
-    counts = set()
-    for k in results["cpu"]:
-        cpu, cuda = results["cpu"][k], results["cuda"][k]
-        n = cpu[0]["rows"]
-        require(n not in counts and k[0] != "mutated" and
-                all(r["split"] == "train" and r["rows"] == n for r in cpu + cuda), "training leak")
-        counts.add(n)
-        lines.append(f"Lookup {n} {max(1, round(cost(cpu)*1e6))} {max(1, round(cost(cuda)*1e6))}")
-    return "\n".join(lines) + "\n"
 
 
 def comparison(jobs, results):
@@ -120,7 +121,9 @@ def comparison(jobs, results):
         device, reason = routes.pop()
         category = ("mutated" if group == "mutated" else
                     "repeated" if repeat > 1 else "real" if group == "real" else "prefix")
-        times = {mode: dict(median=cost(run), evaluate=median(r["evaluate_ms"] for r in run),
+        times = {mode: dict(median=cost(run),
+                            roundtrip=median(r.get("ipc_ms", r["total_ms"]) for r in run),
+                            evaluate=median(r["evaluate_ms"] for r in run),
                             low=min(r["total_ms"] for r in run), high=max(r["total_ms"] for r in run))
                  for mode, run in sample.items()}
         row = dict(group=group, category=category, factor=repeat, rows=n, times_ms=times,
@@ -165,14 +168,13 @@ def run(args):
         def hashes():
             return {p.name: digest(p) for p in folder.iterdir() if p.is_file()}
         manifest = hashes()
-        samples, processes = {}, {}
-        for device in order:
-            samples[device], processes[device] = measure(args, split, folder, device, jobs)
-            require(hashes() == manifest, "compact inputs changed")
+        raw, processes = interleave(args, split, folder, order, jobs)
+        samples = {mode: {(g, f): v for (_, g, _, f), v in table.items()} for mode, table in raw.items()}
+        require(hashes() == manifest, "compact inputs changed")
         evidence = dict(manifest=manifest, process=processes, real=jobs["real", 1])
         if split == "train":
             if not args.cpu_only:
-                (out / "costs.txt").write_text(profile(samples, args.workers))
+                (out / "costs.txt").write_text(profile(raw, args.workers, processes["cuda"]["init_ms"]))
         else:
             evidence["batches"] = comparison(jobs, samples)
             evidence["auto"] = misses(evidence["batches"])

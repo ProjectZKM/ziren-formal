@@ -56,12 +56,14 @@ class TestAdapter(unittest.TestCase):
 class TestBenchmark(unittest.TestCase):
     # Synthetic medians only exercise the reporting logic.
     def test_profile_excludes_holdout(self):
-        train = {"cpu": {("real", 1): [dict(rows=64, total_ms=4, split="train")]},
-                 "cuda": {("real", 1): [dict(rows=64, total_ms=3, split="train")]}}
-        self.assertEqual(profile(train, 1), "zf-row-cost-v1 1\nLookup 64 4000000 3000000\n")
-        train["cpu"]["real", 1][0]["split"] = "test"
+        key = ("Lookup", "real", 64, 1)
+        train = {mode: {key: [dict(chip="Lookup", group="real", selected=mode,
+                                 rows=64, total_ms=t, split="train")]}
+                 for mode, t in [("cpu", 4), ("cuda", 3)]}
+        self.assertEqual(profile(train, 1, 5), "zf-row-cost-v2 1 5000000\nLookup 64 4000000 3000000\n")
+        train["cpu"][key][0]["split"] = "test"
         with self.assertRaises(ValueError):
-            profile(train, 1)
+            profile(train, 1, 5)
         self.assertEqual(split_of((7, 1, 0, 250, 0, 0, 64000, 1, 1)),
                          split_of((7, 1, 0, 250, 0, 0, 64001, 4, 4)))
 
