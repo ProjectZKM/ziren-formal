@@ -1,9 +1,63 @@
 //! Cargo must see the same source path across fresh captures. The staging tree
 //! is authoritative. Never decide source equality from a cache key or mtime.
 use std::{
-    fs, io,
+    env, fs,
+    hash::{DefaultHasher, Hash, Hasher},
+    io,
     path::{Path, PathBuf},
+    process::Command,
 };
+
+fn hash_tree(dir: &Path, key: &mut DefaultHasher) -> io::Result<()> {
+    let mut items: Vec<_> = fs::read_dir(dir)?.collect::<io::Result<_>>()?;
+    items.sort_by_key(|item| item.file_name());
+    items.len().hash(key);
+    for entry in items {
+        entry.file_name().hash(key);
+        let kind = entry.file_type()?;
+        kind.is_dir().hash(key);
+        if kind.is_dir() {
+            hash_tree(&entry.path(), key)?;
+        } else if kind.is_file() {
+            fs::read(entry.path())?.hash(key);
+        } else {
+            return Err(io::Error::other("nonregular staged input"));
+        }
+    }
+    Ok(())
+}
+
+/// Bind each source, generator and build configuration to its own target.
+/// The key is an index. Compare all source files independently on every hit.
+pub fn prepare(repo: &Path, root: &Path, generators: &[&[u8]]) -> io::Result<(PathBuf, PathBuf)> {
+    let mut key = DefaultHasher::new();
+    hash_tree(repo, &mut key)?;
+    generators.hash(&mut key);
+    include_bytes!("staged.rs").hash(&mut key);
+    for exe in ["rustc", "cargo"] {
+        let tool = Command::new(exe).arg("-vV").current_dir(repo).output()?;
+        if !tool.status.success() {
+            return Err(io::Error::other(format!("cannot identify {exe}")));
+        }
+        tool.stdout.hash(&mut key);
+    }
+    for name in [
+        "RUSTC",
+        "RUSTC_WRAPPER",
+        "RUSTC_WORKSPACE_WRAPPER",
+        "RUSTFLAGS",
+        "CARGO_ENCODED_RUSTFLAGS",
+        "CARGO_BUILD_RUSTFLAGS",
+        "CARGO_BUILD_TARGET",
+        "RUSTUP_TOOLCHAIN",
+        "CARGO_INCREMENTAL",
+    ] {
+        env::var_os(name).hash(&mut key);
+    }
+    let base = root.join(format!("inputs-{:016x}", key.finish()));
+    let source = checked(repo, &base)?;
+    Ok((source, base.join("artifacts")))
+}
 
 fn mirror(src: &Path, dst: &Path, create: bool) -> io::Result<()> {
     if create {
