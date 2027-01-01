@@ -72,12 +72,18 @@ def main():
     with TemporaryDirectory(dir=WORK) as sources, TemporaryDirectory(dir=WORK) as directory:
         repo, root = unpack_ziren(Path(sources)), Path(directory)
         stage(root)
+        originals = {file: (repo / file).read_text() for file, *_ in CHANGES}
         for file, before, after, _ in CHANGES:
             replace(repo / file, before, after)
         (root / GENERATED.relative_to(ROOT)).write_text(render(probe(repo)))
         reject(root, [theorem for *_, theorem in CHANGES], only=True)
         for file, *_, theorem in CHANGES:
             print(f"PASS {Path(file).name} mutation rejected by {theorem}", flush=True)
+        # Cargo reuses the shared target directory for a later checkout whose files are older
+        # than the objects, so the last build must be one of the pinned sources.
+        for file, text in originals.items():
+            (repo / file).write_text(text)
+        require(render(probe(repo)) == GENERATED.read_text(), "The restored chip differs from the extraction")
         shutil.copy(GENERATED, root / GENERATED.relative_to(ROOT))
         for theorem, before, after in CLAIMS:
             path = root / PROOFS

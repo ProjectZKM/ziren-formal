@@ -160,9 +160,14 @@ def main():
         probe(repo, DRIVERS[:1], rejection="non-exhaustive patterns")
         print("PASS a further chip of the recursion machine rejected by the probe", flush=True)
         (repo / MACHINE).write_text(machine)
+        primitives = (repo / PRIMITIVES).read_text()
         replace(repo / PRIMITIVES, "KoalaBear::from_u32(2110014213)", "KoalaBear::from_u32(2110014214)")
         probe(repo, DRIVERS[:1], rejection="the two constant tables differ")
         print("PASS a constant of the host permutation alone rejected by the probe", flush=True)
+        # Cargo reuses the shared target directory for a later checkout whose files are older
+        # than the objects, so the last build must be one of the pinned sources.
+        (repo / PRIMITIVES).write_text(primitives)
+        probe(repo)
         for path in (ROOT / MODULE / "Generated").glob("*.lean"):
             shutil.copy(path, root / MODULE / "Generated")
         for module, theorem, before, after in CLAIMS:
