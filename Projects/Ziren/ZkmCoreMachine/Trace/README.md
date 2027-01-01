@@ -245,3 +245,20 @@ The exporter compares the freshly staged source with the cached build inputs,
 passes that manifest to Cargo and runs the binary in the new checkout. This
 keeps the output path fresh and preserves the byte comparisons against both
 reviewed AIR files. Without the option, the original exporter is the control.
+
+Test build-input invalidation independently of the long machine builds.
+
+```sh
+t=Projects/Ziren/ZkmCoreMachine/Trace/extractor
+mkdir -p .work
+rustc --edition=2021 --test "$t/collect.rs" -o .work/test-collector
+.work/test-collector
+rustc --edition=2021 "$t/test_staged.rs" -o .work/test-staged
+.work/test-staged
+```
+
+The offline Cargo test runs a small package from independent unpack directories.
+It checks Cargo's actual freshness reports and executes the resulting binaries.
+Edits to source, patch bytes, generator input, the lockfile, a toolchain file
+and compiler flags must each select a new target. Restoring the original inputs
+must recover the original executable. This control does not run Ziren.
