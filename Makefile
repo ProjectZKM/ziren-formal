@@ -404,6 +404,12 @@ check-circuits: build
 
 # The scripts that carry the operator's public values, the Gateway's inclusion check and
 # input parser, and the link between the operator proof and the settlement claims.
+.PHONY: check-goat-mainnet
+check: check-goat-mainnet
+check-goat-mainnet:
+	lake build +Composition.BitVM.NativeBridge.Receipt
+	lake env python3 Composition/BitVM/NativeBridge/check.py
+
 .PHONY: check-operator-settlement
 check: check-operator-settlement
 check-operator-settlement: build
