@@ -1,5 +1,6 @@
 import Projects.Ziren.ZkmCoreMachine.Lookup.Bytes
 import Projects.Ziren.ZkmCoreMachine.Lookup.Interactions
+import Projects.Ziren.ZkmCoreMachine.Lookup.Checked
 
 #print axioms Ziren.Lookup.range_padding
 #print axioms Ziren.Lookup.slot_bounds
@@ -25,3 +26,11 @@ import Projects.Ziren.ZkmCoreMachine.Lookup.Interactions
 #print axioms Ziren.Lookup.predecessor
 #print axioms Ziren.Lookup.word_checked
 #print axioms Ziren.Lookup.register_words
+#print axioms Ziren.Lookup.balanced_checked
+#print axioms Ziren.Lookup.values_injective
+#print axioms Ziren.Lookup.kinds
+#print axioms Ziren.Lookup.byte_checked
+#print axioms Ziren.Lookup.supported_checked
+#print axioms Ziren.Lookup.registers_checked
+#print axioms Ziren.Lookup.predecessor_checked
+#print axioms Ziren.Lookup.register_words_checked
