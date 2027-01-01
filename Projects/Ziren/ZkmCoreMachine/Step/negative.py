@@ -64,6 +64,29 @@ INTERACTIONS = [
     # The jump row writes the link to the register of its second operand.
     ("Extraction", "(1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v19,",
      "(1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v4, w.v19,"),
+    # The load row fetches the opcode of another load.
+    ("Extraction", "[w.v24, 35, w.v3, w.v4,", "[w.v24, 38, w.v3, w.v4,"),
+    # The load row fetches its offset with two limbs exchanged.
+    ("Extraction", "[w.v24, 31, w.v3, w.v4, 0, 0, 0, w.v5, w.v6,",
+     "[w.v24, 31, w.v3, w.v4, 0, 0, 0, w.v6, w.v5,"),
+    # The load row sends a program counter eight bytes ahead.
+    ("Extraction", "[w.v0, 5 + w.v1 + w.v2 * 65536, w.v25, 4 + w.v25]",
+     "[w.v0, 5 + w.v1 + w.v2 * 65536, w.v25, 8 + w.v25]"),
+    # The load row returns a changed memory word.
+    ("Extraction", "w.v29 * 16777216 - w.v30,\n     w.v34, w.v35, w.v36, w.v37]),",
+     "w.v29 * 16777216 - w.v30,\n     w.v35, w.v34, w.v36, w.v37]),"),
+    # The load row reads the word at the unaligned address.
+    ("Extraction", "[(1, [w.v38, w.v39, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - "
+     "w.v30, w.v34,", "[(1, [w.v38, w.v39, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216, "
+     "w.v34,"),
+    # The load row reads its base from the destination register.
+    ("Extraction", "w.v37]),\n   (1, [w.v0, w.v23, w.v4, w.v19,", "w.v37]),\n   (1, [w.v0, w.v23, w.v3, w.v19,"),
+    # The store row writes the word at another address than it reads.
+    ("Extraction", "w.v29 * 16777216 - w.v30,\n     w.v10, w.v11, w.v12, w.v13]),",
+     "w.v29 * 16777216,\n     w.v10, w.v11, w.v12, w.v13]),"),
+    # The store row writes the previous memory word back.
+    ("Extraction", "w.v29 * 16777216 - w.v30,\n     w.v10, w.v11, w.v12, w.v13]),",
+     "w.v29 * 16777216 - w.v30,\n     w.v34, w.v35, w.v36, w.v37]),"),
 ]
 CLAIMS = [
     ("Rows", "RegisterStep p s s' Isa.Opc.ADD (AddSub_is_add_state_send w)",
@@ -110,14 +133,42 @@ CLAIMS = [
     # The link register receives the address after the delay slot.
     ("Jump", "Isa.State.setReg { s with pc := s.nextPc, nextPc := jumpTarget op b s } rd (s.pc + 8)",
      "Isa.State.setReg { s with pc := s.nextPc, nextPc := jumpTarget op b s } rd (s.pc + 4)"),
+    ("MemoryRows", "LoadStep p s s' Isa.Opc.LB (fun _ => True) (LoadNarrow_is_lb_state_send w)",
+     "LoadStep p s s' Isa.Opc.LBU (fun _ => True) (LoadNarrow_is_lb_state_send w)"),
+    # A half-word load needs an even address only.
+    ("MemoryRows", "LoadStep p s s' Isa.Opc.LH (fun k => k % 2 = 0)",
+     "LoadStep p s s' Isa.Opc.LH (· = 0)"),
+    # The memory word comes from the tuples that the row consumes.
+    ("MemoryRows", "(mem : ∀ m ∈ StoreWord_is_sw_memory_sends w, Stores s m)",
+     "(mem : ∀ m ∈ StoreWord_is_sw_memory_receives w, Stores s m)"),
+    # SC changes its source register.
+    ("MemoryRows", "StoreStep p s s' Isa.Opc.SC (· = 0) true", "StoreStep p s s' Isa.Opc.SC (· = 0) false"),
+    # The store row produces the new word.
+    ("Memory", "Encodes new (s'.mem.readWord A) ∧ Encodes a (register s' rt)",
+     "Encodes m (s'.mem.readWord A) ∧ Encodes a (register s' rt)"),
+    # A store changes the bytes of the accessed word.
+    ("Memory", "(∀ x : Isa.W, aligned x ≠ aligned (s.reg base + Isa.sext16 off) →\n"
+     "      s'.mem.readByte x = s.mem.readByte x) ∧",
+     "(∀ x : Isa.W, aligned x = aligned (s.reg base + Isa.sext16 off) →\n"
+     "      s'.mem.readByte x = s.mem.readByte x) ∧"),
+    # LWL shifts by three minus the byte offset.
+    ("Memory", "(fun old x k => shiftIn old x (3 - k))", "(fun old x k => shiftIn old x k)"),
+    # A word load reads the aligned word only at an aligned address.
+    ("Memory", "theorem lw_form : LoadForm Isa.Opc.LW (· = 0)",
+     "theorem lw_form : LoadForm Isa.Opc.LW (fun _ => True)"),
+    # SC leaves one in its source register, and zero in register zero.
+    ("Memory", "| true, z, a, _ => Encodes a (if z = 0 then 1 else 0)",
+     "| true, z, a, _ => Encodes a (if z = 0 then 0 else 1)"),
 ]
 # Each module with the modules that import it, in build order.
-AFFECTED = {"Model": ["Model", "Fetch", "Register", "Immediate", "Rows", "Branch", "Jump"],
-            "Fetch": ["Fetch", "Register", "Immediate", "Rows", "Branch", "Jump"],
-            "Extraction": ["Extraction", "Rows", "Branch", "Jump"],
-            "Register": ["Register", "Immediate", "Rows", "Branch", "Jump"],
-            "Immediate": ["Immediate", "Rows", "Branch", "Jump"], "Rows": ["Rows"],
-            "Branch": ["Branch", "Jump"], "Jump": ["Jump"],
+MEMORY = ["Memory", "MemoryRows"]
+AFFECTED = {"Model": ["Model", "Fetch", "Register", "Immediate", "Rows", "Branch", "Jump", *MEMORY],
+            "Fetch": ["Fetch", "Register", "Immediate", "Rows", "Branch", "Jump", *MEMORY],
+            "Extraction": ["Extraction", "Rows", "Branch", "Jump", "MemoryRows"],
+            "Register": ["Register", "Immediate", "Rows", "Branch", "Jump", *MEMORY],
+            "Immediate": ["Immediate", "Rows", "Branch", "Jump", *MEMORY], "Rows": ["Rows"],
+            "Branch": ["Branch", "Jump"], "Jump": ["Jump"], "Memory": MEMORY,
+            "MemoryRows": ["MemoryRows"],
             "Program": ["Program"]}
 
 

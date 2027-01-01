@@ -6,9 +6,10 @@ has no CPU table. Each instruction is one row of the chip of its opcode, and tha
 that fetches the instruction, accesses its registers and passes the program counters on. This
 target joins the frame with the result theorems of [AddSub](../AddSub/README.md),
 [Alu](../Alu/README.md) and [Integer](../Integer/README.md). For the register and immediate
-forms of the ALU, for the conditional branches and for the jumps it proves that a satisfying row agrees with
-one step of the [pinned executable ISA](../ZirenDet/lean4/ZirenDet/Spec/Isa.lean) on the program
-counters, the destination register and every other register, with the memory unchanged.
+forms of the ALU, for the conditional branches, for the jumps and for the loads and stores it
+proves that a satisfying row agrees with one step of the
+[pinned executable ISA](../ZirenDet/lean4/ZirenDet/Spec/Isa.lean) on the program counters, the
+destination register, every other register and the memory.
 
 ## Reproduction
 
@@ -20,19 +21,19 @@ make check-vm-step-negative
 ```
 
 The first target is part of `make check-vm`. [check.py](check.py) verifies the Ziren archive,
-runs the pinned Picus extractor on AddSub, on Jump and on the chips of the Alu and Integer checks
-and compares the digest of each output. The Jump output has the digest and the slices of the
+runs the pinned Picus extractor on AddSub, on Jump and on the chips of the Alu and Integer checks,
+the five memory chips included, and compares the digest of each output. The Jump output has the digest and the slices of the
 [CPU check](../CPU/README.md). The [driver](src/driver.rs) is compiled into the temporary copy of the extractor as an
 example. It prints the Program, State and Memory interactions that `Chip::sends` and
 `Chip::receives` record for each row relation after the specialization of the extractor, and
 the interaction of the Program chip. [interactions.py](interactions.py) renders them in
 [Extraction.lean](Extraction.lean). The check regenerates and compares that file, compiles the
-proofs and audits all 98 public theorems. It also compiles the modules of the
+proofs and audits all 141 public theorems. It also compiles the modules of the
 [decoder component](../Decode/README.md), which [Program.lean](Program.lean) imports. Use
 `--write` when reviewing an update.
 
-The second target is part of `make check-all`. [negative.py](negative.py) changes twenty-one
-generated interactions the way a changed frame would and nineteen definitions or claims. It
+The second target is part of `make check-all`. [negative.py](negative.py) changes 29
+generated interactions the way a changed frame would and 28 definitions or claims. It
 requires a proof to fail after each change.
 
 ## What a row sends and receives
@@ -44,6 +45,8 @@ requires a proof to fail after each change.
 | State | send | shard, clock + 5, `next_pc`, `next_pc + 4` |
 | Memory | send, for each register access | shard, previous clock, register index, previous value |
 | Memory | receive, for each register access | shard, clock of the access, register index, value |
+| Memory | send, for the data access of a load or store | previous shard, previous clock, aligned address, previous word |
+| Memory | receive, for the data access of a load or store | shard, clock, aligned address, word |
 | Byte | send | range checks and byte operations, treated in the chip components |
 
 The register frame accesses `op_b`, `op_c` and `op_a`. It sends one limb of each register
@@ -54,7 +57,11 @@ returns both unchanged, sends `imm_b = 0` and `imm_c = 1` with the four limbs of
 takes its program counters from its own columns: it receives `pc` and the delay slot `next_pc`
 and sends `next_pc` and the address after it. The jump frame is the full frame: it accesses
 `op_b` with multiplicity `1 - imm_b`, `op_c` with multiplicity `1 - imm_c` and `op_a`, and it
-takes its program counters from its own columns like the branch frame. The opcode is the
+takes its program counters from its own columns like the branch frame. A load or store row
+accesses the word of the data memory at the aligned address first, then `op_b`, the base
+register, and `op_a`. It sends `imm_b = 0` and `imm_c = 1` with the four limbs of the offset.
+The address of the data access is the expression `a0 + a1 * 256 + a2 * 65536 + a3 * 16777216 -
+l` over the address limbs and the two low bits of the row. The opcode is the
 constant of the selector.
 The Program chip receives its fourteen preprocessed columns with one multiplicity column.
 The driver stops on an interaction of any other kind or scope, so the lists in
@@ -71,6 +78,11 @@ The driver stops on an interaction of any other kind or scope, so the lists in
 | `*_step` ([Rows](Rows.lean)) | The statement below for each row relation. |
 | `branch_form`, `branch_row`, `*_step` ([Branch](Branch.lean)) | A branch names two registers and an offset, and a Branch row with the transition of its chip performs the step. |
 | `jump_form`, `jump_row`, `*_step` ([Jump](Jump.lean)) | A jump names a link register and a target operand, and a Jump row with its link value and target performs the step. |
+| `readWord_writeWord`, `readByte_outside`, `word_kept` ([Memory](Memory.lean)) | Writing a word at an aligned address of the byte memory of the ISA model gives that word back and keeps every byte of the other words, so every other aligned word is unchanged. |
+| `*_form` ([Memory](Memory.lean)) | A word with the opcode of a load or store decodes to that instruction, and `Isa.exec` writes the loaded value or leaves the memory after writing one word at the aligned address. They use `read_byte`, `read_half`, `write_byte`, `write_half` and the `*_bytes` theorems of [Integer](../Integer/README.md#memory-rows). |
+| `load_row`, `store_row` ([Memory](Memory.lean)) | A row with the interactions of a memory chip and the result of its chip performs the step. |
+| `*_step` ([MemoryRows](MemoryRows.lean)) | The statement below for each load and store row. |
+| `StoreStep.words` | After a store step every aligned word other than the accessed one is unchanged. |
 | `encode_eq`, `padding_eq`, `table_iff` ([Program](Program.lean)) | `encode`, `padding` and `Table` are the definitions of the [decoder component](../Decode/README.md) at the KoalaBear field. |
 | `generated_table`, `generated_context` | The trace that the model of the Program chip's generator writes from the executor's decoding of the words of `p` satisfies `Table p`, if no word of `p` is in the classes `Modulo` or `LinkBranch` of the decoder component. With the other four premises it gives `Context`. |
 | `generated_mem` | Each row of that trace is a padding row or encodes the executor's decoding of a word of `p` at its address, for every program. |
@@ -98,6 +110,11 @@ concludes `RegisterStep` or `ImmediateStep`:
 | ShiftLeftImm, ShiftRightImm | SLL, SRL, SRA, ROTR | `sll_imm_step`, `srl_imm_step`, `sra_imm_step`, `ror_imm_step` |
 | Branch | BEQ, BNE, BLTZ, BGEZ, BLEZ, BGTZ | `beq_step`, `bne_step`, `bltz_step`, `bgez_step`, `blez_step`, `bgtz_step` |
 | Jump | JR, JALR (`Jump`); J, JAL (`Jumpi`); BAL (`JumpDirect`) | `jump_step`, `jumpi_step`, `jumpdirect_step` |
+| LoadWord | LW, LL | `lw_step`, `ll_step` |
+| LoadNarrow | LB, LBU, LH, LHU | `lb_step`, `lbu_step`, `lh_step`, `lhu_step` |
+| MemoryUnaligned | LWL, LWR, SWL, SWR | `lwl_step`, `lwr_step`, `swl_step`, `swr_step` |
+| StoreWord | SW, SC | `sw_step`, `sc_step` |
+| StoreNarrow | SB, SH | `sb_step`, `sh_step` |
 
 The branch theorems conclude `BranchStep`: the State tuple that the row sends carries `pc` and
 `nextPc` of `s'`, the word at `s.pc` decodes to a branch with the opcode of the row, the row
@@ -118,6 +135,26 @@ other register, the memory and the trap flag are unchanged. They take the premis
 of BAL to the delay slot, while the ISA model uses `pc + 8` and `pc + 4`. The J and JAL
 theorem also assumes `(s.pc + 4) &&& 0xf0000000 = 0`. The chip uses the target of the
 instruction as the address, while the ISA model keeps the region bits of the delay slot.
+
+The load theorems conclude `LoadStep` and the store theorems `StoreStep`. Both state that
+the State tuple that the row sends carries `pc` and `nextPc` of `s'`, that the word at `s.pc`
+decodes to a load or store with the opcode of the row, a register `rt`, a base register and a
+16-bit offset, and that the address `A`, the base register plus the sign-extended offset
+modulo 2³², satisfies `35 < A < 0x7f000000`. The two low bits of `A` are zero for LW, LL, SW
+and SC and even for LH, LHU and SH. The row consumes the Memory tuple of the aligned address
+`A - A % 4`, reads the base register and returns it unchanged.
+
+- A load row produces the memory word unchanged and leaves in `rt` the value that the register
+  has in `s'`. Every other register, the memory and the trap flag are unchanged.
+- A store row produces the word that the memory of `s'` holds at the aligned address, and
+  leaves in `rt` the value that the register has in `s'`. Every byte of the memory of `s'`
+  outside the accessed word is the byte of `s`. Every register is unchanged, except that SC
+  writes one to `rt`. The trap flag is unchanged.
+
+The ISA model keeps a byte memory. `word_kept` and `StoreStep.words` turn the statement on
+bytes into the statement that every other aligned word is unchanged, which is the form of the
+memory premise for the next row. LL and SC are the plain load and store of the ISA model and of
+the executor. SC always succeeds.
 
 The executor lowers LUI, the moves from and to LO and HI and the no-operation words to ADD with
 an immediate. The ISA model has no instruction that lowers to SUB with an immediate, so the
@@ -158,6 +195,15 @@ Every premise is a hypothesis of the theorem or a field of
   value that the last write to its address left, and that write left the register of `s`.
   The theorems do not derive it. The
   row theorems of the chips use the byte bounds that Picus attaches to register reads.
+- **Data memory.** Every Memory tuple that a load or store row consumes at an address `A` that
+  is a multiple of four with `35 < A < 0x7f000000` carries `s.mem.readWord A` as four
+  canonical bytes, `Stores`. This is the premise on registers for the words of the data
+  memory. `stores_of_last` states it in the form of the conclusion of
+  [`last_write`](../Memory/README.md): the consumed value is the value that the last access to
+  the address left, and that access left the word of `s`. The theorems do not derive it. The
+  memory of the ISA model is total and reads zero where nothing was written. That the initial
+  tuples of the memory argument agree with the initial memory of the ISA state is part of this
+  premise.
 - **Delay slot.** The branch and jump theorems assume `s.nextPc = s.pc + 4`.
 - **Region.** The J and JAL theorem assumes that the delay slot lies in the first 256 MiB,
   `(s.pc + 4) &&& 0xf0000000 = 0`.
@@ -168,4 +214,5 @@ Every premise is a hypothesis of the theorem or a field of
   specialization. That a satisfying row of the specialized relation is a row of the chip with
   that selector, and that the interactions of the chip are those of its rows, is trusted.
 - The theorems concern one row. The clock, the shard, the order of rows, the other instruction
-  classes, the public values and the existence of a trace are outside this target.
+  classes, the public values and the existence of a trace are outside this target. No row is
+  constructed for the memory chips.

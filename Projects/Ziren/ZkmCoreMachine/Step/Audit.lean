@@ -1,6 +1,7 @@
 import Projects.Ziren.ZkmCoreMachine.Step.Rows
 import Projects.Ziren.ZkmCoreMachine.Step.Branch
 import Projects.Ziren.ZkmCoreMachine.Step.Jump
+import Projects.Ziren.ZkmCoreMachine.Step.MemoryRows
 import Projects.Ziren.ZkmCoreMachine.Step.Program
 
 open ZirenDet.Step
@@ -97,6 +98,49 @@ open ZirenDet.Step
 #print axioms jump_step
 #print axioms jumpi_step
 #print axioms jumpdirect_step
+#print axioms stores_of_last
+#print axioms bytes_word
+#print axioms readWord_writeWord
+#print axioms readWord_congr
+#print axioms aligned_mod
+#print axioms outside
+#print axioms readByte_outside
+#print axioms word_kept
+#print axioms lw_form
+#print axioms ll_form
+#print axioms lb_form
+#print axioms lbu_form
+#print axioms lh_form
+#print axioms lhu_form
+#print axioms lwl_form
+#print axioms lwr_form
+#print axioms stored_fields
+#print axioms stored_kept
+#print axioms sw_form
+#print axioms sc_form
+#print axioms sb_form
+#print axioms sh_form
+#print axioms swl_form
+#print axioms swr_form
+#print axioms StoreStep.words
+#print axioms offset_encodes
+#print axioms zero_flag
+#print axioms load_row
+#print axioms store_row
+#print axioms lw_step
+#print axioms ll_step
+#print axioms lb_step
+#print axioms lbu_step
+#print axioms lh_step
+#print axioms lhu_step
+#print axioms lwl_step
+#print axioms lwr_step
+#print axioms sw_step
+#print axioms sc_step
+#print axioms sb_step
+#print axioms sh_step
+#print axioms swl_step
+#print axioms swr_step
 #print axioms encode_eq
 #print axioms padding_eq
 #print axioms table_iff
