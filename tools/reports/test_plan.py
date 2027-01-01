@@ -150,7 +150,7 @@ class VerificationPlan(unittest.TestCase):
         record, deps = model_inputs.inspect_tree(impact._git(self.root, "ls-tree", "-rz", self.base),
                                                  cat, imports)
         self.assertEqual(deps.keys(), cat.keys())
-        record["makefiles"] = [record.pop("makefile")]
+        record["builds"] = {record.pop("makefile"):record.pop("drivers")}
         lock = self.receipt.parent/"review.json"
         lock.write_text(json.dumps(record))
         with patch.object(model_inputs, "LOCK", lock):

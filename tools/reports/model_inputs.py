@@ -65,7 +65,7 @@ def exclusions(tree, catalog, imports):
     record, closures = inspect_tree(tree, catalog, imports)
     models = {name for item in catalog.values() for name in item["model"] if name.endswith(".lean")}
     reviewed = json.loads(LOCK.read_text())
-    if record["makefile"] not in reviewed["makefiles"] or record["drivers"] != reviewed["drivers"]:
+    if reviewed["builds"].get(record["makefile"]) != record["drivers"]:
         return {}
     return {key: models-used for key,used in closures.items()
             if record["modules"][key] == reviewed["modules"].get(key)}
