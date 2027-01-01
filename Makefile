@@ -203,6 +203,15 @@ check-metis-erc20:
 	lake build +Claims.MetisERC20
 	lake env python3 Composition/Metis/ERC20/verify.py
 
+.PHONY: check-metis-settlement check-metis-settlement-native
+check-metis-settlement:
+	lake build +Composition.Metis.Settlement.Proofs
+	lake env python3 Composition/Metis/Settlement/verify.py
+	python3 Composition/Metis/Settlement/test_verify.py
+
+check-metis-settlement-native: check-metis-settlement
+	lake env python3 Composition/Metis/Settlement/verify.py --native
+
 check-contracts:
 	lake env python3 Projects/BitVML2Contracts/check.py
 
