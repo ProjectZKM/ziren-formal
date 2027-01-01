@@ -1,4 +1,5 @@
 import Projects.Ziren.ZkmCoreMachine.Step.Rows
+import Projects.Ziren.ZkmCoreMachine.Step.Branch
 
 open ZirenDet.Step
 
@@ -60,3 +61,23 @@ open ZirenDet.Step
 #print axioms srl_imm_step
 #print axioms sra_imm_step
 #print axioms ror_imm_step
+#print axioms branchOps_lt
+#print axioms branch_form
+#print axioms boff_limbs
+#print axioms pc_val
+#print axioms branch_row
+#print axioms beq_cond
+#print axioms bne_cond
+#print axioms msb_neg
+#print axioms bltz_cond
+#print axioms bgez_cond
+#print axioms bgtz_cond
+#print axioms blez_cond
+#print axioms branch_columns
+#print axioms same_limbs
+#print axioms beq_step
+#print axioms bne_step
+#print axioms bltz_step
+#print axioms bgez_step
+#print axioms blez_step
+#print axioms bgtz_step

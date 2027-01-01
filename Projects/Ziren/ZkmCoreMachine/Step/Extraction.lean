@@ -7,6 +7,7 @@ import ZirenDet.Chips.BitwiseImm
 import ZirenDet.Chips.LtImm
 import ZirenDet.Chips.ShiftLeftImm
 import ZirenDet.Chips.ShiftRightImm
+import ZirenDet.Chips.Branch
 
 
 namespace ZirenDet.Step
@@ -591,5 +592,155 @@ def ShiftRightImm_is_srl_memory_receives (w : Chips.ShiftRightImm.ShiftRightImm_
     List (F × List F) :=
   [(1, [w.v59, 2 + w.v60 + w.v61 * 65536, w.v63, w.v75, w.v76, w.v77, w.v78]),
    (1, [w.v59, 3 + w.v60 + w.v61 * 65536, w.v62, w.v70, w.v71, w.v72, w.v73])]
+
+/-- Instruction sent on the Program bus by the `Branch_is_beq` row. -/
+def Branch_is_beq_fetch (w : Chips.Branch.Branch_is_beq.W) : List F :=
+  [w.v24, 21, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `Branch_is_beq` row. -/
+def Branch_is_beq_state_receive (w : Chips.Branch.Branch_is_beq.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25 + w.v26 * 256 + w.v27 * 65536 + w.v28 * 16777216]
+
+/-- State sent by the `Branch_is_beq` row. -/
+def Branch_is_beq_state_send (w : Chips.Branch.Branch_is_beq.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25 + w.v26 * 256 + w.v27 * 65536 + w.v28 * 16777216, w.v30 +
+    w.v31 * 256 + w.v32 * 65536 + w.v33 * 16777216]
+
+/-- Memory tuples consumed by the `Branch_is_beq` row, with their multiplicities. -/
+def Branch_is_beq_memory_sends (w : Chips.Branch.Branch_is_beq.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `Branch_is_beq` row, with their multiplicities. -/
+def Branch_is_beq_memory_receives (w : Chips.Branch.Branch_is_beq.W) :
+    List (F × List F) :=
+  [(1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `Branch_is_bgez` row. -/
+def Branch_is_bgez_fetch (w : Chips.Branch.Branch_is_bgez.W) : List F :=
+  [w.v24, 22, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `Branch_is_bgez` row. -/
+def Branch_is_bgez_state_receive (w : Chips.Branch.Branch_is_bgez.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25 + w.v26 * 256 + w.v27 * 65536 + w.v28 * 16777216]
+
+/-- State sent by the `Branch_is_bgez` row. -/
+def Branch_is_bgez_state_send (w : Chips.Branch.Branch_is_bgez.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25 + w.v26 * 256 + w.v27 * 65536 + w.v28 * 16777216, w.v30 +
+    w.v31 * 256 + w.v32 * 65536 + w.v33 * 16777216]
+
+/-- Memory tuples consumed by the `Branch_is_bgez` row, with their multiplicities. -/
+def Branch_is_bgez_memory_sends (w : Chips.Branch.Branch_is_bgez.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `Branch_is_bgez` row, with their multiplicities. -/
+def Branch_is_bgez_memory_receives (w : Chips.Branch.Branch_is_bgez.W) :
+    List (F × List F) :=
+  [(1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `Branch_is_bgtz` row. -/
+def Branch_is_bgtz_fetch (w : Chips.Branch.Branch_is_bgtz.W) : List F :=
+  [w.v24, 23, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `Branch_is_bgtz` row. -/
+def Branch_is_bgtz_state_receive (w : Chips.Branch.Branch_is_bgtz.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25 + w.v26 * 256 + w.v27 * 65536 + w.v28 * 16777216]
+
+/-- State sent by the `Branch_is_bgtz` row. -/
+def Branch_is_bgtz_state_send (w : Chips.Branch.Branch_is_bgtz.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25 + w.v26 * 256 + w.v27 * 65536 + w.v28 * 16777216, w.v30 +
+    w.v31 * 256 + w.v32 * 65536 + w.v33 * 16777216]
+
+/-- Memory tuples consumed by the `Branch_is_bgtz` row, with their multiplicities. -/
+def Branch_is_bgtz_memory_sends (w : Chips.Branch.Branch_is_bgtz.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `Branch_is_bgtz` row, with their multiplicities. -/
+def Branch_is_bgtz_memory_receives (w : Chips.Branch.Branch_is_bgtz.W) :
+    List (F × List F) :=
+  [(1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `Branch_is_blez` row. -/
+def Branch_is_blez_fetch (w : Chips.Branch.Branch_is_blez.W) : List F :=
+  [w.v24, 24, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `Branch_is_blez` row. -/
+def Branch_is_blez_state_receive (w : Chips.Branch.Branch_is_blez.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25 + w.v26 * 256 + w.v27 * 65536 + w.v28 * 16777216]
+
+/-- State sent by the `Branch_is_blez` row. -/
+def Branch_is_blez_state_send (w : Chips.Branch.Branch_is_blez.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25 + w.v26 * 256 + w.v27 * 65536 + w.v28 * 16777216, w.v30 +
+    w.v31 * 256 + w.v32 * 65536 + w.v33 * 16777216]
+
+/-- Memory tuples consumed by the `Branch_is_blez` row, with their multiplicities. -/
+def Branch_is_blez_memory_sends (w : Chips.Branch.Branch_is_blez.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `Branch_is_blez` row, with their multiplicities. -/
+def Branch_is_blez_memory_receives (w : Chips.Branch.Branch_is_blez.W) :
+    List (F × List F) :=
+  [(1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `Branch_is_bltz` row. -/
+def Branch_is_bltz_fetch (w : Chips.Branch.Branch_is_bltz.W) : List F :=
+  [w.v24, 25, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `Branch_is_bltz` row. -/
+def Branch_is_bltz_state_receive (w : Chips.Branch.Branch_is_bltz.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25 + w.v26 * 256 + w.v27 * 65536 + w.v28 * 16777216]
+
+/-- State sent by the `Branch_is_bltz` row. -/
+def Branch_is_bltz_state_send (w : Chips.Branch.Branch_is_bltz.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25 + w.v26 * 256 + w.v27 * 65536 + w.v28 * 16777216, w.v30 +
+    w.v31 * 256 + w.v32 * 65536 + w.v33 * 16777216]
+
+/-- Memory tuples consumed by the `Branch_is_bltz` row, with their multiplicities. -/
+def Branch_is_bltz_memory_sends (w : Chips.Branch.Branch_is_bltz.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `Branch_is_bltz` row, with their multiplicities. -/
+def Branch_is_bltz_memory_receives (w : Chips.Branch.Branch_is_bltz.W) :
+    List (F × List F) :=
+  [(1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `Branch_is_bne` row. -/
+def Branch_is_bne_fetch (w : Chips.Branch.Branch_is_bne.W) : List F :=
+  [w.v24, 26, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `Branch_is_bne` row. -/
+def Branch_is_bne_state_receive (w : Chips.Branch.Branch_is_bne.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25 + w.v26 * 256 + w.v27 * 65536 + w.v28 * 16777216]
+
+/-- State sent by the `Branch_is_bne` row. -/
+def Branch_is_bne_state_send (w : Chips.Branch.Branch_is_bne.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25 + w.v26 * 256 + w.v27 * 65536 + w.v28 * 16777216, w.v30 +
+    w.v31 * 256 + w.v32 * 65536 + w.v33 * 16777216]
+
+/-- Memory tuples consumed by the `Branch_is_bne` row, with their multiplicities. -/
+def Branch_is_bne_memory_sends (w : Chips.Branch.Branch_is_bne.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `Branch_is_bne` row, with their multiplicities. -/
+def Branch_is_bne_memory_receives (w : Chips.Branch.Branch_is_bne.W) :
+    List (F × List F) :=
+  [(1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
 
 end ZirenDet.Step

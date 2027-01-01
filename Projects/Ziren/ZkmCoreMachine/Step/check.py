@@ -41,7 +41,7 @@ CHIPS = {"AddSub": "ZirenDet.Chips.AddSub", "Bitwise": "ZirenDet.Chips.AluAIR",
          "ShiftRight": "ZirenDet.Chips.ShiftRight", "AddSubImm": "ZirenDet.Chips.AddSubImm",
          "BitwiseImm": "ZirenDet.Chips.BitwiseImm", "LtImm": "ZirenDet.Chips.LtImm",
          "ShiftLeftImm": "ZirenDet.Chips.ShiftLeftImm",
-         "ShiftRightImm": "ZirenDet.Chips.ShiftRightImm"}
+         "ShiftRightImm": "ZirenDet.Chips.ShiftRightImm", "Branch": "ZirenDet.Chips.Branch"}
 # Rust functions that the hand-written table model transcribes. A change needs a new review.
 MODEL = {
     ("crates/core/machine/src/instruction.rs",
@@ -52,11 +52,12 @@ MODEL = {
     ("crates/core/machine/src/program/mod.rs", r"    fn eval\(&self, builder: &mut AB\) \{.*?^    }\n"):
         "63f19cf339658380589a7697203f39fc4bdeac9d242159ca70f2f6315886a295",
 }
-MODULES = ["Model", "Fetch", "Extraction", "Register", "Immediate", "Rows"]
+MODULES = ["Model", "Fetch", "Extraction", "Register", "Immediate", "Rows", "Branch"]
 GENERATED = "Extraction"
 ROWS = ["add", "sub", "and", "or", "xor", "nor", "slt", "sltu", "sll", "srl", "sra", "ror",
         *(f"{op}_imm" for op in ("add", "and", "or", "xor", "slt", "sltu", "sll", "srl", "sra",
-                                 "ror"))]
+                                 "ror")),
+        "beq", "bne", "bltz", "bgez", "blez", "bgtz"]
 
 
 def model(repo):

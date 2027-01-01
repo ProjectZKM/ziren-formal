@@ -49,6 +49,15 @@ INTERACTIONS = [
     # The immediate row writes its result to the register it reads.
     ("Extraction", "(1, [w.v6, 3 + w.v7 + w.v8 * 65536, w.v9, w.v20, w.v21, w.v22, w.v23])]",
      "(1, [w.v6, 3 + w.v7 + w.v8 * 65536, w.v10, w.v20, w.v21, w.v22, w.v23])]"),
+    # The branch row fetches another branch opcode.
+    ("Extraction", "[w.v24, 21, w.v3, w.v4,", "[w.v24, 26, w.v3, w.v4,"),
+    # The branch row sends the delay slot as the address after it.
+    ("Extraction", "w.v28 * 16777216, w.v30 +\n    w.v31 * 256 + w.v32 * 65536 + w.v33 * 16777216]",
+     "w.v28 * 16777216, w.v25 +\n    w.v26 * 256 + w.v27 * 65536 + w.v28 * 16777216]"),
+    # The branch row reads its first operand from the register of the second.
+    ("Extraction", "(1, [w.v0, w.v18, w.v3, w.v10,", "(1, [w.v0, w.v18, w.v4, w.v10,"),
+    # The branch row returns its first operand with two limbs exchanged.
+    ("Extraction", "w.v3, w.v14, w.v15, w.v16, w.v17])]", "w.v3, w.v15, w.v14, w.v16, w.v17])]"),
 ]
 CLAIMS = [
     ("Rows", "RegisterStep p s s' Isa.Opc.ADD (AddSub_is_add_state_send w)",
@@ -76,12 +85,20 @@ CLAIMS = [
     ("Model", "Encodes a (register s' rd)", "Encodes old (register s' rd)"),
     # The delayed program counter advances by one instruction.
     ("Fetch", "(4 + x).val = (v + 4).toNat", "(4 + x).val = (v + 8).toNat"),
+    # The branch target is computed from the address of the branch, so the delay slot must
+    # follow it.
+    ("Branch", "(seq : s.nextPc = s.pc + 4) {op : ℕ}", "(seq : s.nextPc = s.pc + 8) {op : ℕ}"),
+    # BGEZ branches on a nonnegative operand.
+    ("Branch", "else if op = Isa.Opc.BGEZ then !a.msb", "else if op = Isa.Opc.BGEZ then a.msb"),
+    ("Branch", "BranchStep p s s' Isa.Opc.BNE (Branch_is_bne_state_send w)",
+     "BranchStep p s s' Isa.Opc.BEQ (Branch_is_bne_state_send w)"),
 ]
 # Each module with the modules that import it, in build order.
-AFFECTED = {"Model": ["Model", "Fetch", "Register", "Immediate", "Rows"],
-            "Fetch": ["Fetch", "Register", "Immediate", "Rows"], "Extraction": ["Extraction", "Rows"],
-            "Register": ["Register", "Immediate", "Rows"], "Immediate": ["Immediate", "Rows"],
-            "Rows": ["Rows"]}
+AFFECTED = {"Model": ["Model", "Fetch", "Register", "Immediate", "Rows", "Branch"],
+            "Fetch": ["Fetch", "Register", "Immediate", "Rows", "Branch"],
+            "Extraction": ["Extraction", "Rows", "Branch"],
+            "Register": ["Register", "Immediate", "Rows", "Branch"],
+            "Immediate": ["Immediate", "Rows", "Branch"], "Rows": ["Rows"], "Branch": ["Branch"]}
 
 
 def compiles(stage, env, module):
