@@ -242,8 +242,10 @@ fn decode(chip: Chip, data: &[u8], factor: usize) -> Res<(Vec<u32>, Vec<u32>)> {
 fn main() -> Res<()> {
     let mut args = env::args().skip(1);
     let (mut options, mut positional) = (std::collections::BTreeMap::new(), Vec::new());
+    let mut resident = false;
     while let Some(v) = args.next() {
         match v.as_str() {
+            "--resident" if !resident => resident = true,
             "--device" | "--profile" | "--split" => {
                 if options
                     .insert(v, args.next().ok_or("missing option value")?)
@@ -283,6 +285,9 @@ fn main() -> Res<()> {
     if rounds > 100 || !(1..=512).contains(&max_factor) || !max_factor.is_power_of_two() {
         return Err("invalid benchmark limits".into());
     }
+    if resident && (!isolated || rounds != 0 || max_factor != 1) {
+        return Err("resident mode requires --device and 0 1 for the initial audit".into());
+    }
     let dir = Path::new(dir);
     fs::create_dir(dir)?;
     let start = Instant::now();
@@ -300,7 +305,8 @@ fn main() -> Res<()> {
         chosen.label(),
         ms(start)
     );
-    for chip in [Chip::ShaExtend, Chip::ShaCompress] {
+    let chips = [Chip::ShaExtend, Chip::ShaCompress];
+    for chip in chips {
         let job = Job {
             stage: Path::new(stage),
             dir,
@@ -309,6 +315,7 @@ fn main() -> Res<()> {
             seed,
             split,
         };
+        chosen.repeats = 1;
         job.run(&mut chosen, "audit", 1, 0)?;
         if rounds == 0 {
             continue;
@@ -333,6 +340,7 @@ fn main() -> Res<()> {
         for (group, factor) in batches {
             for trial in 0..=rounds {
                 if isolated {
+                    chosen.repeats = (rounds + 1 - trial) as u32;
                     job.run(&mut chosen, group, factor, trial)?;
                     continue;
                 }
@@ -343,12 +351,71 @@ fn main() -> Res<()> {
             }
         }
     }
+    if resident {
+        use std::io::{stdin, stdout, BufRead};
+        println!(r#"{{"ready":true}}"#);
+        stdout().flush()?;
+        for line in stdin().lock().lines() {
+            let line = line?;
+            let (chip, group, factor, count) = request(&line, &chips)?;
+            let job = Job {
+                stage: Path::new(stage),
+                dir,
+                chip,
+                workers,
+                seed,
+                split,
+            };
+            for trial in 1..=count {
+                chosen.repeats = (count + 1 - trial) as u32;
+                job.run(&mut chosen, group, factor, trial)?;
+            }
+            stdout().flush()?;
+        }
+    }
     Ok(())
+}
+
+fn request<'a>(line: &'a str, chips: &[Chip]) -> Res<(Chip, &'a str, usize, usize)> {
+    let fields: Vec<_> = line.split_whitespace().collect();
+    let [name, group, factor, count] = fields.as_slice() else {
+        return Err("expected CHIP real|mutated|stage FACTOR COUNT".into());
+    };
+    let chip = chips
+        .iter()
+        .copied()
+        .find(|c| c.name() == *name)
+        .ok_or("unknown chip")?;
+    let (factor, count) = (factor.parse::<usize>()?, count.parse::<usize>()?);
+    if !(1..=512).contains(&factor)
+        || !factor.is_power_of_two()
+        || !(1..=1024).contains(&count)
+        || !matches!(*group, "real" | "mutated" | "stage")
+        || (*group != "real" && factor != 1)
+    {
+        return Err("invalid request".into());
+    }
+    Ok((chip, *group, factor, count))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_known_corpora_and_sizes() {
+        let chips = [Chip::ShaExtend];
+        for bad in [
+            "../x real 1 2",
+            "ShaExtend ../x 1 2",
+            "ShaExtend stage 2 1",
+            "ShaExtend mutated 1 0",
+            "ShaExtend real 1024 1",
+            "ShaExtend real 1 1025",
+        ] {
+            assert!(request(bad, &chips).is_err());
+        }
+        assert!(request("ShaExtend real 512 1024", &chips).is_ok());
+    }
     #[test]
     fn reject_short_swapped_or_excessive_batches() {
         let chip = Chip::ShaExtend;

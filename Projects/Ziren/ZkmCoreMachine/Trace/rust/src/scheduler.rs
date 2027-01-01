@@ -42,13 +42,24 @@ struct Cost {
 }
 
 #[derive(Default)]
-pub struct Profile(Vec<Cost>);
+pub struct Profile(Vec<Cost>, u64);
 impl Profile {
     pub fn parse(text: &str, workers: usize) -> Res<Self> {
         let mut lines = text.lines();
-        if lines.next() != Some(&format!("zf-row-cost-v1 {workers}")) {
-            return Err("invalid cost profile version or CPU workers".into());
-        }
+        let head = lines
+            .next()
+            .ok_or("empty profile")?
+            .split_whitespace()
+            .collect::<Vec<_>>();
+        let setup = match head.as_slice() {
+            ["zf-row-cost-v1", n] if n.parse::<usize>()? == workers => 0,
+            ["zf-row-cost-v2", n, cold]
+                if n.parse::<usize>()? == workers && cold.parse::<u64>()? > 0 =>
+            {
+                cold.parse()?
+            }
+            _ => return Err("invalid cost profile version, workers or setup cost".into()),
+        };
         let mut costs = Vec::<Cost>::new();
         for line in lines {
             let parts: Vec<_> = line.split_whitespace().collect();
@@ -78,9 +89,13 @@ impl Profile {
         if costs.is_empty() {
             return Err("empty cost profile".into());
         }
-        Ok(Self(costs))
+        Ok(Self(costs, setup))
     }
+    #[cfg(test)]
     fn prefer(&self, chip: Chip, rows: usize) -> (bool, &'static str) {
+        self.route(chip, rows, true, 1)
+    }
+    fn route(&self, chip: Chip, rows: usize, warm: bool, repeats: u32) -> (bool, &'static str) {
         // Avoid extrapolation beyond measured sizes. Within a bucket, require
         // a 5% margin over the CPU, including both transfers and comparison.
         let near = self
@@ -91,7 +106,12 @@ impl Profile {
         match near {
             None => (false, "no_sample"),
             Some(c) if (c.gpu_ns as u128) * 100 < (c.cpu_ns as u128) * 95 => {
-                (true, "measured_cuda")
+                let gain = c.cpu_ns - c.gpu_ns;
+                if !warm && u128::from(gain) * u128::from(repeats) <= u128::from(self.1) {
+                    (false, "cold_start")
+                } else {
+                    (true, "measured_cuda")
+                }
             }
             _ => (false, "cpu_or_tie"),
         }
@@ -103,6 +123,8 @@ pub struct Backend {
     pub workers: usize,
     profile: Profile,
     unavailable: bool,
+    pub repeats: u32,
+    initialized: bool,
     #[cfg(feature = "cuda")]
     gpu: Option<zf_trace::cuda::Device>,
 }
@@ -125,6 +147,8 @@ impl Backend {
             workers,
             profile,
             unavailable: false,
+            repeats: 1,
+            initialized: false,
             #[cfg(feature = "cuda")]
             gpu: None,
         };
@@ -138,6 +162,7 @@ impl Backend {
         {
             if self.gpu.is_none() {
                 self.gpu = Some(zf_trace::cuda::Device::new(0)?);
+                self.initialized = true;
             }
             Ok(())
         }
@@ -156,7 +181,12 @@ impl Backend {
         let (mut use_gpu, mut reason) = match self.mode {
             Mode::Cpu => (false, "explicit"),
             Mode::Cuda | Mode::Both => (true, "explicit"),
-            Mode::Auto => self.profile.prefer(chip, rows.len() / chip.layout().width),
+            Mode::Auto => self.profile.route(
+                chip,
+                rows.len() / chip.layout().width,
+                self.initialized,
+                self.repeats,
+            ),
         };
         if self.mode == Mode::Auto && use_gpu {
             if !self.unavailable {
@@ -286,6 +316,27 @@ mod tests {
             assert_eq!(costs.prefer(chip, size), (true, "measured_cuda"));
             assert_eq!(costs.prefer(chip, size * 2), (false, "no_sample"));
         }
+    }
+    #[test]
+    fn startup_requires_enough_confirmed_work() {
+        let p = Profile::parse(
+            "zf-row-cost-v2 1 400000000\nShaCompress 1024 3000000 1000000",
+            1,
+        )
+        .unwrap();
+        assert_eq!(
+            p.route(Chip::ShaCompress, 1024, false, 200),
+            (false, "cold_start")
+        );
+        assert_eq!(
+            p.route(Chip::ShaCompress, 1024, false, 201),
+            (true, "measured_cuda")
+        );
+        assert_eq!(
+            p.route(Chip::ShaCompress, 1024, true, 1),
+            (true, "measured_cuda")
+        );
+        assert!(Profile::parse("zf-row-cost-v2 1 0\nShaCompress 96 40 10", 1).is_err());
     }
     #[test]
     fn save_first_mismatch() {
