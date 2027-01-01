@@ -155,9 +155,13 @@ class Traceability(unittest.TestCase):
             self.query("Goat/floor")
 
     def test_status_gates(self):
-        for value in ["pending", "failed"]:
+        for value in ["pending", "failed", "stale", "unverified"]:
             self.report["status"] = value
-            self.assertNotEqual(self.query()["status"], "passed")
+            result = self.query()
+            self.assertEqual(result["status"], value)
+            self.assertIsNone(result["revision"])
+            self.assertFalse(result["properties"][0]["evidence"])
+            self.assertNotIn("claims", result["properties"][0])
 
     def test_cross_project(self):
         self.rows["Goat/equivalence"]["project"] = "metis"
