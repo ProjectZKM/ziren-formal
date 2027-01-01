@@ -178,6 +178,12 @@ def lean(directory):
     env = dict(os.environ, LEAN_PATH=os.pathsep.join([str(directory), os.getenv("LEAN_PATH", "")]))
     source = HERE / "Replay.lean"
     args = ["lean", "-DwarningAsError=true"]
+    # The pinned VM modules are intentionally outside the default Lake globs.
+    for name in ("Domain", "Extraction", "Proofs"):
+        module = Path("Projects/Ziren/ZkmCoreMachine/Lookup") / name
+        out = directory / module.with_suffix(".olean")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run([*args, "-o", out, module.with_suffix(".lean")], cwd=ROOT, env=env, check=True)
     subprocess.run([*args, "-o", directory / "Replay.olean", source], cwd=ROOT, env=env, check=True)
     names = ["Ziren.Trace.Lookup.occurs_sound", "Ziren.Trace.Lookup.accepted"]
     code = "import Replay\n" + "".join(f"#print axioms {name}\n" for name in names)

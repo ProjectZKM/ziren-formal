@@ -1,5 +1,5 @@
 //! Dispatch normalized interaction groups through the existing evaluator scheduler.
-use super::{Backend, Chip, Mode, Profile, Res};
+use super::{ms, Backend, Chip, Job, Mode, Profile, Res};
 use std::{
     collections::BTreeMap,
     fs,
@@ -82,7 +82,50 @@ fn bind(raw: &str, rows: &[u32]) -> Res<usize> {
     Ok(count)
 }
 
+// Compact timing jobs reuse the main ZFR1 decoder, repetition, timing and
+// comparison paths. The full capture is checked separately by the audit mode.
+fn benchmark(job: Job<'_>, backend: &mut Backend, rounds: usize) -> Res<()> {
+    if !(1..=100).contains(&rounds) {
+        return Err("expected 1..100 rounds".into());
+    }
+    let batch = fs::read_to_string(job.dir.join("batches"))?;
+    let mut groups = Vec::new();
+    for line in batch.lines() {
+        let (name, factor) = line.split_once(' ').ok_or("invalid lookup batch")?;
+        if !matches!(name, "real" | "mutated")
+            && !name
+                .strip_prefix("prefix")
+                .is_some_and(|tail| !tail.is_empty() && tail.bytes().all(|c| c.is_ascii_digit()))
+        {
+            return Err("unexpected lookup batch".into());
+        }
+        groups.push((name, factor.parse::<usize>()?));
+    }
+    if groups.is_empty() {
+        return Err("no compact jobs".into());
+    }
+    for trial in 0..=rounds {
+        for (name, factor) in &groups {
+            job.run(backend, name, *factor, trial)?;
+        }
+        groups.rotate_left(1);
+    }
+    Ok(())
+}
+
 pub(super) fn run(args: &[String]) -> Res<()> {
+    let (bench, args) = match args {
+        [command, split, rounds, rest @ ..] if command == "bench" => {
+            let parity = match split.as_str() {
+                "train" => Some(0),
+                "test" => Some(1),
+                "all" => None,
+                _ => return Err("expected train, test or all".into()),
+            };
+            (Some((parity, rounds.parse::<usize>()?)), rest)
+        }
+        _ => (None, args),
+    };
     let [flag, requested, rest @ ..] = args else {
         return Err("lookup --device MODE [--profile FILE] DIR WORKERS".into());
     };
@@ -100,6 +143,24 @@ pub(super) fn run(args: &[String]) -> Res<()> {
         _ => return Err("expected [--profile FILE] DIR WORKERS (profile only for auto)".into()),
     };
     let dir = Path::new(dir);
+    if let Some((split, rounds)) = bench {
+        let start = std::time::Instant::now();
+        let mut backend = Backend::open(mode, workers, profile)?;
+        println!(
+            r#"{{"backend":"{}","init_ms":{}}}"#,
+            backend.label(),
+            ms(start)
+        );
+        let job = Job {
+            stage: dir,
+            dir,
+            chip: Chip::Lookup,
+            workers,
+            split,
+            seed: 0,
+        };
+        return benchmark(job, &mut backend, rounds);
+    }
     let layout = Chip::Lookup.layout();
     let rows = parse(&fs::read_to_string(dir.join("lookup.rows"))?, layout.width)?;
     let expected = parse(
