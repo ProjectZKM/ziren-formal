@@ -1,0 +1,71 @@
+# Shard chaining
+
+This page follows the public values of a Core shard proof from the trace of the shard, through the Normalize program, to the Compose fold and the completion check at the root. The pinned revision is Ziren [`72bd054`](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e). The Lean results are in [Chain.lean](../Composition/Ziren/Normalize/Chain.lean) and are exported by [Claims/Normalize.lean](../Claims/Normalize.lean).
+
+Status marks:
+
+* **proved here**: a theorem in `Chain.lean`.
+* **proved in repo**: an earlier theorem, named in the entry.
+* **premise**: an explicit hypothesis of the theorems here.
+* **open**: not modelled.
+
+## The three layers
+
+1. Inside a shard, the [public-values AIR](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/air/public_values_air.rs#L27-L170) closes the local control buses with endpoints read from the [`PublicValues`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/air/public_values.rs#L21-L90) of the shard. The CPU `State` chain starts at `(execution_shard, initial_timestamp, start_pc, start_next_pc)` and ends at `(execution_shard, last_timestamp, next_pc, next_next_pc)`. The `MemoryGlobalInitControl` and `MemoryGlobalFinalizeControl` chains start at `(0, previous_addr, 1)` and end at `(count, last_addr, 1)`, where each address is the pair of 16-bit limbs spelled by 32 public elements. Nothing asserts these elements Boolean.
+2. [`verify_core_jagged`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/core_jagged.rs#L112-L555) (Normalize) verifies one shard, asserts conditions on its public values, and commits a 248-element `RecursionPublicValues` row.
+3. The [Compose fold](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/compress_jagged.rs#L394-L672) checks adjacent child rows and accumulates them. [`assert_complete`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/complete.rs#L19-L73) checks the result when the completion flag is one.
+
+The Compose fold is extracted ([Generated/Compose.lean](../Projects/Ziren/ZkmRecursionCircuit/Generated/Compose.lean)) and characterized by `Adjacent`, `beginSegment` and `joinSegments` in [Spec/Compose.lean](../Projects/Ziren/ZkmRecursionCircuit/Spec/Compose.lean). The completion check is extracted ([Generated/AssertComplete.lean](../Projects/Ziren/ZkmRecursionCircuit/Generated/AssertComplete.lean)) and characterized by `Complete` in [Spec/Complete.lean](../Projects/Ziren/ZkmRecursionCircuit/Spec/Complete.lean). The Normalize commit is extracted as a projection ([Projected.lean](../Composition/Ziren/Normalize/Projected.lean)). It records the data flow into the committed row, not the assertions Normalize makes. The theorems here use the extracted fold and completion check directly. The Normalize assertions enter as premises.
+
+## Fields
+
+Core slots are indices into `PublicValues`, as checked by the Normalize probe in [Interface.lean](../Composition/Ziren/Normalize/Interface.lean). Lines refer to `core_jagged.rs` (N), `compress_jagged.rs` (C) and `complete.rs` (R).
+
+| Field | Inside the shard | Normalize | Compose and completion | Status |
+| --- | --- | --- | --- | --- |
+| `start_pc`, `next_pc` (slots 40, 41) | Endpoints of the `State` bus. `is_halt` forces `next_pc = 0` in the syscall chip ([air.rs L350](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/syscall/instructions/air.rs#L350)). | Copied to the row. A CPU shard has `start_pc ≠ 0` (N396). A shard without CPU has `start_pc = next_pc` (N394). | `a.nextPC = b.startPC` (C490). Completion requires `next_pc = 0`. | Fold and completion: proved in repo (`compose_iff`, `assert_complete_iff`), used here. The `State` bus balance: open. |
+| entry PC | | `is_first_shard · (start_pc − pc_start) = 0` (N352), with `is_first_shard` Boolean, `is_first_shard · (shard − 1) = 0` and `(1 − is_first_shard) · shard ≠ 1` (N348-350). So shard one starts at `pc_start`. The key digest is `poseidon2(commitment ‖ pc_start)`. | Completion requires `start_shard = 1`. The program key is equal in adjacent rows (C). | The Normalize implication: premise `FirstShard`. Its use at the root: proved here. That the key digest determines `pc_start`: open (hash binding). |
+| `start_next_pc`, `next_next_pc` | Fourth elements of the `State` endpoints, the delay-slot lookahead. | A CPU shard has `start_next_pc = start_pc + 4` and `next_next_pc = next_pc + 4` (N402-403). Otherwise the two are equal (N405). | Not in the row. | Open. The assertions make the lookahead a function of the PC at every boundary, so the PC determines the pair. |
+| `shard` (slot 43) | | Next shard is `shard + 1`. 16-bit range check (N510). | `a.nextShard = b.startShard`, completion `start_shard = 1`. | Proved in repo: `normalize_count` gives final shard `1 + number of fragments`. |
+| `execution_shard` (slot 44) | Shard field of the `State` bus. | Advances for a CPU shard only. | Conditional link when both rows contain CPU. Completion requires start execution shard one and a CPU shard. | Proved in repo (`compose_iff`). Not used here. |
+| `exit_code` (slot 42) | At halt, equal to the operand of the halt syscall. | Asserted zero (N408, N515). | Copied from the last child. Not checked. | Open. |
+| `committed_value_digest` (slots 0-31) | A `COMMIT` syscall asserts the indexed digest word equal to its operand ([air.rs L288-338](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/syscall/instructions/air.rs#L288-L338)). | Copied. | Once the accumulated digest has a nonzero element, the next child must carry the same digest (C578). The row keeps the last child's digest. | Proved here: `tree_pinned`. The syscall constraint: open. |
+| `deferred_proofs_digest` (slots 32-39) | Same, for `COMMIT_DEFERRED_PROOFS`. | Copied. Start and end reconstruction digests are zero. | Stable like the committed digest. Completion: start reconstruction zero, end equal to the deferred digest. | Fold: proved in repo. Not used here. |
+| `previous/last_init_addr_bits` (slots 45-108) | Endpoints of the init control chain. | Shard one: previous bits zero (N368). Without an init chip: previous equals last (N427). | `a.lastInit = b.prevInit` (C555). | Link: proved in repo (`connected`), used here. Shard one: premise `FirstShard`. N427: open. |
+| `previous/last_finalize_addr_bits` (slots 109-172) | Endpoints of the finalize control chain. | Shard one: previous bits zero (N371). Without a finalize chip: previous equals last (N436). | `a.lastFinalize = b.prevFinalize` (C561). | As above. Cross-shard distinctness: proved here (`finalize_distinct`), from premises listed in the memory section. |
+| global sum (5 elements) | The shard's global LogUp sum, from shard verification. | Copied. | Added over children (joinSegments). Completion requires zero. | Proved here: `tree_summed` and the zero sum in `chained_tree`. Balance from a zero sum: open. |
+| global chain start and end | | From the global round. | `a.chainEnd = b.chainStart`. Completion: start equals end. | Link: proved in repo. Not used here. |
+
+## Execution
+
+`walk_path` turns the walk of a certified tree (`tree_walk`, proved in repo) into a `Path`: the fragments in order, where the exit point of each fragment equals the entry point of the next. A point holds the PC, shard, program key, deferred digest, both address vectors and the global chain digest.
+
+`chained_tree` takes a machine `M` whose run relation composes, and for each fragment a start and a stop state. Its premises are:
+
+* `tree`: a certified tree of Normalize leaves with validity predicate `valid`.
+* `done`: `Complete` holds for the row, as checked by `assert_complete` with flag one.
+* `runs`: every valid fragment runs from its start to its stop state. This is what the Core AIR branches are to establish.
+* `firstShard`: the Normalize assertions N348-371 for a shard numbered one, in the form `FirstShard`.
+* `glued` and `seam`: a relation `Glue` holds between consecutive fragments, and a stop state equals the next start state when the two Core endpoints agree and `Glue` holds. The public values at a seam carry the PC and the address vectors. Registers and memory are not in them. `Glue` stands for the agreement that the memory argument provides.
+
+The theorem concludes that the first fragment starts at `entryOf programKey`, the last fragment stops at PC zero, and the fragments form one run from the first start state to the last stop state. It also gives the pinned digest, the zero global sum, zero previous address vectors at the root and the linked endpoints. `chained_root` states the same at the linked Shrink root of `normalized_root`.
+
+## Committed values
+
+`tree_pinned` proves that the digest of every fragment with a nonzero element equals the final digest, and that the final digest is the digest of the last fragment. The recursion programs do not hash the committed values. The guest computes the digest, and the `COMMIT` syscall writes it word by word. The statement that the final digest is the hash of the values the program committed across all shards in order therefore needs two facts that are open here: the syscall constraint that fixes the public digest word of a committing shard, and the guest library that hashes the committed bytes. A shard that executes no `COMMIT` is constrained only by the stability rule. If no shard commits, nothing fixes the final digest.
+
+## Cross-shard memory
+
+The memory branch (`Projects/Ziren/ZkmCoreMachine/Memory/Bus.lean`, not on this branch) proves `global_checked`: the accesses of all shards form one checked bus. Two of its premises concern more than one shard.
+
+* `distinct`: the final tuples of the execution have distinct addresses. `final_distinct` gives this for one `MemoryGlobalFinalize` table whose rows are linked by the control bus with nonzero indices. Across shards each table starts from the public previous address of its shard. `finalize_distinct` here proves that the finalized addresses of all shards are distinct if, for each shard, the addresses increase, lie strictly above the packed previous finalize vector, are at most the packed last vector, and the previous vector is at most the last. The link between shards comes from the Compose fold through `chained_tree`. The per-shard bounds follow from the control chain closed by the public-values AIR together with the comparison theorems of the memory branch. That derivation needs the balance of the local control bus and is open. The strict lower bound does not hold for a row with index zero and a zero predecessor, which the memory branch allows with address zero. Such a row is excluded by the premise.
+* `global`: the `MemoryLocal` tuples of all shards balance against the initial and final tuples. The recursion check gives a zero sum of the shard global sums (`chained_tree`). That a zero sum implies the multiset equality requires the global LogUp argument: the relation between the global sum and the messages, the count bound and a soundness argument for the random point. This is open.
+
+The shard-one conditions on the address vectors (N368, N371) are in `FirstShard`. Neither premise of `global_checked` is discharged by the recursion checks alone.
+
+## Limits
+
+* The Normalize assertions are premises. N376-510 other than the copies into the row are not modelled, including the pass-through of address vectors for a shard without the chip and the lookahead PCs.
+* `runs`, `Glue` and `seam` are parameters. No Core AIR result is connected to them here.
+* That the key digest determines `pc_start` is a hash binding assumption and is not used: the theorem states the entry PC as `entryOf programKey`.
+* The results concern certified trees. Obtaining a certified tree from an accepted proof needs the verifier and protocol soundness obligations listed in [TRUST.md](../TRUST.md).
