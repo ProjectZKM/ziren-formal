@@ -16,7 +16,9 @@ CREDITS = [
 ]
 USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7"
 RECIPIENT = "0xcd14b6f7b4a223422560a3f910d63aa84c343fd0"
-WINDOWS = [(1, 26751422, 26756545, USDT), (1088, 23716896, 23720972, L2_USDT)]
+WINDOWS = [(1, 26751422, 26757060, USDT), (1088, 23716896, 23721372, L2_USDT)]
+PREVIOUS = {1: 26756545, 1088: 23720972}
+MESSENGER = "0x081d1101855bd523ba69a9794e0217f0db6323ff"
 PAID_ACCOUNT = "0x4c1cc9533ba0ef12056e9a9c153c54f2766c4aea"
 PAID_PAIR = [
     (1088, 23579224, "0x72b6273238d69e25b89fe4e52652b669d5eed4e19984c289b31b73010c9c3f74"),
@@ -159,11 +161,28 @@ def collect_pair(read=rpc):
     return [settlement(read, *case) for case in PAID_PAIR]
 
 
+def extended(read, chain, first, last, token):
+    split = PREVIOUS[chain]
+    old = window(read, chain, first, split, token)
+    new = window(read, chain, split + 1, last, token)
+    return dict(old, join=[old["end"], new["start"]], end=new["end"], pages=old["pages"] + new["pages"])
+
+
+def messenger(read):
+    _, first, last, _ = WINDOWS[0]
+    height = PAID_PAIR[1][1]
+    pages = []
+    for start in range(first, last + 1, 50):
+        stop = min(last, start + 49)
+        pages.append([start, stop, logs(read, 1, start, stop, MESSENGER)])
+    return dict(address=MESSENGER, control=logs(read, 1, height, height, MESSENGER), pages=pages)
+
+
 def collect(read=rpc):
     for chain in RPC:
         require(int(read(chain, "eth_chainId"), 16) == chain, "chain mismatch")
     return dict(providers={str(c): url for c, url in RPC.items()}, credits=[credit(read, *case) for case in CREDITS],
-                searches=[window(read, *case) for case in WINDOWS])
+                searches=[extended(read, *case) for case in WINDOWS], messenger=messenger(read))
 
 
 if __name__ == "__main__":
