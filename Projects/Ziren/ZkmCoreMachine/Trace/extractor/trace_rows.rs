@@ -1182,13 +1182,21 @@ pub fn run(args: &Args, selected: &[&MipsChip], dir: &Path) {
                 let trace = chip
                     .generate_trace(record, &mut zkm_core_executor::ExecutionRecord::default())
                     .expect("trace");
-                let prep = chip.generate_preprocessed_trace(&program);
                 *totals.entry(chip_name.clone()).or_default() += trace.height();
                 let _ = writeln!(summary, "trace {name} {shard} {chip_name} {}", trace.height());
-                if let Some(out) = lookup.as_mut().filter(|_| matches!(
+                // Keep all main trace heights. Only materialize preprocessed columns
+                // for a Picus witness or a recorded bus (including opaque tables).
+                let needs_rows = infos.get(&chip_name)
+                    .is_some_and(|info| info.modules.iter().any(|m| !m.opaque));
+                let bus = lookup.as_mut().filter(|_| matches!(
                     name.as_str(), "alu" | "muldiv" | "memory" | "branches" | "jumps" |
                         "sha_extend" | "sha_compress"
-                )) {
+                ));
+                if !needs_rows && bus.is_none() {
+                    continue;
+                }
+                let prep = chip.generate_preprocessed_trace(&program);
+                if let Some(out) = bus {
                     let mut count = 0usize;
                     for (send, columns) in [(1, chip.sends()), (0, chip.receives())] {
                         for (slot, l) in columns.iter().enumerate() {
@@ -1217,7 +1225,7 @@ pub fn run(args: &Args, selected: &[&MipsChip], dir: &Path) {
                     writeln!(out, "chip {name} {shard} {chip_name} {} {count}", trace.height()).unwrap();
                 }
                 // A chip that is extracted as an opaque relation has no row to check.
-                if infos.get(&chip_name).is_none_or(|info| info.modules.iter().all(|m| m.opaque)) {
+                if !needs_rows {
                     continue;
                 }
                 for i in 0..trace.height() {
