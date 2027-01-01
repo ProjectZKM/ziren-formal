@@ -91,7 +91,12 @@ def compare(probe, path):
     shutil.copyfile(HERE / "Machine/Replay.sol", path / "test/Replay.sol")
     rows = subprocess.check_output([probe, VECTORS, TAKE1_VECTORS, DISPUTE_VECTORS], text=True).splitlines()
     check(len(rows) == 8, "Expected two graph sizes on each of four networks")
-    table = subprocess.check_output(["lean", ROOT / "tests/GatewayTable.lean"], cwd=ROOT, text=True).strip()
+    subprocess.run(["lake", "build", "+Composition.BitVM.Execution.Fixture",
+                    "+Composition.BitVM.Execution.Proofs"], check=True, cwd=ROOT)
+    original, table = (subprocess.check_output(["lean", ROOT / "tests" / name], cwd=ROOT, text=True).strip()
+                       for name in ("GatewayTable.lean", "ExecutionTable.lean"))
+    check(len(bytes.fromhex(table)) == 462 * 3 and original == table, "Gateway model disagreement")
+    print("Checked 462 execution cells against the independent Gateway table")
     layout = json.loads((path / "out/Gateway.sol/GatewayUpgradeable.json").read_text())["storageLayout"]
     slots = {v["label"]: int(v["slot"]) for v in layout["storage"]}
     for record in ("PeginDataInner", "WithdrawData"):
@@ -126,7 +131,7 @@ def audit():
                     "+Claims.DisproveSettlement", "+Claims.Gateway"], cwd=ROOT, check=True)
     output = "".join(subprocess.check_output(["lean", ROOT / "tests" / name], cwd=ROOT, text=True)
                      for name in ("Settlement.lean", "HappySettlement.lean", "DisproveSettlement.lean",
-                                  "Gateway.lean"))
+                                  "Gateway.lean", "Execution.lean"))
     print(output, end="")
     expected = set()
     for ns, path in [("Composition.BitVM", HERE / "Proofs.lean"),
@@ -134,6 +139,7 @@ def audit():
                      ("Composition.BitVM", HERE / "Ledger.lean"),
                      ("Composition.BitVM.Disprove", HERE / "Disprove/Proofs.lean"),
                      ("Composition.BitVM.Machine", HERE / "Machine/Proofs.lean"),
+                     ("Composition.BitVM.Execution", HERE / "Execution/Proofs.lean"),
                      ("Formal", ROOT / "Claims/Settlement.lean"),
                      ("Formal", ROOT / "Claims/HappySettlement.lean"),
                      ("Formal", ROOT / "Claims/DisproveSettlement.lean"),
