@@ -172,6 +172,7 @@ check-contract-proofs:
 	lake env python3 Projects/BitVML2Contracts/check.py --proof
 
 .PHONY: check-metis-erc20
+check-all: check-metis-erc20
 check-metis-erc20:
 	lake build +Claims.MetisERC20
 	lake env python3 Composition/Metis/ERC20/verify.py
