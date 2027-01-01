@@ -631,6 +631,7 @@ check: check-hyperliquid-replay
 check-hyperliquid-replay:
 	lake build +Claims.HyperliquidReplay
 	lake env python3 Composition/Hyperliquid/check.py
+	python3 Composition/Hyperliquid/Oracle/check.py
 
 .PHONY: check-transition-generator
 check: check-transition-generator
