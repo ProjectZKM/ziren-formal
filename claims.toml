@@ -359,3 +359,10 @@ allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
 "Formal.core_bound" = "Over a field of 2130706433^5 elements, for at most 2^40 lookups and at most seven seed coordinates, the bound for unbalanced lookups is less than a 2^-110 fraction of the pairs of a challenge and a seed."
 "Formal.bus_order" = "Rows that each receive one tuple and send one, on a bus whose sent and received tuples agree as multisets once the boundary sends one tuple and receives one, have an order in which each row receives what the previous one sent, provided that a clock grows on every row."
 "Formal.bus_run" = "Under the premises of bus_order, rows that each perform a step between states represented by their two tuples form a run from any state represented by the tuple that the boundary sends to a state represented by the tuple that it receives, one step for each row."
+
+"Formal.decoder_total" = "On each of the 2^32 words the extracted Instruction::decode_from of the Ziren executor returns an instruction whose opcode number, operands and immediate flags are the stated function of the word."
+"Formal.decoder_opcodes" = "The opcode numbers of the decoder theorems are the results of the extracted cast that Opcode::as_field applies."
+"Formal.decoder_agrees" = "A word that the vendored MIPS model decodes, outside the MOD and linked-branch classes, is decoded by the executor to the executor form that the model assigns to the instruction."
+"Formal.decoder_exact" = "The executor decoder and the vendored MIPS model agree exactly on the words that the model decodes outside the two classes. A word that the model rejects is a system call or is stored as not implemented."
+"Formal.program_rows" = "In the model of the Program chip's trace generator, row k holds the encoding of the executor form of word k at its address, and the rows after the last word are zero."
+"Formal.program_table" = "The modelled preprocessed trace of a program without words of the two classes satisfies the table premise of the single-step theorems."

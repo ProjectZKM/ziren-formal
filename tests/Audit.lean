@@ -348,3 +348,10 @@ import Claims
 #print axioms Formal.core_bound
 #print axioms Formal.bus_order
 #print axioms Formal.bus_run
+
+#print axioms Formal.decoder_total
+#print axioms Formal.decoder_opcodes
+#print axioms Formal.decoder_agrees
+#print axioms Formal.decoder_exact
+#print axioms Formal.program_rows
+#print axioms Formal.program_table
