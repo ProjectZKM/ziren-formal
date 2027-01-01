@@ -119,3 +119,63 @@ change to `src/GatewayDebug.sol` because the file was staged at the older
 endpoint. The SDK comparison retains all three BTC properties sharing
 `hyperliquid/info.py`. These three broad comparisons do not justify skipping
 any property inside the respective project.
+
+## Execute a pinned comparison
+
+`impact` is offline. The optional receipt belongs to the **formal checkout**
+used for the comparison. The base and target supplied with `--repository`
+belong to the **upstream checkout**. The runner requires the registered
+target, an explicit GitHub origin and readable local history. A different
+upstream target requires a new pin and review. No upstream script runs.
+
+```sh
+formal=/path/to/clean/formal-worktree
+history=/path/to/metis
+output=$(mktemp -d)
+./zf --root "$formal" verify --full --output "$output/warm"
+receipt="$output/warm/receipt.json"
+digest=$(sha256sum "$receipt" | cut -d' ' -f1)
+
+set -- --repository metisl2/metis --checkout "$history" \
+  --base dd5c8f75d136c2a20acc4ff3da377fd37f6f4459 \
+  --commit 78c17d3428dbe4d914fc4533866397822b3a49d2 \
+  --receipt "$receipt" --receipt-sha256 "$digest"
+./zf --root "$formal" impact "$@" --json > "$output/impact.json"
+./zf --root "$formal" verify "$@" --output "$output/measured" --json
+```
+
+The preview in this example exits 1 because the old Metis tree lacks a
+registered path. The executable plan keeps both Metis checks. It can reuse
+the other five only after the normal [property verification gates](property-verification.md)
+at the same formal revision. Missing project identity, an unregistered target
+or an inconsistent archive prevents a bound run.
+
+GOAT and Metis need the pinned archives used by the project checks. Provision
+`.work/solidity/downloads/<target>.tgz` and `.work/sources/<target>.tgz`
+respectively. The runner checks the archive digest and compares each
+registered file with the committed Git blob. The Hyperliquid comparison
+checks the SDK interface in the pinned Git tree. It cannot validate the
+exchange implementation. The report records these bindings separately from
+the registered command outcomes. A successful run establishes neither
+coverage of every upstream file nor correspondence of an older deployment.
+
+### Timing
+
+Use a clean formal worktree at `60e8d5e` with the pinned packages, archives
+and normal test inputs. The history directory contains the three upstream
+checkouts as `goat`, `metis` and `hyperliquid`. The GOAT comparison uses the
+first parent. Metis and the SDK use explicit older endpoints from the
+reproduction section. Choose an available CPU allocation.
+
+```sh
+LEAN_NUM_THREADS=2 CARGO_BUILD_JOBS=2 taskset -c 112-115 \
+  python3 tools/benchmark_upstream.py "$formal" "$histories" "$output/paired"
+```
+
+Each pair uses the same target, warmed worktree and command inventory.
+The driver first records the seven checks on the current formal revision.
+It then compares full, incremental, incremental and full runs for each
+upstream change. Timings include source analysis, pin checks, compilation,
+evidence checks and command execution. The initial warmup and preview are
+separate. The benchmark tests selective revalidation of a pinned model.
+It does not verify a model generated from the older upstream endpoint.
