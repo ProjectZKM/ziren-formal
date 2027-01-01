@@ -525,6 +525,12 @@ check-gateway-scenarios: check-gateway-regions
 	lake build +Composition.BitVM.Scenarios.Policy
 	lake env python3 Composition/BitVM/Scenarios/check.py
 
+SOLVER_PYTHON ?= python3
+.PHONY: check-solvers
+check-solvers:
+	$(SOLVER_PYTHON) tools/solvers/test_runner.py
+	$(SOLVER_PYTHON) tools/solvers/run.py
+
 .PHONY: check-reports
 check-dashboard: check-reports
 check-reports:
