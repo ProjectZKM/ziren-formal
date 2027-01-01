@@ -469,6 +469,19 @@ check-shard-level: build
 	lake build +Claims.ShardLevel
 	lake env python3 Composition/Ziren/Soundness/negative.py
 
+.PHONY: check-hash-precompiles check-hash-precompiles-sample check-hash-precompiles-negative
+check: check-hash-precompiles
+check-hash-precompiles: build
+	lake build +Claims.Hash
+	python3 Projects/Ziren/ZkmCoreMachine/Hash/check.py
+
+check-all: check-hash-precompiles-sample check-hash-precompiles-negative
+# The kernel evaluates the premises of the call theorems on a generated trace.
+check-hash-precompiles-sample: build
+	lake build +Projects.Ziren.ZkmCoreMachine.HashSample.Premises
+check-hash-precompiles-negative: build
+	python3 Projects/Ziren/ZkmCoreMachine/Hash/negative.py
+
 .PHONY: check-balance
 check: check-balance
 check-balance: build
