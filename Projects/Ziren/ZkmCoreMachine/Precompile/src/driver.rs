@@ -53,6 +53,21 @@ fn main() {
         SyscallCode::U256_SGT,
         SyscallCode::U256_EQ,
         SyscallCode::U256_ISZERO,
+        SyscallCode::UINT256_MUL,
+        SyscallCode::U256XU2048_MUL,
+        SyscallCode::ED_ADD,
+        SyscallCode::ED_DECOMPRESS,
+        SyscallCode::SECP256K1_ADD,
+        SyscallCode::SECP256K1_DOUBLE,
+        SyscallCode::SECP256K1_DECOMPRESS,
+        SyscallCode::SECP256R1_ADD,
+        SyscallCode::SECP256R1_DOUBLE,
+        SyscallCode::SECP256R1_DECOMPRESS,
+        SyscallCode::BN254_ADD,
+        SyscallCode::BN254_DOUBLE,
+        SyscallCode::BLS12381_ADD,
+        SyscallCode::BLS12381_DOUBLE,
+        SyscallCode::BLS12381_DECOMPRESS,
     ] {
         println!("ID {code:?} {}", code.syscall_id());
     }

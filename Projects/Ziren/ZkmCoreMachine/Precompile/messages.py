@@ -56,7 +56,10 @@ def render(output, sources):
     out = ["-- Generated from the pinned Ziren AIR by Precompile/check.py."]
     out += [f"import ZirenDet.Chips.{chip}" for chip in sources]
     out += ["", "namespace ZirenDet.Bridge.Precompile", "open ZirenDet", ""]
+    used = {int(buses[module]["receive", "syscall"][0][3]) for module in order}
     for name, number in ids.items():
+        if number not in used:
+            continue
         out += [f"/-- `SyscallCode::{name}.syscall_id()`. -/", f"def {name} : F := {number}", ""]
     for module in order:
         chip = next(c for c in sources if module == c or module.startswith(f"{c}_"))
@@ -71,11 +74,13 @@ def render(output, sources):
         call = found["receive", "syscall"][0]
         number = int(call[3])
         names = [name for name, value in ids.items() if value == number]
-        require(len(names) == 1 and len(call) == 9, f"Unknown syscall of {module}")
+        require(len(names) == 1 and len(call) in (6, 9), f"Unknown syscall of {module}")
         fields = [affine(field, columns) for field in call]
         fields[3] = names[0]
+        shape = {9: "[shard, clk, id, a0 low, a0 high, a1 low, a1 high, 0]",
+                 6: "[shard, clk, id, a0, a1]"}[len(call)]
         out += [f"/-- The syscall message the `{module}` row receives, with its multiplicity:",
-                "`[shard, clk, id, a0 low, a0 high, a1 low, a1 high, 0]`. -/",
+                f"`{shape}`. -/",
                 f"def {module}_call (w : {row}) : F × List F :=",
                 f"  ({fields[0]}, [{', '.join(fields[1:])}])", ""]
         for key, suffix, doc in ((("send", "memory"), "reads", "Previous memory states the"),

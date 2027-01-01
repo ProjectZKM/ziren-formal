@@ -5,7 +5,11 @@ This target proves results of syscall rows of the pinned core machine. The rows 
 write the result of their operation on the words they read. The addition and multiplication
 rows of the two base field chips and the rows of the four quadratic extension chips of the
 [field tower](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/syscall/precompiles/fptower/mod.rs)
-write the reduced result. The proofs reuse the byte and carry lemmas of
+write the reduced result. The rows of the
+[256-bit products](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/syscall/precompiles/uint256/air.rs)
+and of the [Weierstrass](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/syscall/precompiles/weierstrass/mod.rs)
+and [Ed25519](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/syscall/precompiles/edwards/mod.rs)
+chips write the product or the affine curve formula on their Memory messages. The proofs reuse the byte and carry lemmas of
 [Alu](../Alu/README.md) and [AddSub](../AddSub/README.md) and the
 [readable constraints](../Forms/README.md).
 
@@ -16,6 +20,7 @@ Run these targets with the [VM prerequisites](../README.md#reproduction).
 ```sh
 make check-vm-precompile
 make check-vm-precompile-fields
+make check-vm-precompile-curves
 make check-vm-precompile-negative
 ```
 
@@ -30,14 +35,18 @@ specialization of the extractor. [messages.py](messages.py) renders them in
 the proofs and audits all 73 public theorems. Use `--write` when reviewing an update.
 
 The second target is part of `make check-all` and covers the [field rows](#field-operations).
+The third is also part of it and covers the [products and curve rows](#256-bit-products-and-curve-rows).
 
-The third target is part of `make check-all`. [negative.py](negative.py) changes the Rust AIR
+The fourth target is part of `make check-all`. [negative.py](negative.py) changes the Rust AIR
 at four sites, reruns the extractor for each and requires the named module or theorem to fail.
 Three changes alter a constraint and fail the link of the readable form. The fourth moves the
 comparison flag to another byte and fails the result theorem on the messages. It then alters
 eleven claims and requires the first error in the altered theorem. For the field rows it
 changes the Rust rows at four sites, two of them in the extension chips, and requires the
-proof generator to refuse each. It then alters three generated statements.
+proof generator to refuse each. It then alters three generated statements. For the products and
+curve rows it changes the Rust rows at seven sites and requires the certificate search to refuse
+the chip. It moves the clock of an `ED_ADD` write, which fails the theorem on the accesses, and
+alters two certificates and seven statements.
 
 ## 256-bit word operations
 
@@ -120,6 +129,72 @@ and are not kept in the repository. A product row holds four base field products
 intermediate results, a subtraction and an addition. Only the two written components are
 compared with the modulus, and the theorem combines the six identities.
 
+## 256-bit products and curve rows
+
+The theorems of [Uint256Bus](Uint256Bus.lean), [WeierstrassBus](WeierstrassBus.lean) and
+[EdwardsBus](EdwardsBus.lean) hold for every row that satisfies the extracted relation of its
+chip and have no other premise. `num n i ms` is the integer value of the `n` words of the
+messages `ms` from position `i` on. `*_bus` states the result and `*_slots` the call and the
+accesses.
+
+| Theorems | Result |
+|---|---|
+| `uint256_mulmod` | `x y mod m`, and `x y mod 2²⁵⁶` if `m = 0` |
+| `u256x2048_mul` | `a b = lo + 2²⁰⁴⁸ hi` with 2048-bit `b` and `lo` and 256-bit `a` and `hi` |
+| `secp256k1_double`, `secp256r1_double`, `bn254_double`, `bls12381_double` | Mathlib's `addX` and `addY` at the tangent slope of the point |
+| `secp256k1_add`, `secp256r1_add`, `bn254_add`, `bls12381_add` | `addX` and `addY` at the chord slope of the two points |
+| `secp256k1_decompress`, `secp256r1_decompress`, `bls12381_decompress` | The `y` of a point with the given `x` |
+| `ed_add` | `(x₁y₂ + x₂y₁)/(1 + d x₁x₂y₁y₂)` and `(y₁y₂ + x₁x₂)/(1 - d x₁x₂y₁y₂)` |
+| `ed_decompress` | The `x` of a point of `-x² + y² = 1 + d x² y²` with the given `y` |
+
+**Canonical form.** Every written coordinate is below the field modulus. The coordinates that an
+addition or a doubling reads are taken modulo `p` and need not be reduced. A decompression row
+requires the coordinate it reads to be below `p`. The result of `uint256_mulmod` is below `m`.
+
+**Exceptional inputs.** These statements follow from the conclusions.
+
+- An addition row exists only if the two `x` coordinates differ modulo `p`. Equal points, a point
+  and its negative and unreduced copies of them have no row.
+- A doubling row exists only if `y` is not zero modulo `p`.
+- The chips represent no point at infinity. They treat `(0, 0)` as any other pair.
+- No addition or doubling row checks that a point is on its curve. The formulas hold for all
+  coordinates. `Doubles.point` and `Adds.point` give the sum in the group `W.Point` of Mathlib
+  when the inputs are nonsingular points, and `*_nonsingular` shows that every affine point of
+  the four curves is.
+- The denominators of `ed_add` are not zero in any row, for points off the curve as well. A zero
+  denominator would force a zero numerator and make `d` a square. `ed25519D_nonsquare` excludes
+  that.
+- A decompression row exists only if the curve has a point with the given coordinate.
+
+**Sign.** The sign is the second argument of the call and the row constrains it to a bit.
+`EvenOdd` states that the written root has the parity of the sign or is zero. It applies to
+secp256k1, secp256r1 and Ed25519. For Ed25519 the root is zero when `y² = 1`, and the row then
+accepts both signs. `LowHigh` applies to BLS12-381. The root is the one above `p/2` for sign one
+and the one below for sign zero. `EvenOdd.unique`, `LowHigh.unique` and `ed_decompress_unique`
+show that at most one value satisfies the conclusion, so the row determines its output.
+
+**Accesses.** `*_slots` gives the syscall number and the arguments in the call
+`[shard, clk, id, a0, a1]`, and the address, shard and clock of every word. The results of the
+two products and of the additions carry the clock of the call plus one. The results of the
+doublings and decompressions carry the clock of the call. Operands that are not overwritten are
+written back unchanged. `PtrTo span a` states that a pointer is word-aligned, at least `0x10000`
+and ends below `0x7F000000`, so the word addresses do not wrap. The two result pointers of
+`U256XU2048_MUL` are the values of the registers `A2` and `A3`, which the row reads.
+
+**Method.** [RowData](RowData.lean) turns a relation into data, and the kernel checks by
+unfolding that a row which satisfies the relation satisfies the data. [RowCheck](RowCheck.lean)
+defines a checker on that data and proves it sound. An accepted field operation satisfies
+`a b + … = r + c p` over the integers, because each coefficient follows from the extracted
+equations and is too small to wrap. An accepted comparison satisfies `r < p`. The kernel
+evaluates the checker. [rowcert.py](rowcert.py) finds the certificates, the extracted equations
+that add up to each coefficient, and [curves.py](curves.py) lists the operations of each chip in
+the order of its Rust `eval`. Neither script is trusted. [CurveRow](CurveRow.lean) and
+[CurveFormula](CurveFormula.lean) derive the statements from the operations. The fifteen
+generated row modules are not kept in the repository. The message modules are, and the check
+compares them with the driver output. Use `--curves --write` when reviewing an update. The audit
+covers the 123 public theorems of the committed modules. Their axioms include those of the
+generated modules they use.
+
 ## Premises and limits
 
 - **Extraction.** The row relations are the output of the pinned Picus extractor, as for the
@@ -134,13 +209,20 @@ compared with the modulus, and the theorem combines the six identities.
   of `x` in a `U256_COPY`, `U256_REVCOPY` or `U256_SET` row, which the row overwrites without
   using it. The conclusions therefore include the byte bounds of the written words.
 - **Addresses.** A pointer is four times one column plus 65536 times another, and the row
-  range-checks it. The range is not restated. The executor rejects a call whose slots are
+  range-checks it. The range is restated only for the products and curve rows. The executor rejects a call whose slots are
   unaligned, outside the permitted region or overlapping. That no row exists for overlapping
   slots follows from the timestamps of the Memory bus and is not proved here.
 - **Executor.** We compared each operation with
   [u256_word.rs](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/executor/src/syscalls/u256_word.rs)
-  by reading. No Lean model of the executor is involved.
-- **Existence.** No theorem states that a satisfying row exists for given operands.
+  by reading, and the products and curve rows with the
+  [precompiles](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/executor/src/syscalls/precompiles)
+  of the executor. No Lean model of the executor is involved. The theorems do not state that the
+  executor and the row accept the same inputs.
+- **Existence.** No theorem states that a satisfying row exists for given operands. The
+  [row test](../Trace/README.md) evaluates the relations on rows of real traces.
+- **Row type.** The rows of the product and curve chips have up to 3,500 columns. The check
+  declares such a row as a function from column numbers to the field and keeps the text of the
+  constraints.
 - **Field rows.** The field theorems are stated on the ports of the raw relation. These list
   every limb read and written. The messages and addresses of the field chips are not extracted
   here. Neither are their syscall numbers, except the one that the raw port of an extension
@@ -148,6 +230,5 @@ compared with the modulus, and the theorem combines the six identities.
 - **Base field subtraction.** The extractor specializes a base field row by the addition and
   the multiplication selector only. A row with the subtraction selector has no extracted
   relation, so `BN254_FP_SUB` and `BLS12381_FP_SUB` are not covered.
-- **Not covered.** U256Shl, U256Shr, U256XU2048Mul and Uint256MulMod have more than 255 columns
-  and no readable form. Their results are not proved here. Neither are the curve rows and the
-  hash rows.
+- **Not covered.** U256Shl and U256Shr have more than 255 columns and no readable form. Their
+  results are not proved here. Neither are the hash rows.
