@@ -218,3 +218,13 @@ comparisons and enabled lookup captures remain in scope. A retained subset may
 only be reused for chips present in that subset. The summary lists module
 counts only for collected chips. To compare the four-chip subset with the
 unfiltered exporter, run `lake env python3 Projects/Ziren/ZkmCoreMachine/Trace/extractor/test_selection.py`.
+
+### Picus capture profiles
+
+`native.py --picus-profile dev` uses the existing unoptimized build.
+`--picus-profile fast` selects the pinned workspace's fast profile.
+`--picus-profile trace` uses Cargo's dev profile with optimization level 2
+and no debug information. All three enable debug assertions and overflow
+checks. Each has a separate target directory. Changing this option has
+no effect on a retained stage. Use a new stage to measure capture and
+report first compilation separately from warm execution.

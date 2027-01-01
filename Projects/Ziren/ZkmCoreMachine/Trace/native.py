@@ -80,13 +80,15 @@ def fingerprint(files):
     return sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
 
 
-def extract(stage, cap, mutations, seed, chips=()):
+def extract(stage, cap, mutations, seed, chips=(), profile="dev"):
     """Add the row outputs to the pinned extractor, then write the Lean files and the rows."""
     collector = stage / "collect"
     subprocess.run(["rustc", "--edition=2021", HERE / "extractor/collect.rs", "-o", collector],
                    check=True)
-    subprocess.run([collector, stage, PINS["ProjectZKM/Ziren"]["rev"], WORK / "vm-target",
-                    str(cap), str(mutations), str(seed), *chips], check=True)
+    target = "vm-target" if profile == "dev" else f"trace-target-{profile}"
+    subprocess.run([collector, stage, PINS["ProjectZKM/Ziren"]["rev"], WORK / target,
+                    str(cap), str(mutations), str(seed), *chips], check=True,
+                   env=dict(os.environ, ZF_PICUS_PROFILE=profile))
     files = {p.stem: sha256(p.read_bytes()).hexdigest()
              for p in (stage / "lean/ZirenDet/Chips").glob("*.lean")}
     for name, digest in PINNED.items():
@@ -247,7 +249,7 @@ def check(stage, args):
     else:
         unpack(stage)
         upstream = extract(stage, args.cap, args.mutations, args.seed,
-                           requested if args.selected_rows else ())
+                           requested if args.selected_rows else (), args.picus_profile)
         print(f"PASS traced the programs in {time.time() - started:.0f} s", flush=True)
         env = prepare(stage, upstream)
     table = compare.byte_table(stage / "rows/byte_table")
@@ -311,6 +313,8 @@ if __name__ == "__main__":
     parser.add_argument("--mutations", type=int, default=256, help="perturbed rows per module")
     parser.add_argument("--seed", type=int, default=20261231)
     parser.add_argument("--workers", type=int, default=3)
+    parser.add_argument("--picus-profile", choices=("dev", "fast", "trace"), default="dev",
+                        help="Cargo configuration for fresh Picus captures")
     parser.add_argument("--proof-workers", type=int, choices=(1, 2), default=1,
                         help="parallel Lean audits after row evaluation (default: one)")
     parser.add_argument("--chip", action="append", help="evaluate only this chip (repeatable)")
