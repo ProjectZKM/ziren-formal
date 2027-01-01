@@ -359,7 +359,7 @@ abstract contract Replay is Test {
         vm.store(address(gateway), slot, bytes32((word & ~uint256(0xff)) | value));
     }
 
-    function entryCall(uint256 entry) private returns (address, bytes memory) {
+    function entryCall(uint256 entry) internal returns (address, bytes memory) {
         if (entry == 0) return (address(0xD), requestCall());
         if (entry == 1) {
             vm.roll(1000);

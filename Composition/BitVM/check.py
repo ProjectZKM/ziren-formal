@@ -14,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 from Projects.BitVMNode.BitvmGc.source import ROOT, WORK, unpack_bitvm
 from Projects.BitVML2Contracts.sources import FORGE, check, stage
+from Composition.BitVM.Execution.differential import differential
 from entries import project_dispute, project_machine
 from extract import project, project_happy
 
@@ -123,6 +124,7 @@ def compare(probe, path):
     tests = suite["test_results"]
     failed = {name: t["reason"] for name, t in tests.items() if t["status"] != "Success"}
     check(len(tests) == 17 and not failed, f"Gateway replay failed {failed}")
+    differential(path, rows[0].split())
     print("Checked 56 dispute transactions under every type, shared peg-ins and 462 status transitions")
 
 
