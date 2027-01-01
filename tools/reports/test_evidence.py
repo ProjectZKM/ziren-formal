@@ -124,6 +124,21 @@ class Traceability(unittest.TestCase):
             self.assertEqual(row["status"], "unknown")
             self.assertFalse(row["evidence"])
 
+    def test_principal_requires_exact_claims(self):
+        catalog = properties.load(self.root)
+        claims = {pid: {n: ["propext"] for n in prop["claims"]} for pid, prop in catalog.items()}
+        self.report["claims"] = claims
+        select = {"property_id": "goat.principal_conservation"}
+        passed = self.query(**select)
+        self.assertEqual(passed["status"], "passed", passed["problems"])
+        self.assertEqual(passed["properties"][0]["claims"], claims["goat-principal"])
+        for invalid in [{}, claims["metis-principal"]]:
+            with patch.dict(claims, {"goat-principal": invalid}):
+                self.assertEqual(self.query(**select)["status"], "failed")
+        first = next(iter(claims["goat-principal"]))
+        claims["goat-principal"][first] = ["sorryAx"]
+        self.assertEqual(self.query(**select)["status"], "failed")
+
     def test_report_absent_and_incomplete(self):
         self.assertEqual(evidence.lookup(self.root, property_id="metis-settlement")["status"], "missing")
         self.report["entries"].remove(self.rows["Metis/Ok"])
@@ -216,6 +231,18 @@ class Traceability(unittest.TestCase):
                 path.unlink()
                 self.assertNotEqual(self.query(key)["status"], "passed")
                 path.write_bytes(data)
+
+    def test_escaped_sibling(self):
+        for rel in ["funding-semantics/solver/samples/z3.json",
+                    "generated-certificates/evidence/Funding/samples/proof.cpc"]:
+            with self.subTest(path=rel):
+                path = self.work/rel
+                outside = self.root/path.name
+                path.rename(outside)
+                path.symlink_to(outside)
+                self.assertNotEqual(self.query("Funding/samples")["status"], "passed")
+                path.unlink()
+                outside.rename(path)
 
     def test_certificate_audit(self):
         path = self.work/"generated-certificates/report.json"
