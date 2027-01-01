@@ -7,6 +7,7 @@ The default `make check` requires `make check-vm`. Each target below also runs i
 | `check-vm-addsub` | [AddSub](AddSub/README.md) determinism, ISA arithmetic and local witnesses | 11 |
 | `check-vm-alu` | [SLT, SLTU, AND, OR, XOR, NOR and SLL](Alu/README.md) results, opcodes, table lookups and local witnesses | 41 |
 | `check-vm-integer` | [Immediate forms, right shifts, counting, conditional moves, branches, products, division and the remaining integer instructions](Integer/README.md) with results, fetches, table lookups and local witnesses | 275 |
+| `check-vm-step` | [Program fetch, register selection and the next program counter](Step/README.md) of the register and immediate ALU rows against one step of the ISA model | 58 |
 | `check-vm-cpu` | [Jump](CPU/README.md) selection, delayed PC and state transitions | 5 |
 | `check-vm-memory` | [Memory](Memory/README.md) initialization, ordering, matched local accesses and consistency of reads under a balanced Memory bus | 46 |
 | `check-vm-lookup` | [Lookup](Lookup/README.md) byte and range tables, registers and selected interactions | 24 |
@@ -20,7 +21,7 @@ The default `make check` requires `make check-vm`. Each target below also runs i
 
 The [legacy check](Legacy/README.md) also compares source inventories and audits three chips at two revisions. We report those results separately to avoid double counting.
 
-These counts include supporting lemmas. The machine proof still requires program fetch, cross-table consistency, boundary conditions and full trace construction.
+These counts include supporting lemmas. The step theorems take the program lookup, the received state and the register values as premises. The machine proof still requires the step of the other instruction classes, cross-table consistency, boundary conditions and full trace construction.
 
 The [shared checker](vm.py) validates import changes and theorem dependencies for
 the Picus-based components. It also verifies the vendored library before any check reads it

@@ -1,0 +1,120 @@
+"""Require the step theorems to reject each change of an interaction, a definition or a claim."""
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+
+from check import HERE, PROOFS, WORK, build, require
+
+# Module, original text, replacement. The first group changes one generated interaction the way
+# a changed AIR would. The second group changes a definition or a claim.
+INTERACTIONS = [
+    # The row fetches with the two register operands exchanged.
+    ("Extraction", "[w.v0, 0, w.v9, w.v10, 0, 0, 0, w.v11, 0, 0, 0, w.v12, 0, 0]",
+     "[w.v0, 0, w.v9, w.v11, 0, 0, 0, w.v10, 0, 0, 0, w.v12, 0, 0]"),
+    # The row fetches another opcode.
+    ("Extraction", "[w.v0, 15, w.v10, w.v11,", "[w.v0, 16, w.v10, w.v11,"),
+    # The row fetches a wide second operand.
+    ("Extraction", "[w.v0, 13, w.v7, w.v8, 0, 0, 0, w.v9,", "[w.v0, 13, w.v7, w.v8, w.v11, 0, 0, w.v9,"),
+    # The row fetches an immediate third operand.
+    ("Extraction", "w.v37, 0, 0, 0, w.v38, 0, 0]", "w.v37, 0, 0, 0, w.v38, 0, 1]"),
+    # The row fetches at the delayed program counter.
+    ("Extraction", "[w.v0, 12, w.v62,", "[w.v1, 12, w.v62,"),
+    # The row sends a program counter eight bytes ahead.
+    ("Extraction", "[w.v6, 5 + w.v7 + w.v8 * 65536, w.v1, 4 + w.v1]",
+     "[w.v6, 5 + w.v7 + w.v8 * 65536, w.v1, 8 + w.v1]"),
+    # The row receives the delayed program counter first.
+    ("Extraction", "[w.v6, w.v7 + w.v8 * 65536, w.v0, w.v1]",
+     "[w.v6, w.v7 + w.v8 * 65536, w.v1, w.v0]"),
+    # The row reads its first operand from the destination register.
+    ("Extraction", "[(1, [w.v6, w.v26, w.v10, w.v22, w.v23, w.v24, w.v25]),",
+     "[(1, [w.v6, w.v26, w.v9, w.v22, w.v23, w.v24, w.v25]),"),
+    # The row writes its result to the register of the second operand.
+    ("Extraction", "(1, [w.v6, 3 + w.v7 + w.v8 * 65536, w.v9, w.v17, w.v18, w.v19, w.v20])]",
+     "(1, [w.v6, 3 + w.v7 + w.v8 * 65536, w.v10, w.v17, w.v18, w.v19, w.v20])]"),
+    # The row returns the previous value of the destination register.
+    ("Extraction", "(1, [w.v6, 3 + w.v7 + w.v8 * 65536, w.v9, w.v17, w.v18, w.v19, w.v20])]",
+     "(1, [w.v6, 3 + w.v7 + w.v8 * 65536, w.v9, w.v13, w.v14, w.v15, w.v16])]"),
+    # The row returns a changed first operand.
+    ("Extraction", "[(1, [w.v6, 2 + w.v7 + w.v8 * 65536, w.v10, w.v22, w.v23, w.v24, w.v25]),",
+     "[(1, [w.v6, 2 + w.v7 + w.v8 * 65536, w.v10, w.v23, w.v22, w.v24, w.v25]),"),
+    # The immediate row fetches its immediate with two limbs exchanged.
+    ("Extraction", "[w.v0, 0, w.v9, w.v10, 0, 0, 0, w.v11, w.v12, w.v13, w.v14, w.v15, 0, 1]",
+     "[w.v0, 0, w.v9, w.v10, 0, 0, 0, w.v12, w.v11, w.v13, w.v14, w.v15, 0, 1]"),
+    # The immediate row fetches a register as third operand.
+    ("Extraction", "[w.v0, 16, w.v9, w.v10, 0, 0, 0, w.v11, w.v12, w.v13, w.v14, w.v15, 0, 1]",
+     "[w.v0, 16, w.v9, w.v10, 0, 0, 0, w.v11, w.v12, w.v13, w.v14, w.v15, 0, 0]"),
+    # The shift row fetches a wide shift amount.
+    ("Extraction", "[w.v0, 9, w.v24, w.v25, 0, 0, 0, w.v26, 0, 0, 0, w.v27, 0, 1]",
+     "[w.v0, 9, w.v24, w.v25, 0, 0, 0, w.v26, w.v28, 0, 0, w.v27, 0, 1]"),
+    # The immediate row writes its result to the register it reads.
+    ("Extraction", "(1, [w.v6, 3 + w.v7 + w.v8 * 65536, w.v9, w.v20, w.v21, w.v22, w.v23])]",
+     "(1, [w.v6, 3 + w.v7 + w.v8 * 65536, w.v10, w.v20, w.v21, w.v22, w.v23])]"),
+]
+CLAIMS = [
+    ("Rows", "RegisterStep p s s' Isa.Opc.ADD (AddSub_is_add_state_send w)",
+     "RegisterStep p s s' Isa.Opc.SUB (AddSub_is_add_state_send w)"),
+    ("Rows", "RegisterStep p s s' Isa.Opc.SRL (ShiftRight_is_srl_state_send w)",
+     "RegisterStep p s s' Isa.Opc.SRL (ShiftRight_is_srl_state_receive w)"),
+    ("Rows", "(lookup : Lt_is_slt_fetch w ∈ T)", "(lookup : Lt_is_sltu_fetch w ∈ T)"),
+    ("Rows", "(regs : ∀ m ∈ Bitwise_is_xor_memory_sends w, Holds s m)",
+     "(regs : ∀ m ∈ Bitwise_is_xor_memory_receives w, Holds s m)"),
+    ("Rows", "ImmediateStep p s s' Isa.Opc.SLT (LtImm_is_slt_state_send w)",
+     "ImmediateStep p s s' Isa.Opc.SLTU (LtImm_is_slt_state_send w)"),
+    # The moves from and to LO and HI need the register indices 32 and 33.
+    ("Immediate", "(Isa.toInternal i).opB < 34 ∧", "(Isa.toInternal i).opB < 32 ∧"),
+    # A write to LO leaves HI unchanged.
+    ("Model", "else if n = 33 then { s with hi := v } else s", "else { s with hi := v }"),
+    # A table without padding rows needs no premise on the program counter.
+    ("Register", "fetch_word ctx.table ctx.small lookup hpc ctx.start",
+     "fetch_word ctx.table ctx.small lookup hpc (by decide)"),
+    # The register-zero flag is the test of the destination index.
+    ("Model", "[flag (i.opA == 0), flag i.immB, flag i.immC]",
+     "[flag (i.opB == 0), flag i.immB, flag i.immC]"),
+    # The table holds the operands in the order of the instruction.
+    ("Model", "limbs i.opB ++ limbs i.opC ++", "limbs i.opC ++ limbs i.opB ++"),
+    # The destination holds the new value.
+    ("Model", "Encodes a (register s' rd)", "Encodes old (register s' rd)"),
+    # The delayed program counter advances by one instruction.
+    ("Fetch", "(4 + x).val = (v + 4).toNat", "(4 + x).val = (v + 8).toNat"),
+]
+# Each module with the modules that import it, in build order.
+AFFECTED = {"Model": ["Model", "Fetch", "Register", "Immediate", "Rows"],
+            "Fetch": ["Fetch", "Register", "Immediate", "Rows"], "Extraction": ["Extraction", "Rows"],
+            "Register": ["Register", "Immediate", "Rows"], "Immediate": ["Immediate", "Rows"],
+            "Rows": ["Rows"]}
+
+
+def compiles(stage, env, module):
+    path = PROOFS / module
+    return subprocess.run(["lean", "-o", f"{path}.olean", f"{path}.lean"], cwd=stage, env=env,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT).returncode == 0
+
+
+def rejected(stage, env, module, old, new):
+    """Compile the changed module and the modules that import it. One of them must fail."""
+    path = stage / PROOFS / f"{module}.lean"
+    original = (HERE / f"{module}.lean").read_text()
+    require(old in original, f"Missing text {old!r} in {module}")
+    path.write_text(original.replace(old, new, 1))
+    built, failed = [], None
+    for name in AFFECTED[module]:
+        if not compiles(stage, env, name):
+            failed = name
+            break
+        built.append(name)
+    path.write_text(original)
+    for name in built:
+        require(compiles(stage, env, name), f"Cannot restore {name}")
+    return failed
+
+
+if __name__ == "__main__":
+    WORK.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=WORK) as directory:
+        stage = Path(directory)
+        env, _ = build(stage, False)
+        for module, old, new in INTERACTIONS + CLAIMS:
+            failed = rejected(stage, env, module, old, new)
+            require(failed, f"Accepted {new!r} in {module}")
+            print(f"PASS {failed} rejects {new!r}", flush=True)
+    print(f"PASS {len(INTERACTIONS)} changed interactions and {len(CLAIMS)} changed claims rejected")

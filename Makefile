@@ -33,7 +33,7 @@ check-settlement-native: build
 	lake env python3 Composition/BitVM/check.py --native
 
 .PHONY: check-vm check-vm-addsub check-vm-alu check-vm-cpu check-vm-memory check-vm-lookup check-vm-zirendet check-vm-integer
-check-vm: check-vm-addsub check-vm-alu check-vm-integer check-vm-cpu check-vm-memory check-vm-lookup check-vm-legacy check-vm-zirendet check-vm-forms check-vm-isa
+check-vm: check-vm-addsub check-vm-alu check-vm-integer check-vm-step check-vm-cpu check-vm-memory check-vm-lookup check-vm-legacy check-vm-zirendet check-vm-forms check-vm-isa
 
 # The vendored ZirenDet sources still equal their manifest and the pinned Ziren tree.
 check-vm-zirendet:
@@ -89,6 +89,14 @@ check-vm-integer: build
 
 check-vm-integer-negative: build
 	lake env python3 Projects/Ziren/ZkmCoreMachine/Integer/negative.py
+
+.PHONY: check-vm-step check-vm-step-negative
+check-all: check-vm-step-negative
+check-vm-step: build
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Step/check.py
+
+check-vm-step-negative: build
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Step/negative.py
 
 proof: build
 	lake build
