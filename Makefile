@@ -257,6 +257,15 @@ check-fleet-app-native:
 check-contract-proofs:
 	lake env python3 Projects/BitVML2Contracts/check.py --proof
 
+.PHONY: check-metis-mainnet
+check: check-metis-mainnet
+ifneq ($(filter check check-all,$(MAKECMDGOALS)),)
+check-metis-mainnet: build
+endif
+check-metis-mainnet:
+	lake build +Composition.Metis.Mainnet.Legacy
+	lake env python3 Composition/Metis/Mainnet/check.py
+
 .PHONY: check-metis-erc20
 check-all: check-metis-erc20
 check-metis-erc20:
