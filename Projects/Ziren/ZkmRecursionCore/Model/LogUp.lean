@@ -10,11 +10,11 @@ The lookup check of the recursion machine, stated on rows.
 
 This is a reviewed hand model of the pinned sources and is not extracted. Each
 lookup of a row contributes the fraction that
-[`generate_interaction_vals`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/shard_level/row_gkr/first_layer.rs#L29-L54)
-and [`Lookup::eval`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/lookup/lookup.rs#L161-L187)
+[`generate_interaction_vals`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/row_gkr/first_layer.rs#L29-L54)
+and [`Lookup::eval`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/lookup/lookup.rs#L161-L187)
 compute: the multiplicity, negated for a receive, over the challenge plus the
 inner product of the equality table of the seed with the lookup kind and the
-values. The [verifier](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/shard_level/verifier.rs#L2292-L2397)
+values. The [verifier](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L2318-L2423)
 samples the challenge and the seed, rejects a zero denominator at the output
 of the fraction tree and requires the local fractions to sum to zero when the
 machine has no public-values lookups.

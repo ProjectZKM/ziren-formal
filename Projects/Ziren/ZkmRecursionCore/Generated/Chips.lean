@@ -188,6 +188,7 @@ namespace Select
 /-- 8 preprocessed and 5 main columns. -/
 def constraints (p m v : Nat → K) : List K :=
   [
+  (m 0 * (m 0 - 1)),
   (m 1 - ((m 0 * m 4) + ((1 - m 0) * m 3))),
   (m 2 - ((m 0 * m 3) + ((1 - m 0) * m 4)))]
 

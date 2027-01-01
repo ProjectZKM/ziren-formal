@@ -4,7 +4,7 @@
 
 The scope is the 55 chips for which the archive and the pinned Ziren
 machine have the same nonempty set of determinism theorem names. Each
-of the 102 declarations is checked against Ziren at `72bd054c`. The
+of the 102 declarations is checked against Ziren at `0d7c47dc`. The
 archive identifies the overlap and supplies the upstream snippet recipes.
 Proofs in this batch come from a fresh `zkm-picus --derive` run.
 

@@ -2,9 +2,9 @@
 
 The recursion programs are written as builder operations and proved as rows of the
 [recursion machine](../TRUST.md#recursion-machine-rows). The pinned
-[`AsmCompiler`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/compiler/src/circuit/compiler.rs#L483-L712) lies between the two. It assigns an address to every
+[`AsmCompiler`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/compiler/src/circuit/compiler.rs#L483-L712) lies between the two. It assigns an address to every
 register and constant, emits one or more instructions for each operation and fills in how often each address is read.
-This page states what is proved about that step at Ziren revision `72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e`.
+This page states what is proved about that step at Ziren revision `0d7c47dcfb833e0b526dcb24a2374244f17e2d16`.
 
 ## Statement
 
@@ -42,10 +42,10 @@ instructions to equal those of `build_compose_program` and `build_wrap_program`.
 
 | Program | Operations | `Parallel` blocks | Instructions | Counted reads |
 | --- | ---: | ---: | ---: | ---: |
-| Shrink | 517,288 | 10 | 531,102 | 1,029,398 |
-| Compress, one proof | 752,761 | 9 | 802,838 | 1,715,485 |
-| Compress, two proofs | 1,505,337 | 17 | 1,605,043 | 3,430,236 |
-| Compress, three proofs | 2,257,913 | 25 | 2,407,248 | 5,144,987 |
+| Shrink | 517,358 | 10 | 531,181 | 1,029,556 |
+| Compress, one proof | 752,831 | 9 | 802,917 | 1,715,643 |
+| Compress, two proofs | 1,505,477 | 17 | 1,605,201 | 3,430,552 |
+| Compress, three proofs | 2,258,123 | 25 | 2,407,485 | 5,145,461 |
 
 The Compress programs verify proofs of the first shape of `RecursionShapeConfig::default()` and a membership proof
 of height 19 for the verifying key. The Shrink program is the one that the prover calls shrink, built by
@@ -104,9 +104,12 @@ Four templates are linked.
 - The path check of the allow-list, [`merkleT`](../Projects/Ziren/ZkmRecursionCore/Proofs/Member.lean): 19 levels
   of eight selections and one permutation, the comparison with the root, and the comparison of the leaf with the
   digest of the key. [`lowering_path`](../Claims/Lowering.lean) proves that the root registers hold the end of the
-  path from that digest. Each level orders its pair by a selection that is affine in its bit. The pinned program
-  does not require the bit to be Boolean, and the theorem does not assume it.
-  [`lowering_level`](../Claims/Lowering.lean) gives the two orders for the bits zero and one.
+  path from that digest, with each level written as the affine form of its selection.
+  [`lowering_level`](../Claims/Lowering.lean) gives the two orders for the bits zero and one. The selection chip
+  requires its bit to be zero or one, so [`lowering_path_tree`](../Claims/Lowering.lean) proves that every bit of
+  the path is zero or one and that the root registers hold the root of the
+  [tree of compressions](../Projects/Ziren/ZkmRecursionCore/Spec/Hash.lean) that has the digest at the position
+  of those bits.
 
 The theorems about whole programs combine them on one memory.
 
@@ -120,6 +123,9 @@ The theorems about whole programs combine them on one memory.
 - [`lowering_compose_member`](../Claims/Lowering.lean) and [`lowering_shrink_member`](../Claims/Lowering.lean), for
   a program that also contains the hash of a key and its path check: the root of the allow-list in the committed
   public values is the end of the path from the digest of the key. They hold for each child of a Compose program.
+  [`lowering_compose_tree`](../Claims/Lowering.lean) and [`lowering_shrink_tree`](../Claims/Lowering.lean) state
+  the same with membership: every bit of the path is zero or one, and that root is the root of the tree of
+  compressions with the digest of the key at the position of the bits.
 
 The kernel compares the committed ranges with the templates:
 [`lowering_compose_tails`](../Claims/Lowering.lean) for the 123 last operations of each Compose program,
@@ -136,7 +142,7 @@ between the model and the pinned compiler on the whole program.
 | Component | Compress, one to three proofs | Shrink |
 | --- | --- | --- |
 | Hash of each verifying key | linked for every child | linked |
-| Path check of the allow-list | linked for every child, with the affine selection; its root is the root in the committed public values | linked in the same form |
+| Path check of the allow-list | linked for every child as membership in a tree of compressions with Boolean path bits; its root is the root in the committed public values | linked in the same form |
 | Completion checks | linked | the program has none; its end requires the completion flag to be one, linked |
 | Hash of the public values and commitment of the digest | linked: the committed digest is the sponge hash of the committed values | linked, with the comparison to the digest of the child |
 | Comparison of the root of the allow-list with the public values of the child | executed as operations in the compose loop | linked in the end |
@@ -155,15 +161,15 @@ The member theorems name the registers of the commitment and of the start addres
 Shrink names the registers that it commits and the digest registers that it compares. That the verification of
 the child reads the same key and observes the same public values is a property of the operations between the
 linked ranges and is not stated. The specifications of the sponge, of the hash of a key and of the compression are written by hand
-from [`hash.rs`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/hash.rs#L42-L50),
-[`types.rs`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/types.rs#L64-L74) and
-[`merkle_tree.rs`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/merkle_tree.rs#L131-L145).
+from [`hash.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/hash.rs#L42-L50),
+[`types.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/types.rs#L64-L74) and
+[`merkle_tree.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/merkle_tree.rs#L131-L145).
 
 ### Parallel blocks
 
 A `Parallel` operation holds blocks of operations. The pinned compiler lowers the blocks in order with the one
-compiler state ([`compile_block`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/compiler/src/circuit/compiler.rs#L739-L803), lines 773 and 782), and a program lists the instructions of its
-blocks in that order ([`RawProgram::iter`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/core/src/runtime/seq_block.rs#L66-L68) and lines 181 to 190 of the same file). The
+compiler state ([`compile_block`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/compiler/src/circuit/compiler.rs#L739-L803), lines 773 and 782), and a program lists the instructions of its
+blocks in that order ([`RawProgram::iter`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/core/src/runtime/seq_block.rs#L66-L68) and lines 181 to 190 of the same file). The
 instructions of a program with blocks are therefore those of the flat list of its operations. This is read from the
 source and trusted. The check requires the quoted lines to be present, and the replay confirms the consequence on
 the 61 blocks of the four programs. The block structure affects only how the trace is generated. The theorems take
@@ -181,51 +187,53 @@ the instructions of the rows up to order, so they do not depend on it.
 - The balance of the memory argument remains a premise.
 - The number of counted reads is bounded by `lowering_reads` for programs of fewer than `2 ^ 26` instructions.
 - A hint constrains nothing. A plain quotient is constrained by its product, and only if some instruction reads it.
-  `Select` does not constrain its bit. The operation semantics state exactly this, and a program must supply
-  the missing facts by its own assertions.
+  The operation semantics state exactly this, and a program must supply the missing facts by its own
+  assertions. The bit of `Select` is zero or one, which the selection chip requires.
 - The machine commits to the digest only. `lowering_digest_tail` and `lowering_shrink_end` relate the remaining
   public values to the proof through the sponge hash in the digest slots. No theorem states that the sponge is
   collision resistant.
-- The path check of the allow-list is linked with the affine selection. Membership of the key in a tree of
-  compressions follows only for Boolean bits, which the pinned program does not require.
+- The path check of the allow-list gives membership of the digest of the key in a tree of compressions with the
+  committed root. That two different leaves cannot have paths to one root is collision resistance of the
+  compression, which no theorem states.
 - The components in the [table](#linked-components) that are marked as executed are not related to their claims.
   The scalar bridge `lowering_scalar` covers the instruction forms of [BuilderIR](../Lib/BuilderIR.lean) without
   range checks.
 
 ## Division and selection sites
 
-The machine accepts every quotient of zero by zero, does not constrain a plain quotient that nothing reads, and
-does not require the bit of a selection to be Boolean. The tables list sites in
-[`crates/recursion/circuit/src`](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src) with the reason for which the site is safe.
-One selection has no guard at this revision and is marked in its row. A quotient that
+The machine accepts every quotient of zero by zero and does not constrain a plain quotient that nothing reads.
+Its [selection chip](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/core/src/chips/select.rs#L230)
+requires the bit of every `Select` instruction to be zero or one. The tables list sites in
+[`crates/recursion/circuit/src`](https://github.com/ProjectZKM/Ziren/tree/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src) with the reason for which the site is safe.
+The selection table also names the guard each site has in the program itself. A quotient that
 nothing reads is used by no later check, so only a zero divisor matters below.
 
 | Division | Quotient | Reason | Lean claim |
 |---|---|---|---|
-| [`univariate_skip.rs:48`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/univariate_skip.rs#L48) | Lagrange weight `vanish * c / (z - w)` | [`assert_off_skip_domain`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/univariate_skip.rs#L18-L27) asserts `z^16 != 1`, so no divisor is zero. Both callers assert it first: [`jagged_eval_primitives.rs:196`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/jagged_eval_primitives.rs#L196) and [`zerocheck.rs:360`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/zerocheck.rs#L360). | `skip_weights`, `jagged_inner`, `branch_evaluation` |
-| [`logup_gkr.rs:573`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/logup_gkr.rs#L573-L575) | LogUp output fraction `n / d` | [`logup_gkr.rs:569`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/logup_gkr.rs#L569) asserts `d != 0` in the same loop. | `logup_table` |
-| [`logup_gkr.rs:114`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/zk/logup_gkr.rs#L114) | LogUp output fraction `n / d` | [`logup_gkr.rs:113`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/zk/logup_gkr.rs#L113) asserts `d != 0` in the same loop. | |
-| [`public_values_folder.rs:152`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/public_values_folder.rs#L152) | Interaction term `multiplicity / denominator` | Each denominator is recorded and [`logup_gkr.rs:240`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/logup_gkr.rs#L240-L242) asserts it nonzero. | |
-| [`whir.rs:378`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/zk/whir.rs#L378) | `rho * scale / last_coefficient` | [`whir.rs:354`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/zk/whir.rs#L354) asserts the divisor nonzero. | |
-| [`jagged_eval_primitives.rs:298`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/jagged_eval_primitives.rs#L298) | `(1 - p) / (2p - 1)` | The divisor is zero only at `p = 1/2`, where the dividend is `1/2`. The product constraint then has no solution, so the proof is rejected and no quotient is free. The source [states this](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/jagged_eval_primitives.rs#L257-L261). | `weighted_prefixes` takes regular divisors as a premise |
+| [`univariate_skip.rs:48`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/univariate_skip.rs#L48) | Lagrange weight `vanish * c / (z - w)` | [`assert_off_skip_domain`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/univariate_skip.rs#L18-L27) asserts `z^16 != 1`, so no divisor is zero. Both callers assert it first: [`jagged_eval_primitives.rs:196`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/jagged_eval_primitives.rs#L196) and [`zerocheck.rs:360`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/zerocheck.rs#L360). | `skip_weights`, `jagged_inner`, `branch_evaluation` |
+| [`logup_gkr.rs:573`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/logup_gkr.rs#L573-L575) | LogUp output fraction `n / d` | [`logup_gkr.rs:569`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/logup_gkr.rs#L569) asserts `d != 0` in the same loop. | `logup_table` |
+| [`logup_gkr.rs:114`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/zk/logup_gkr.rs#L114) | LogUp output fraction `n / d` | [`logup_gkr.rs:113`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/zk/logup_gkr.rs#L113) asserts `d != 0` in the same loop. | |
+| [`public_values_folder.rs:152`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/public_values_folder.rs#L152) | Interaction term `multiplicity / denominator` | Each denominator is recorded and [`logup_gkr.rs:240`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/logup_gkr.rs#L240-L242) asserts it nonzero. | |
+| [`whir.rs:378`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/zk/whir.rs#L378) | `rho * scale / last_coefficient` | [`whir.rs:354`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/zk/whir.rs#L354) asserts the divisor nonzero. | |
+| [`jagged_eval_primitives.rs:298`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/jagged_eval_primitives.rs#L298) | `(1 - p) / (2p - 1)` | The divisor is zero only at `p = 1/2`, where the dividend is `1/2`. The product constraint then has no solution, so the proof is rejected and no quotient is free. The source [states this](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/jagged_eval_primitives.rs#L257-L261). | `weighted_prefixes` takes regular divisors as a premise |
 
 Other divisions are not instructions of a recursion program: constants inverted by the host
-([`univariate_skip.rs:43`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/univariate_skip.rs#L43), [`univariate.rs:112`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/univariate.rs#L112), [`univariate.rs:140`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/univariate.rs#L140),
-[`sumcheck.rs:266`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/sumcheck.rs#L266), [`cells.rs:51`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/zk/cells.rs#L51), [`cells.rs:200`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/zk/cells.rs#L200)), tests
-([`jagged_eval_primitives.rs:420`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/jagged_eval_primitives.rs#L420), [`challenger.rs:883`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/challenger.rs#L883-L884)), and
-[`domain.rs`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/domain.rs#L51-L88), whose `selectors_at_point_variable` has no caller.
+([`univariate_skip.rs:43`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/univariate_skip.rs#L43), [`univariate.rs:112`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/univariate.rs#L112), [`univariate.rs:140`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/univariate.rs#L140),
+[`sumcheck.rs:266`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/sumcheck.rs#L266), [`cells.rs:51`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/zk/cells.rs#L51), [`cells.rs:200`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/zk/cells.rs#L200)), tests
+([`jagged_eval_primitives.rs:420`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/jagged_eval_primitives.rs#L420), [`challenger.rs:883`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/challenger.rs#L883-L884)), and
+[`domain.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/domain.rs#L51-L88), whose `selectors_at_point_variable` has no caller.
 
 | Selection | Bit | Reason |
 |---|---|---|
-| [`whir_circuit.rs:379`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/whir_circuit.rs#L379) in `merkle_bind_leaf`, called from [`whir_circuit.rs`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/whir_circuit.rs#L570-L683) and [`zk/whir.rs`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/zk/whir.rs#L490-L663) | Query index bits | The bits come from [`sample_bits`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/challenger.rs#L131-L136), whose decomposition [`builder.rs:69`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/compiler/src/circuit/builder.rs#L69) asserts every bit Boolean. |
-| [`whir_circuit.rs:355`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/whir_circuit.rs#L355) in `exp_bits_lsb` | Query index bits | The same bits. The selection is the affine form `1 + bit * (pow - 1)`. |
-| [`global_challenge.rs:219`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/global_challenge.rs#L219-L237) | Lane selector | [`global_challenge.rs:207`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/global_challenge.rs#L207-L210) asserts every bit Boolean and their sum equal to one. |
-| [`merkle_tree.rs:141`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/merkle_tree.rs#L141) in `verify`, called from [`vkey_proof.rs:83`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/vkey_proof.rs#L83) | Index bits of the verifying key path | **Not guarded at this revision.** The bits are [read from the witness](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/witness.rs#L165) and nothing requires them to be Boolean. Ziren at `e364233d` [asserts it in the selection chip](https://github.com/ProjectZKM/Ziren/blob/e364233dd19dd7872957d91f67526b162bf0be6e/crates/recursion/core/src/chips/select.rs#L230). |
+| [`whir_circuit.rs:379`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/whir_circuit.rs#L379) in `merkle_bind_leaf`, called from [`whir_circuit.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/whir_circuit.rs#L570-L684) and [`zk/whir.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/zk/whir.rs#L490-L663) | Query index bits | The bits come from [`sample_bits`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/challenger.rs#L131-L136), whose decomposition [`builder.rs:69`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/compiler/src/circuit/builder.rs#L69) asserts every bit Boolean. |
+| [`whir_circuit.rs:355`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/whir_circuit.rs#L355) in `exp_bits_lsb` | Query index bits | The same bits. The selection is the affine form `1 + bit * (pow - 1)`. |
+| [`global_challenge.rs:219`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/global_challenge.rs#L219-L237) | Lane selector | [`global_challenge.rs:207`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/global_challenge.rs#L207-L210) asserts every bit Boolean and their sum equal to one. |
+| [`merkle_tree.rs:141`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/merkle_tree.rs#L141) in `verify`, called from [`vkey_proof.rs:83`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/machine/vkey_proof.rs#L83) | Index bits of the verifying key path | The bits are [read from the witness](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/machine/witness.rs#L165) with [`read_bit`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/lib.rs#L297-L301), which asserts `bit * (bit - 1) = 0` in the inner and wrap configurations. |
 
-The compiled form of the scalar and extension selections in [`lib.rs`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/lib.rs#L359-L386) is affine in the bit, and
-[`lowering_operations`](../Claims/Lowering.lean) gives the `Select` instruction the same affine meaning. At this
-revision Booleanity is a fact about the bit at each site, not about the instruction. From `e364233d` on it is a constraint
-of the selection chip. The statements here keep the pinned form until the pin moves.
+The compiled form of the scalar and extension selections in [`lib.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/lib.rs#L361-L388) is affine in the bit, and
+[`lowering_operations`](../Claims/Lowering.lean) gives the `Select` instruction the same affine meaning together
+with a bit that is zero or one. The scalar selections that are written as arithmetic, such as `exp_bits_lsb`, do
+not pass through the chip and rely on the guard of their site.
 
 ## Reproduction
 

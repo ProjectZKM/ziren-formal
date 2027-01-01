@@ -1,14 +1,14 @@
 # Precompile rows
 
 This target proves results of syscall rows of the pinned core machine. The rows of seven
-[256-bit word chips](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/u256_word/mod.rs)
+[256-bit word chips](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/u256_word/mod.rs)
 write the result of their operation on the words they read. The addition and multiplication
 rows of the two base field chips and the rows of the four quadratic extension chips of the
-[field tower](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/syscall/precompiles/fptower/mod.rs)
+[field tower](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/syscall/precompiles/fptower/mod.rs)
 write the reduced result. The rows of the
-[256-bit products](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/syscall/precompiles/uint256/air.rs)
-and of the [Weierstrass](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/syscall/precompiles/weierstrass/mod.rs)
-and [Ed25519](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/syscall/precompiles/edwards/mod.rs)
+[256-bit products](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/syscall/precompiles/uint256/air.rs)
+and of the [Weierstrass](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/syscall/precompiles/weierstrass/mod.rs)
+and [Ed25519](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/syscall/precompiles/edwards/mod.rs)
 chips write the product or the affine curve formula on their Memory messages. The proofs reuse the byte and carry lemmas of
 [Alu](../Alu/README.md) and [AddSub](../AddSub/README.md) and the
 [readable constraints](../Forms/README.md).
@@ -214,9 +214,9 @@ generated modules they use.
   unaligned, outside the permitted region or overlapping. That no row exists for overlapping
   slots follows from the timestamps of the Memory bus and is not proved here.
 - **Executor.** We compared each operation with
-  [u256_word.rs](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/executor/src/syscalls/u256_word.rs)
+  [u256_word.rs](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/executor/src/syscalls/u256_word.rs)
   by reading, and the products and curve rows with the
-  [precompiles](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/executor/src/syscalls/precompiles)
+  [precompiles](https://github.com/ProjectZKM/Ziren/tree/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/executor/src/syscalls/precompiles)
   of the executor. No Lean model of the executor is involved. The theorems do not state that the
   executor and the row accept the same inputs.
 - **Existence.** No theorem states that a satisfying row exists for given operands. The

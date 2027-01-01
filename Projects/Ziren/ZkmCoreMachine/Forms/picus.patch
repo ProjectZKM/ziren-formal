@@ -1,7 +1,7 @@
 diff -ruN a/crates/fv/picus/src/lean.rs b/crates/fv/picus/src/lean.rs
 --- a/crates/fv/picus/src/lean.rs
 +++ b/crates/fv/picus/src/lean.rs
-@@ -2901,3 +2901,55 @@
+@@ -2954,3 +2954,55 @@
      }
      Ok(())
  }
@@ -60,7 +60,7 @@ diff -ruN a/crates/fv/picus/src/lean.rs b/crates/fv/picus/src/lean.rs
 diff -ruN a/crates/fv/picus/src/main.rs b/crates/fv/picus/src/main.rs
 --- a/crates/fv/picus/src/main.rs
 +++ b/crates/fv/picus/src/main.rs
-@@ -174,7 +174,10 @@
+@@ -175,7 +175,10 @@
  
  /// Extracts one chip into a program: one module per (allowed) selector, or a single module when
  /// the chip has no selectors, plus the `top` selector-shape module.
@@ -72,7 +72,7 @@ diff -ruN a/crates/fv/picus/src/main.rs b/crates/fv/picus/src/main.rs
  where
      A: MachineAir<Felt> + BaseAir<Felt> + Air<PicusBuilder>,
  {
-@@ -233,7 +236,7 @@
+@@ -234,7 +237,7 @@
          program.add_modules(&mut aux);
          program.add_module("top", top);
      }
@@ -81,7 +81,7 @@ diff -ruN a/crates/fv/picus/src/main.rs b/crates/fv/picus/src/main.rs
  }
  
  fn format_env(env: &BTreeMap<usize, u64>, names: &HashMap<usize, String>) -> String {
-@@ -290,7 +293,7 @@
+@@ -308,7 +311,7 @@
          println!("Extracting {} .....", chip.name());
          let result =
              std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| extract_chip(chip, &args)));
@@ -90,9 +90,9 @@ diff -ruN a/crates/fv/picus/src/main.rs b/crates/fv/picus/src/main.rs
              Ok(x) => x,
              Err(_) => {
                  failures.push(chip.name());
-@@ -344,6 +347,12 @@
-             let path = lean::write_chip(&program, &chip.name(), &args.lean_out_dir, &names)
-                 .unwrap_or_else(|e| panic!("write lean for {}: {e}", chip.name()));
+@@ -374,6 +377,12 @@
+                 std::process::exit(1);
+             });
              println!("  wrote {}", path.display());
 +            if zkm_picus::picus_builder::forms_enabled() {
 +                let path =
@@ -102,7 +102,7 @@ diff -ruN a/crates/fv/picus/src/main.rs b/crates/fv/picus/src/main.rs
 +            }
          }
      }
-     if matches!(args.format, Format::Lean | Format::Both) {
+     if writes_lean {
 diff -ruN a/crates/fv/picus/src/picus_builder.rs b/crates/fv/picus/src/picus_builder.rs
 --- a/crates/fv/picus/src/picus_builder.rs
 +++ b/crates/fv/picus/src/picus_builder.rs

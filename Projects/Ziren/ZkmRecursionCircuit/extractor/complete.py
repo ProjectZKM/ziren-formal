@@ -559,7 +559,7 @@ def render_keys(repo, branches):
     lines = chip.read_text().splitlines()
     inputs = {"in1": "node i", "in2": "sibling i"}
     for slot, marker in enumerate(["@LEFT@", "@RIGHT@"], 1):
-        offset = 235 + (slot - 1) * 4
+        offset = 236 + (slot - 1) * 4
         require(lines[offset].strip() == f"local.vals.out{slot},", "Unexpected Select output")
         expr = lines[offset + 1].strip().replace("local.vals.", "").replace("AB::Expr::ONE", "1")
         match = re.fullmatch(r"bit \* (in[12]) \+ \(1 - bit\) \* (in[12]),", expr)
@@ -644,7 +644,7 @@ def instrument_callers(src):
         shard.replace("    // @claims", "\n".join(lines[293:304])))
     driver = (ROOT / "Projects/Ziren/ZkmRecursionCircuit/extractor/rust/programs.rs").read_text()
     for name, file, start, end in [
-        ("compose", "compress_jagged.rs", 343, 350), ("shrink", "wrap.rs", 438, 445)
+        ("compose", "compress_jagged.rs", 351, 358), ("shrink", "wrap.rs", 456, 463)
     ]:
         block = (machine / file).read_text().splitlines()[start-1:end]
         driver = driver.replace(f"// @{name}_prefix", "\n".join(block))

@@ -1,7 +1,7 @@
 # Local byte and register interactions
 
 This target projects the Rust tables and selected AIR interactions at
-[Ziren 72bd054c](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e).
+[Ziren 0d7c47dc](https://github.com/ProjectZKM/Ziren/tree/0d7c47dcfb833e0b526dcb24a2374244f17e2d16).
 In this revision Picus emits opaque relations for Byte and Range.
 The [extractor](src/main.rs) reads the Rust AST directly with syn.
 The Lean library uses the [generated projection](Extraction.lean) and

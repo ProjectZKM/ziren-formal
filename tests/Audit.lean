@@ -347,9 +347,12 @@ import Claims
 #print axioms Formal.lowering_shrink_ends
 #print axioms Formal.lowering_key
 #print axioms Formal.lowering_path
+#print axioms Formal.lowering_path_tree
 #print axioms Formal.lowering_level
 #print axioms Formal.lowering_compose_member
 #print axioms Formal.lowering_shrink_member
+#print axioms Formal.lowering_compose_tree
+#print axioms Formal.lowering_shrink_tree
 #print axioms Formal.lowering_members
 #print axioms Formal.core_union
 #print axioms Formal.core_global_shape

@@ -72,8 +72,9 @@ def compress (perm : State K → State K) (l r : Fin 8 → K) : Fin 8 → K :=
   fun i => perm (fun j => if h : j.val < 8 then l ⟨j.val, h⟩ else r ⟨j.val - 8, by omega⟩)
     (i.castLE (by omega))
 
-/-- One level of the path check as the program computes it. The selection of
-the order is affine in the bit, which the program does not require to be Boolean. -/
+/-- One level of the path check as the program computes it: the selection of
+the order, written as the affine form of the selection chip. The chip requires
+the bit to be zero or one, and `node` is the level for such a bit. -/
 def level (perm : State K → State K) (v : Fin 8 → K) (step : K × (Fin 8 → K)) : Fin 8 → K :=
   compress perm (fun i => step.1 * step.2 i + (1 - step.1) * v i)
     (fun i => step.1 * v i + (1 - step.1) * step.2 i)
@@ -82,5 +83,16 @@ def level (perm : State K → State K) (v : Fin 8 → K) (step : K × (Fin 8 →
 def pathRoot (perm : State K → State K) (leaf : Fin 8 → K) (path : List (K × (Fin 8 → K))) :
     Fin 8 → K :=
   path.foldl (level perm) leaf
+
+/-- One level of a tree of compressions: the value is the left child for the
+direction `false` and the right child for `true`. -/
+def node (perm : State K → State K) (v : Fin 8 → K) (step : Bool × (Fin 8 → K)) : Fin 8 → K :=
+  if step.1 then compress perm step.2 v else compress perm v step.2
+
+/-- The root of a tree of compressions that has `leaf` at the position given by
+the directions, from the leaf upwards, with the given siblings. -/
+def treeRoot (perm : State K → State K) (leaf : Fin 8 → K) (path : List (Bool × (Fin 8 → K))) :
+    Fin 8 → K :=
+  path.foldl (node perm) leaf
 
 end Spec.Ziren.Machine.Hash

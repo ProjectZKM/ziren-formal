@@ -68,7 +68,7 @@ theorem run_outputs {op : Op Base} {r w : List (Access Base)} (h : op.run perm p
   cases op <;> simp only [Op.run] at h <;> obtain h := h
   case base => obtain ⟨_, _, _, _, rfl, _⟩ := h; rfl
   case ext => obtain ⟨_, _, _, _, rfl, _⟩ := h; rfl
-  case select => obtain ⟨_, _, _, _, rfl⟩ := h; rfl
+  case select => obtain ⟨_, _, _, _, rfl, _⟩ := h; rfl
   case write => obtain ⟨_, rfl⟩ := h; rfl
   case read => obtain ⟨_, rfl⟩ := h; rfl
   case hint => obtain ⟨_, _, rfl⟩ := h; rfl

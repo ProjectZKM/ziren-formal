@@ -1,10 +1,10 @@
 # Jump instruction rows
 
-Run `make check-vm-cpu` with the [VM prerequisites](../README.md#reproduction). The target builds the locked `zkm-picus` on [Ziren at 72bd054](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e). The [checker](check.py) verifies the digest of the full Jump output. It imports the witness, constraint, relation and port declarations directly with the upstream KoalaBear field. The slices exclude the generated proof scripts. Five independent [theorems](Jump.lean) are checked against the project axiom list.
+Run `make check-vm-cpu` with the [VM prerequisites](../README.md#reproduction). The target builds the locked `zkm-picus` on [Ziren at 0d7c47d](https://github.com/ProjectZKM/Ziren/tree/0d7c47dcfb833e0b526dcb24a2374244f17e2d16). The [checker](check.py) verifies the digest of the full Jump output. It imports the witness, constraint, relation and port declarations directly with the upstream KoalaBear field. The slices exclude the generated proof scripts. Five independent [theorems](Jump.lean) are checked against the project axiom list.
 
 ## Instruction selection
 
-The [syntax projection](src/main.rs) reads the opcode argument passed to [the instruction frame](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/control_flow/jump/air.rs#L25-L53) and resolves the [executor discriminants](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/executor/src/opcode.rs#L56-L58). The selector labels in the pinned Picus output correspond to columns 46–48. The top constraints imply exactly one of these cases.
+The [syntax projection](src/main.rs) reads the opcode argument passed to [the instruction frame](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/control_flow/jump/air.rs#L25-L53) and resolves the [executor discriminants](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/executor/src/opcode.rs#L56-L58). The selector labels in the pinned Picus output correspond to columns 46–48. The top constraints imply exactly one of these cases.
 
 | Jump | Jumpi | JumpDirect | Frame opcode |
 |---|---|---|---|

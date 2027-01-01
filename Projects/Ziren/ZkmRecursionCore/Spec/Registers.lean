@@ -25,7 +25,7 @@ def Chain (ρ : A → Block Base) : A → A → List (Bit A) → Prop
 constrained only if its destination is `live`, and then by its product, which
 leaves the quotient of zero by zero free. An assertion in the base field also
 shows that its operands are base field values. A hint constrains nothing.
-`Select` does not constrain its bit. The digest of the public values is `pv`. -/
+The bit of `Select` is zero or one. The digest of the public values is `pv`. -/
 def Dsl.holds (perm : (Fin 16 → Base) → Fin 16 → Base) (pv : Fin 8 → Base)
     (ρ : A → Block Base) (live : A → Prop) : Dsl A → Prop
   | .imm d k => ρ d = ρ k
@@ -35,7 +35,7 @@ def Dsl.holds (perm : (Fin 16 → Base) → Fin 16 → Base) (pv : Fin 8 → Bas
   | .select b d1 d2 l r =>
     ρ b = single (ρ b 0) ∧ ρ l = single (ρ l 0) ∧ ρ r = single (ρ r 0) ∧
     ρ d1 = single (ρ b 0 * ρ r 0 + (1 - ρ b 0) * ρ l 0) ∧
-    ρ d2 = single (ρ b 0 * ρ l 0 + (1 - ρ b 0) * ρ r 0)
+    ρ d2 = single (ρ b 0 * ρ l 0 + (1 - ρ b 0) * ρ r 0) ∧ (ρ b 0 = 0 ∨ ρ b 0 = 1)
   | .assertEq e l r z => ρ z = single 0 → ρ l = ρ r ∧ (e = false → ρ l = single (ρ l 0))
   | .assertZero _ l z => ρ z = single 0 → ρ l = single 0
   | .assertNe e l r o => ρ o = single 1 →

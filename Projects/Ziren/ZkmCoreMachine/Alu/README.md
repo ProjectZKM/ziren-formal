@@ -2,9 +2,9 @@
 
 This target proves that SLT, SLTU, AND, OR, XOR, NOR and SLL rows write the
 MIPS result. It covers the register forms on
-[LtChip](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/alu/lt/mod.rs),
-[BitwiseChip](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/alu/bitwise/mod.rs) and
-[ShiftLeft](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/alu/sll/mod.rs).
+[LtChip](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/alu/lt/mod.rs),
+[BitwiseChip](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/alu/bitwise/mod.rs) and
+[ShiftLeft](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/alu/sll/mod.rs).
 
 ## Reproduction
 
@@ -67,7 +67,7 @@ membership of the messages projected from `LtChip::eval`.
 - Picus is trusted to specialize the AIR to one selector, to identify the
   ports and to translate the Rust constraints. The opcode theorems use the
   separate selector module.
-- [The memory interface](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/fv/picus/src/picus_builder.rs#L648-L658)
+- [The memory interface](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/fv/picus/src/picus_builder.rs#L648-L658)
   adds byte bounds on the register reads to the generated constraints. The comparison and shift proofs
   need them for limbs that the chip does not look up. The bitwise proofs
   take the operand bounds from the table. `register_words` in

@@ -70,9 +70,9 @@ def prepWidth : Nat := 8
 
 def mainWidth : Nat := 5
 
-/-- Result of `eval_constraints_jagged`, from 14 operations on 8 preprocessed and 5 main openings. -/
+/-- Result of `eval_constraints_jagged`, from 18 operations on 8 preprocessed and 5 main openings. -/
 def air (a : K) (p m v : Nat → K) : K :=
-  ((((m 1 - ((m 0 * m 4) + ((1 - m 0) * m 3))) * a) + (m 2 - ((m 0 * m 3) + ((1 - m 0) * m 4)))) + 0)
+  ((((((m 0 * (m 0 - 1)) * a) + (m 1 - ((m 0 * m 4) + ((1 - m 0) * m 3)))) * a) + (m 2 - ((m 0 * m 3) + ((1 - m 0) * m 4)))) + 0)
 
 /-- Result of `compute_padded_row_adjustment_jagged`, from 2 operations. -/
 def padding (a : K) (v : Nat → K) : K :=

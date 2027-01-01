@@ -4,7 +4,7 @@ Six chips of the core machine serve the syscalls `SHA_EXTEND`, `SHA_COMPRESS` an
 `KECCAK_SPONGE`. Each syscall has a control chip that receives the syscall and a worker
 chip that does the rounds. The rows of one call are linked by the PrecompileChain bus.
 This component extracts the chips at
-[Ziren 72bd054c](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e)
+[Ziren 0d7c47dc](https://github.com/ProjectZKM/Ziren/tree/0d7c47dcfb833e0b526dcb24a2374244f17e2d16)
 and proves that a complete call leaves the output of the hash function in memory.
 
 ```sh
@@ -64,7 +64,7 @@ A [`Shard`](Shard.lean) holds the rows of the six chips.
   with nonzero multiplicity is a row of the byte table, and that 36 times the number of
   rows is below the characteristic. The table `ByteRow` in [Bytes.lean](Bytes.lean) is a
   reviewed hand model of the pinned
-  [byte table](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/bytes/mod.rs#L45-L107)
+  [byte table](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/bytes/mod.rs#L45-L107)
   and range table.
 - `Balanced` says that every PrecompileChain message has the same total multiplicity on
   both sides, in the field. Messages are compared as sequences continued with zeros, since
@@ -109,7 +109,7 @@ Ziren proves the rounds of Keccak-f in two parts.
   this from the extraction.
 - **In the layered sumchecks.** That the output limbs of a worker row are the state after
   its four rounds is not a constraint. The
-  [layered argument](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/keccak_layers/mod.rs)
+  [layered argument](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/keccak_layers/mod.rs)
   of the shard proves it with twelve sumchecks and a binding slot of the zerocheck. Here it
   is the premise `Layered` of `keccak_sponge_call`: for each worker row with flag `i`, the
   100 output limbs are those of rounds `4 i` to `4 i + 3` of the state bits. Nothing is
