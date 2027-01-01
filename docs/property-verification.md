@@ -51,10 +51,11 @@ from the same directory, as in the example, provides no authentication.
 Keep one writer per checkout and output directory. Use full verification after
 changing untracked inputs, tool configuration or external data.
 
-All tracked paths contribute to every task's input fingerprint except for the
-explicitly assigned query proof fragments in `impact.FRAGMENTS`. These enter
-the fingerprints of their consumers. A common input change can therefore
-force all seven targets even if the candidate list is shorter. Any incomplete
+By default tracked paths contribute to every task's input fingerprint.
+Query fragments in `impact.FRAGMENTS` enter the fingerprints of their
+consumers. A task can also exclude a registered Lean model after a
+[dependency review](#reviewed-model-inputs). Common inputs can force
+all seven targets even if the candidate list is shorter. Any incomplete
 impact, missing log, incompatible baseline or upstream comparison prevents
 reuse. A mismatched theorem closure or changed axiom set invalidates the
 corresponding check. Unapproved axioms or build failures fail verification.
@@ -111,3 +112,32 @@ property tasks. A change outside the imported claim graph can still require a
 test. A recorded comparison can add work and cannot override the source plan.
 An incompatible audit prevents reuse. The audit alone is never a successful
 verification receipt. Every `verify` invocation repeats the live check.
+
+## Reviewed model inputs
+
+The registry supplies the declaration and business model of each property.
+The [entry points](../tools/reports/model_inputs.py) include the tests,
+probes and emitters used by the seven Make recipes. For each command the
+planner follows transitive Lean imports at the requested revision. It can
+exclude a registered model outside that closure only when the recipe file,
+drivers, catalog definitions and consumer modules match the reviewed
+[manifest](../tools/reports/model_inputs.json). The exclusion set is part
+of the input fingerprint. The JSON task field `excluded_models` identifies
+its exact scope. A drifted command falls back to including all models.
+Approval of a new command requires reviewing all of its source reads,
+including indirect scripts and dynamic imports.
+
+Recompute the inventory from local Git objects with
+`python3 -m tools.reports.model_inputs 60e8d5e 169284b 65eb98b`.
+These revisions have identical driver and module fingerprints. The three
+Makefiles differ outside the seven commands. The signatures bind paths,
+file modes and Git object identities. They do not establish completeness
+of the manually reviewed test entry points. The closure follows ordinary
+Lean imports in these sources. The external toolchain, packages, checkout
+and build environment remain trusted. A new dependency graph, unrecognized
+build script or unresolved module must be reviewed before reuse is enabled.
+
+For example, a change to `Hyperliquid.Margin.notional` can affect the
+opening and leverage claims. Both the margin and liquidation checks still
+consume the margin model. Their registered input takes precedence over a
+smaller list of affected proof terms.

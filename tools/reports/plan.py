@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 
-from . import contract as c, evidence, impact, paths, properties
+from . import contract as c, evidence, impact, model_inputs, paths, properties
 
 AUDIT = "compiled-property-audit/v1"
 SCOPE = "registered-property-checks/v1"
@@ -25,22 +25,31 @@ def digest(value):
 def controller():
     here = Path(__file__).resolve().parent
     files = [p for p in here.glob("*.py") if not p.name.startswith("test_")]
-    files.extend([here/"LeanDependencies.lean", here.parents[1]/"zf"])
+    files.extend([here/"LeanDependencies.lean", model_inputs.LOCK, here.parents[1]/"zf"])
     return digest({p.name: sha256(p.read_bytes()).hexdigest() for p in files})
 
 
-def inputs(root, commit, catalog):
-    """All tracked inputs count unless a proof fragment belongs to another module."""
+def inputs(root, commit, catalog, *, imports=None, excluded=None):
+    """Bind every tracked input except independent proof fragments and reviewed model exclusions."""
     tree = impact._git(root, "ls-tree", "-rz", commit)
-    common, fragments = sha256(), {}
+    if imports is None:
+        _, _, imports = impact._snapshot(root, commit)
+    omit = model_inputs.exclusions(tree, catalog, imports)
+    if excluded is not None:
+        excluded.update({key: sorted(files) for key,files in omit.items()})
+    optional = set().union(*omit.values())
+    common, fragments, models = sha256(), {}, {}
     for line in tree.split(b"\0")[:-1]:
         header, path = line.split(b"\t", 1)
         name = path.decode()
         if name in impact.FRAGMENTS and header.startswith(b"100644 blob "):
             fragments[name] = header.decode()
+        elif name in optional and header.startswith(b"100644 blob "):
+            models[name] = header.decode()
         else:
             common.update(line+b"\0")
-    return {key: digest([common.hexdigest(), p["fingerprint"],
+    return {key: digest([common.hexdigest(), p["fingerprint"], sorted(omit.get(key, ())),
+                         {name:h for name,h in models.items() if name not in omit.get(key, ())},
                          {name: h for name, h in fragments.items()
                           if p["profile"] in impact.FRAGMENTS[name]}])
             for key, p in catalog.items()}
@@ -142,14 +151,14 @@ def plan(root, info, *, receipt=None, expected=None, force=False, live=None,
     """Offline previews are provisional. Only verify can authorize reuse on the target."""
     base, commit = info["base"], info["commit"]
     provisional = live is None
-    delta = None
+    delta, excluded = None, {}
     baseline, problem, keys = None, None, {}
     catalog = properties.load(root)
     if info["repository"] == paths.LOCAL:
         root = checkout or root
         try:
-            catalog, _, _ = impact._snapshot(root, impact._resolve(root, commit))
-            keys = inputs(root, commit, catalog)
+            catalog, _, imports = impact._snapshot(root, impact._resolve(root, commit))
+            keys = inputs(root, commit, catalog, imports=imports, excluded=excluded)
             if base and not force and info["status"] != "unknown":
                 c.string(base, c.SHA)
                 filename = receipt or root/".work/property-checks"/base/"receipt.json"
@@ -178,6 +187,8 @@ def plan(root, info, *, receipt=None, expected=None, force=False, live=None,
     checked = None if live is None else (live["proofs"] if baseline else {})
     result = decide(info, catalog, keys, baseline, force=force, problem=problem, checked=checked)
     result["provisional"] = provisional
+    for row in result["tasks"][1:]:
+        row["excluded_models"] = excluded.get(row["id"], [])
     if problem:
         result["fallback"] = problem
     if delta is not None:
