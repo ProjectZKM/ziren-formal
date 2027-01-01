@@ -177,6 +177,20 @@ def certify(tmp, env, gaps):
     audit(tmp, env, path, set(names))
 
 
+def check(stage, tmp, env, pinned):
+    rows = stage / "rows"
+    output = tmp / f"{STEM}.full"
+    subprocess.run(["lean", "--run", HERE / "FullRun.lean", rows / f"{STEM}.main", output],
+                   cwd=ROOT, env=env, check=True)
+    gaps = verify(stage, output, pinned)
+    # Bound kernel memory when running large, non-default mutation corpora.
+    for start in range(0, max(1, len(gaps)), 35):
+        certify(tmp, env, gaps[start:start + 35])
+    output.replace(rows / output.name)
+    print(f"PASS {len(THEOREMS)} shared proofs and {len(gaps)} concrete proofs, "
+          f"axioms audited, wrote {rows / output.name}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage", type=Path, required=True, help="native.py --stage directory")
@@ -186,17 +200,7 @@ def main():
     rows = stage / "rows"
     with tempfile.TemporaryDirectory(prefix="full-", dir=rows) as directory:
         tmp = Path(directory)
-        env = build(tmp)
-        output = tmp / f"{STEM}.full"
-        subprocess.run(["lean", "--run", HERE / "FullRun.lean", rows / f"{STEM}.main", output],
-                       cwd=ROOT, env=env, check=True)
-        gaps = verify(stage, output, not args.any_corpus)
-        # Bound kernel memory when running large, non-default mutation corpora.
-        for start in range(0, max(1, len(gaps)), 35):
-            certify(tmp, env, gaps[start:start + 35])
-        output.replace(rows / output.name)
-        print(f"PASS {len(THEOREMS)} shared proofs and {len(gaps)} concrete proofs, "
-              f"axioms audited, wrote {rows / output.name}")
+        check(stage, tmp, build(tmp), not args.any_corpus)
 
 
 if __name__ == "__main__":

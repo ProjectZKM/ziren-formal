@@ -272,15 +272,28 @@ def check(stage, args):
     if not args.chip and not report.failures:
         controls(stage, env, table)
     report.finish(time.time() - started, partial=bool(args.chip or args.module))
-    if "ShaCompress" in chips and not args.module:
-        # Keep the existing projection and audit the complete row independently.
-        check_full = [sys.executable, HERE / "full.py", "--stage", stage]
-        if (args.cap, args.mutations, args.seed) != (192, 256, 20261231):
-            check_full.append("--any-corpus")
-        subprocess.run(check_full, check=True)
-    if (not args.module and {"Jump", "MemoryBump"}.issubset(chips)
-            and (args.cap, args.mutations, args.seed) == (192, 256, 20261231)):
-        subprocess.run([sys.executable, HERE / "machine_full.py", "--stage", stage], check=True)
+    check_complete(stage, chips, args)
+
+
+def check_complete(stage, chips, args):
+    """Audit the complete rows in addition to the Picus projections."""
+    if args.module:
+        return
+    pinned = (args.cap, args.mutations, args.seed) == (192, 256, 20261231)
+    sha = "ShaCompress" in chips
+    machine = pinned and {"Jump", "MemoryBump"}.issubset(chips)
+    if sha or machine:
+        import full
+        # Both audits use exactly this local Lean dependency graph. Never load
+        # support objects from another invocation or a retained row directory.
+        with TemporaryDirectory(prefix="full-", dir=stage / "rows") as directory:
+            tmp = Path(directory)
+            support = full.build(tmp)
+            if sha:
+                full.check(stage, tmp, support, pinned)
+            if machine:
+                import machine_full
+                machine_full.check(stage / "rows", tmp, support)
 
 
 if __name__ == "__main__":
