@@ -1,5 +1,6 @@
 import Projects.Ziren.ZkmCoreMachine.Step.Rows
 import Projects.Ziren.ZkmCoreMachine.Step.Branch
+import Projects.Ziren.ZkmCoreMachine.Step.Jump
 
 open ZirenDet.Step
 
@@ -81,3 +82,17 @@ open ZirenDet.Step
 #print axioms bgez_step
 #print axioms blez_step
 #print axioms bgtz_step
+#print axioms jumpOps_lt
+#print axioms jump_form
+#print axioms encode_opB
+#print axioms jump_target_eq
+#print axioms jump_row
+#print axioms word_canonical
+#print axioms reduce_num
+#print axioms reduce_val
+#print axioms jump_link
+#print axioms target_copy
+#print axioms target_add
+#print axioms jump_step
+#print axioms jumpi_step
+#print axioms jumpdirect_step

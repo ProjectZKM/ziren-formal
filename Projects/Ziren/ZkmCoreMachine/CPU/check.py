@@ -23,6 +23,15 @@ EXPECTED = {"ZirenDet.CPU." + name for name in [
 ]}
 
 
+def relation(text):
+    """The checked slices of the Jump output. They retain all witnesses, constraints, buses and
+    relations. Only the generated determinism/postcondition proofs and tactic setup are omitted."""
+    require(sha256(text.encode()).hexdigest() == SHA, "Review the Jump AIR and its slices")
+    lines = text.splitlines(keepends=True)
+    parts = [(18, 272), (280, 540), (548, 800), (808, 956), (967, 969)]
+    return "import ZirenDet.Spec.Field\n" + "".join("".join(lines[a - 1:b]) for a, b in parts)
+
+
 def extract(stage):
     pin = PINS["ProjectZKM/Ziren"]
     rev = pin["rev"]
@@ -39,13 +48,7 @@ def extract(stage):
     subprocess.run(["cargo", "run", "--locked", "-p", "zkm-picus", "--", "--chip", "Jump",
                     "--format", "lean", "--lean-out-dir", stage], cwd=repo, env=env, check=True)
     chip = stage / CHIP
-    require(sha256(chip.read_bytes()).hexdigest() == SHA, "Review the Jump AIR and its slices")
-    # The checked slices retain all witnesses, constraints, buses and relations.
-    # Only the generated determinism/postcondition proofs and tactic setup are omitted.
-    lines = chip.read_text().splitlines(keepends=True)
-    parts = [(18, 272), (280, 540), (548, 800), (808, 956), (967, 969)]
-    chip.write_text("import ZirenDet.Spec.Field\n" +
-                    "".join("".join(lines[a - 1:b]) for a, b in parts))
+    chip.write_text(relation(chip.read_text()))
     field = Path("ZirenDet/Spec/Field.lean")
     (stage / field.parent).mkdir(exist_ok=True, parents=True)
     shutil.copyfile(zirendet() / field, stage / field)

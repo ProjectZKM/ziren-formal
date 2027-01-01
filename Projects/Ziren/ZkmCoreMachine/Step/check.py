@@ -29,6 +29,7 @@ def load(name, path):
 # The row theorems of these components are the ones composed here.
 integer = load("integer_check", HERE.parent / "Integer/check.py")
 addsub = load("addsub_check", HERE.parent / "AddSub/check.py")
+jump = load("jump_check", HERE.parent / "CPU/check.py")
 alu = integer.alu
 
 MACHINE = HERE.parent.relative_to(ROOT)
@@ -41,7 +42,7 @@ CHIPS = {"AddSub": "ZirenDet.Chips.AddSub", "Bitwise": "ZirenDet.Chips.AluAIR",
          "ShiftRight": "ZirenDet.Chips.ShiftRight", "AddSubImm": "ZirenDet.Chips.AddSubImm",
          "BitwiseImm": "ZirenDet.Chips.BitwiseImm", "LtImm": "ZirenDet.Chips.LtImm",
          "ShiftLeftImm": "ZirenDet.Chips.ShiftLeftImm",
-         "ShiftRightImm": "ZirenDet.Chips.ShiftRightImm", "Branch": "ZirenDet.Chips.Branch"}
+         "ShiftRightImm": "ZirenDet.Chips.ShiftRightImm", "Branch": "ZirenDet.Chips.Branch", "Jump": "ZirenDet.Chips.Jump"}
 # Rust functions that the hand-written table model transcribes. A change needs a new review.
 MODEL = {
     ("crates/core/machine/src/instruction.rs",
@@ -52,12 +53,12 @@ MODEL = {
     ("crates/core/machine/src/program/mod.rs", r"    fn eval\(&self, builder: &mut AB\) \{.*?^    }\n"):
         "63f19cf339658380589a7697203f39fc4bdeac9d242159ca70f2f6315886a295",
 }
-MODULES = ["Model", "Fetch", "Extraction", "Register", "Immediate", "Rows", "Branch"]
+MODULES = ["Model", "Fetch", "Extraction", "Register", "Immediate", "Rows", "Branch", "Jump"]
 GENERATED = "Extraction"
 ROWS = ["add", "sub", "and", "or", "xor", "nor", "slt", "sltu", "sll", "srl", "sra", "ror",
         *(f"{op}_imm" for op in ("add", "and", "or", "xor", "slt", "sltu", "sll", "srl", "sra",
                                  "ror")),
-        "beq", "bne", "bltz", "bgez", "blez", "bgtz"]
+        "beq", "bne", "bltz", "bgez", "blez", "bgtz", "jump", "jumpi", "jumpdirect"]
 
 
 def model(repo):
@@ -84,9 +85,12 @@ def generate(stage, repo):
     text = (stage / addsub.CHIP).read_text()
     actual = sha256(text.encode()).hexdigest()
     require(actual == addsub.CHIP_SHA256, f"Review the new AddSub output, SHA256 {actual}")
+    subprocess.run([*run, "--", "--chip", "Jump", "--format", "lean", "--lean-out-dir", stage],
+                   cwd=repo, env=env, check=True, stdout=subprocess.DEVNULL)
+    jumps = jump.relation((stage / jump.CHIP).read_text())
     output = subprocess.check_output([*run, "--example", "step", "--", *CHIPS],
                                      cwd=repo, env=env, text=True)
-    return text, output
+    return text, jumps, output
 
 
 def relation(text):
@@ -146,8 +150,8 @@ def build(stage, write):
         digest, _ = {**alu.CHIPS, **integer.CHIPS}[name]
         actual = sha256(text.encode()).hexdigest()
         require(actual == digest, f"Review the new {name} output, SHA256 {actual}")
-    add, output = generate(stage, repo)
-    text = render(output, rows({"AddSub": add, **registers, **sources}),
+    add, jumps, output = generate(stage, repo)
+    text = render(output, rows({"AddSub": add, "Jump": jumps, **registers, **sources}),
                   list(dict.fromkeys(CHIPS.values())))
     path = HERE / f"{GENERATED}.lean"
     if write:
@@ -157,6 +161,7 @@ def build(stage, write):
     print("PASS AIR digests, table model sources and instruction interactions", flush=True)
     env = integer.prepare(stage, repo, registers, sources)
     (stage / addsub.CHIP).write_text(relation(add))
+    (stage / jump.CHIP).write_text(jumps)
     staged = [MACHINE / "Lookup/Interactions", *(MACHINE / "AddSub" / n for n in
                                                 ("AddSub", "Existence", "Zero")),
               *(PROOFS / name for name in [*MODULES, "Audit"])]

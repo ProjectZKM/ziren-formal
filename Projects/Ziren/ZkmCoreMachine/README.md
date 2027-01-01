@@ -7,7 +7,7 @@ The default `make check` requires `make check-vm`. Each target below also runs i
 | `check-vm-addsub` | [AddSub](AddSub/README.md) determinism, ISA arithmetic and local witnesses | 11 |
 | `check-vm-alu` | [SLT, SLTU, AND, OR, XOR, NOR and SLL](Alu/README.md) results, opcodes, table lookups and local witnesses | 41 |
 | `check-vm-integer` | [Immediate forms, right shifts, counting, conditional moves, branches, products, division and the remaining integer instructions](Integer/README.md) with results, fetches, table lookups and local witnesses | 275 |
-| `check-vm-step` | [Program fetch, register selection and the next program counter](Step/README.md) of the register and immediate ALU rows and the conditional branch rows against one step of the ISA model | 78 |
+| `check-vm-step` | [Program fetch, register selection and the next program counter](Step/README.md) of the register and immediate ALU rows and the conditional branch and jump rows against one step of the ISA model | 92 |
 | `check-vm-cpu` | [Jump](CPU/README.md) selection, delayed PC and state transitions | 5 |
 | `check-vm-memory` | [Memory](Memory/README.md) initialization, ordering, matched local accesses and consistency of reads under a balanced Memory bus | 46 |
 | `check-vm-lookup` | [Lookup](Lookup/README.md) byte and range tables, registers and selected interactions | 24 |
