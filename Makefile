@@ -433,6 +433,20 @@ check-all: check-recursion-machine-negative
 check-recursion-machine-negative:
 	python3 Projects/Ziren/ZkmRecursionCore/negative.py
 
+# Regenerates the constraint folding of the core and wrap machines and proves it chip by chip. The
+# second target adds the 23 large chips and takes about 50 minutes of processor time.
+.PHONY: check-folders check-folders-all
+check: check-folders
+check-folders: build
+	lake build +Projects.Ziren.ZkmRecursionCore.Proofs.Folders
+	python3 Projects/Ziren/ZkmRecursionCore/folders.py
+
+FOLDER_WORKERS ?= 4
+check-all: check-folders-all
+check-folders-all: build
+	lake build +Projects.Ziren.ZkmRecursionCore.Proofs.Folders
+	python3 Projects/Ziren/ZkmRecursionCore/folders.py --all --workers $(FOLDER_WORKERS)
+
 .PHONY: check-poseidon2-precompile check-poseidon2-precompile-negative
 check: check-poseidon2-precompile
 check-poseidon2-precompile: build

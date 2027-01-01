@@ -2,104 +2,22 @@
 //! machine: the accumulator of the pinned `eval_constraints_jagged` and of
 //! `compute_padded_row_adjustment_jagged`, as emitted into the operation stream of a
 //! `Builder<InnerConfig>`. The native verifier's folder is compared on random inputs.
+mod stream;
+
 use std::{collections::HashMap, fmt::Write, sync::Arc};
 
 use p3_air::{BaseAir, BaseLeaf, SymbolicExpression};
-use p3_field::{BasedVectorSpace, PrimeCharacteristicRing, PrimeField32};
-use p3_koala_bear::KoalaBear;
-use zkm_pcs::{
-    air::{capture_machine_constraints, MachineAir},
-    koala_bear_poseidon2::KoalaBearPoseidon2,
-    shard_level::constraint_folder::{
-        compute_padded_row_adjustment_shard_host, eval_constraints_shard_host,
-    },
-    AirOpenedValues, Chip, ChipOpenedValues, InnerChallenge, PROOF_MAX_NUM_PVS,
-};
+use p3_field::PrimeCharacteristicRing;
+use zkm_pcs::{air::capture_machine_constraints, koala_bear_poseidon2::KoalaBearPoseidon2, Chip};
 use zkm_primitives::types::RecursionProgramType;
-use zkm_recursion_circuit::{
-    chip_opened_values::{JaggedAirOpenedValues, JaggedChipOpenedValues},
-    zerocheck::ShardZerocheckVerifier,
-};
-use zkm_recursion_compiler::{
-    config::InnerConfig,
-    ir::{Builder, DslIr, Ext, Felt},
-};
+use zkm_recursion_compiler::config::InnerConfig;
 use zkm_recursion_core::machine::RecursionAir;
 
-type F = KoalaBear;
-type EF = InnerChallenge;
+use stream::{compare, decode, number, record, Arg, Reg, Run, F};
+
 type C = InnerConfig;
 type SC = KoalaBearPoseidon2;
 type Air = RecursionAir<F, 3>;
-type Verifier = ShardZerocheckVerifier<C, SC, Air>;
-type E = Ext<F, EF>;
-
-/// A register of the stream: extension or base.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-enum Reg {
-    E(u32),
-    F(u32),
-}
-
-fn number(x: F) -> String {
-    x.as_canonical_u32().to_string()
-}
-
-/// A constant of the base field. No chip uses another constant.
-fn base(k: &EF) -> F {
-    let cs: &[F] = k.as_basis_coefficients_slice();
-    assert!(cs[1..].iter().all(|c| *c == F::ZERO), "constant outside the base field");
-    cs[0]
-}
-
-/// One operation as a node over registers and constants.
-#[derive(Clone, PartialEq, Eq, Hash, Debug)]
-enum Arg {
-    R(Reg),
-    K(F),
-}
-
-fn decode(op: &DslIr<C>) -> (Reg, &'static str, Vec<Arg>) {
-    use Arg::{K, R};
-    use DslIr::*;
-    let e = |x: &E| R(Reg::E(x.idx));
-    let f = |x: &Felt<F>| R(Reg::F(x.idx));
-    match op {
-        ImmE(z, k) => (Reg::E(z.idx), "imm", vec![K(base(k))]),
-        ImmF(z, k) => (Reg::F(z.idx), "imm", vec![K(*k)]),
-        AddE(z, x, y) => (Reg::E(z.idx), "+", vec![e(x), e(y)]),
-        AddEI(z, x, k) => (Reg::E(z.idx), "+", vec![e(x), K(base(k))]),
-        AddEF(z, x, y) => (Reg::E(z.idx), "+", vec![e(x), f(y)]),
-        AddEFI(z, x, k) => (Reg::E(z.idx), "+", vec![e(x), K(*k)]),
-        AddEFFI(z, x, k) => (Reg::E(z.idx), "+", vec![f(x), K(base(k))]),
-        SubE(z, x, y) => (Reg::E(z.idx), "-", vec![e(x), e(y)]),
-        SubEI(z, x, k) => (Reg::E(z.idx), "-", vec![e(x), K(base(k))]),
-        SubEIN(z, k, x) => (Reg::E(z.idx), "-", vec![K(base(k)), e(x)]),
-        SubEF(z, x, y) => (Reg::E(z.idx), "-", vec![e(x), f(y)]),
-        SubEFI(z, x, k) => (Reg::E(z.idx), "-", vec![e(x), K(*k)]),
-        MulE(z, x, y) => (Reg::E(z.idx), "*", vec![e(x), e(y)]),
-        MulEI(z, x, k) => (Reg::E(z.idx), "*", vec![e(x), K(base(k))]),
-        MulEF(z, x, y) => (Reg::E(z.idx), "*", vec![e(x), f(y)]),
-        MulEFI(z, x, k) => (Reg::E(z.idx), "*", vec![e(x), K(*k)]),
-        NegE(z, x) => (Reg::E(z.idx), "-", vec![e(x)]),
-        AddF(z, x, y) => (Reg::F(z.idx), "+", vec![f(x), f(y)]),
-        AddFI(z, x, k) => (Reg::F(z.idx), "+", vec![f(x), K(*k)]),
-        SubF(z, x, y) => (Reg::F(z.idx), "-", vec![f(x), f(y)]),
-        SubFI(z, x, k) => (Reg::F(z.idx), "-", vec![f(x), K(*k)]),
-        SubFIN(z, k, x) => (Reg::F(z.idx), "-", vec![K(*k), f(x)]),
-        MulF(z, x, y) => (Reg::F(z.idx), "*", vec![f(x), f(y)]),
-        MulFI(z, x, k) => (Reg::F(z.idx), "*", vec![f(x), K(*k)]),
-        NegF(z, x) => (Reg::F(z.idx), "-", vec![f(x)]),
-        _ => panic!("unsupported operation {op:?}"),
-    }
-}
-
-/// The inputs of one run and the operations it emitted.
-struct Run {
-    names: HashMap<Reg, String>,
-    ops: Vec<DslIr<C>>,
-    out: E,
-}
 
 /// Structurally equal terms receive one index. A shared term is bound once when
 /// `share` is set. Every other term is printed in full.
@@ -139,7 +57,7 @@ impl Printer {
     }
 
     /// The term of the output register. Operations it does not depend on are dropped.
-    fn intern(&mut self, run: &Run) -> usize {
+    fn intern(&mut self, run: &Run<C>) -> usize {
         let mut defs: HashMap<Reg, (&'static str, Vec<Arg>)> = HashMap::new();
         for op in &run.ops {
             let (z, head, args) = decode(op);
@@ -151,7 +69,7 @@ impl Printer {
 
     fn term(
         &mut self,
-        run: &Run,
+        run: &Run<C>,
         defs: &HashMap<Reg, (&'static str, Vec<Arg>)>,
         seen: &mut HashMap<Reg, usize>,
         r: Reg,
@@ -202,134 +120,6 @@ impl Printer {
     }
 }
 
-/// Run one of the two pinned functions on fresh registers.
-fn record(chip: &Chip<F, Air>, stage: RecursionProgramType, padded: bool) -> Run {
-    let mut b = Builder::<C>::new(stage);
-    let mut names = HashMap::new();
-    let alpha: E = b.uninit();
-    names.insert(Reg::E(alpha.idx), "a".to_string());
-    let mut row = |b: &mut Builder<C>, name: &str, width: usize| -> Vec<E> {
-        (0..width)
-            .map(|i| {
-                let x: E = b.uninit();
-                names.insert(Reg::E(x.idx), format!("{name} {i}"));
-                x
-            })
-            .collect()
-    };
-    let opening = JaggedChipOpenedValues {
-        preprocessed: JaggedAirOpenedValues {
-            local: row(&mut b, "p", chip.preprocessed_width()),
-        },
-        main: JaggedAirOpenedValues { local: row(&mut b, "m", chip.width()) },
-        degree: vec![],
-        local_cumulative_sum: b.uninit(),
-        keccak_layers: Default::default(),
-    };
-    let public: Vec<Felt<F>> = (0..PROOF_MAX_NUM_PVS)
-        .map(|i| {
-            let x: Felt<F> = b.uninit();
-            names.insert(Reg::F(x.idx), format!("v {i}"));
-            x
-        })
-        .collect();
-    let out = if padded {
-        Verifier::compute_padded_row_adjustment_jagged(&mut b, chip, &opening, alpha, &public)
-    } else {
-        Verifier::eval_constraints_jagged(&mut b, chip, &opening, alpha, &public)
-    };
-    Run { names, ops: b.into_operations().vec, out }
-}
-
-/// Evaluate the recorded stream on field values.
-fn interpret(run: &Run, input: &HashMap<String, EF>) -> EF {
-    let mut values: HashMap<Reg, EF> =
-        run.names.iter().map(|(r, name)| (*r, input[name])).collect();
-    for op in &run.ops {
-        let (z, head, args) = decode(op);
-        let args: Vec<EF> = args
-            .iter()
-            .map(|a| match a {
-                Arg::R(x) => values[x],
-                Arg::K(k) => EF::from(*k),
-            })
-            .collect();
-        let value = match (head, args.as_slice()) {
-            ("imm", [k]) => *k,
-            ("+", [x, y]) => *x + *y,
-            ("-", [x, y]) => *x - *y,
-            ("*", [x, y]) => *x * *y,
-            ("-", [x]) => -*x,
-            _ => unreachable!(),
-        };
-        values.insert(z, value);
-    }
-    values[&Reg::E(run.out.idx)]
-}
-
-/// A fixed pseudorandom sequence of base field elements.
-struct Stream(u64);
-
-impl Stream {
-    fn base(&mut self) -> F {
-        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-        F::from_u32(((z ^ (z >> 31)) >> 33) as u32)
-    }
-    fn ext(&mut self) -> EF {
-        let cs: Vec<F> = (0..5).map(|_| self.base()).collect();
-        EF::from_basis_coefficients_slice(&cs).unwrap()
-    }
-}
-
-/// Compare both streams with the native verifier's folder on random rows.
-fn compare(chip: &Chip<F, Air>, air: &Run, padding: &Run, rounds: usize) {
-    let mut rng = Stream(chip.width() as u64 * 1_000_003 + 17);
-    for _ in 0..rounds {
-        let mut input = HashMap::new();
-        let alpha = rng.ext();
-        input.insert("a".to_string(), alpha);
-        let mut row = |name: &str, width: usize, input: &mut HashMap<String, EF>| -> Vec<EF> {
-            (0..width)
-                .map(|i| {
-                    let x = rng.ext();
-                    input.insert(format!("{name} {i}"), x);
-                    x
-                })
-                .collect()
-        };
-        let prep = row("p", chip.preprocessed_width(), &mut input);
-        let main = row("m", chip.width(), &mut input);
-        let public: Vec<F> = (0..PROOF_MAX_NUM_PVS).map(|_| rng.base()).collect();
-        for (i, x) in public.iter().enumerate() {
-            input.insert(format!("v {i}"), EF::from(*x));
-        }
-        let opening = ChipOpenedValues {
-            preprocessed: AirOpenedValues { local: prep.clone(), next: prep },
-            main: AirOpenedValues { local: main.clone(), next: main },
-            keccak_layers: Default::default(),
-            quotient: vec![],
-            // The recursive folder supplies zero here. No chip of this machine reads it.
-            local_cumulative_sum: rng.ext(),
-            log_degree: 0,
-        };
-        assert_eq!(
-            interpret(air, &input),
-            eval_constraints_shard_host::<F, EF, Air>(chip, &opening, alpha, &public),
-            "the native folder differs on {}",
-            chip.name()
-        );
-        assert_eq!(
-            interpret(padding, &input),
-            compute_padded_row_adjustment_shard_host::<F, EF, Air>(chip, &opening, alpha, &public),
-            "the native padding differs on {}",
-            chip.name()
-        );
-    }
-}
-
 /// A constraint of the machine's own symbolic form on the zero row.
 fn at_zero(e: &Arc<SymbolicExpression<F>>, memo: &mut HashMap<*const SymbolicExpression<F>, F>) -> F {
     if let Some(x) = memo.get(&Arc::as_ptr(e)) {
@@ -366,7 +156,7 @@ fn zero_row(out: &mut String, air: &Air) {
     .unwrap();
 }
 
-fn definition(out: &mut String, run: &Run, share: bool, head: &str) {
+fn definition(out: &mut String, run: &Run<C>, share: bool, head: &str) {
     let mut printer = Printer::new(share);
     let root = printer.intern(run);
     let text = printer.print(root);
@@ -384,8 +174,8 @@ fn chip(air: Air, name: &str, share: bool) -> String {
     }
     let chip = Chip::new(air);
     let [folded, padding] = [false, true].map(|padded| {
-        let run = record(&chip, RecursionProgramType::Compress, padded);
-        let other = record(&chip, RecursionProgramType::Shrink, padded);
+        let run = record::<C, SC, Air>(&chip, RecursionProgramType::Compress, padded);
+        let other = record::<C, SC, Air>(&chip, RecursionProgramType::Shrink, padded);
         assert_eq!(
             run.ops.iter().map(decode).collect::<Vec<_>>(),
             other.ops.iter().map(decode).collect::<Vec<_>>(),

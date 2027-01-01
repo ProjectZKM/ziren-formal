@@ -1,0 +1,290 @@
+{
+ "AddSub": {
+  "entries": 132,
+  "sha256": "dfd3eb07b69ff1cbd9df45ebfdd9e3a5bf8eb7f27708885c956d89c5d7852249"
+ },
+ "AddSubImm": {
+  "entries": 130,
+  "sha256": "b2ffed1407f455129ea3d37968c8922f24896c85f5271db8ce645f22e47d539d"
+ },
+ "Bitwise": {
+  "entries": 58,
+  "sha256": "edd799f4761dd9fb3357236b96b294ef4758ff63d715fbf14bc25ea2f6ef95d8"
+ },
+ "BitwiseImm": {
+  "entries": 50,
+  "sha256": "fadaaf39dcafe0440b622b74010a38b3047c0d6f42cbb6beebae4526bd812427"
+ },
+ "Bls12381AddAssign": {
+  "entries": 74292,
+  "sha256": "730304c82b2fa8ac3edd9e510485443c233076d4ec0627b518e7e7d2d6f3ba7e"
+ },
+ "Bls12381Decompress": {
+  "entries": 51666,
+  "sha256": "df7f9c001a98e61884e9197b2166d7d5e322bf705b36ba31a5acc4cf74e6a023"
+ },
+ "Bls12381DoubleAssign": {
+  "entries": 90918,
+  "sha256": "42e231608dc1dea283586cbcab3201a357dda30e0f8233a62e877d322ff7dd49"
+ },
+ "Bls12381FpOpAssign": {
+  "entries": 12369,
+  "sha256": "e3686c99372ea24035ff28cefb4e057049d1a98c959eb4365c00d6834eed6782"
+ },
+ "Bls12831Fp2AddSubAssign": {
+  "entries": 15122,
+  "sha256": "d57a4cbf89694e827c1f12be0d5e84bd5276082660dc32ebd2bda25c02c49d62"
+ },
+ "Bls12831Fp2MulAssign": {
+  "entries": 53488,
+  "sha256": "a6679eed541b4ee310142aea63e024ece22c5da17849ec33e606e6531e9f7aad"
+ },
+ "Bn254AddAssign": {
+  "entries": 38128,
+  "sha256": "da35c8b038de075f8f3af761382ae319923f3536f5151a7c86c41784d61a9485"
+ },
+ "Bn254DoubleAssign": {
+  "entries": 46204,
+  "sha256": "a5f96a4660ab320b87fed9e34aca90e734606ad9ac541c8965fe6398c7efa369"
+ },
+ "Bn254Fp2AddSubAssign": {
+  "entries": 8646,
+  "sha256": "37f81d3ab216620e3101e476ebe4968ac4ac4543793e589bb870b156ea6c2d19"
+ },
+ "Bn254Fp2MulAssign": {
+  "entries": 27192,
+  "sha256": "de09455f9eb4d9178de80f1eec59352a28dc4e27e22c2258f2160a9bfd4adcb0"
+ },
+ "Bn254FpOpAssign": {
+  "entries": 6520,
+  "sha256": "d2c5735e0fea944d5fa572227a0d4c55587bbff11248ed4a88f060bb12f1d58b"
+ },
+ "Branch": {
+  "entries": 315,
+  "sha256": "dfef01b6b31c3ad266ccf491c34125d58fd8afe5ef93a73282ef15daa933e802"
+ },
+ "Byte": {
+  "entries": 1,
+  "sha256": "84b3d49d5a7915b4127926abf5110de6cabda4e00dfc54a76ffc462488dccb7a"
+ },
+ "CloClz": {
+  "entries": 565,
+  "sha256": "76537267b8b90cc5deb2954cf01570d51eda73ea48bf98abdcec06a9d4c19e29"
+ },
+ "DivRem": {
+  "entries": 1213,
+  "sha256": "2a7d61345f6b4b8f15b56ca6b48895c7b4dc4977234a9e44e6ecd274c4528a75"
+ },
+ "EdAddAssign": {
+  "entries": 34538,
+  "sha256": "6837511262ff79cb7dd438f7eea01292177ebfcd2487e91a047a80de03f3f47b"
+ },
+ "EdDecompress": {
+  "entries": 20668,
+  "sha256": "10a4622d3be89c8d5922d4afeb7188d0c793855a7cfa046cb2b18e52164f6050"
+ },
+ "Jump": {
+  "entries": 266,
+  "sha256": "32351af01382ae59216a7554c8daffe0476bf96f6255389e75c47d8a78c37802"
+ },
+ "KeccakSponge": {
+  "entries": 8042,
+  "sha256": "8b00c7b4357ad4652465fd566ee795248048719723939f8a3111a8b606ece11d"
+ },
+ "KeccakSpongeControl": {
+  "entries": 2978,
+  "sha256": "73cce44ae5f604527009088de5e5b095ad5e40bc4098b10f355bd37b4b52dfff"
+ },
+ "LoadNarrow": {
+  "entries": 326,
+  "sha256": "578e7c694e446d7639ed66db5555b8c2baae184fe60ba96f6cc243175a4c91b0"
+ },
+ "LoadWord": {
+  "entries": 221,
+  "sha256": "ede6928288b520561be88abc56736cc3985ae964047a053bbfbd13f3a567b001"
+ },
+ "Lt": {
+  "entries": 214,
+  "sha256": "fbc6f2f5ccdf2a56f422a487f6c7439392e0197758ec88ae684e692d66e7d3ae"
+ },
+ "LtImm": {
+  "entries": 212,
+  "sha256": "b954d4178115098a1c731110e0addd38267e4e87e30bb12242d9582beccb5d51"
+ },
+ "MemoryBump": {
+  "entries": 45,
+  "sha256": "df9fef96bc2dea325b8eb9222cd79dcc3b9b93c8ade7f781265d3cc009cf633d"
+ },
+ "MemoryGlobalFinalize": {
+  "entries": 90,
+  "sha256": "d984437de060dfa5eafdc33af88c31f57e4156e863d0db90298762d9410be054"
+ },
+ "MemoryGlobalInit": {
+  "entries": 115,
+  "sha256": "ee5c4d237723e125656a85694ac9e787fe64b48af8cab473f269f5e4d3db936b"
+ },
+ "MemoryImage": {
+  "entries": 6,
+  "sha256": "dd54f2f93858c8ad2307c473f53d2767a1b1e6ee70e9485241e5ddef90df5ded"
+ },
+ "MemoryLocal": {
+  "entries": 95,
+  "sha256": "13a5dbd497cd5768b2f3ad0db807608969db4728696078564a2fb29e3d3f4062"
+ },
+ "MemoryProgram": {
+  "entries": 35,
+  "sha256": "5a1301e2e47da9883428f0dda016da9cdc00bd77022f8c042839419797ef2643"
+ },
+ "MemoryUnaligned": {
+  "entries": 428,
+  "sha256": "43fd9603e053fd8164e8cc66bf6602128958966572a9d41519aff87e504b9ad7"
+ },
+ "MiscInstrs": {
+  "entries": 3552,
+  "sha256": "38ac2bba97a5704b44f8205cd6a318ef588c4f7e5bf3981af8fbc841aa14bb94"
+ },
+ "MovCond": {
+  "entries": 215,
+  "sha256": "46c6db0f05ecf30873f91bc44630027c03d6a1b7df9963b34b8c163fc84bdecf"
+ },
+ "Mul": {
+  "entries": 343,
+  "sha256": "f38353d075678542a95bc18347863448384d6b995f8cabef1b7e9ac9645eb5f7"
+ },
+ "Poseidon2Permute": {
+  "entries": 5206,
+  "sha256": "561503930d84e2fc3a8520fc9f655bf4df357defc0ec6de34f04c79596911577"
+ },
+ "Program": {
+  "entries": 1,
+  "sha256": "7d36f2ef26c59f4cc34e664a39d67c45d2b4772ce5d1e4dafe598b872f5cda26"
+ },
+ "Range": {
+  "entries": 1,
+  "sha256": "beb8c0f1c13cdf150cd1c0cbb5d2d8efecef356e1775094265776414095075d7"
+ },
+ "Secp256k1AddAssign": {
+  "entries": 26262,
+  "sha256": "9a73dc7c0915389c6a8150f878b2b1d56c16ee0a60561dd6601f2cb331e35a75"
+ },
+ "Secp256k1Decompress": {
+  "entries": 18623,
+  "sha256": "f23e47064613981e56bf3f72f1fd326ec20c83515ea8068626860c78eaba8ff2"
+ },
+ "Secp256k1DoubleAssign": {
+  "entries": 31970,
+  "sha256": "fa924da0d94db6ce9c015e0f131a513dbd8d04cf4da1914b64792fb445937aa2"
+ },
+ "Secp256r1AddAssign": {
+  "entries": 27999,
+  "sha256": "7d77b90c2f5beb27ffdfa7ba058840d2a06e9d7de01fe329dd1aaf7a31d2db4d"
+ },
+ "Secp256r1Decompress": {
+  "entries": 20150,
+  "sha256": "4163dd345f9afa570d45dc3be95b2219292df2916aaae035bda7bf48a43180e6"
+ },
+ "Secp256r1DoubleAssign": {
+  "entries": 34056,
+  "sha256": "a3d2eb06aba823b5b0f5f0857f8627830d76cd1c6276da33c3b856e7b35494f8"
+ },
+ "ShaCompress": {
+  "entries": 2622,
+  "sha256": "03cbe71ea05ec25e48d0c09b7b6d2bb24a053595a0d79095d81d64c0b8305db1"
+ },
+ "ShaCompressControl": {
+  "entries": 39,
+  "sha256": "02a46d0352cc6b88b01dfd04752c1d5823ffb8f3d1a640e046d9dc7cf4564a86"
+ },
+ "ShaExtend": {
+  "entries": 607,
+  "sha256": "db5fa7742dc58f4d9b399481d1a35ba8631b39fb48675912b18399646531f6ea"
+ },
+ "ShaExtendControl": {
+  "entries": 24,
+  "sha256": "a6553226bb36d789c4e8ecc32c4f90d545670c0b85e746cb56c5e3b95664df9c"
+ },
+ "ShiftLeft": {
+  "entries": 368,
+  "sha256": "03230ff858678433f7b828e27f026d79aa46db97645f2cfbb9d3ba10fb34f8e9"
+ },
+ "ShiftLeftImm": {
+  "entries": 235,
+  "sha256": "f53859774885e5e7ebf09843b709804dc100d46a755c3868f9849cf1ca57cfeb"
+ },
+ "ShiftRight": {
+  "entries": 480,
+  "sha256": "4f88bf621516ea77a72cd777f8a5f72b333305c4c25793395a86aa834461ca2f"
+ },
+ "ShiftRightImm": {
+  "entries": 478,
+  "sha256": "c05b6e32069e614fcc11fa32429627c9671b82ee9b3482e063eb82e7783348a2"
+ },
+ "StoreNarrow": {
+  "entries": 295,
+  "sha256": "0648ef4bc8099f7bdc9fafd6ab10e8f58b60183bb578420fcabe87c6230ddff8"
+ },
+ "StoreWord": {
+  "entries": 243,
+  "sha256": "0d0256e4497772be83ab1fb58a298edfd1efaf050fa0ff2274bb1260e992e06f"
+ },
+ "SysLinux": {
+  "entries": 1643,
+  "sha256": "137055e2dd695e4dd142e2a2096076e10709be6eaf082c7094aa4df40265d5ac"
+ },
+ "SyscallCore": {
+  "entries": 24,
+  "sha256": "85e3a8a53705c2ba5d138792275feb8d974e76dd95efac2f4334a907983428eb"
+ },
+ "SyscallInstrs": {
+  "entries": 772,
+  "sha256": "1155976e4fea61c886bcff4ad0c17fb0faacb7638657c2e1eb64d06795f5872b"
+ },
+ "SyscallPrecompile": {
+  "entries": 24,
+  "sha256": "85e3a8a53705c2ba5d138792275feb8d974e76dd95efac2f4334a907983428eb"
+ },
+ "U256AddSub": {
+  "entries": 1056,
+  "sha256": "d477216b4387938d39bd9e3c376b2bad5451ddb5c44f1af410ad42b8f1752a37"
+ },
+ "U256Bitwise": {
+  "entries": 782,
+  "sha256": "5d4b2e7f7c77e6a1ed0e8aed2edc4d493f79a41f0a2830c241ff98496873f59d"
+ },
+ "U256Compare": {
+  "entries": 1159,
+  "sha256": "7e9e9e804b44e3cd4de0ea08379f384e4b8aedb49373ebdca194d397e5431edd"
+ },
+ "U256Copy": {
+  "entries": 533,
+  "sha256": "3ca208e07e350ca13548078aaa53aa2e572f12e7d74effd2ee9c649b8b359b51"
+ },
+ "U256RevCopy": {
+  "entries": 533,
+  "sha256": "3ca208e07e350ca13548078aaa53aa2e572f12e7d74effd2ee9c649b8b359b51"
+ },
+ "U256Set": {
+  "entries": 272,
+  "sha256": "0413ddbff2c3c41272fee626ab93b05078514ea0f1674d56cd0d9a36de86cb0c"
+ },
+ "U256Shl": {
+  "entries": 2514,
+  "sha256": "70cbeb9c09401ac26ad6b9789515082f975c93b49a0e09ae6e1fcd36b5b35bca"
+ },
+ "U256Shr": {
+  "entries": 3099,
+  "sha256": "445ad98f0201c2476a93f7e92b4b2369fa5fd159cb5380ad794f2d7029ae7489"
+ },
+ "U256Swap": {
+  "entries": 533,
+  "sha256": "3ca208e07e350ca13548078aaa53aa2e572f12e7d74effd2ee9c649b8b359b51"
+ },
+ "U256XU2048Mul": {
+  "entries": 33984,
+  "sha256": "500e4c013cdd2924e44c3827fed56024c6ee6ca812d61cc20dd54c58adb242a2"
+ },
+ "Uint256MulMod": {
+  "entries": 6669,
+  "sha256": "488770bc53f07e379ba07ac84ed041c51de0de7f3586497b6eaa572e4a11d9f6"
+ }
+}
