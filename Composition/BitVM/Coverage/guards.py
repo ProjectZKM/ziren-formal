@@ -57,7 +57,10 @@ def compare_coverage(path, layout, row, table):
     check(len(expected) == 8 and synthetic == {"proceedWithdraw"}, "Unexpected rejection inventory")
     initial = sum(int(g["pass"]) > 0 for g in guards) + sum(int(g["fail"]) > 0 for g in guards)
     total = 2 * len(guards)
+    final = sum(int(g[field]) + int(g["added" + field.title()]) > 0
+                for g in guards for field in ("pass", "fail"))
+    check((initial, final, total) == (22, 30, 30), "Unexpected guard coverage")
     print(report, end="")
     print(f"Checked 336 ordinary cells and {len(expected)} first failures, "
-          f"{initial}/{total} to {initial + len(rejected)}/{total} guard outcomes")
+          f"{initial}/{total} to {final}/{total} guard outcomes")
     run_foundry(path, layout, row, expected)
