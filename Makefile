@@ -15,6 +15,15 @@ check-complete: build
 	lake build +Claims.Recursion +Claims.Programs +Claims.Shard
 	python3 Projects/Ziren/ZkmRecursionCircuit/extractor/complete.py
 
+.PHONY: check-hyperliquid-funding
+check: check-hyperliquid-funding
+ifneq ($(MAKECMDGOALS),check-hyperliquid-funding)
+check-hyperliquid-funding: build
+endif
+check-hyperliquid-funding:
+	lake build +Claims.HyperliquidFunding +Projects.Hyperliquid.Funding.Examples
+	lake env python3 Projects/Hyperliquid/Funding/check.py
+
 .PHONY: check-simulation-core
 check: check-simulation-core
 check-simulation-core: build
