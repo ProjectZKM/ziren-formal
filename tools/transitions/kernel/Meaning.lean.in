@@ -1,0 +1,80 @@
+/- The Boolean encoding evaluates the original SMT definitions. The independently
+   proved kernel statements are universally quantified over the declared integers.
+   The two instantiations below preserve the order and names of all arguments. -/
+namespace Meaning
+
+open Lib.SmtCodec
+
+private theorem xor_prop (x y : Bool) :
+    (x != y) = true ↔ ¬ (x = true ↔ y = true) := by
+  cases x <;> cases y <;> decide
+
+private theorem ite_prop (p : Prop) [Decidable p] (x y : Bool) :
+    (if p then x else y) = true ↔ (if p then x = true else y = true) := by
+  by_cases h : p <;> simp [h]
+
+private theorem mismatch (o₁ o₂ t₁ t₂ : Bool) :
+    ((o₁ != o₂) || (t₁ != t₂)) = !((o₁ == o₂) && (t₁ == t₂)) := by
+  cases o₁ <;> cases o₂ <;> cases t₁ <;> cases t₂ <;> rfl
+
+set_option maxHeartbeats 4000000
+
+namespace Goat
+
+/-- Opening and step membership agree for the entire supplied frame. -/
+def business (i : Valuation) : Bool :=
+  (q_initialFrame i == q_opening i) && (q_transition i == q_expected i)
+
+theorem correspondence (i : Valuation) : disagreement i = !business i :=
+  mismatch _ _ _ _
+
+theorem safe (i : Valuation) : disagreement i = false := by
+  apply Bool.eq_false_iff.mpr
+  simpa only [Ne, disagreement, q_initialFrame, q_transition, q_accepted, q_target, q_dest,
+    q_refObs_gatewaySats, q_refObs_operatorSats, q_refObs_pegin, q_refObs_supplySats,
+    q_refObs_withdrawal, q_refArg_entry, q_refArg_graph, q_opening, q_frame, q_expected,
+    Bool.and_eq_true, Bool.or_eq_true, xor_prop, ite_prop, decide_eq_true_eq, and_assoc,
+    or_assoc] using
+    (Kernel.goat_unsat (i "choice")
+      (i "preSource") (i "preAction") (i "preState") (i "preOk") (i "preTick")
+      (i "preArgName") (i "preObsName") (i "preArg_entry") (i "preArg_graph")
+      (i "preObs_gatewaySats") (i "preObs_operatorSats") (i "preObs_pegin")
+      (i "preObs_supplySats") (i "preObs_withdrawal")
+      (i "postSource") (i "postAction") (i "postState") (i "postOk") (i "postTick")
+      (i "postArgName") (i "postObsName") (i "postArg_entry") (i "postArg_graph")
+      (i "postObs_gatewaySats") (i "postObs_operatorSats") (i "postObs_pegin")
+      (i "postObs_supplySats") (i "postObs_withdrawal"))
+
+theorem business_true (i : Valuation) : business i = true := by
+  simpa [correspondence] using safe i
+
+end Goat
+
+namespace Metis
+
+/-- Opening and step membership agree for the entire supplied frame. -/
+def business (i : Valuation) : Bool :=
+  (q_initialFrame i == q_opening i) && (q_transition i == q_expected i)
+
+theorem correspondence (i : Valuation) : disagreement i = !business i :=
+  mismatch _ _ _ _
+
+theorem safe (i : Valuation) : disagreement i = false := by
+  apply Bool.eq_false_iff.mpr
+  simpa only [Ne, disagreement, q_initialFrame, q_transition, q_accepted, q_target, q_dest,
+    q_refObs_amount, q_refObs_cancelled, q_refObs_delivered, q_refObs_outstanding,
+    q_refObs_refunded, q_opening, q_frame, q_expected, Bool.and_eq_true, Bool.or_eq_true,
+    xor_prop, ite_prop, decide_eq_true_eq, and_assoc, or_assoc] using
+    (Kernel.metis_unsat (i "choice")
+      (i "preSource") (i "preAction") (i "preState") (i "preOk") (i "preTick")
+      (i "preArgName") (i "preObsName") (i "preObs_amount") (i "preObs_cancelled")
+      (i "preObs_delivered") (i "preObs_outstanding") (i "preObs_refunded")
+      (i "postSource") (i "postAction") (i "postState") (i "postOk") (i "postTick")
+      (i "postArgName") (i "postObsName") (i "postObs_amount") (i "postObs_cancelled")
+      (i "postObs_delivered") (i "postObs_outstanding") (i "postObs_refunded"))
+
+theorem business_true (i : Valuation) : business i = true := by
+  simpa [correspondence] using safe i
+
+end Metis
+end Meaning
