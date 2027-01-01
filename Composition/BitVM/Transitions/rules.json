@@ -1,0 +1,147 @@
+{
+  "id": "Goat",
+  "initial": 0,
+  "states": [
+    {
+      "name": "Ready",
+      "values": {
+        "withdrawal": 0,
+        "pegin": 2,
+        "gatewaySats": 10000,
+        "operatorSats": 100000000,
+        "supplySats": 101000000
+      }
+    },
+    {
+      "name": "Initialized",
+      "values": {
+        "withdrawal": 2,
+        "pegin": 4,
+        "gatewaySats": 1010000,
+        "operatorSats": 99000000,
+        "supplySats": 101000000
+      }
+    },
+    {
+      "name": "Canceled",
+      "values": {
+        "withdrawal": 3,
+        "pegin": 2,
+        "gatewaySats": 10000,
+        "operatorSats": 100000000,
+        "supplySats": 101000000
+      }
+    },
+    {
+      "name": "Processing",
+      "values": {
+        "withdrawal": 1,
+        "pegin": 4,
+        "gatewaySats": 10000,
+        "operatorSats": 99000000,
+        "supplySats": 100000000
+      }
+    }
+  ],
+  "actions": [
+    {
+      "name": "Init",
+      "args": {
+        "graph": 0,
+        "entry": 4
+      }
+    },
+    {
+      "name": "Cancel",
+      "args": {
+        "graph": 0,
+        "entry": 5
+      }
+    },
+    {
+      "name": "Proceed",
+      "args": {
+        "graph": 0,
+        "entry": 6
+      }
+    }
+  ],
+  "rows": [
+    [
+      0,
+      0,
+      true,
+      1
+    ],
+    [
+      0,
+      1,
+      false,
+      0
+    ],
+    [
+      0,
+      2,
+      false,
+      0
+    ],
+    [
+      1,
+      0,
+      false,
+      1
+    ],
+    [
+      1,
+      1,
+      true,
+      2
+    ],
+    [
+      1,
+      2,
+      true,
+      3
+    ],
+    [
+      2,
+      0,
+      true,
+      1
+    ],
+    [
+      2,
+      1,
+      false,
+      2
+    ],
+    [
+      2,
+      2,
+      false,
+      2
+    ],
+    [
+      3,
+      0,
+      false,
+      3
+    ],
+    [
+      3,
+      1,
+      false,
+      3
+    ],
+    [
+      3,
+      2,
+      false,
+      3
+    ]
+  ],
+  "mutate": [
+    1,
+    2
+  ]
+}
