@@ -98,6 +98,29 @@ class ProjectCLI(unittest.TestCase):
         names = {p["id"] for p in self.call("properties", "--status", "unverified")["properties"]}
         self.assertEqual(names, set(self.report["properties"]))
 
+    def test_source_and_model_traces(self):
+        cases = [
+            ("source", "GOATNetwork/bitvm-node:crates/goat/src/transactions/take1.rs#L85",
+             {"goat-principal"}, 1),
+            ("source", "spec/protocol/bridge.json", {"metis-principal", "metis-settlement"}, 4),
+            ("model", "Projects/Hyperliquid/Rules/Model.lean",
+             {"hyperliquid-margin", "hyperliquid-liquidation"}, 2),
+        ]
+        for kind, target, ids, count in cases:
+            data = self.call("trace", "--"+kind, target)
+            self.assertEqual(len(data["matches"]), count)
+            self.assertEqual({p["id"] for p in data["properties"]}, ids)
+            self.assertTrue(data["evidence"])
+            self.assertTrue(all(set(e["properties"]) <= ids for e in data["evidence"]))
+            self.assertTrue(all(e["status"] == "passed" for e in data["evidence"]))
+            self.assertIn("->", self.call("trace", "--"+kind, target, as_json=False))
+        self.call("trace", "--model", "src/Gateway.sol", code=2)
+        self.call("trace", "--source", "Unknown/owner:src/Gateway.sol", code=2)
+        self.path.unlink()
+        data = self.call("trace", "--source", "src/Gateway.sol")
+        self.assertEqual(len(data["properties"]), 2)
+        self.assertTrue(all(p["status"] == "unverified" for p in data["properties"]))
+
     def test_certificate_and_input_trace(self):
         certs = self.call("evidence", "--type", "certificate")["evidence"]
         want = {r["certificate"]["proof_sha256"] for r in self.report["entries"] if r["kind"] == "normal"}

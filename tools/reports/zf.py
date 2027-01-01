@@ -3,9 +3,10 @@ import argparse
 import json
 from pathlib import Path
 
-from . import contract as c, evidence as ev, properties
+from . import contract as c, evidence as ev, paths, properties
 
 TYPES = ("certificate", "query", "theorem", "solver", "counterexample")
+SELECTORS = (*TYPES, "evidence", "source", "model")
 STATES = ("pending", "passed", "failed", "stale", "unverified")
 
 
@@ -84,8 +85,16 @@ def run(args):
                                 and (not args.status or p["status"] == args.status)]
         return result
     if args.command == "trace":
-        kind = next(k for k in (*TYPES, "evidence") if getattr(args, k))
+        kind = next(k for k in SELECTORS if getattr(args, k))
         uid = getattr(args, kind)
+        if kind in ("source", "model"):
+            matches = paths.trace(props, kind, uid)
+            c.require(matches, f"No registered {kind} for {uid}. Coverage is unknown.")
+            ids = {m["property"] for m in matches}
+            result["matches"] = matches
+            result["properties"] = [props[k] for k in sorted(ids)]
+            result["evidence"] = [a for a in artifacts if ids.intersection(a["properties"])]
+            return result
         hits = [a for a in artifacts if (kind == "evidence" or a["type"] == kind)
                 and uid in (a["id"], a.get("input_sha256"))]
         c.require(hits, f"Unknown {kind} {uid}")
@@ -105,6 +114,9 @@ def display(data, detailed):
         print("Revision", data["revision"])
     for problem in data.get("problems", []):
         print(problem)
+    for m in data.get("matches", []):
+        version = m["revision"] or ("sha256=" + m["sha256"])
+        print(m["kind"], m["repository"], version, m["path"], "->", m["property"], m["reason"])
     for p in data.get("projects", []):
         print(p["id"], p["label"], f"({p['property_count']} properties)")
     for p in data.get("properties", []):
@@ -135,7 +147,7 @@ def main():
         listing.add_argument("--status", choices=STATES)
     listing.add_argument("--type", choices=TYPES)
     trace = commands.add_parser("trace", parents=[common]).add_mutually_exclusive_group(required=True)
-    for kind in (*TYPES, "evidence"):
+    for kind in SELECTORS:
         trace.add_argument("--"+kind)
     args = parser.parse_args(namespace=argparse.Namespace(root=ev.ROOT, json=False))
     try:
