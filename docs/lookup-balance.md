@@ -141,6 +141,8 @@ message is a kind and a list of values, and its fingerprint reads a missing valu
   are the balance premises of the Byte bus and of the register history of the
   [Lookup component](../Projects/Ziren/ZkmCoreMachine/Lookup/README.md), and `supported_checked`,
   `predecessor_checked` and `register_words_checked` are its theorems with the check in place of balance.
+  `fields_checked` is the same premise for messages of field elements, and `program_checked` is the Program
+  lookup of the [step theorems](../Projects/Ziren/ZkmCoreMachine/Step/README.md) from the check.
   [`balance_order`](../Claims/Balance.lean) lets the entries of the shard be listed in any order.
 
 `make check-core-balance` runs the probe, compares the table and the digests of eleven source texts of the model,
@@ -168,6 +170,7 @@ and requires [seventeen changes](../Projects/Ziren/ZkmCoreMachine/Balance/negati
   the challenge derived from the hash chain over all global rounds is checked by the recursion and is not modelled.
   The count of global lookups against the characteristic is not modelled either.
 - **Other buses.** The composition is proved for the memory bus of the recursion machine and for the Byte and
-  register theorems of the core machine. The other row theorems of the core machine, among them the Program, State,
+  register theorems of the core machine. `program_checked` gives the Program lookup from the check, and the step
+  theorems are not restated with it. The other row theorems of the core machine, among them the State,
   Syscall and cross-shard Memory relations, still take balance or a matched edge as a premise. The core theorems
   state balance for their messages but no row theorem uses it yet.
