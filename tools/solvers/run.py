@@ -41,7 +41,14 @@ def main():
     parser.add_argument("--memory", type=int, default=1024)
     parser.add_argument("--bridges", action="store_true", help="Require GOAT and Metis transition exports")
     parser.add_argument("--rules-root", type=Path, default=ROOT)
+    parser.add_argument("--bounded", action="store_true", help="Also require TLC and Apalache")
+    parser.add_argument("--native", action="store_true", help="Replay bounded counterexamples with Foundry")
+    parser.add_argument("--bounded-timeout", type=int, default=90)
     args = parser.parse_args()
+    if args.native and not args.bounded:
+        parser.error("--native needs --bounded")
+    if args.bounded:
+        args.bridges = True
     results = []
     for project, cases, replay in tasks(args):
         for case in cases:
@@ -52,8 +59,12 @@ def main():
     if not results:
         raise SystemExit("No tasks")
     (args.out/"linear.json").write_text(json.dumps(results, indent=2)+"\n")
+    if args.bounded:
+        from suite import run_suite
+        results.extend(run_suite(bridge_inputs(args.rules_root), args.out, args.bounded_timeout, args.native))
+    (args.out/"results.json").write_text(json.dumps(results, indent=2)+"\n")
     if not all(r["ok"] for r in results):
-        raise SystemExit("Unconfirmed obligations. Inspect linear.json.")
+        raise SystemExit("Unconfirmed obligations. Inspect results.json.")
     print(f"PASS {len(results)} checks, {sum(r['replayed'] is True for r in results)} reproduced witnesses")
 
 
