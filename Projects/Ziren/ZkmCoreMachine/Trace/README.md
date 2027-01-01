@@ -186,5 +186,7 @@ the extractor and trace the programs and 18 minutes for Lean.
 - The comparison says nothing about the balance of a bus across rows, the
   LogUp argument or the soundness of the determinism proofs.
 
-The default row target also runs the [complete ShaCompress checks](FULL.md)
-and audits the concrete projection regressions in the Lean kernel.
+The default row target also checks [ShaCompress](FULL.md) and
+[Jump and MemoryBump](MACHINE.md) with local lookups. It audits the concrete
+projection regressions in the Lean kernel. The Jump and MemoryBump check
+requires the default cap, seed and mutation count, and both chips.

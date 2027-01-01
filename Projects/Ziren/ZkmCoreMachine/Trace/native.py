@@ -289,6 +289,9 @@ def check(stage, args):
         if (args.cap, args.mutations, args.seed) != (192, 256, 20261231):
             check_full.append("--any-corpus")
         subprocess.run(check_full, check=True)
+    if (not args.module and {"Jump", "MemoryBump"}.issubset(chips)
+            and (args.cap, args.mutations, args.seed) == (192, 256, 20261231)):
+        subprocess.run([sys.executable, HERE / "machine_full.py", "--stage", stage], check=True)
 
 
 if __name__ == "__main__":
