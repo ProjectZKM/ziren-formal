@@ -56,24 +56,30 @@ def projects(page, reports, output=None):
         assert json.loads(download.value.path().read_text()) == report
         if output:
             page.screenshot(path=output / f"{key}.png")
-        props = report["evidence"]["properties"]["data"]["items"]
-        page.locator("main tbody a").first.click()
-        group = props[0]["group"]
-        expect(page.locator("article")).to_have_count(sum(r["group"] == group for r in props))
-        page.get_by_text("All modules", exact=True).click()
-        expect(page.locator("article")).to_have_count(len(props))
+        evidence = report["evidence"].get("properties")
+        if evidence and evidence["data"]:
+            props = evidence["data"]["items"]
+            page.locator("main tbody a").first.click()
+            group = props[0]["group"]
+            expect(page.locator("article")).to_have_count(sum(r["group"] == group for r in props))
+            page.get_by_text("All modules", exact=True).click()
+            expect(page.locator("article")).to_have_count(len(props))
+        else:
+            assert report["reported_revision"] is None
+            expect(page.locator("main")).to_contain_text("Unknown")
+        status = "available" if report["reported_revision"] else "unverified"
         page.locator(f'nav a[href="#p/{key}/evidence"]').click()
-        expect(page.locator("main")).to_contain_text("available")
+        expect(page.locator("main")).to_contain_text(status)
         page.reload()
         expect(selector).to_have_value(key)
-        expect(page.locator("main")).to_contain_text("available")
+        expect(page.locator("main")).to_contain_text(status)
         page.locator(f'nav a[href="#p/{key}/sources"]').click()
         for sources in report["sources"].values():
             for pin in sources.values():
                 expect(page.locator("main")).to_contain_text(pin[:9])
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), page.url
         page.go_back()
-        expect(page.locator("main")).to_contain_text("available")
+        expect(page.locator("main")).to_contain_text(status)
     selector.select_option("goat")
     expect(page.locator("h1")).to_have_text("Verification overview")
 
