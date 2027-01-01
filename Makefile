@@ -168,8 +168,15 @@ check-contract-proofs:
 check-contracts:
 	lake env python3 Projects/BitVML2Contracts/check.py
 
+.PHONY: dashboard check-dashboard
+dashboard:
+	python3 tools/dashboard/build.py
+
+check-dashboard:
+	python3 tools/dashboard/test_build.py
+
 .PHONY: check-coverage check-vm-gate check-all
-check-coverage:
+check-coverage: check-dashboard
 	python3 tools/check_targets.py
 	python3 tools/test_sources.py
 	python3 Projects/BitcoinStarkVerifier/WhirGc/extractor/test_tape_models.py
