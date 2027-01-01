@@ -100,12 +100,13 @@ relevant. The stacked layer is `Stacked` (`Projects/Ziren/ZkmRecursionCircuit/Sp
 Its checker proof is `Projects/Ziren/ZkmRecursionCircuit/Proofs/Stack.lean`. The jagged
 reduction is specified in `Projects/Ziren/ZkmRecursionCircuit/Spec/Reduction.lean` and composed
 over the recursion tree in `Composition/Ziren/Jagged.lean` (`jagged_tree`). These files prove
-that the circuit checks the specified equations. Neither layer has a soundness proof on either
-side. **Gap.** `Stacked` reads the batch openings at the first `height` coordinates and combines
+that the circuit checks the specified equations. ArkLib has no soundness proof for either layer.
+This repository has a counting bound for the jagged reduction (section 12) and for the
+randomized step of the stacked layer (section 10). **Gap.** `Stacked` reads the batch openings at the first `height` coordinates and combines
 the stripe values multilinearly at the remaining coordinates. It also multiplies the claim by
 `Π (1 - e)` over the extra sampled coordinates `e`. The jagged reduction is a sum-check against a
 branching-program evaluation. ArkLib's `ProofSystem/Sumcheck` could serve as a base, but only
-under ArkLib's toolchain.
+under ArkLib's toolchain. Section 12 proves the reduction natively instead.
 
 ## 8. Toolchain
 
@@ -160,11 +161,11 @@ functions. They say nothing about Fiat–Shamir with Poseidon2, Merkle binding, 
 
 | Gap | Status | Theorem | Bound |
 |---|---|---|---|
-| Sum-check rounds (`RoundEquations`) | **proved** for any honest decomposition of degree `d`. Deriving that decomposition from a concrete polynomial is not proved | `Formal.sumcheck_sound`, `Formal.sumcheck_quintic_sound` (`Composition/Ziren/Soundness/Sumcheck.lean`) | `#accepting ≤ (n+1)·d·|F|^n`. Over `|F| = p^5` with ≤ 32 rounds of degree 2: `< 2^-148` |
+| Sum-check rounds (`RoundEquations`) | **proved** for any honest decomposition of degree `d`. `Formal.sumcheck_function_sound` (`Soundness/Cube.lean`) derives the decomposition from any function of degree at most `d` in each coordinate | `Formal.sumcheck_sound`, `Formal.sumcheck_quintic_sound` (`Composition/Ziren/Soundness/Sumcheck.lean`) | `#accepting ≤ (n+1)·d·|F|^n`. Over `|F| = p^5` with ≤ 32 rounds of degree 2: `< 2^-148` |
 | Stacked layer (`Stacked`, `Spec/Stack.lean:22-30`) | **partly proved**. The randomized step is proved. The identity `multilinear padded batch = V·Π(1-e)` for a correct batch opening and a zero-padded stack is the hypothesis `truth` and is not derived. The batch opening is the WHIR opening | `Formal.stacked_sound`, `Formal.stacked_deterministic` (`Composition/Ziren/Soundness/Stack.lean`) | `#accepting extra vectors ≤ k·|F|^(k-1)` for `k` extra coordinates. With `k = 0` the check is deterministic |
 | Multilinear OOD sampling (section 1) | **proved**: the collision bound ArkLib's `OutOfDomainSample.CollisionBound` would need for Ziren's sampling. The list size `L` is an input, and building the ArkLib instance needs the ArkLib build | `Formal.multilinear_agree`, `Formal.ood_collision`, `Formal.ood_collision_quintic_sound` (`Composition/Ziren/Soundness/Ood.lean`) | `≤ m·|F|^(m-1)` per pair, `≤ C(L,2)·(m·|F|^(m-1))^s` over `s` samples. Over `p^5` with `m ≤ 32`: `C(L,2)·2^(-149 s)` |
 | Lambda batching of stripes (section 1, first round) | **partly proved**: the algebraic step. The proximity-gap (correlated-agreement) step for committed words is **open** | `Formal.lambda_batching` (`Composition/Ziren/Soundness/Lambda.lean`) | `≤ #stripes - 1` values of `lambda` |
-| Jagged outer sum-check | **open**. `Formal.sumcheck_sound` applies once the branching-program evaluation provides honest round messages and the final value. That correspondence is not proved | none | none |
+| Jagged reduction (section 12) | **proved** above the stacked opening: indicator, batching, both sum-checks and their composition. The stacked opening, the column layout and Fiat–Shamir are premises | `Formal.jagged_indicator`, `Formal.jagged_batching`, `Formal.jagged_reduction_sound`, `Formal.jagged_verifier_sound` (`Composition/Ziren/Soundness/{Branching,Cube,Jagged,Reduction}.lean`) | `#accepting·|F| ≤ (κ + 2m + 4n)·|F|^(κ+m+2n)` for `κ` column variables, `m` stacked variables and `n`-bit prefix sums |
 | Event order, weights, domains | **no new proof**. Sections 1-3 and 9 are unchanged | | |
 | Sponge, Merkle, grinding | **open**. See section 11 | | |
 
@@ -189,3 +190,93 @@ Poseidon2. Restate the round-by-round bounds of section 10 as errors of challeng
 prove a chain lemma: each squeezed challenge is uniform given the transcript unless a capacity
 collision occurs. Merkle root hits and collisions are charged in the same game, and each grinding
 node takes `2^-bits` per call. This is several thousand lines in leanPCS. It is not attempted here.
+
+## 12. The jagged reduction
+
+### What the verifier does
+
+Sources at the pin: `crates/recursion/circuit/src/recursive_jagged_pcs.rs`
+(`reduce_evaluations`, lines 200-375), `jagged_eval.rs` (lines 146-210),
+`jagged_eval_primitives.rs` (branching program and prefix-sum weight), `sumcheck.rs`, and the
+host side in `crates/pcs/src/jagged*.rs`. The paper describes the same protocol in
+`docs/paper/sections/05_pcs.tex`.
+
+* **Layout.** There are `K` columns. Column `k` has height `h_k`, at most the row cube
+  `2^(4 + ℓ)` where the row point has one skip coordinate (16 values) and `ℓ` ordinary
+  coordinates. The prefix sums are `t_0 = 0`, `t_(k+1) = t_k + h_k`. The stacked table `Q` is
+  the concatenation of the columns, so column `k` occupies the indices `t_k ≤ B < t_(k+1)`. `Q`
+  has `2^m` entries. Rounds are committed separately in stripes of `2^21` entries, and each
+  round is filled with zero padding columns. The verifier receives the prefix sums as bit
+  lists of one length `n`.
+* **Incoming claims.** One value `y_k` per column, with zero for a padding column:
+  `y_k = Σ_(r < h_k) ψ(r) · Q[t_k + r]`. Here `ψ(r) = L_(r mod 16)(z_0) · eq(z_hi, r / 16)` is
+  the row weight after the univariate skip (`rowWeight`).
+* **Batching.** The verifier samples a column point `z_col` of `κ = ⌈log2 K⌉` coordinates and
+  forms `T = Σ_k eq(k, z_col) · y_k`.
+* **First sum-check.** `m` rounds of degree 2 for `T = Σ_B Q[B] · W[B]`, where
+  `W[B] = Σ_k eq(k, z_col) · [t_k ≤ B < t_(k+1)] · ψ(B - t_k)`. It ends at a point `z` with
+  the check `value = v_Q · v_W`. The prover supplies `v_W`. The stacked opening supplies `v_Q`.
+* **Second sum-check.** `2n` rounds of degree 2 for
+  `v_W = Σ_(c,d ∈ {0,1}^n) (Σ_k eq(k, z_col) · eq((d,c), (t_(k+1), t_k))) · BP(z_row, z, c, d)`.
+  It ends at `ρ` with the product of the prefix-sum weight at `ρ` and the branching-program
+  evaluation at `ρ`. The branching program has width 4. It reads one bit of the row index `a`,
+  of the stacked index `b`, of the start `c` and of the end `d` per layer, and accepts when
+  `a + c = b` and `b < d`.
+* **Outgoing claim.** `Q̃(z) = v_Q`, passed to the stacked layer and from there to WHIR.
+
+### What is proved
+
+All statements are in `Composition/Ziren/Soundness/` and count challenge vectors for an
+arbitrary field. They use Mathlib only.
+
+1. **Indicator** (`Branching.lean`, `Formal.jagged_indicator_pairs`, `Formal.jagged_indicator`).
+   For Boolean `c`, `d` the evaluation `Spec.Ziren.Jagged.evaluation` at `(z_row, z, c, d)`
+   equals `Σ_(A,B) ψ(A) · eq(z, B) · [A + c = B ∧ B < d]`. For a column with `c ≤ d`,
+   `d - c ≤ 2^|z_row|` and `d ≤ 2^|z|` this is the multilinear extension at `z` of the table
+   that holds `ψ(B - c)` on `c ≤ B < d` and zero elsewhere. The evaluation is also affine in
+   each coordinate of `c` and `d` (`evaluation_set_cur`, `evaluation_set_next`).
+2. **Batching** (`Jagged.lean`, `Formal.jagged_batching`). If one claim differs from the true
+   column evaluation, the batched values agree for at most `κ·|F|^(κ-1)` column points.
+3. **Sum-check with derived messages** (`Cube.lean`, `Formal.coordinate_degree_zeros`,
+   `Formal.sumcheck_function_sound`). For a function of degree at most `d` in each of `N`
+   coordinates, a wrong claimed sum passes on at most `N·d·|F|^(N-1)` challenge vectors. A
+   prover message may depend on every challenge except the one of its own round.
+4. **Composition** (`Jagged.lean`, `Formal.jagged_reduction_sound`). Fix `Q`, the layout and
+   claims of which one is wrong. For every prover, the challenges `(z_col, z, ρ)` on which
+   both sum-checks pass with `v_Q = Q̃(z)` number at most
+   `(κ + 2m + 4n)·|F|^(κ+m+2n-1)`. The proof splits acceptance into three events: the batched
+   claim is accidentally true, the first sum-check ends in a true product although its claim is
+   false, and the second sum-check passes with a false `v_W`.
+5. **The extracted equations** (`Reduction.lean`, `Formal.jagged_verifier_sound`). The same
+   bound for `Spec.Ziren.Jagged.Inner`, the equations that `Formal.jagged_inner` shows the
+   recursive verifier model to check. The proof identifies `Logup.multilinear` with the
+   extension by index, the prefix polynomial with the prefix-sum weight, and the two point
+   orders.
+
+### Premises of item 5
+
+* `opened`: the predicate `stacked point value` implies `value = Q̃(point)` for one fixed table
+  `Q`. This stands for the soundness of the stacked layer and the WHIR opening and for the
+  binding of the commitment. None of these is proved (sections 1-6, 10).
+* `geo` (`Geometry`): the prefix sums are Boolean lists of length `n ≤ max(|z_row|, m) + 1`,
+  increasing, with heights at most the row cube and the last prefix sum at most `2^m`. The
+  theorem takes the bits as Boolean lists. `Inner` states that they are Boolean only for the
+  chip path. The recursive verifier checks field-level facts about heights and areas
+  (`Spec/Opening.lean` `ChecksOpening`, `Proofs/Heights.lean`, `Proofs/Area.lean`). The
+  passage from those checks to `geo`, which needs no-overflow arguments in KoalaBear, is not
+  proved. That the heights are the ones fixed by the statement being verified is also a
+  premise.
+* `Transcript` and `Prover.Fair`: the proof is a function of uniform challenges, each
+  sum-check message has at most three coefficients and does not depend on the challenge of its
+  own round. This is the interactive protocol. Fiat–Shamir is not covered. The coefficient
+  count is not part of `RoundEquations`. In the circuit it is fixed by the shape of the proof.
+* `wrong`: some claim differs from the evaluation of its column of `Q`. Claims of padding
+  columns are zero in `entries`, so the statement covers a `Q` that is not zero on a padding
+  column.
+
+### Not covered
+
+The masked (zero-knowledge) variant with the extra challenge `rho`, the row-count and padding
+checks themselves, and the number of rounds as a function of the configuration. The bound is
+stated for `m` and `n` as they occur in the transcript.
+

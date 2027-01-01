@@ -4,7 +4,7 @@ public import Composition.Ziren.Soundness.Sumcheck
 public import Composition.Ziren.Soundness.Stack
 public import Composition.Ziren.Soundness.Ood
 public import Composition.Ziren.Soundness.Lambda
-public import Composition.Ziren.Soundness.Jagged
+public import Composition.Ziren.Soundness.Reduction
 
 open Spec.Ziren Spec.Ziren.Jagged Composition.Ziren.Soundness Finset
 
@@ -128,5 +128,21 @@ public theorem jagged_reduction_sound {ω : F} {rowR : List F} {bd : ℕ → Lis
     #{c | Accepts ω rowR bd K Q y P c} * Fintype.card F ≤
       (κ + 2 * m + 2 * (n + n)) * Fintype.card F ^ (κ + m + (n + n)) :=
   jagged_count geo hK hm hn Q y P fair wrong
+
+omit [DecidableEq F] in
+open scoped Classical in
+public theorem jagged_verifier_sound {κ m n : ℕ} (cast : Base →+* F) (chip : Bool) (ω : F)
+    (stacked : List F → F → Prop) (row : List F) (rs : List (Columns F))
+    (bits : List (List Bool))
+    (geo : Geometry row.reverse (fun k => bits.getD k []) (entries rs).length n m)
+    (Q : ℕ → F) (P : Prover κ m n F) (fair : P.Fair)
+    (p : (Fin κ → F) × (Fin m → F) × (Fin (n + n) → F) → Reduction F) (tr : Transcript P p)
+    (opened : ∀ c, stacked (p c).outer.point (p c).expected →
+      (p c).expected = mle Q (p c).outer.point)
+    (wrong : ∃ k, k < (entries rs).length ∧
+      (entries rs).getD k 0 ≠ colEval ω row.reverse (fun k => bits.getD k []) Q k) :
+    #{c | Inner cast chip ω (bitRows bits) stacked row rs (p c)} * Fintype.card F ≤
+      (κ + 2 * m + 2 * (n + n)) * Fintype.card F ^ (κ + m + (n + n)) :=
+  inner_count cast chip ω stacked row rs bits geo Q P fair p tr opened wrong
 
 end Formal

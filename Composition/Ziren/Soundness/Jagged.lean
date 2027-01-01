@@ -479,4 +479,16 @@ theorem jagged_count [Fintype F] {κ m n : ℕ} (geo : Geometry rowR bd K n m) (
     _ = (κ + 2 * m + 2 * (n + n)) * q ^ (κ + m + (n + n)) := by
         rw [pw κ, pw m, pw (n + n), pow_add, pow_add]; ring
 
+/-- The layout premises are satisfiable: one column of height one. -/
+example : Geometry ([0, 0, 0, 0] : List ℚ) (fun k => if k = 0 then [false] else [true]) 1 1 1 where
+  row := by simp
+  len := fun k hk => by split <;> rfl
+  bits := by simp
+  order := fun k hk => by obtain rfl : k = 0 := by omega
+                          decide
+  height := fun k hk => by obtain rfl : k = 0 := by omega
+                           decide
+  fits := fun k hk => by obtain rfl : k = 0 := by omega
+                         decide
+
 end Composition.Ziren.Soundness
