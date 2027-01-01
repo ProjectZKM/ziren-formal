@@ -1,0 +1,309 @@
+//! End-to-end costs are advisory only. Every route must still check the same outputs.
+use super::{ms, Res, Timing};
+#[cfg(any(test, feature = "cuda"))]
+use std::fs;
+use std::{path::Path, time::Instant};
+use zf_trace::air::{self, Chip};
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Mode {
+    Cpu,
+    Cuda,
+    Auto,
+    Both,
+}
+
+impl Mode {
+    pub fn parse(s: &str) -> Res<Self> {
+        match s {
+            "cpu" => Ok(Self::Cpu),
+            "cuda" => Ok(Self::Cuda),
+            "auto" => Ok(Self::Auto),
+            "both" => Ok(Self::Both),
+            _ => Err("expected cpu, cuda, auto or both".into()),
+        }
+    }
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Cpu => "cpu",
+            Self::Cuda => "cuda",
+            Self::Auto => "auto",
+            Self::Both => "both",
+        }
+    }
+}
+
+#[derive(Debug)]
+struct Cost {
+    chip: Chip,
+    rows: usize,
+    cpu_ns: u64,
+    gpu_ns: u64,
+}
+
+#[derive(Default)]
+pub struct Profile(Vec<Cost>);
+impl Profile {
+    pub fn parse(text: &str, workers: usize) -> Res<Self> {
+        let mut lines = text.lines();
+        if lines.next() != Some(&format!("zf-row-cost-v1 {workers}")) {
+            return Err("invalid cost profile version or CPU workers".into());
+        }
+        let mut costs = Vec::<Cost>::new();
+        for line in lines {
+            let parts: Vec<_> = line.split_whitespace().collect();
+            let [name, n, c, g] = parts.as_slice() else {
+                return Err("malformed cost sample".into());
+            };
+            let chip = match *name {
+                "ShaExtend" => Chip::ShaExtend,
+                "ShaCompress" => Chip::ShaCompress,
+                _ => return Err("unknown profile chip".into()),
+            };
+            let (rows, cpu_ns, gpu_ns) = (n.parse()?, c.parse()?, g.parse()?);
+            if !(1..=65536).contains(&rows)
+                || cpu_ns == 0
+                || gpu_ns == 0
+                || costs.iter().any(|x| x.chip == chip && x.rows == rows)
+            {
+                return Err("invalid or duplicate cost sample".into());
+            }
+            costs.push(Cost {
+                chip,
+                rows,
+                cpu_ns,
+                gpu_ns,
+            });
+        }
+        if costs.is_empty() {
+            return Err("empty cost profile".into());
+        }
+        Ok(Self(costs))
+    }
+    fn prefer(&self, chip: Chip, rows: usize) -> (bool, &'static str) {
+        // Avoid extrapolation beyond measured sizes. Within a bucket, require
+        // a 5% margin over the CPU, including both transfers and comparison.
+        let near = self
+            .0
+            .iter()
+            .filter(|c| c.chip == chip && c.rows <= rows && rows < c.rows * 2)
+            .max_by_key(|c| c.rows);
+        match near {
+            None => (false, "no_sample"),
+            Some(c) if (c.gpu_ns as u128) * 100 < (c.cpu_ns as u128) * 95 => {
+                (true, "measured_cuda")
+            }
+            _ => (false, "cpu_or_tie"),
+        }
+    }
+}
+
+pub struct Backend {
+    pub mode: Mode,
+    pub workers: usize,
+    profile: Profile,
+    unavailable: bool,
+    #[cfg(feature = "cuda")]
+    gpu: Option<zf_trace::cuda::Device>,
+}
+
+pub struct Outcome {
+    pub values: Vec<u32>,
+    pub cpu: Option<Vec<u32>>,
+    pub time: Timing,
+    pub selected: &'static str,
+    pub reason: &'static str,
+}
+
+impl Backend {
+    pub fn open(mode: Mode, workers: usize, profile: Profile) -> Res<Self> {
+        if !(1..=256).contains(&workers) {
+            return Err("invalid thread count".into());
+        }
+        let mut s = Self {
+            mode,
+            workers,
+            profile,
+            unavailable: false,
+            #[cfg(feature = "cuda")]
+            gpu: None,
+        };
+        if matches!(mode, Mode::Cuda | Mode::Both) {
+            s.initialize()?;
+        }
+        Ok(s)
+    }
+    fn initialize(&mut self) -> Res<()> {
+        #[cfg(feature = "cuda")]
+        {
+            if self.gpu.is_none() {
+                self.gpu = Some(zf_trace::cuda::Device::new(0)?);
+            }
+            Ok(())
+        }
+        #[cfg(not(feature = "cuda"))]
+        Err("CUDA unavailable: rebuild with --features cuda".into())
+    }
+    pub fn label(&self) -> String {
+        if self.mode == Mode::Cpu {
+            format!("cpu-{}", self.workers)
+        } else {
+            self.mode.name().to_string()
+        }
+    }
+    pub fn evaluate(&mut self, chip: Chip, rows: &[u32], dir: &Path) -> Res<Outcome> {
+        let t = Instant::now();
+        let (mut use_gpu, mut reason) = match self.mode {
+            Mode::Cpu => (false, "explicit"),
+            Mode::Cuda | Mode::Both => (true, "explicit"),
+            Mode::Auto => self.profile.prefer(chip, rows.len() / chip.layout().width),
+        };
+        if self.mode == Mode::Auto && use_gpu {
+            if !self.unavailable {
+                if let Err(e) = self.initialize() {
+                    eprintln!("CUDA unavailable during initialization: {e}");
+                    self.unavailable = true;
+                }
+            }
+            if self.unavailable {
+                use_gpu = false;
+                reason = "cuda_unavailable";
+            }
+        }
+        if !use_gpu {
+            let values = air::evaluate(chip, rows, self.workers)?;
+            return Ok(Outcome {
+                values,
+                cpu: None,
+                selected: "cpu",
+                reason,
+                time: Timing {
+                    wall: ms(t),
+                    ..Default::default()
+                },
+            });
+        }
+        #[cfg(feature = "cuda")]
+        {
+            let (values, cost) = self
+                .gpu
+                .as_mut()
+                .ok_or("CUDA device missing")?
+                .evaluate(chip, rows)?;
+            let cpu = if self.mode == Mode::Both {
+                let cpu = air::evaluate(chip, rows, self.workers)?;
+                compare(chip, rows, &cpu, &values, dir)?;
+                Some(cpu)
+            } else {
+                None
+            };
+            let selected = if cpu.is_some() { "both" } else { "cuda" };
+            Ok(Outcome {
+                values,
+                cpu,
+                selected,
+                reason,
+                time: Timing {
+                    wall: ms(t),
+                    upload: cost.upload_ms,
+                    kernel: cost.kernel_ms,
+                    download: cost.download_ms,
+                },
+            })
+        }
+        #[cfg(not(feature = "cuda"))]
+        {
+            let _ = dir;
+            Err("CUDA backend not built".into())
+        }
+    }
+}
+
+#[cfg(any(test, feature = "cuda"))]
+fn compare(chip: Chip, input: &[u32], cpu: &[u32], gpu: &[u32], dir: &Path) -> Res<()> {
+    let layout = chip.layout();
+    let n = air::validate(chip, input)?;
+    if cpu.len() != n || gpu.len() != n {
+        return Err("backend result length mismatch".into());
+    }
+    if let Some(i) = cpu.iter().zip(gpu).position(|(a, b)| a != b) {
+        let r = i / layout.output_width;
+        let at = r * layout.width;
+        let record = format!(
+            r#"{{"chip":"{}","row":{},"column":{},"input":{:?},"cpu":{},"cuda":{}}}"#,
+            chip.name(),
+            r,
+            i % layout.output_width,
+            &input[at..at + layout.width],
+            cpu[i],
+            gpu[i]
+        );
+        fs::write(dir.join("difference.json"), record)?;
+        return Err(
+            format!("CPU/CUDA difference at row {r}, word {i}. See difference.json").into(),
+        );
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn costs_are_bounded_and_chip_specific() {
+        let costs = Profile::parse(
+            "zf-row-cost-v1 1\nShaExtend 48 100 94\nShaExtend 96 100 95",
+            1,
+        )
+        .unwrap();
+        for (n, expected) in [
+            (47, false),
+            (48, true),
+            (95, true),
+            (96, false),
+            (192, false),
+        ] {
+            assert_eq!(costs.prefer(Chip::ShaExtend, n).0, expected);
+            assert!(!costs.prefer(Chip::ShaCompress, n).0);
+        }
+        for bad in [
+            "",
+            "zf-row-cost-v1 2\nShaExtend 1 1 1",
+            "zf-row-cost-v1 1\nShaExtend 0 1 2",
+            "zf-row-cost-v1 1\nShaExtend 2 2 1\nShaExtend 2 2 3",
+        ] {
+            assert!(Profile::parse(bad, 1).is_err());
+        }
+    }
+    #[test]
+    fn save_first_mismatch() {
+        let chip = Chip::ShaExtend;
+        let rows = vec![1; chip.layout().width * 2];
+        let cpu = air::evaluate(chip, &rows, 1).unwrap();
+        let mut bad = cpu.clone();
+        bad[chip.layout().output_width + 3] ^= 1;
+        let dir = std::env::temp_dir().join(format!("zf-divergence-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        assert!(compare(chip, &rows, &cpu, &bad, &dir).is_err());
+        let log = fs::read_to_string(dir.join("difference.json")).unwrap();
+        assert!(log.contains(r#""row":1,"column":3,"input":[1,"#));
+        fs::remove_file(dir.join("difference.json")).unwrap();
+        fs::remove_dir(dir).unwrap();
+    }
+    #[cfg(not(feature = "cuda"))]
+    #[test]
+    fn no_device_never_means_dual_success() {
+        for mode in [Mode::Both, Mode::Cuda] {
+            assert!(Backend::open(mode, 1, Profile::default()).is_err());
+        }
+        let profile = Profile::parse("zf-row-cost-v1 1\nShaExtend 1 100 20", 1).unwrap();
+        let mut b = Backend::open(Mode::Auto, 1, profile).unwrap();
+        let result = b
+            .evaluate(Chip::ShaExtend, &[0; 166], Path::new("."))
+            .unwrap();
+        assert_eq!(
+            (result.selected, result.reason),
+            ("cpu", "cuda_unavailable")
+        );
+    }
+}

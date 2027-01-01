@@ -16,71 +16,8 @@ fn ms(t: Instant) -> f64 {
     t.elapsed().as_secs_f64() * 1000.0
 }
 
-enum Backend {
-    Cpu(usize),
-    #[cfg(feature = "cuda")]
-    Cuda(zf_trace::cuda::Device),
-}
-
-impl Backend {
-    fn open(mode: &str, workers: usize) -> Res<Self> {
-        if !(1..=256).contains(&workers) {
-            return Err("invalid thread count".into());
-        }
-        match mode {
-            "cpu" => Ok(Self::Cpu(workers)),
-            "auto" | "cuda" => {
-                #[cfg(feature = "cuda")]
-                match zf_trace::cuda::Device::new(0) {
-                    Ok(d) => return Ok(Self::Cuda(d)),
-                    Err(e) if mode == "cuda" => return Err(e.into()),
-                    Err(e) => eprintln!("CUDA initialization failed ({e}), selecting CPU"),
-                }
-                #[cfg(not(feature = "cuda"))]
-                if mode == "cuda" {
-                    return Err("rebuild with --features cuda".into());
-                }
-                Ok(Self::Cpu(workers))
-            }
-            _ => Err("expected cpu, auto or cuda".into()),
-        }
-    }
-    fn label(&self) -> String {
-        match self {
-            Self::Cpu(n) => format!("cpu-{n}"),
-            #[cfg(feature = "cuda")]
-            Self::Cuda(_) => "cuda".into(),
-        }
-    }
-    fn evaluate(&mut self, chip: Chip, rows: &[u32]) -> Res<(Vec<u32>, Timing)> {
-        let start = Instant::now();
-        match self {
-            Self::Cpu(n) => {
-                let out = air::evaluate(chip, rows, *n)?;
-                Ok((
-                    out,
-                    Timing {
-                        wall: ms(start),
-                        ..Default::default()
-                    },
-                ))
-            }
-            #[cfg(feature = "cuda")]
-            Self::Cuda(device) => {
-                let (out, t) = device.evaluate(chip, rows)?;
-                Ok((
-                    out,
-                    Timing {
-                        wall: ms(start),
-                        upload: t.upload_ms,
-                        kernel: t.kernel_ms,
-                        download: t.download_ms,
-                    },
-                ))
-            }
-        }
-    }
-}
+mod scheduler;
+use scheduler::{Backend, Mode, Profile};
 
 #[derive(Default)]
 struct Timing {
@@ -96,6 +33,7 @@ struct Job<'a> {
     chip: Chip,
     workers: usize,
     seed: u64,
+    split: Option<usize>,
 }
 
 impl Job<'_> {
@@ -143,6 +81,31 @@ impl Job<'_> {
             if count == 0 {
                 continue;
             }
+            // Use the underlying executor row parity, including for repeated
+            // draws. No tag used for fitting is in the holdout batches.
+            let subset: Vec<_> = batch
+                .rows
+                .iter()
+                .filter(|r| r.tag.split_whitespace().next() == Some(group))
+                .filter(|r| group != "real" || seen.insert(&r.tag))
+                .filter(|r| {
+                    self.split.is_none_or(|parity| {
+                        group == "zero"
+                            || r.tag
+                                .split_whitespace()
+                                .nth(3)
+                                .and_then(|s| s.parse::<usize>().ok())
+                                .is_some_and(|i| i % 2 == parity)
+                    })
+                })
+                .collect();
+            if self.split.is_none() && subset.len() != count {
+                return Err("bad group size".into());
+            }
+            let count = subset.len();
+            if count == 0 {
+                return Err("empty split".into());
+            }
             let file = self.dir.join(format!("{name}.{group}.bin"));
             let mut out = BufWriter::new(fs::File::create(file)?);
             let shape = self.chip.layout();
@@ -150,20 +113,10 @@ impl Job<'_> {
             for n in [shape.width, shape.output_width, count] {
                 out.write_all(&u32::try_from(n)?.to_le_bytes())?;
             }
-            let mut written = 0;
-            for row in &batch.rows {
-                if row.tag.split_whitespace().next() != Some(group)
-                    || (group == "real" && !seen.insert(&row.tag))
-                {
-                    continue;
-                }
+            for row in subset {
                 for x in row.main.iter().chain(&row.expected) {
                     out.write_all(&x.to_le_bytes())?;
                 }
-                written += 1;
-            }
-            if written != count {
-                return Err("bad group size".into());
             }
             out.flush()?;
         }
@@ -173,28 +126,36 @@ impl Job<'_> {
     fn run(&self, backend: &mut Backend, group: &str, factor: usize, trial: usize) -> Res<()> {
         let start = Instant::now();
         let shape = self.chip.layout();
-        let (n, t) = if group == "stage" || group == "audit" {
+        let (n, t, selected, reason) = if group == "stage" || group == "audit" {
             let batch = replay::load(self.stage, self.chip)?;
             let input = batch.inputs();
-            let (values, t) = backend.evaluate(self.chip, &input)?;
+            let result = backend.evaluate(self.chip, &input, self.dir)?;
             if group == "audit" {
-                match backend {
-                    Backend::Cpu(_) => self.emit(&batch, &values, None)?,
-                    #[cfg(feature = "cuda")]
-                    Backend::Cuda(_) => self.emit(
+                if let Some(cpu) = &result.cpu {
+                    self.emit(&batch, cpu, Some(&result.values))?;
+                } else if result.selected == "cuda" {
+                    self.emit(
                         &batch,
                         &air::evaluate(self.chip, &input, self.workers)?,
-                        Some(&values),
-                    )?,
+                        Some(&result.values),
+                    )?;
+                } else {
+                    self.emit(&batch, &result.values, None)?;
                 }
             } else {
-                batch.check(&values)?;
+                batch.check(&result.values)?;
             }
-            (batch.rows.len(), t)
+            (
+                batch.rows.len(),
+                result.time,
+                result.selected,
+                result.reason,
+            )
         } else {
             let data = fs::read(self.dir.join(format!("{}.{group}.bin", self.chip.name())))?;
             let (input, expected) = decode(self.chip, &data, factor)?;
-            let (values, t) = backend.evaluate(self.chip, &input)?;
+            let result = backend.evaluate(self.chip, &input, self.dir)?;
+            let values = result.values;
             let mut chunks = values.chunks_exact(expected.len());
             if chunks.len() != factor || !chunks.remainder().is_empty() {
                 return Err("wrong result length".into());
@@ -216,11 +177,25 @@ impl Job<'_> {
                     .into());
                 }
             }
-            (input.len() / shape.width, t)
+            (
+                input.len() / shape.width,
+                result.time,
+                result.selected,
+                result.reason,
+            )
         };
         let elapsed = ms(start);
+        let split = if matches!(group, "stage" | "audit") {
+            "all"
+        } else {
+            match self.split {
+                Some(0) => "train",
+                Some(_) => "test",
+                None => "all",
+            }
+        };
         println!(
-            r#"{{"chip":"{}","backend":"{}","group":"{group}","factor":{factor},"rows":{n},"trial":{trial},"total_ms":{},"evaluate_ms":{},"upload_ms":{},"kernel_ms":{},"download_ms":{}}}"#,
+            r#"{{"chip":"{}","backend":"{}","selected":"{selected}","reason":"{reason}","split":"{split}","group":"{group}","factor":{factor},"rows":{n},"trial":{trial},"total_ms":{},"evaluate_ms":{},"upload_ms":{},"kernel_ms":{},"download_ms":{}}}"#,
             self.chip.name(),
             backend.label(),
             elapsed,
@@ -265,11 +240,41 @@ fn decode(chip: Chip, data: &[u8], factor: usize) -> Res<(Vec<u32>, Vec<u32>)> {
 }
 
 fn main() -> Res<()> {
-    let args: Vec<_> = env::args().skip(1).collect();
-    let [stage, dir, mode, threads, seed, rounds, max_factor] = args.as_slice() else {
-        return Err(
-            "usage: zf-trace STAGE NEW_DIR cpu|cuda|auto THREADS SEED ROUNDS MAX_FACTOR".into(),
-        );
+    let mut args = env::args().skip(1);
+    let (mut options, mut positional) = (std::collections::BTreeMap::new(), Vec::new());
+    while let Some(v) = args.next() {
+        match v.as_str() {
+            "--device" | "--profile" | "--split" => {
+                if options
+                    .insert(v, args.next().ok_or("missing option value")?)
+                    .is_some()
+                {
+                    return Err("duplicate option".into());
+                }
+            }
+            _ if v.starts_with("--") => return Err(format!("unknown option {v}").into()),
+            _ => positional.push(v),
+        }
+    }
+    let device = options.get("--device");
+    let isolated = device.is_some();
+    if let Some(mode) = device {
+        if positional.len() != 6 {
+            return Err(
+                "--device cpu|cuda|auto|both STAGE NEW_DIR THREADS SEED ROUNDS MAX_FACTOR".into(),
+            );
+        }
+        positional.insert(2, mode.clone());
+    }
+    let [stage, dir, requested, threads, seed, rounds, max_factor] = positional.as_slice() else {
+        return Err("usage: zf-trace --device cpu|cuda|auto|both [--profile PATH] [--split all|train|test] STAGE NEW_DIR THREADS SEED ROUNDS MAX_FACTOR".into());
+    };
+    let mode = Mode::parse(requested)?;
+    let split = match options.get("--split").map(String::as_str) {
+        None | Some("all") => None,
+        Some("train") => Some(0),
+        Some("test") => Some(1),
+        _ => return Err("invalid split".into()),
     };
     let workers = threads.parse()?;
     let seed = seed.parse()?;
@@ -281,7 +286,15 @@ fn main() -> Res<()> {
     let dir = Path::new(dir);
     fs::create_dir(dir)?;
     let start = Instant::now();
-    let mut chosen = Backend::open(mode, workers)?;
+    let profile = if let Some(path) = options.get("--profile") {
+        if mode != Mode::Auto {
+            return Err("only auto uses a profile".into());
+        }
+        Profile::parse(&fs::read_to_string(path)?, workers)?
+    } else {
+        Profile::default()
+    };
+    let mut chosen = Backend::open(mode, workers, profile)?;
     println!(
         r#"{{"backend":"{}","init_ms":{}}}"#,
         chosen.label(),
@@ -294,17 +307,21 @@ fn main() -> Res<()> {
             chip,
             workers,
             seed,
+            split,
         };
         job.run(&mut chosen, "audit", 1, 0)?;
         if rounds == 0 {
             continue;
         }
-        let mut backends = vec![Backend::Cpu(1)];
-        if workers != 1 {
-            backends.push(Backend::Cpu(job.workers));
-        }
-        if chosen.label() == "cuda" {
-            backends.push(Backend::open(mode, workers)?);
+        let mut backends = Vec::new();
+        if !isolated {
+            backends.push(Backend::open(Mode::Cpu, 1, Profile::default())?);
+            if workers != 1 {
+                backends.push(Backend::open(Mode::Cpu, job.workers, Profile::default())?);
+            }
+            if mode == Mode::Cuda {
+                backends.push(Backend::open(mode, workers, Profile::default())?);
+            }
         }
         let mut batches = vec![("stage", 1)];
         if dir.join(format!("{}.mutated.bin", chip.name())).exists() {
@@ -315,6 +332,10 @@ fn main() -> Res<()> {
         }
         for (group, factor) in batches {
             for trial in 0..=rounds {
+                if isolated {
+                    job.run(&mut chosen, group, factor, trial)?;
+                    continue;
+                }
                 backends.rotate_left(1);
                 for backend in &mut backends {
                     job.run(backend, group, factor, trial)?;
