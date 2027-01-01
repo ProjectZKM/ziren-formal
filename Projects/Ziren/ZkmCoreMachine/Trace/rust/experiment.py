@@ -119,6 +119,13 @@ def run(args):
             (args.out / "costs.txt").write_text(fit(samples["cpu"], samples["cuda"], args.workers))
         else:
             result[split] = list(compare(samples))
+    for chip in ("ShaExtend", "ShaCompress"):
+        sizes = {k[2] for k in samples["auto"] if k[0] == chip and k[1] == "real"}
+        largest = (48 if chip == "ShaExtend" else 96) * args.factor
+        require(largest in sizes, "largest comparison batch not run")
+        require(all(r["reason"] != "no_sample" for k, v in samples["auto"].items()
+                    if k[0] == chip and k[1] == "real" for r in v),
+                "uncovered evaluation size")
     result["runs"] = records
     result["process_cold"] = [cold(args, mode, i) for i in range(3)
                               for mode in ("cpu", "cuda", "both", "auto")]
