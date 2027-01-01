@@ -9,6 +9,7 @@ trace=Projects/Ziren/ZkmCoreMachine/Trace
 lake env python3 "$trace/native.py" --chip ShaExtend --chip ShaCompress \
     --cap 192 --mutations 256 --seed 20261231 --stage .work/sha-stage
 cargo test --locked --offline --manifest-path "$trace/rust/Cargo.toml" --lib replay::
+cargo run --release --locked --offline --manifest-path "$trace/rust/Cargo.toml" --example replay -- .work/sha-stage
 ```
 
 For each chip, load the batch and compute the flat input before starting
