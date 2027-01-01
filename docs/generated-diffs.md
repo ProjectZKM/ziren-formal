@@ -19,7 +19,9 @@ python3 tools/generated/test_changes.py
 
 The summary compares committed inputs and outputs. It reports changes even
 when a modified generator produces identical bytes. The digests are computed
-from the files of the two revisions. Run the inventory and regeneration checks
+from the files of the two revisions. When an optional sample is absent from a
+revision, its digest is `null` in JSON and `-` in the text summary. Its recovery
+pin remains in the inventory. Run the inventory and regeneration checks
 separately to verify the contents. In a Git checkout the attribute check asks
 Git for the effective attributes on every tracked file. In a source archive it
 compares the root rules with the exact expected text.
