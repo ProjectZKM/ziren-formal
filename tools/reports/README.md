@@ -39,3 +39,5 @@ To add a project, provide a manifest and a v1 report. The filename is independen
 `python3 tools/reports/channels.py` lists repositories from the local bundle. It makes no network request by default. Use `--project ID` or repeated `--repo OWNER/NAME` to narrow the selection. Review the selected repositories before opting in with `--online`. This uses the local GitHub CLI to request the private vulnerability reporting flag and look for `SECURITY.md` in the root, `.github` or `docs` on the default branch.
 
 The command prints only the repository, explicit flag and a policy path if confirmed. An unavailable flag, absent file or inaccessible endpoint stays Unknown. A disabled flag is independent of a policy file. Organization-wide policies may exist elsewhere. The command neither submits a report nor changes settings. Authentication details and policy contents are excluded from the bundle and output.
+
+See the [offline settlement CLI](SETTLEMENT.md) for schedule timelines, observation differences and recovery evidence.

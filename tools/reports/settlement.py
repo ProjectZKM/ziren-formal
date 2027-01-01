@@ -47,15 +47,18 @@ def attach(bundle, key, path):
     spec = importlib.util.spec_from_file_location(key, code)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    raw = c.read(path)
+    content = path.read_bytes()
+    raw = json.loads(content, object_pairs_hook=c.unique)
+    c.require(isinstance(raw, dict), "Expected a settlement report")
     stamp = raw.get("verification_revision")
-    digest = "sha256:"+hashlib.sha256(path.read_bytes()).hexdigest()
+    digest = "sha256:"+hashlib.sha256(content).hexdigest()
     if stamp in (None, "unknown"):
         item = c.evidence("unverified", digest, "Missing verification revision.")
     elif stamp != bundle["revision"] or not module.bound(row, raw):
         item = c.evidence("stale", digest, f"Different verification or source revision at {stamp}.")
     else:
         data = module.normalize(raw)
+        c.require(data["schedules"] and data["axioms"], "No schedules or theorem evidence")
         difference = compare(data)
         state = "failed" if difference else "passed" if data["observed"] else "available"
         message = "Local contract observations." if data["observed"] else "Model only. External evidence unknown."
@@ -75,6 +78,8 @@ def select(row, schedule=None, controls=False, proofs=False):
     difference = compare(data)
     if difference:
         result["status"] = "failed"
+    elif not data["observed"] and result["status"] == "passed":
+        result["status"] = "available"
     result.update(summary=data["summary"], opening=data["opening"], ledger=data["ledger"],
                   observations=data["scope"], first_difference=difference, reproduce=data["command"])
     if data["recovery"]:
