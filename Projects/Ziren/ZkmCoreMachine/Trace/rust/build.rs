@@ -166,10 +166,8 @@ fn main() {
     fs::write(out.join("air.rs"), rust).unwrap();
     fs::write(out.join("air.cuh"), cuda).unwrap();
     #[cfg(feature = "cuda")]
-    build_cuda(&out);
+    cuda_build::compile(&out);
 }
 
 #[cfg(feature = "cuda")]
-fn build_cuda(_out: &std::path::Path) {
-    panic!("the CUDA host launcher is not installed");
-}
+mod cuda_build;
