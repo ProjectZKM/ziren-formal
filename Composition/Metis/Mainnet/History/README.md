@@ -64,8 +64,20 @@ parties. Both roles name the same address in this sample.
 
 | Chain | Inclusive blocks | End in UTC | Recipient balance at both ends | Inbound transfers |
 | --- | --- | --- | ---: | ---: |
-| Ethereum USDT | 26751422–26756545 | 2027-01-01 09:34:35 | 0 | 0 |
-| Metis USDT | 23716896–23720972 | 2027-01-01 09:34:25 | 0 | 0 |
+| Ethereum USDT | 26751422–26757060 | 2027-01-01 11:18:11 | 0 | 0 |
+| Metis USDT | 23716896–23721372 | 2027-01-01 11:16:27 | 0 | 0 |
+
+The request for 3,098.420557 USDT carries nonce 108498. The earlier
+3,419.443598 USDT payment has nonce 108487 and a different beneficiary.
+The new windows start directly after 26756545 and 23720972. The checks
+compare parent hashes and observed balances across both joins.
+
+A separate scan of all 113 pages of logs from the Ethereum messenger
+`0x081d1101855bd523ba69a9794e0217f0db6323ff` returned three outbound
+SentMessage events and no relay events. The same filter at the earlier
+payment block reproduces its RelayedMessage log. This check assumes the
+same route and event semantics. It cannot exclude other routes or
+unlogged attempts. Payment and refund remain **Unknown**.
 
 The Ethereum search begins at the L1 origin reported by the Metis
 transaction. The Metis search includes the burn block. Any inbound
@@ -85,7 +97,7 @@ lake env python3 Composition/Metis/Mainnet/History/verify.py
 
 The offline check reuses the existing ABI decoder and verifies the
 evidence digest, historical runtimes, log provenance, complete pagination
-and a known positive transfer on each chain. Eighteen adapter mutations
+and a known positive transfer on each chain. Twenty-three adapter mutations
 and fifteen kernel controls must fail their respective predicates. The
 [proofs](Balance.lean) and concrete replay allow only `propext` and
 `Quot.sound`. The five kernel checks require no axioms. The generated
@@ -94,7 +106,7 @@ replay and report are in `.work/metis-mainnet/history/`.
 To compare fresh archive RPC responses with the stored records, run
 `python3 Composition/Metis/Mainnet/History/observe.py` explicitly.
 The [adapter](observe.py) queries the two named public archive providers
-in ranges of at most 50 blocks, with 103 Ethereum and 82 Metis search
+in ranges of at most 50 blocks, with 114 Ethereum and 90 Metis search
 pages. It does not overwrite the evidence. These checks rely on RPC
 completeness, honest event reporting, token semantics and the reduction
 to recorded fields. No state proofs authenticate those responses.

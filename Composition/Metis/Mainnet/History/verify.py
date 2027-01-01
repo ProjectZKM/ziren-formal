@@ -6,11 +6,11 @@ import re
 import subprocess
 
 from observe import (CREDITS, HERE, IMPL, L1, L2, LINK, L2_USDT, PAID_ACCOUNT, PAID_PAIR,
-                     RECIPIENT, RPC, TRANSFER, TXS, USDT, WINDOWS, fields, require, word)
+                     RECIPIENT, RPC, TRANSFER, TXS, USDT, WINDOWS, MESSENGER, PREVIOUS, fields, require, word)
 import check as legacy
 
 
-PIN = "e79bf944b7a866b3a7ed4c18894370dac292b4b1febc794b38ac047f9abc027a"
+PIN = "89659d9b96d410313bd710abd227004e797cae699ca256045bcca626f1bcb590"
 PAYMENT_PIN = "45e244f63f7e22d471849636297fb8e92530e933c11c205a25a9e85b176a1a3b"
 TOKEN_CODE = {
     LINK: "9792a60e149086e16264936114044e08b07981f87f64293339df5cd659e92a29",
@@ -68,12 +68,42 @@ def validate(data, inputs):
             require(start["hash"] == burn["tx"]["blockHash"] and
                     start["balance"] == int(burn["balance0"], 16), "burn block")
         require(start["balance"] == end["balance"] == 0, "recipient balance")
-        expected = [[h, min(h + 49, last), []] for h in range(first, last + 1, 50)]
+        split = PREVIOUS[chain]
+        left, right = search["join"]
+        endpoint(left, chain, split, token)
+        endpoint(right, chain, split + 1, token)
+        require(left["hash"] == right["parentHash"] and left["balance"] == right["balance"] == 0,
+                "discontinuous search window")
+        expected = [[h, min(h + 49, hi), []] for lo, hi in ((first, split), (split + 1, last))
+                    for h in range(lo, hi + 1, 50)]
         require(search["pages"] == expected, "incomplete search or new transfer requires review")
         reference = lock if chain == 1 else burn
         [item] = search["control"]
         anchor(item, reference["tx"])
         require(fields(item, "address topics data logIndex") == reference["logs"][0], "positive control")
+
+
+    # No message hash assumption. Only outbound SentMessage events are
+    # present in this interval on the L1 messenger used by the paid control.
+    messenger = data["messenger"]
+    require(messenger["address"] == MESSENGER, "wrong messenger")
+    [control] = messenger["control"]
+    require(control["address"] == MESSENGER and control["removed"] is False and
+            control["transactionHash"] == PAID_PAIR[1][2] and
+            control["topics"][0] == "0x4641df4a962071e12719d8c8c8e5ac7fc4d97b927346a3d7a335b1f7517e133c",
+            "wrong relay control")
+    _, first, last, _ = WINDOWS[0]
+    ranges = [[n, min(last, n + 49)] for n in range(first, last + 1, 50)]
+    require([page[:2] for page in messenger["pages"]] == ranges, "relay coverage")
+    for lo, hi, events in messenger["pages"]:
+        for item in events:
+            require(item["address"] == MESSENGER and item["removed"] is False and
+                    lo <= int(item["blockNumber"], 16) <= hi and
+                    item["topics"][0] == "0x678d1db16886696652bddc90d68217be474de2ce959bf7383cb63eaa8c6f1afa",
+                    "unexpected messenger event requires attribution")
+    require(int(burn["logs"][2]["data"][130:194], 16) == 108498 and
+            int(burn["balance-1"], 16) - int(burn["balance0"], 16) == 3098420557,
+            "wrong unresolved message")
 
 
 def validate_pair(pair):
@@ -107,6 +137,11 @@ def regressions(data, inputs, pair):
         (("credits", 1, "movements", 0, "transactionHash"), CREDITS[0][1]),
         (("credits", 0, "movements", 0, "topics", 2), "0x" + word(RECIPIENT)),
         (("credits", 0, "bridgeLogs"), [{}]),
+        (("searches", 1, "join", 1, "parentHash"), "0x0"),
+        (("messenger", "address"), L1),
+        (("messenger", "pages"), data["messenger"]["pages"][:-1]),
+        (("messenger", "pages", 0, 2), [data["messenger"]["control"][0]]),
+        (("messenger", "control", 0, "removed"), True),
         (("searches", 0, "address"), L2_USDT),
         (("searches", 1, "end", "dispatcher"), "0x01"),
         (("searches", 0, "pages"), data["searches"][0]["pages"][:-1]),
@@ -254,6 +289,7 @@ def main():
     require(sha256(payment).hexdigest() == PAYMENT_PIN, "payment digest changed")
     pair = json.loads(payment)
     validate_pair(pair)
+    require(data["messenger"]["control"] == [pair[1]["logs"][-1]], "relay control mismatch")
     controls = regressions(data, inputs, pair)
     audit(data, inputs, pair)
     result = dict(history=PIN, legacyInputs=legacy.PINS, currentERC20="Unknown",
@@ -262,7 +298,8 @@ def main():
                                        payment=pair[1]["tx"]["hash"],
                                        units=pair[1]["after"]["balance"] - pair[1]["before"]["balance"]),
                   unresolvedBurn=inputs[2]["tx"]["hash"], usdtPayment="Unknown", usdtRefund="Unknown",
-                  controls=controls,
+                  controls=controls, messageNonce=108498, unresolvedUnits=3098420557,
+                  relayPages=len(data["messenger"]["pages"]), messenger=MESSENGER,
                   noInboundTransfer=[dict(chain=x["chain"], first=x["pages"][0][0],
                                           last=x["pages"][-1][1]) for x in data["searches"]])
     (OUT / "report.json").write_text(json.dumps(result, indent=2) + "\n")
