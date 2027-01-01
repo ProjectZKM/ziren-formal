@@ -1,5 +1,7 @@
 # Lean declaration dependencies
 
+Run `make check-lean-dependencies` to check the extractor and write the public claim graph to `.work/dependencies.json`. The property table links each catalog fingerprint to its root theorems.
+
 The reader inspects the compiled Lean environment. Build the public modules in
 the checkout being measured. Use a separate build directory for each revision.
 
