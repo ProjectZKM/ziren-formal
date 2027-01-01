@@ -106,6 +106,10 @@ def source_impact(root, checkout, data):
 
 def run(args):
     root = args.root.resolve()
+    if args.command == "units":
+        from . import units
+        c.require(root == units.ROOT, "run zf units from the target formal checkout")
+        return units.run(root, argparse.Namespace(**(vars(args) | {"command": args.action})))
     if args.command == "audit":
         from . import verify
         return verify.audit(root, args)
@@ -285,6 +289,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, parents=[common])
     parser.set_defaults(project=None, status=None)
     commands = parser.add_subparsers(required=True, dest="command")
+    from . import units
+    units.arguments(commands.add_parser("units", parents=[common],
+                    help="plan or check theorem audits and generated queries"), "action")
     commands.add_parser("projects", parents=[common])
     impact = commands.add_parser("impact", parents=[common],
                                  help="compare two committed snapshots without fetching")
@@ -323,6 +330,17 @@ def main():
         parser.error(str(error))
     if args.json:
         print(json.dumps(data, sort_keys=True))
+    elif args.command == "units":
+        if "source" in data:
+            source = data["source"]
+            print("Upstream", source["repository"], source["base"], source["target"])
+            print("Registered scope", source["scope"], "fallback", source["fallback"],
+                  "overall impact", source["impact"], "formal revision", data["formal_revision"])
+        for key, item in data["units"].items():
+            print(item["action"], key, item["reason"], item.get("origin", ""))
+        print(data["status"], len(data["units"]), "units")
+        if "receipt" in data:
+            print(data["receipt"], data["receipt_sha256"])
     elif args.command == "audit":
         print("Audited", len({n for p in data["proofs"].values() for n in p}), "claims",
               data["commit"], data["audit"], data["audit_sha256"])

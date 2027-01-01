@@ -7,6 +7,8 @@ checks the compiled dependency closures and axioms. Lake can reuse its own
 build artifacts. The proof graph walks elaborated types, definitions and
 proof terms, treating external packages as leaves.
 
+For individual theorem and SMT evidence, see [selected evidence](selected-evidence.md).
+
 ## Use
 
 Run the controller from this revision. Supply a clean, trusted target checkout

@@ -305,8 +305,32 @@ def execute(root, args, out, previous, problem, commit, compiled, inputs):
     return records
 
 
+def source_units(available, owners):
+    """Collect every registered obligation of the selected properties, once."""
+    chosen = {k: v for k, v in available.items() if set(owners).intersection(v["owners"])}
+    covered = {owner for item in chosen.values() for owner in item["owners"]}
+    c.require(set(owners) <= covered, "upstream property without proof units")
+    return chosen
+
+
+def selection(root, args):
+    available = inventory(root)
+    if not any(getattr(args, k, None) is not None for k in ("repository", "checkout", "base", "commit")):
+        return select(available, args.theorem, args.query), {}
+    from . import upstream_run
+    c.require(args.repository and args.checkout and args.commit,
+              "upstream selection requires --repository, --checkout and --commit")
+    c.require(not args.theorem and not args.query, "manual selectors cannot narrow an upstream comparison")
+    commit = revision(root)
+    info = upstream_run.prepare(root, args.checkout, args.commit, args.base, args.repository, commit)
+    source = info["source"]
+    return source_units(available, source["recheck"]), dict(source=source, formal_revision=commit)
+
+
 def run(root, args):
-    selected = select(inventory(root), args.theorem, args.query)
+    c.require(args.command in ("plan", "verify"), "expected plan or verify")
+    c.require(bool(args.receipt) == bool(args.receipt_sha256), "supply both --receipt and --receipt-sha256")
+    selected, context = selection(root, args)
     compiled, inputs = dependencies(root, selected)
     previous, problem = baseline(args.receipt, args.receipt_sha256)
     if args.command == "plan":
@@ -315,7 +339,9 @@ def run(root, args):
         for key, binding in inputs.items():
             action, reason = decide(binding, previous, base, problem)
             actions[key] = dict(action=action, reason=reason)
-        return dict(scope=SCOPE, status="plan-only", units=actions, separate=GLOBAL)
+        return dict(scope=SCOPE, status="plan-only", units=actions, separate=GLOBAL, **context)
+    c.require(args.output, "verify requires --output with a new directory")
+    c.require(selected, "no registered proof units selected, use plan to inspect source coverage")
     commit = revision(root)
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -327,31 +353,37 @@ def run(root, args):
         records = execute(root, args, out, previous, problem, commit, compiled, inputs)
         c.require(revision(root) == commit and static == plan.digest(dependencies(root, selected)),
                   "inputs changed during verification")
+        if context:
+            c.require((selected, context) == selection(root, args), "upstream binding changed during verification")
         report = dict(scope=SCOPE, status="verified-selection", commit=commit, controller=plan.controller(),
-                      units=records, separate=GLOBAL, baseline=args.receipt_sha256)
+                      units=records, separate=GLOBAL, baseline=args.receipt_sha256, **context)
         verify.write(dest, report)
         return dict(scope=SCOPE, status=report["status"], commit=commit, receipt=str(dest),
-                    receipt_sha256=evidence.digest(dest), separate=GLOBAL,
+                    receipt_sha256=evidence.digest(dest), separate=GLOBAL, **context,
                     units={key:{f: r[f] for f in ("action","origin","reason","status")} for key,r in records.items()})
     except BaseException:
         verify.write(dest, dict(status="failed", commit=commit))
         raise
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("plan", "verify"))
+def arguments(parser, action="command"):
+    parser.add_argument(action, choices=("plan", "verify"))
+    parser.add_argument("--repository", help="select all proof units affected at the registered upstream pin")
+    parser.add_argument("--checkout", type=Path, help="upstream Git history")
+    parser.add_argument("--commit", help="registered upstream revision")
+    parser.add_argument("--base", help="upstream base revision, defaults to the target's first parent")
     parser.add_argument("--theorem", action="append", default=[])
     parser.add_argument("--query", action="append", default=[])
     parser.add_argument("--receipt", type=Path)
     parser.add_argument("--receipt-sha256")
     parser.add_argument("--archives", type=Path, default=ROOT/".work/certificates/archives")
     parser.add_argument("--output", type=Path)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    arguments(parser)
     args = parser.parse_args()
-    if args.command == "verify" and not args.output:
-        parser.error("verify requires --output with a new directory")
-    if bool(args.receipt) != bool(args.receipt_sha256):
-        parser.error("supply both --receipt and --receipt-sha256")
     try:
         print(json.dumps(run(ROOT, args), sort_keys=True, indent=2))
     except evidence.ERRORS as error:
