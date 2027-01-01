@@ -27,3 +27,14 @@ strict liquidation thresholds with independent arithmetic relations. It uses
 a precomputed funding numerator and equally scaled equity and maintenance.
 It does not determine the historical price, validate the engine or prove that
 a satisfying arithmetic input is reachable by a trader.
+
+## Bridge projections
+
+`make check-bridge-solvers SOLVER_PYTHON=/path/to/venv/bin/python` also
+requires the two Lean adapter exports under `Composition/{BitVM,Metis}/Transitions`.
+Run `make check-goat-transitions` and `make check-metis-transitions` to bind
+the snapshots to the executors. Use `--bridges --rules-root DIR` on
+`run.py` to point to a separate checkout. Missing inputs are errors.
+[Bridge obligations](BRIDGES.md) cover the complete finite tables, immediate
+retries and controlled changes. The checker perturbs each field of every
+solver witness and requires rejection.

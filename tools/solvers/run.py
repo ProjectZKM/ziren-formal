@@ -1,9 +1,11 @@
-"""Project obligation runner. All adapters and scripts come from this repository."""
+"""Run project obligations and compare all backends within a task family."""
 import argparse
+from functools import partial
 from importlib.util import spec_from_file_location, module_from_spec
 import json
 from pathlib import Path
 from runner import linear
+import bridge_queries
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -15,18 +17,36 @@ def module(path):
     return m
 
 
+def bridge_inputs(base):
+    for project in ("BitVM", "Metis"):
+        path = base/"Composition"/project/"Transitions"/"rules.json"
+        if not path.is_file():
+            raise SystemExit(f"Missing transition export {path}. See the bridge adapter prerequisites.")
+        yield project, path, json.loads(path.read_bytes())
+
+
+def tasks(args):
+    for path in sorted(ROOT.glob("Projects/*/queries.py")):
+        adapter = module(path)
+        yield path.parent.name, adapter.cases(), adapter.replay
+    if args.bridges:
+        for project, _, rules in bridge_inputs(args.rules_root):
+            yield project, bridge_queries.cases(rules), partial(bridge_queries.replay, rules)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT/".work/solvers")
     parser.add_argument("--timeout", type=int, default=15)
     parser.add_argument("--memory", type=int, default=1024)
+    parser.add_argument("--bridges", action="store_true", help="Require GOAT and Metis transition exports")
+    parser.add_argument("--rules-root", type=Path, default=ROOT)
     args = parser.parse_args()
     results = []
-    for path in sorted(ROOT.glob("Projects/*/queries.py")):
-        adapter = module(path)
-        for case in adapter.cases():
-            out = args.out/path.parent.name/case["id"]
-            rows = linear(case, adapter.replay, out, args.timeout, args.memory)
+    for project, cases, replay in tasks(args):
+        for case in cases:
+            out = args.out/project/case["id"]
+            rows = linear(case, replay, out, args.timeout, args.memory)
             results.extend(rows)
             print(case["id"], *(f"{r['backend']}={r['status']} {r['elapsed_ms']}ms" for r in rows))
     if not results:
