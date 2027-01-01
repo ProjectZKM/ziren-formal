@@ -56,6 +56,23 @@ class Selection(unittest.TestCase):
             for n in prop["claims"]:
                 self.assertEqual(names[n], prop["declaration"])
 
+    def test_namespaces_in_one_module(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as tmp, patch.object(tiers, "ROOT", Path(tmp)), \
+                patch.object(tiers.properties, "load", return_value={}):
+            (tiers.ROOT/"Claims").mkdir()
+            (tiers.ROOT/"tests").mkdir()
+            (tiers.ROOT/"Claims/One.lean").write_text(
+                "namespace A\ntheorem ok : True := trivial\nend A\n"
+                "namespace B\ntheorem ok : True := trivial\nend B\n")
+            (tiers.ROOT/"claims.toml").write_text(
+                'allowed_axioms = []\n[claims]\n"A.ok" = "a"\n"B.ok" = "b"\n')
+            (tiers.ROOT/"tests/Audit.lean").write_text(
+                "import Claims\n#print axioms A.ok\n#print axioms B.ok\n")
+            self.assertEqual(tiers.declarations(), {"A.ok": "Claims/One.lean",
+                                                    "B.ok": "Claims/One.lean"})
+
     def test_malformed_audit_fails(self):
         for text in ["", "'Formal.example' depends on axioms: [sorryAx]\n"]:
             with patch.object(subprocess, "run"), patch.object(subprocess, "check_output", return_value=text):

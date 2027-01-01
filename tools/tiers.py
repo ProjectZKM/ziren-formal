@@ -62,16 +62,16 @@ def owners(paths, name):
 def declarations():
     config = tomllib.loads((ROOT/"claims.toml").read_text())
     contract.require(set(config["allowed_axioms"]) <= evidence.AXIOMS, "Unexpected trust policy")
-    sites = defaultdict(list)
+    sites = defaultdict(set)
     for f in (ROOT/"Claims").rglob("*.lean"):
         for n in re.findall(r"^(?:public )?(?:theorem|lemma|alias)\s+([\w.']+)", f.read_text(), re.M):
-            sites[n.split(".")[-1]].append(f.relative_to(ROOT).as_posix())
+            sites[n.split(".")[-1]].add(f.relative_to(ROOT).as_posix())
     found = {}
     for name in config["claims"]:
         places = sites[name.split(".")[-1]]
         contract.require(len(places) == 1 and re.fullmatch(r"[\w.']+", name),
                          f"Cannot uniquely locate exported claim {name}")
-        found[name] = places[0]
+        found[name] = next(iter(places))
     expected = (ROOT/"tests/Audit.lean").read_text().splitlines()
     contract.require(sorted(s for s in expected if s.strip()) ==
                      sorted(["import Claims", *("#print axioms "+n for n in found)]),
