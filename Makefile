@@ -189,8 +189,11 @@ check-contracts:
 	lake env python3 Projects/BitVML2Contracts/check.py
 
 .PHONY: dashboard check-dashboard
+ifeq ($(strip $(REPORT)),)
 dashboard: reports
-	python3 tools/dashboard/build.py
+endif
+dashboard:
+	python3 tools/dashboard/build.py --report "$(if $(REPORT),$(REPORT),.work/report.json)"
 
 check-dashboard:
 	python3 tools/dashboard/test_build.py
