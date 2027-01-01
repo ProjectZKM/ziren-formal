@@ -2,7 +2,9 @@
 import argparse
 from copy import deepcopy
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
+import tomllib
 import unittest
 from unittest.mock import patch
 
@@ -10,6 +12,15 @@ import export as e
 from tools.reports import contract as c
 
 REV = "a"*40
+
+
+def registered(key):
+    """The claims of claims.toml that the selected files of a project declare."""
+    claims = tomllib.loads((e.ROOT/"claims.toml").read_text())["claims"]
+    names = set()
+    for group in c.read(e.REGISTRY/f"exporters/{key}.json"):
+        names |= set(re.findall(r"\b(?:theorem|alias) (\w+)", (e.ROOT/f"Claims/{group}.lean").read_text()))
+    return sum(f"Formal.{name}" in claims for name in names)
 
 
 class Export(unittest.TestCase):
@@ -51,7 +62,7 @@ class Export(unittest.TestCase):
         plugins = dict(e.adapters(parser))
         reports = e.generate(REV, plugins, parser.parse_args([]))
         bundle = e.assemble(e.REGISTRY, self.pins, REV, reports)
-        for key, size in (("goat", 12), ("metis", 2), ("ziren", 98), ("fleet", 7),
+        for key, size in (("goat", 12), ("metis", 2), ("ziren", registered("ziren")), ("fleet", 7),
                           ("bitcoin-stark", 32), ("plonky3", 1)):
             project = bundle["projects"][key]
             items = project["evidence"]["properties"]["data"]["items"]
