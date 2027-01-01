@@ -11,6 +11,15 @@ The two projects share [settlement predicates](../Lib/Bridge.lean), [atomic exec
 
 The shared check is `make check-bridge-core`. It builds the library, audits every theorem and checks repeated delivery, refund after delivery, mismatched identity, temporal ordering and amount examples. Protocol adapters must preserve the same observations on a rejected transaction.
 
+## GOAT Native Bridge
+
+The [receipt audit](../Composition/GOATNative/README.md) reconciles
+withdrawal 5030 across the native GOAT contract and Bitcoin.
+The 52,000 satoshi debit covers 51,643 delivered, 305 in miner fees and
+52 credited to the foundation. Gas is separate. Run `make check-goat-mainnet`.
+Extending this result to a period requires complete transaction coverage,
+unique assignments of outputs and fees, and authenticated chain data.
+
 ## GOAT BitVM Bridge
 
 **Path.** A Bitcoin peg-in is posted to Gateway. A withdrawal escrows pegBTC and can be canceled before processing. Processing burns the escrow. Take1, Take2 and dispute outcomes depend on the Bitcoin transaction graph and submission of the relevant proofs.

@@ -37,4 +37,17 @@ theorem reconcile (r : Receipt) (h : matchesReceipt r = true) :
   obtain ⟨⟨⟨⟨⟨⟨_, split⟩, output⟩, fee⟩, held⟩, released⟩, tax⟩ := h
   exact ⟨held.trans released.symm, by rw [Nat.add_mul, tax, ← output, ← fee, ← split]⟩
 
+/-- Additive accounting for a list of individually matched receipts.
+The caller assigns fees once and supplies distinct withdrawal identities. -/
+theorem total (rs : List Receipt) (ok : ∀ r ∈ rs, matchesReceipt r = true) :
+    (rs.map Receipt.custodyIn).sum = (rs.map Receipt.custodyOut).sum ∧
+    (rs.map Receipt.gross).sum =
+      (rs.map fun r => (r.outputSats + r.feeSats) * sat + r.treasury).sum := by
+  induction rs with
+  | nil => exact ⟨rfl, rfl⟩
+  | cons r rs ih =>
+    obtain ⟨custody, gross⟩ := reconcile r (ok r List.mem_cons_self)
+    obtain ⟨a, b⟩ := ih (fun t ht => ok t (List.mem_cons_of_mem _ ht))
+    simp only [List.map_cons, List.sum_cons, custody, gross, a, b, and_self]
+
 end Goat.Native

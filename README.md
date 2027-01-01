@@ -8,10 +8,11 @@ Ziren Formal uses Lean 4 and [Plonky3-lean](https://github.com/Plonky3/Plonky3-l
 
 | Project | Verified components | End-to-end objective |
 |---|---|---|
+| [GOAT Native Bridge](docs/bridges.md#goat-native-bridge) | [Withdrawal 5030](Composition/GOATNative/README.md), Bitcoin and GOAT accounting. | Reconcile principal and fees for independently identified withdrawals. |
 | [GOAT BitVM Bridge](docs/bridges.md#goat-bitvm-bridge) | [Bitcoin transaction graph](Claims/BitVM.lean), [Gateway](Claims/Gateway.lean), [operator settlement](Claims/OperatorSettlement.lean) and stake accounting under explicit premises. | Connect peg-in, withdrawal, settlement or dispute and principal conservation. |
 | [Metis Bridge](docs/bridges.md#metis-bridge) | [Range encoding and verification-key agreement](Claims/Encoding.lean). | Connect authenticated checkpoints to standard ERC20 delivery or refund in both directions. |
 
-The [bridge roadmap](docs/bridges.md) gives the acceptance criteria and reproduction commands. Both projects use the [shared library](Lib/Bridge.lean). Full end-to-end safety and conditional progress remain open under the [documented assumptions](TRUST.md#bridge-composition).
+The [bridge roadmap](docs/bridges.md) gives the acceptance criteria and reproduction commands. BitVM and Metis use the [shared library](Lib/Bridge.lean). Full end-to-end safety and conditional progress remain open under the [documented assumptions](TRUST.md#bridge-composition).
 
 ## Perpetual futures
 

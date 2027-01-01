@@ -1,10 +1,11 @@
-# GOAT native Bridge, withdrawal 5030
+# GOAT Native Bridge, withdrawal 5030
 
 This is the [native bridge](https://docs.goat.network/docs/build/contracts)
 at `0xbc10000000000000000000000000000000000003` on GOAT mainnet (2345).
-Its entry points and runtime differ from the BitVM Gateway modeled in
-[BitVM](../README.md). This observation leaves the BitVM Gateway,
-StakeManagement and operator reward paths unverified on mainnet.
+The project uses the fixed [account projection](mainnet.json) and a
+second [receipt and Bitcoin projection](Mainnet/snapshot.json).
+The [BitVM protocol](../BitVM/README.md) has separate evidence.
+The registry source revision identifies the original account fixture.
 
 ## Recorded evidence
 
@@ -44,9 +45,26 @@ Call `withdrawParam()` (`0x5c6650ac`) and `REQUEST_PER_BLOCK()` (`0x3396c809`)
 at the predecessor heights. Pre- and post-block `eth_getBalance` changes agree
 with the explorer. The [explorer source](https://explorer.goat.network/address/0xbc10000000000000000000000000000000000003)
 is marked partially verified. Independently rebuild the 14 source units with
-`python3 Composition/BitVM/NativeBridge/rebuild.py /path/to/solc-0.8.27`.
+`python3 Composition/GOATNative/rebuild.py /path/to/solc-0.8.27`.
 The script pins the Linux compiler, canonical standard JSON and runtime digests.
 Settings are Cancun, optimizer 800 runs, literal content, no metadata hash.
 The constructor's `RateLimiter(32, false)` values are inserted only at the
 compiler's named immutable references. All 7,484 runtime bytes agree.
 There is no authenticated link to an upstream Git revision or deployment transaction.
+
+## Scope of conservation
+
+`Goat.Native.reconcile` is an identity for one matching receipt.
+`Goat.Native.total` sums that identity over a list. The list must be
+complete, deduplicated and have fees allocated once to apply this to an
+accounting period. The observed sample is one transaction pair, not an
+audit of all outstanding bridge liabilities.
+
+The offline checker reconciles the caller debit, bridge and foundation
+balance changes, fee receipt, Bitcoin prevout and actual output. To refresh
+only the native receipt evidence, run
+
+```sh
+python3 Composition/GOATNative/Mainnet/capture.py --online /tmp/native-5030.json
+python3 Composition/GOATNative/Mainnet/review.py /tmp/native-5030.json
+```
