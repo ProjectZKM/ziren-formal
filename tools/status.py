@@ -15,13 +15,13 @@ def audit():
                             cwd=ROOT, text=True, stdout=subprocess.PIPE)
     print(result.stdout, end="")
     result.check_returncode()
-    entries = re.findall(r"^'([^']+)' depends on axioms: \[([^\]]*)\]$",
+    entries = re.findall(r"^'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)$",
                          result.stdout, re.MULTILINE)
     require(len(entries) == len(claims) and set(dict(entries)) == set(claims),
             "Check that tests/Audit.lean covers exactly the claims in claims.toml")
     rows = []
     for name, axioms in entries:
-        extra = {a.strip() for a in axioms.split(",")} - allowed
+        extra = {a.strip() for a in axioms.split(",") if a.strip()} - allowed
         require(not extra, f"Unexpected axioms in {name} {sorted(extra)}")
         rows.append(f"|`{name}`|{claims[name]}|{axioms}|")
     lines = [

@@ -245,6 +245,16 @@ check-all: check-circuits-hax
 check-circuits-hax:
 	python3 Projects/BitVMNode/Circuits/upstream.py
 
+.PHONY: check-wrap-outer check-wrap-outer-negative
+check: check-wrap-outer
+check-wrap-outer: build
+	lake build +Claims.WrapOuter
+	python3 Projects/Ziren/ZkmRecursionGnark/check.py
+
+check-all: check-wrap-outer-negative
+check-wrap-outer-negative:
+	python3 Projects/Ziren/ZkmRecursionGnark/negative.py
+
 # Extracts the whole Shrink and Compose programs from the pinned source and
 # replays them through the compiler model. Takes about twenty minutes and 7 GB.
 .PHONY: check-recursion-programs
