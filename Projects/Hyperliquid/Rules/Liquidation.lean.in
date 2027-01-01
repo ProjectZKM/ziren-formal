@@ -1,0 +1,40 @@
+
+namespace Meaning.Liquidation
+open Hyperliquid.Rules Hyperliquid.Rules.Meaning
+
+def business (i : Valuation) : Bool :=
+  actionBusiness (i "lots") (i "equity") (i "required") (i "failed")
+
+theorem original (i : Valuation) (p : Hyperliquid.Liquidation.Position)
+    (mark : Nat) (mm : Rat) (failed : Bool) :
+    let e := Hyperliquid.Liquidation.equity p mark
+    let x := scaled e mm
+    let r := scaled mm e
+    (q_hit i p.sizeE5 x r, q_stop i p.sizeE5 x r (if failed then 1 else 0)) =
+      (Hyperliquid.Liquidation.liquidatable p mark mm,
+       Hyperliquid.Liquidation.backstopEligible p mark mm failed) := by
+  let e := Hyperliquid.Liquidation.equity p mark
+  exact liquidation_model p mark mm _ (Rat.mul_pos (Rat.natCast_pos.mpr e.den_pos)
+      (Rat.natCast_pos.mpr mm.den_pos)) (scaled e mm) (scaled mm e) (scaled_exact e mm)
+      (by rw [scaled_exact, Rat.mul_comm (mm.den : Rat)]) failed
+
+theorem correspondence (i : Valuation) : disagreement i = !business i := by
+  let s := i "lots"
+  let e := i "equity"
+  let r := i "required"
+  let f := i "failed"
+  have shape : disagreement i = !agrees (actionDomain r f) (liquidation s e r f) (actionSpec s e r f) :=
+    action_disagreement (actionDomain r f) (liquidation s e r f) (actionSpec s e r f)
+  rw [shape]
+  change _ = !actionBusiness s e r f
+  by_cases h : actionDomain r f = true
+  · rw [actionBusiness, action_projection s e r f h]
+  · simp [actionBusiness, agrees, h]
+
+theorem business_true (i : Valuation) : business i = true := action_true _ _ _ _
+
+theorem safe (i : Valuation) : disagreement i = false := by
+  rw [correspondence, business_true]
+  rfl
+
+end Meaning.Liquidation

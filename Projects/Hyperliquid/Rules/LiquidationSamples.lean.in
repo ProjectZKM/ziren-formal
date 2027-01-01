@@ -1,0 +1,21 @@
+
+namespace Meaning.LiquidationSamples
+open Hyperliquid.Rules Hyperliquid.Rules.Meaning
+
+def business (i : Valuation) : Bool :=
+  liquidationCases.all fun (s, e, r, f) =>
+    decide ((q_hit i s e r, q_stop i s e r f) = actionModel s e r f)
+
+theorem correspondence (i : Valuation) : disagreement i = !business i := by
+  unfold disagreement business q_hit q_stop
+  decide +kernel
+
+theorem business_true (i : Valuation) : business i = true := by
+  unfold business q_hit q_stop
+  decide +kernel
+
+theorem safe (i : Valuation) : disagreement i = false := by
+  rw [correspondence, business_true]
+  rfl
+
+end Meaning.LiquidationSamples

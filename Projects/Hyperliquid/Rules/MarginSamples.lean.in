@@ -1,0 +1,17 @@
+
+namespace Meaning.MarginSamples
+open Hyperliquid.Rules Hyperliquid.Rules.Meaning
+
+def business (i : Valuation) : Bool :=
+  marginCases.all fun (n, l) =>
+    decide ((q_cap i n, q_admit i n l, q_charge i n) = tierModel n l)
+
+theorem correspondence (i : Valuation) : disagreement i = !business i := by rfl
+
+theorem business_true (i : Valuation) : business i = true := by rfl
+
+theorem safe (i : Valuation) : disagreement i = false := by
+  rw [correspondence, business_true]
+  rfl
+
+end Meaning.MarginSamples
