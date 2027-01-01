@@ -20,10 +20,18 @@ name = "Claims"
 
 [[lean_lib]]
 name = "Projects"
-# The VM checkers stage their own generated AIR and imports. Balance has no such input.
+# The VM checkers stage their own generated AIR and imports. Balance and Decode have no such
+# input.
 globs = ["Projects.BitVMNode.+", "Projects.BitVML2Contracts.+", "Projects.ZkmFleet.+",
          "Projects.Metis.ERC20.+", "Projects.ZkmContracts.+",
          "Projects.BitcoinStarkVerifier.+", "Projects.Plonky3.+", "Projects.ZirenMetis.+",
          "Projects.Ziren.ZkmProver.+", "Projects.Ziren.ZkmRecursionCircuit.+",
          "Projects.Ziren.ZkmRecursionCore.+", "Projects.Ziren.ZkmRecursionGnark.+",
-         "Projects.Ziren.ZkmCoreMachine.Balance.+", "Projects.Ziren.ZkmCoreMachine.Poseidon2.+"]
+         "Projects.Ziren.ZkmCoreMachine.Balance.+", "Projects.Ziren.ZkmCoreMachine.Poseidon2.+",
+         "Projects.Ziren.ZkmCoreMachine.Decode.+"]
+
+# The vendored MIPS model of Ziren. It imports nothing. The decoder theorems are stated on it.
+[[lean_lib]]
+name = "ZirenDet"
+srcDir = "Projects/Ziren/ZkmCoreMachine/ZirenDet/lean4"
+globs = ["ZirenDet.Spec.Isa"]
