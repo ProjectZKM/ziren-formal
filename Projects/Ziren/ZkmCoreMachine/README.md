@@ -16,6 +16,8 @@ The default `make check` requires `make check-vm`. Each target below also runs i
 
 `make check-core-balance` extracts the shapes of all lookups of the machine and proves that [unbalanced lookups](Balance/README.md) pass the local and the cross-shard lookup check on few challenges. Its claims are in [Claims/CoreBalance.lean](../../../Claims/CoreBalance.lean).
 
+`check-vm-decode` checks the [executor decoder and the Program table](Decode/README.md). The decoder is extracted with Hax and proved against the decoder of the MIPS model on all 2^32 words, with the two classes of words on which they differ. A model of the Program chip's trace generator then gives the table premise of single-step theorems. Its six claims are exported in [Claims/Decode.lean](../../../Claims/Decode.lean), and the check audits 138 declarations. These modules are part of the Lake build.
+
 `check-vm-zirendet` checks the [vendored ZirenDet sources](ZirenDet/README.md) against their manifest and the pinned Ziren tree. It proves no theorem.
 
 `check-vm-isa` is the [ISA conformance test](Isa/README.md). The kernel evaluates the vendored MIPS model on the 770 programs and 2275 instruction words of the pinned Ziren vector suite and rejects eight altered entries. It also decodes the words again with the pinned executor and compares with the committed dump. It is a test and has no declarations.
@@ -26,7 +28,7 @@ The default `make check` requires `make check-vm`. Each target below also runs i
 
 The [legacy check](Legacy/README.md) also compares source inventories and audits three chips at two revisions. We report those results separately to avoid double counting.
 
-These counts include supporting lemmas. The step theorems take the program lookup, the received state and the register values as premises. The syscall theorems take the same premises, and the run of a shard takes the balance of the State bus and a step theorem for every row. The machine proof still requires the step of the other instruction classes, the chips that receive the syscalls, cross-table consistency, the connection of consecutive shards and full trace construction. The balance of the Byte and register buses and the Program lookup follow from the lookup check. The step theorems are not restated with it, and the other row theorems are not yet composed with it.
+These counts include supporting lemmas. The step theorems take the program lookup, the received state and the register values as premises. [`generated_table`](Step/Program.lean) derives their table premise, which contains the agreement of the decoders, from [Decode](Decode/README.md) for the generated Program trace of a program without words of the two classes named there. The syscall theorems take the same premises, and the run of a shard takes the balance of the State bus and a step theorem for every row. The machine proof still requires the step of the other instruction classes, the chips that receive the syscalls, the binding of the Program table to the verifying key, cross-table consistency, the connection of consecutive shards and full trace construction. The balance of the Byte and register buses and the Program lookup follow from the lookup check. The step theorems are not restated with it, and the other row theorems are not yet composed with it.
 
 The [shared checker](vm.py) validates import changes and theorem dependencies for
 the Picus-based components. It also verifies the vendored library before any check reads it
