@@ -105,4 +105,44 @@ theorem goat_bridge_spv {world : World ι Bytes} {state : State ι γ Bytes}
   obtain ⟨once, consumes, _⟩ := goat_bridge_outcomes reach view graphs
   exact .inr ⟨once, consumes⟩
 
+/-- A final Take2 reward requires an earlier burn with a non-refunded escrow
+on its own graph. It rules out a timely connector-D response, any dispute
+closing the rewarded graph, and any Take1 reward for the same instance. -/
+theorem goat_take2_history {w v : Nat} {id : Tx w v → α} {g : γ} {i : ι}
+    {earlier : List (Event ι γ)}
+    (reach : Reachable W s) (view : View W.digest W.parse W.accepted ledger)
+    (graphs : Graphs W s ledger) (graph : Disprove.OnGraph id (s.graph g))
+    (covers : Covers id ledger) (n : Network) (c : TimelockConfig)
+    (valid : validate_timelock_config n c) (height : α → Nat)
+    (csv : ∀ t ∈ ledger, t.txid = id .take2 →
+      take2Height n c (height (id .operator_assert)) (height (id .watchtower_challenge_init))
+        ≤ height t.txid)
+    (last : s.log = .settled i g .take2Txid :: earlier) :
+    (∃ h, .burned i h ∈ earlier ∧
+      earlier.countP (Bridge.refund h) < earlier.countP (Bridge.escrow h)) ∧
+    (∃ t ∈ ledger, t.txid = id .take2 ∧ ((s.pegin i).txid, 0) ∈ t.inputs ∧
+      ∀ u ∈ ledger, ((s.pegin i).txid, 0) ∈ u.inputs → u = t) ∧
+    (∀ h, .settled i h .take1Txid ∉ s.log) ∧
+    (∀ kind, .disproved g kind ∉ s.log) ∧
+    (∀ r ∈ ledger, (id .operator_assert, v) ∈ r.inputs →
+      ¬ Bridge.Timely n c (height (id .operator_assert)) (height (id .watchtower_challenge_init))
+        (height r.txid)) := by
+  have paid : .settled i g .take2Txid ∈ s.log := last.symm ▸ List.mem_cons_self
+  obtain ⟨_, consumes, exclusive⟩ := goat_bridge_outcomes reach view graphs
+  obtain ⟨t, mined, txid, spentPeg, unique⟩ := consumes i g _ paid
+  refine ⟨?_, ⟨t, mined, txid.trans (graph.field .take2Txid), spentPeg, unique⟩, ?_,
+    exclusive i g _ paid, ?_⟩
+  · obtain ⟨h, burned⟩ := goat_bridge_prior_burn reach last
+    have budget := goat_bridge_escrow reach h
+    rw [last] at budget
+    simp [Bridge.burn, Bridge.refund, Bridge.escrow] at budget
+    have positive : 0 < earlier.countP (Bridge.burn h) :=
+      List.countP_pos_iff.mpr ⟨_, burned, by simp [Bridge.burn]⟩
+    exact ⟨h, burned, by omega⟩
+  · intro h other
+    have impossible := (Bridge.same_reward (Bridge.rewards (reachable_inv reach)) paid other).2
+    contradiction
+  · intro r confirmed uses timely
+    exact goat_bridge_response reach view graph covers n c valid height csv confirmed uses timely i paid
+
 end Formal

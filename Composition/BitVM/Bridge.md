@@ -68,3 +68,21 @@ The [regressions](../../tests/GoatBridge.lean) include cancellation and retry,
 a burn without a reward, and rollback of both contracts after a repeated proceed.
 The settlement audit checks the complete declaration list and rejects extra
 axioms and missing or duplicate reports. It also runs in `make check-settlement`.
+
+## Take2 settlement history
+
+For a reachable prefix ending in a Take2 reward, `Formal.goat_take2_history`
+links the preceding Gateway events to the transaction graph and the two
+response windows. A burn for this instance implies strictly more escrows
+than refunds on the **burn** graph. That graph remains existential.
+Cancellation followed by a new escrow is permitted. The theorem gives a
+unique confirmed spender of peg-in output zero, excludes a Take1 reward
+for this instance and a dispute closure on the **rewarded** graph, and
+excludes any timely confirmed spend of connector D.
+
+The ledger view, input coverage, graph bindings, valid timelock parameters
+and CSV enforcement at the supplied heights are hypotheses. The theorem
+neither guarantees a timely response nor assigns a BTC amount. The
+protocol uses no native withdrawal observations or deployment inputs.
+Run `make check-settlement` for the audit and Gateway replays and
+`make check-goat-transitions-native` for the generated Foundry traces.

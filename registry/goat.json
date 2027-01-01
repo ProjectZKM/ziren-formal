@@ -2,8 +2,8 @@
   "schema_version": 1,
   "id": "goat",
   "label": "GOAT BitVM Bridge",
-  "scope": "Gateway and StakeManagement across the BitVM L2 contracts.",
-  "limits": "Local execution and ledger premises leave production inclusion, finality and principal reconciliation open.",
+  "scope": "BitVM transaction graph, response windows, Gateway settlement, refunds and StakeManagement.",
+  "limits": "Conditional protocol safety assumes a consistent Bitcoin ledger, CSV enforcement and the stated timing model. Native GOAT receipts are outside this project.",
   "command": "make check-bitvm check-settlement check-contract-proofs",
   "components": [
     {
