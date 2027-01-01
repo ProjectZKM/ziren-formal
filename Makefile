@@ -241,6 +241,19 @@ check-metis-erc20:
 	lake build +Claims.MetisERC20
 	lake env python3 Composition/Metis/ERC20/verify.py
 
+.PHONY: check-metis-principal check-metis-principal-native
+check: check-metis-principal
+check-all: check-metis-principal-native
+ifneq ($(filter check check-all,$(MAKECMDGOALS)),)
+check-metis-principal: build
+endif
+check-metis-principal:
+	lake build +Claims.MetisPrincipal +Composition.Metis.Principal.Tests
+	lake env python3 Composition/Metis/Principal/check.py
+
+check-metis-principal-native: check-metis-principal
+	lake env python3 Composition/Metis/Principal/native.py
+
 .PHONY: check-metis-settlement check-metis-settlement-native
 check: check-metis-settlement
 check-all: check-metis-settlement-native
