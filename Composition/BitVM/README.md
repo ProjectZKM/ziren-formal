@@ -97,6 +97,9 @@ The projection omits amounts, fees, stake, committee membership, response window
 and Bitcoin heights. Omitted guards only admit more calls. Contract upgrades,
 reentrancy and progress are outside the claims.
 
+The [GOAT bridge adapter](Bridge.md) connects these log events to the shared
+settlement predicates, the ledger view and supported StakeManagement traces.
+
 ## Operator proof
 
 The claims above say which transactions exclude which. They do not say what
