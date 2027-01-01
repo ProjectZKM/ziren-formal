@@ -34,7 +34,7 @@ cargo run --manifest-path "$trace/rust/Cargo.toml" --release --offline --locked 
     --example replay -- "$stage" --machine
 cargo run --manifest-path "$trace/rust/Cargo.toml" --release --offline --locked \
     --example mutations -- "$stage" 20261231 --machine
-lake env python3 "$trace/machine_full.py" --stage "$stage"
+# The native command above runs machine_full.py for this configuration.
 ```
 
 The [full check](machine_full.py) imports the shared [Lean semantics](Full.lean)
