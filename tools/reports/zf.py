@@ -63,6 +63,10 @@ def index(bundle):
 
 def run(args):
     root = args.root.resolve()
+    if args.command == "impact":
+        from . import impact
+        return impact.analyze(root, args.commit, base=args.base,
+                              repository=args.repository, checkout=args.checkout)
     if args.command == "projects":
         projects, _ = c.discover(root/"registry", c.read(root/"sources.json"))
         catalog = properties.load(root)
@@ -109,6 +113,34 @@ def run(args):
     return result
 
 
+def display_impact(data):
+    print(data["repository"], data["status"])
+    print("Base", data["base"] or ("root" if data["status"] != "unknown" else "unknown"))
+    print("Target", data["commit"])
+    if data["pins"]:
+        print("Registered versions", *data["pins"])
+    for change in data["changes"]:
+        old = change["old_path"]
+        print(change["status"], (old+" -> " if old else "")+change["path"])
+    for prop in data["properties"]:
+        print(prop["id"])
+        for reason in prop["reasons"]:
+            print("  dependency", reason)
+        print("  rerun", prop["command"])
+        print("  recheck", *prop["invalidated"])
+        for key in ("certificates", "witness_replay"):
+            if prop["obligations"][key]:
+                print(" ", key, *prop["obligations"][key])
+    if data["commands"]:
+        print("Suggested checks")
+        for cmd in data["commands"]:
+            print(" ", cmd)
+    for reason in data["unknown"]:
+        print("Unknown", reason)
+    for warning in data["warnings"]:
+        print("Warning", warning)
+
+
 def display(data, detailed):
     if data.get("revision"):
         print("Revision", data["revision"])
@@ -140,6 +172,12 @@ def main():
     parser.set_defaults(project=None, status=None)
     commands = parser.add_subparsers(required=True, dest="command")
     commands.add_parser("projects", parents=[common])
+    impact = commands.add_parser("impact", parents=[common],
+                                 help="compare two committed snapshots without fetching")
+    impact.add_argument("--commit", required=True, help="target commit SHA")
+    impact.add_argument("--base", help="comparison SHA (defaults to first parent)")
+    impact.add_argument("--repository", help="upstream owner/repository")
+    impact.add_argument("--checkout", type=Path, help="local upstream Git checkout")
     commands.add_parser("property", parents=[common]).add_argument("identifier")
     for name in ("properties", "evidence"):
         listing = commands.add_parser(name, parents=[common])
@@ -156,6 +194,8 @@ def main():
         parser.error(str(error))
     if args.json:
         print(json.dumps(data, sort_keys=True))
+    elif args.command == "impact":
+        display_impact(data)
     else:
         display(data, args.command in ("property", "trace"))
-    return 0
+    return 1 if args.command == "impact" and data["status"] == "unknown" else 0

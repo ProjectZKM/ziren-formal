@@ -36,6 +36,39 @@ cannot establish line-level coverage. A missing registration exits 2.
 The matches describe registered dependencies even without a verification
 report. Check the attached status before relying on evidence.
 
+## Commit impact
+
+```sh
+./zf impact --commit 3807208 --json
+./zf impact --base 2155042 --commit c7a45bf
+./zf impact --repository GOATNetwork/bitvm-L2-contracts --checkout ../bitvm-L2-contracts \
+  --commit 3fff0bc2aa2bf791a91fca0a3c4f0a695eee0a24
+```
+
+Use commit IDs available in the local Git history. The comparison defaults
+to the target's first parent. `--base` compares the endpoint trees directly.
+For a root commit the initial catalog is new. Rename detection considers
+both paths. Local analysis reads both committed catalogs, follows ordinary
+Lean imports from registered models and declarations and includes shared
+verification inputs. It never checks out a revision or runs its scripts.
+
+Upstream comparisons require the repository name and a local Git checkout.
+They use this checkout's property registry. At least one endpoint must agree
+with each applicable source pin. A version change requires review before
+rerunning the listed commands. The analysis is file-level even for source
+registrations with line numbers.
+
+`affected` identifies evidence to recheck. The logical identifiers under
+`invalidated` and `obligations` describe public claims, queries, solver
+runs, certificate slots and witness replays. They are independent of the
+contents of any report for HEAD. No artifact is removed and no command is
+executed. `unaffected` is limited to the registered scope. Documentation
+outside the dependency graph is ignored. Generated dependencies, dynamic
+imports and upstream call graphs may require manual review. Missing history,
+unreadable catalogs, unmatched pins or unmapped code produce `unknown`
+and exit 1, preserving any known impact. In that case the command list
+is incomplete. Invalid CLI options exit 2.
+
 ## Generating a report
 
 Use the [solver dependencies](../solvers/README.md), the pinned
