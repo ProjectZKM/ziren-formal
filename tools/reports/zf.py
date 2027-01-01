@@ -105,6 +105,9 @@ def source_impact(root, checkout, data):
 
 def run(args):
     root = args.root.resolve()
+    if args.command == "audit":
+        from . import verify
+        return verify.audit(root, args)
     if args.command == "verify":
         from . import verify
         return verify.run(root, args)
@@ -117,7 +120,9 @@ def run(args):
             data["syntax"] = local_symbols.enrich(args.checkout or root, data)
         else:
             data = source_impact(root, args.checkout, data)
-        data["plan"] = plan.plan(root, data, receipt=args.receipt, expected=args.receipt_sha256)
+        data["plan"] = plan.plan(root, data, checkout=args.checkout,
+                                 receipt=args.receipt, expected=args.receipt_sha256,
+                                 audit=args.audit, audit_expected=args.audit_sha256)
         return data
     if args.command == "projects":
         projects, _ = c.discover(root/"registry", c.read(root/"sources.json"))
@@ -168,8 +173,17 @@ def run(args):
 def display_plan(plan):
     print("Property checks", plan["recheck"], "run", plan["reuse"], "reuse",
           "(subject to live audit)" if plan["provisional"] else "")
+    if plan.get("fallback"):
+        print("Fallback", plan["fallback"])
+    if "declarations" in plan:
+        print("Compiled dependencies", plan["comparison"])
+        for change, names in plan["declarations"].items():
+            if names:
+                print(" ", change, *names)
     for item in plan["tasks"]:
-        print(" ", item["action"], item["id"], item["command"], item["reason"])
+        print(" ", item["action"], item["id"], item["evidence"], item["command"], item["reason"])
+        if item.get("changed_claims"):
+            print("   changed roots", *item["changed_claims"])
     print("Separate checks", *plan["separate"])
 
 
@@ -259,6 +273,11 @@ def main():
     impact.add_argument("--base", help="comparison SHA (defaults to first parent)")
     impact.add_argument("--repository", help="upstream owner/repository")
     impact.add_argument("--checkout", type=Path, help="local upstream Git checkout")
+    impact.add_argument("--audit", type=Path, help="trusted target audit.json from zf audit")
+    impact.add_argument("--audit-sha256", help="independent digest of the target audit")
+    audit = commands.add_parser("audit", parents=[common], help="compile and audit claims without running project checks")
+    audit.add_argument("--commit")
+    audit.add_argument("--output", type=Path)
     verify = commands.add_parser("verify", parents=[common], help="run registered checks in this trusted checkout")
     verify.add_argument("--commit")
     verify.add_argument("--base")
@@ -283,6 +302,9 @@ def main():
         parser.error(str(error))
     if args.json:
         print(json.dumps(data, sort_keys=True))
+    elif args.command == "audit":
+        print("Audited", len({n for p in data["proofs"].values() for n in p}), "claims",
+              data["commit"], data["audit"], data["audit_sha256"])
     elif args.command == "verify":
         display_plan(data["plan"])
         print(data["status"], data["seconds"], "seconds", data["receipt"], data["receipt_sha256"])
