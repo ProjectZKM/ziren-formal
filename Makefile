@@ -638,3 +638,13 @@ check-generated-certificates:
 .PHONY: check-smt-certificates
 check-smt-certificates:
 	$(SOLVER_PYTHON) tools/certificates/accept.py
+
+.PHONY: check-generated-evidence
+check-generated-evidence:
+	python3 tools/solvers/kernel/generated.py --start
+	$(MAKE) check-bridge-query-kernel
+	$(MAKE) check-funding-semantics
+	$(MAKE) check-margin-semantics check-liquidation-semantics
+	$(MAKE) check-generated-certificates GENERATED_CERTIFICATE_FLAGS="--require-all $(CERTIFICATE_FLAGS)"
+	lake build +Lib.SmtEval +Projects.Hyperliquid.Rules.Meaning +Projects.Hyperliquid.Semantics.Emit
+	lake env python3 tools/solvers/kernel/generated.py

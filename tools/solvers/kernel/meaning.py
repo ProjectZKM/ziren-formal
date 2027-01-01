@@ -151,7 +151,7 @@ def compile_module(directory, name, source, names):
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     print(result.stdout, end="", flush=True)
     result.check_returncode()
-    audit(result.stdout, names)
+    return audit(result.stdout, names)
 
 
 def prove(inputs, directory):
@@ -168,11 +168,11 @@ def prove(inputs, directory):
         compile_lean(directory, module)
 
     def prove_input(k):
-        compile_module(directory, "Input"+k, input_module(k, inputs[k]),
+        return compile_module(directory, "Input"+k, input_module(k, inputs[k]),
                        [f"Meaning.{k}.{n}" for n in INTERFACES[:4]])
 
     with ThreadPoolExecutor(max_workers=2) as pool:
-        list(pool.map(prove_input, PROFILES))
+        checked = {k: v for result in pool.map(prove_input, PROFILES) for k, v in result.items()}
 
     groups = [
         ("Bridge", ["Goat", "Metis"], "Proofs", [BRIDGE/"Meaning.lean.in"]),
@@ -190,9 +190,10 @@ def prove(inputs, directory):
         if group == "Rules":
             names.extend("Hyperliquid.Rules.Meaning."+n for n in
                          re.findall(r"^theorem (\w+)", (RULES/"Meaning.lean").read_text(), re.M))
-        compile_module(directory, group+"Audit", source, names)
+        checked.update(compile_module(directory, group+"Audit", source, names))
     print("PASS 8 original character streams, successful evaluations at depth 256, "
           "business correspondences and kernel refutations")
+    return checked
 
 
 if __name__ == "__main__":
