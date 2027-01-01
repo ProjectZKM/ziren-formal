@@ -17,8 +17,8 @@ from probe import install_complete, install_fold, run, unpack_ziren
 from recursion_models import REVIEWED, check_inventory, check_models, interpolate
 from sources import (AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CALLER_MODULE, CHALLENGER_MODULE,
                      CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE, HEIGHTS_MODULE,
-                     INNER_MODULE, KEY_MODULE, LAYOUT_MODULE, LEAVES_MODULE, LOGUP_MODULE, MIXING_MODULE, OPENING_MODULE,
-                     P3, PINS, PREFIX_MODULE, PROGRAM_MODULE, QUERY_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
+                     INNER_MODULE, KEY_MODULE, LAYOUT_MODULE, LEAVES_MODULE, LOGUP_MODULE, MIXING_MODULE,
+                     NATIVE_ORDER_MODULE, NATIVE_SOURCE, OPENING_MODULE, P3, PINS, PREFIX_MODULE, PROGRAM_MODULE, QUERY_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
                      SHRINK_MODULE, SKIP_MODULE, STACK_MODULE, STREAM_MODULE, SUMCHECK_MODULE, TABLE_MODULE, TAPE_ORDER_MODULE,
                      WHIR_MODULE, WORK, TRANSCRIPT_MODULE, ZERO_MODULE, require, unpack)
 from sumcheck import check_sumcheck
@@ -100,6 +100,7 @@ def extract_complete(tmp):
         TRANSCRIPT_MODULE: extract_whir(verifier, "whir_events"),
         LAYOUT_MODULE: extract_whir(verifier, "whir_layout"),
         TAPE_ORDER_MODULE: extract_whir(verifier.parent, "shard_tape"),
+        NATIVE_ORDER_MODULE: extract_whir(repo / NATIVE_SOURCE, "native_tape"),
         STREAM_MODULE: extract_whir(verifier, "whir_stream"),
         PROGRAM_MODULE: render_programs(repo),
         INNER_MODULE: render_inner(repo),

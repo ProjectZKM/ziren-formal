@@ -13,8 +13,9 @@ from builder_ir import check_callers, lower, normalized, render_complete
 from complete import check_shard_callers, check_whir_callers, check_whir_stream, extract_whir
 from fold import render_fold
 from probe import install_complete, install_fold, isolated_fold, run as run_probe, unpack_ziren
-from sources import (CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, FOLD_MODULE, LAYOUT_MODULE, MIXING_MODULE, P3, ROOT,
-                     SHRINK_MODULE, STREAM_MODULE, TAPE_ORDER_MODULE, TRANSCRIPT_MODULE, WORK, require)
+from sources import (CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, FOLD_MODULE, LAYOUT_MODULE, MIXING_MODULE,
+                     NATIVE_ORDER_MODULE, NATIVE_SOURCE, P3, ROOT, SHRINK_MODULE, STREAM_MODULE, TAPE_ORDER_MODULE,
+                     TRANSCRIPT_MODULE, WORK, require)
 
 
 # The full probe and this isolated one build the same crate with different drivers.
@@ -165,42 +166,78 @@ TAPE_REJECTED = [
 ]
 
 
-def tape_controls(repo):
-    baseline = (ROOT / TAPE_ORDER_MODULE).read_text()
-    pinned = repo / CIRCUIT.directory / "src"
+# Swaps in the native verifier, as the recursive ones above.
+NATIVE_SWAPS = [
+    ("shard_level/verifier.rs", "let gkr_batch_open: Challenge<SC> =", "let _alpha: Challenge<SC> =",
+     ".batch, .folding"),
+    ("shard_level/prover.rs", "observe_length_prefixed_ext::<F, EF, Challenger>(challenger, prep);",
+     "observe_length_prefixed_ext::<F, EF, Challenger>(challenger, main);", ".main, .prep"),
+    ("shard_level/verifier.rs", "round_proof.denominator_0;", "round_proof.numerator_1;", ".n₀, .d₀, .n₁, .d₁"),
+]
+NATIVE_REJECTED = [
+    ("machine.rs", "vk.observe_into(challenger);", ""),
+    ("machine.rs", "let mut shard_challenger = base_challenger.clone();",
+     "let mut shard_challenger = base_challenger.clone(); shard_challenger.observe(vk.pc_start);"),
+    ("shard_level/verifier.rs", "for &pv in proof.public_values.iter() {", "for &pv in proof.main_commitment.iter() {"),
+    ("shard_level/verifier.rs", "challenger.observe(len_felt);",
+     "challenger.observe(len_felt); challenger.observe(len_felt);"),
+    ("shard_level/verifier.rs", "for e in [n0, n1, d0, d1] {", "for e in [n0, n1, d0] {"),
+    ("shard_level/verifier.rs", "let line: Challenge<SC> = challenger.sample_algebra_element::<Challenge<SC>>();",
+     "let line = Challenge::<SC>::ZERO;"),
+    ("shard_level/verifier.rs", "let r0: EF = challenger.sample_algebra_element::<EF>();",
+     "let r0: EF = challenger.sample_algebra_element::<EF>(); let _: EF = challenger.sample_algebra_element::<EF>();"),
+    ("jagged_pcs.rs", "jagged_mmcs(),\n            true,", "jagged_mmcs(),\n            false,"),
+    ("jagged_pcs.rs", "if !skip_commit_observe {", "if skip_commit_observe {"),
+    ("jagged_sumcheck.rs", "let r_i: InnerChallenge = challenger.sample_algebra_element();",
+     "let r_i = InnerChallenge::ZERO;"),
+    ("jagged_eval_sumcheck.rs", "challenger.observe_algebra_element(psp.claimed_sum);", ""),
+]
+
+
+def order_controls(module, pinned, binary, swaps, rejected, diagnostic):
+    """Swapped statements must swap one line of the order. Other edits must be rejected."""
+    baseline = (ROOT / module).read_text()
     with tempfile.TemporaryDirectory(dir=WORK) as directory:
         src = Path(directory) / "src"
         shutil.copytree(pinned, src)
-        require(extract_whir(src, "shard_tape") == baseline, "Stale shard transcript order")
+        require(extract_whir(src, binary) == baseline, f"Stale order in {module}")
 
         def edited(name, change):
             original = (src / name).read_text()
             (src / name).write_text(change(original))
             try:
-                return extract_whir(src, "shard_tape", stderr=subprocess.PIPE)
+                return extract_whir(src, binary, stderr=subprocess.PIPE)
             finally:
                 (src / name).write_text(original)
 
-        for name, left, right, order in TAPE_SWAPS:
+        for name, left, right, order in swaps:
             def swap(text):
                 require(text.count(left) == text.count(right) == 1, f"Cannot identify {left}")
                 return text.replace(left, "@").replace(right, left).replace("@", right)
             generated = edited(name, swap)
             delta = [(a, b) for a, b in zip(baseline.splitlines(), generated.splitlines(), strict=True)
                      if a != b]
-            require(len(delta) == 1 and order in delta[0][1], f"Incorrect shard order {delta}")
-        for name, before, after in TAPE_REJECTED:
+            require(len(delta) == 1 and order in delta[0][1], f"Incorrect order {delta}")
+        for name, before, after in rejected:
             def change(text):
                 require(text.count(before) == 1, f"Cannot identify {before}")
                 return text.replace(before, after)
             try:
                 edited(name, change)
             except subprocess.CalledProcessError as err:
-                require("shard tape:" in err.stderr, f"Unexpected diagnostic for {before}")
+                require(diagnostic in err.stderr, f"Unexpected diagnostic for {before}")
             else:
-                raise AssertionError(f"Accepted a changed shard transcript at {before}")
+                raise AssertionError(f"Accepted a changed transcript at {before}")
+
+
+def tape_controls(repo):
+    order_controls(TAPE_ORDER_MODULE, repo / CIRCUIT.directory / "src", "shard_tape", TAPE_SWAPS, TAPE_REJECTED,
+                   "shard tape:")
     check_shard_callers(repo)
     print(f"PASS {len(TAPE_SWAPS)} shard transcript swaps translated, {len(TAPE_REJECTED)} edits rejected")
+    order_controls(NATIVE_ORDER_MODULE, repo / NATIVE_SOURCE, "native_tape", NATIVE_SWAPS, NATIVE_REJECTED,
+                   "native tape:")
+    print(f"PASS {len(NATIVE_SWAPS)} native transcript swaps translated, {len(NATIVE_REJECTED)} edits rejected")
 
 
 FINAL_READ = "final_poly: host.final_poly.iter().map(|c| c.read(builder)).collect(),"
