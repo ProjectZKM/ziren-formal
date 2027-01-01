@@ -1,4 +1,5 @@
-"""Check that reversing children or selecting a different final digest loses the proof."""
+"""Check that reversing children, selecting a different final digest or changing the
+stated Normalize conditions loses the proof."""
 from pathlib import Path
 import re
 import subprocess
@@ -34,3 +35,5 @@ if __name__ == "__main__":
            "Blocks part (p :: ps) (ys ++ xs)", "fold_walk")
     reject("Root", "digest : stored out = H (outputWords (expectedMode kind) out)",
            "digest : stored out = H (reduceWords out)", "finish")
+    reject("Normalize/Accepted", "x.core 175 = x.core 40 + 4", "x.core 175 = x.core 40 + 8",
+           "assertions_iff")
