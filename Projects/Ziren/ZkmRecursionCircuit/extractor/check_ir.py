@@ -181,7 +181,7 @@ NATIVE_REJECTED = [
     ("shard_level/verifier.rs", "for &pv in proof.public_values.iter() {", "for &pv in proof.main_commitment.iter() {"),
     ("shard_level/verifier.rs", "challenger.observe(len_felt);",
      "challenger.observe(len_felt); challenger.observe(len_felt);"),
-    ("shard_level/verifier.rs", "for e in [n0, n1, d0, d1] {", "for e in [n0, n1, d0] {"),
+    ("shard_level/verifier.rs", "for e in [n0, n1, d0, d1] {", "for e in [n0, n1, d0, lambda] {"),
     ("shard_level/verifier.rs", "let line: Challenge<SC> = challenger.sample_algebra_element::<Challenge<SC>>();",
      "let line = Challenge::<SC>::ZERO;"),
     ("shard_level/verifier.rs", "let r0: EF = challenger.sample_algebra_element::<EF>();",
