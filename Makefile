@@ -387,6 +387,15 @@ check-goat-settlement:
 	lake build +Composition.BitVM.Settlement.Schedules +Composition.BitVM.History.Profile
 	lake env python3 Composition/BitVM/Settlement/check.py $(if $(VERIFICATION_REVISION),--revision "$(VERIFICATION_REVISION)")
 
+.PHONY: check-goat-principal
+check: check-goat-principal
+ifneq ($(MAKECMDGOALS),check-goat-principal)
+check-goat-principal: build
+endif
+check-goat-principal:
+	lake build +Claims.GoatPrincipal +Composition.BitVM.Execution.Generate
+	lake env python3 Composition/BitVM/Principal/check.py
+
 .PHONY: check-metis-bridge
 check: check-metis-bridge
 check-metis-bridge: build

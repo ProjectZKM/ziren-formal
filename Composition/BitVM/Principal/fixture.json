@@ -1,0 +1,12 @@
+{
+  "chain": 2345,
+  "instance": "00000000000000000000000000000001",
+  "graph": "07070707070707070707070707070707",
+  "principal": 1000000,
+  "depositor": "0101010101010101010101010101010101010101",
+  "operator": "7e5f4552091a69125d5dfcb7b8c2659029395bdf",
+  "custodyScript": "5120edb394fad0603b0ef3e4fe7e7f7b02eb3c85fae6b29e5f775a7cea6b1aed4b58",
+  "operatorScript": "5120da4710964f7852695de2da025290e24af6d8c281de5a0b902b7135fd9fd74d21",
+  "take2ConnectorSats": {"D": 1200, "F": 870},
+  "relayFee": 600
+}
