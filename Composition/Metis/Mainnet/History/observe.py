@@ -17,6 +17,11 @@ CREDITS = [
 USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7"
 RECIPIENT = "0xcd14b6f7b4a223422560a3f910d63aa84c343fd0"
 WINDOWS = [(1, 26751422, 26756545, USDT), (1088, 23716896, 23720972, L2_USDT)]
+PAID_ACCOUNT = "0x4c1cc9533ba0ef12056e9a9c153c54f2766c4aea"
+PAID_PAIR = [
+    (1088, 23579224, "0x72b6273238d69e25b89fe4e52652b669d5eed4e19984c289b31b73010c9c3f74"),
+    (1, 26746335, "0x11632303593ed442c33bb5250ada23b36521a0f34d1bb432903edcf2dc9f12e2"),
+]
 TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 EVENT = "address topics data blockNumber blockHash logIndex transactionIndex transactionHash removed"
 
@@ -41,6 +46,12 @@ def word(address):
     return address[2:].zfill(64)
 
 
+def uint(read, chain, tag, target, data):
+    raw = read(chain, "eth_call", dict(to=target, data=data), tag)
+    require(raw.startswith("0x") and len(raw) == 66, "expected a single ABI word")
+    return int(raw, 16)
+
+
 def endpoint(read, chain, height, token, owner):
     tag = hex(height)
     bridge = L1 if chain == 1 else L2
@@ -50,19 +61,14 @@ def endpoint(read, chain, height, token, owner):
     def code(address):
         return digest(read(chain, "eth_getCode", address, tag))
 
-    def call(address, data):
-        raw = read(chain, "eth_call", dict(to=address, data=data), tag)
-        require(len(raw) == 66 and raw.startswith("0x"), "expected a single ABI word")
-        return int(raw, 16)
-
     row = dict(**fields(header, "number hash parentHash timestamp"),
                impl=read(chain, "eth_getStorageAt", bridge, SLOTS["impl"], tag),
                bridgeCode=code(bridge), tokenCode=code(token),
-               balance=call(token, "0x70a08231" + word(owner)))
+               balance=uint(read, chain, tag, token, "0x70a08231" + word(owner)))
     if chain == 1:
         row["implementationCode"] = code(IMPL)
         if token == LINK:
-            row["deposits"] = call(L1, "0xf4a13814" + word(LINK) + word(hex(1088)) + word(L2_LINK))
+            row["deposits"] = uint(read, chain, tag, L1, "0xf4a13814" + word(LINK) + word(hex(1088)) + word(L2_LINK))
     else:
         row["dispatcher"] = read(chain, "eth_getCode", DISPATCHER, tag)
     return row
@@ -116,6 +122,43 @@ def window(read, chain, first, last, token):
                 end=endpoint(read, chain, last, token, RECIPIENT))
 
 
+def settlement(read, chain, height, identity):
+    token = USDT if chain == 1 else L2_USDT
+    tx = read(chain, "eth_getTransactionByHash", identity)
+    receipt = read(chain, "eth_getTransactionReceipt", identity)
+    anchor = "blockHash blockNumber transactionIndex from to"
+    require(fields(tx, anchor) == fields(receipt, anchor) and
+            tx["hash"] == receipt["transactionHash"] == identity, "payment receipt")
+    parties = {"0x" + word(PAID_ACCOUNT)}
+    if chain == 1:
+        parties.add("0x" + word(L1))
+    block = logs(read, chain, height, height, token, [TRANSFER])
+    relevant = [item for item in block if parties.intersection(item["topics"][1:])]
+
+    def accounts(h):
+        state = endpoint(read, chain, h, token, PAID_ACCOUNT)
+
+        def call(address, data):
+            return uint(read, chain, hex(h), address, data)
+
+        if chain == 1:
+            state["escrow"] = call(USDT, "0x70a08231" + word(L1))
+            state["deposits"] = call(L1, "0xf4a13814" + word(USDT) + word(hex(1088)) + word(L2_USDT))
+        else:
+            state["supply"] = call(L2_USDT, "0x18160ddd")
+        return state
+
+    return dict(chain=chain, token=token, account=PAID_ACCOUNT, tx=fields(tx, anchor + " hash input value"),
+                status=receipt["status"], logs=[fields(item, EVENT) for item in receipt["logs"]],
+                movements=relevant, before=accounts(height - 1), after=accounts(height))
+
+
+def collect_pair(read=rpc):
+    for chain in RPC:
+        require(int(read(chain, "eth_chainId"), 16) == chain, "chain mismatch")
+    return [settlement(read, *case) for case in PAID_PAIR]
+
+
 def collect(read=rpc):
     for chain in RPC:
         require(int(read(chain, "eth_chainId"), 16) == chain, "chain mismatch")
@@ -124,7 +167,9 @@ def collect(read=rpc):
 
 
 if __name__ == "__main__":
+    require(collect_pair() == json.loads((HERE / "payment.json").read_text()),
+            "withdrawal pair differs from the pinned evidence")
     data = collect()
     require(data == json.loads((HERE / "history.json").read_text()),
             "archive result differs from the pinned evidence")
-    print("PASS archive replay of LINK movements and USDT search windows")
+    print("PASS archive replay of LINK movements, USDT payment and search windows")

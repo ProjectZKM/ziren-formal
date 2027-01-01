@@ -5,12 +5,13 @@ import json
 import re
 import subprocess
 
-from observe import (CREDITS, HERE, IMPL, L1, L2, LINK, L2_USDT, RECIPIENT, RPC, TRANSFER,
-                     TXS, USDT, WINDOWS, fields, require, word)
+from observe import (CREDITS, HERE, IMPL, L1, L2, LINK, L2_USDT, PAID_ACCOUNT, PAID_PAIR,
+                     RECIPIENT, RPC, TRANSFER, TXS, USDT, WINDOWS, fields, require, word)
 import check as legacy
 
 
 PIN = "e79bf944b7a866b3a7ed4c18894370dac292b4b1febc794b38ac047f9abc027a"
+PAYMENT_PIN = "45e244f63f7e22d471849636297fb8e92530e933c11c205a25a9e85b176a1a3b"
 TOKEN_CODE = {
     LINK: "9792a60e149086e16264936114044e08b07981f87f64293339df5cd659e92a29",
     USDT: "6d967f98f2f3843065688dc2065248e3686b56fc0b6ddfa82007df016148becb",
@@ -75,7 +76,28 @@ def validate(data, inputs):
         require(fields(item, "address topics data logIndex") == reference["logs"][0], "positive control")
 
 
-def regressions(data, inputs):
+def validate_pair(pair):
+    for row, (chain, height, identity) in zip(pair, PAID_PAIR, strict=True):
+        tx, pre, post = row["tx"], row["before"], row["after"]
+        asset = USDT if chain == 1 else L2_USDT
+        require(row["chain"] == chain and row["token"] == asset and
+                row["account"] == PAID_ACCOUNT and row["status"] == "0x1", "payment identity")
+        endpoint(pre, chain, height - 1, asset)
+        endpoint(post, chain, height, asset)
+        require(pre["hash"] == post["parentHash"] and tx["blockHash"] == post["hash"] and
+                tx["blockNumber"] == post["number"] and tx["hash"] == identity, "payment block")
+        require(len(row["logs"]) == 4 and row["movements"] == row["logs"][:1], "payment transfers")
+        previous = -1
+        for event in row["logs"]:
+            anchor(event, tx)
+            index = int(event["logIndex"], 16)
+            require(index > previous, "event order")
+            previous = index
+    require(int(pair[0]["after"]["timestamp"], 16) < int(pair[1]["after"]["timestamp"], 16),
+            "payment precedes request")
+
+
+def regressions(data, inputs, pair):
     # Alter parsed fields independently of the digest check.
     controls = [
         (("credits", 0, "after", "deposits"), 0),
@@ -92,6 +114,21 @@ def regressions(data, inputs):
         (("searches", 1, "control", 0, "data"), "0x00"),
         (("searches", 0, "end", "balance"), 3098420557),
     ]
+    paired = [
+        ((0, "account"), RECIPIENT),
+        ((0, "tx", "hash"), TXS[2][3]),
+        ((1, "movements"), []),
+        ((1, "after", "implementationCode"), "0" * 64),
+        ((1, "logs", 2, "blockHash"), pair[0]["after"]["hash"]),
+    ]
+    for candidate, mutations, validate_one in [
+        (data, controls, lambda x: validate(x, inputs)), (pair, paired, validate_pair)
+    ]:
+        reject_mutations(candidate, mutations, validate_one)
+    return len(controls) + len(paired)
+
+
+def reject_mutations(data, controls, check):
     for path, replacement in controls:
         bad = deepcopy(data)
         target = bad
@@ -99,11 +136,10 @@ def regressions(data, inputs):
             target = target[step]
         target[path[-1]] = replacement
         try:
-            validate(bad, inputs)
+            check(bad)
         except ValueError:
             continue
         raise ValueError(f"accepted changed observation {path}")
-    return len(controls)
 
 
 def credit(row):
@@ -118,15 +154,52 @@ def search(row):
             f"{row['start']['balance']}, {row['end']['balance']}, [{', '.join(hits)}]⟩")
 
 
-def audit(data, inputs):
+def settled_tx(row):
+    # The historical Tx field total denotes L2 supply or L1 actual escrow.
+    tx, before, after = row["tx"], row["before"], row["after"]
+    total = "escrow" if row["chain"] == 1 else "supply"
+    values = [row["chain"], tx["blockNumber"], row["status"], tx["from"], tx["to"],
+              legacy.blob(tx["input"]), "[" + ", ".join(map(legacy.log, row["logs"])) + "]",
+              row["token"], row["account"], before["balance"], after["balance"],
+              before[total], after[total]]
+    return "⟨" + ", ".join(map(str, values)) + "⟩"
+
+
+def audit(data, inputs, pair):
     x, y = map(credit, data["credits"])
     eth, metis = map(search, data["searches"])
     laws = ["Metis.Mainnet.History." + name for name in ("excess", "forward", "reverse_open")]
-    laws.append("observed_principal")
-    concrete = ["unbooked_units", "no_terminal_observation", "history_controls"]
+    laws.extend(["observed_principal", "Metis.Mainnet.History.reverse_paid", "settled_principal"])
+    concrete = ["unbooked_units", "no_terminal_observation", "history_controls",
+                "paid_pair", "payment_controls"]
     code = "import Composition.Metis.Mainnet.History.Balance\n" + legacy.program(*inputs)
     code += f"""
 open Metis.Mainnet.History
+def redeemed : Tx := {settled_tx(pair[0])}
+def release : Release := ⟨{settled_tx(pair[1])}, {pair[1]["before"]["deposits"]}, {pair[1]["after"]["deposits"]}⟩
+theorem paid_pair : paid redeemed release = true ∧ burned redeemed = 3419443598 := by decide +kernel
+theorem settled_principal :
+    redeemed.balanceBefore + release.tx.balanceBefore =
+      redeemed.balanceAfter + release.tx.balanceAfter ∧
+    redeemed.totalBefore + release.tx.balanceBefore =
+      redeemed.totalAfter + release.tx.balanceAfter ∧
+    release.tx.totalBefore + release.tx.balanceBefore =
+      release.tx.totalAfter + release.tx.balanceAfter ∧
+    release.bookBefore + release.tx.balanceBefore =
+      release.bookAfter + release.tx.balanceAfter :=
+  reverse_paid redeemed release paid_pair.1
+def changedWord (offset : Nat) : Release :=
+  {{release with tx.input.value := release.tx.input.value + 256^(release.tx.input.size - offset - 32)}}
+theorem payment_controls :
+    paid burn release = false ∧
+    paid redeemed (changedWord (4 + 4 * 32)) = false ∧
+    paid redeemed (changedWord (4 + 7 * 32 + 4 + 5 * 32)) = false ∧
+    paid redeemed {{release with tx.owner := burn.sender}} = false ∧
+    paid redeemed {{release with tx.balanceAfter := 0}} = false ∧
+    paid redeemed {{release with tx.totalAfter := release.tx.totalAfter + 1}} = false ∧
+    paid redeemed {{release with bookAfter := release.bookAfter + 1}} = false ∧
+    paid redeemed {{release with tx.logs := release.tx.logs.drop 1}} = false :=
+  by decide +kernel
 def firstCredit : Credit := {x}
 def secondCredit : Credit := {y}
 def payment : Search := {eth}
@@ -157,8 +230,11 @@ theorem history_controls :
     code += "".join(f"#print axioms {name}\n" for name in laws + concrete)
     path = OUT / "Replay.lean"
     path.write_text(code)
-    output = subprocess.check_output(["lean", "-DwarningAsError=true", path], cwd=legacy.ROOT, text=True)
+    run = subprocess.run(["lean", "-DwarningAsError=true", path], cwd=legacy.ROOT, text=True,
+                         stdout=subprocess.PIPE)
+    output = run.stdout
     print(output, end="")
+    run.check_returncode()
     rows = re.findall(r"^'([\w.]+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])$",
                       output, re.M)
     require(sorted(k for k, _ in rows) == sorted(laws + concrete), "missing declaration")
@@ -174,11 +250,19 @@ def main():
     data = json.loads(raw)
     inputs = list(map(legacy.load, TXS))
     validate(data, inputs)
-    controls = regressions(data, inputs)
-    audit(data, inputs)
+    payment = (HERE / "payment.json").read_bytes()
+    require(sha256(payment).hexdigest() == PAYMENT_PIN, "payment digest changed")
+    pair = json.loads(payment)
+    validate_pair(pair)
+    controls = regressions(data, inputs, pair)
+    audit(data, inputs, pair)
     result = dict(history=PIN, legacyInputs=legacy.PINS, currentERC20="Unknown",
                   linkExcess=sum(int(row["movements"][0]["data"], 16) for row in data["credits"]),
-                  usdtPayment="Unknown", usdtRefund="Unknown", controls=controls,
+                  observedRelease=dict(digest=PAYMENT_PIN, burn=pair[0]["tx"]["hash"],
+                                       payment=pair[1]["tx"]["hash"],
+                                       units=pair[1]["after"]["balance"] - pair[1]["before"]["balance"]),
+                  unresolvedBurn=inputs[2]["tx"]["hash"], usdtPayment="Unknown", usdtRefund="Unknown",
+                  controls=controls,
                   noInboundTransfer=[dict(chain=x["chain"], first=x["pages"][0][0],
                                           last=x["pages"][-1][1]) for x in data["searches"]])
     (OUT / "report.json").write_text(json.dumps(result, indent=2) + "\n")
