@@ -1,6 +1,7 @@
 """Explore properties, model proofs and injected counterexamples offline."""
 import argparse
 import json
+import subprocess
 from pathlib import Path
 
 from . import contract as c, evidence as ev, paths, properties
@@ -104,15 +105,19 @@ def source_impact(root, checkout, data):
 
 def run(args):
     root = args.root.resolve()
+    if args.command == "verify":
+        from . import verify
+        return verify.run(root, args)
     if args.command == "impact":
-        from . import impact
+        from . import impact, plan
         data = impact.analyze(root, args.commit, base=args.base,
                               repository=args.repository, checkout=args.checkout)
         if data["repository"] == paths.LOCAL:
             from . import local_symbols
             data["syntax"] = local_symbols.enrich(args.checkout or root, data)
         else:
-            return source_impact(root, args.checkout, data)
+            data = source_impact(root, args.checkout, data)
+        data["plan"] = plan.plan(root, data, receipt=args.receipt, expected=args.receipt_sha256)
         return data
     if args.command == "projects":
         projects, _ = c.discover(root/"registry", c.read(root/"sources.json"))
@@ -160,6 +165,14 @@ def run(args):
     return result
 
 
+def display_plan(plan):
+    print("Property checks", plan["recheck"], "run", plan["reuse"], "reuse",
+          "(subject to live audit)" if plan["provisional"] else "")
+    for item in plan["tasks"]:
+        print(" ", item["action"], item["id"], item["command"], item["reason"])
+    print("Separate checks", *plan["separate"])
+
+
 def display_impact(data):
     print(data["repository"], data["status"])
     print("Base", data["base"] or ("root" if data["status"] != "unknown" else "unknown"))
@@ -204,6 +217,7 @@ def display_impact(data):
             print(" ", cmd)
     for reason in data["unknown"]:
         print("Unknown", reason)
+    display_plan(data["plan"])
     for warning in data["warnings"]:
         print("Warning", warning)
 
@@ -245,6 +259,14 @@ def main():
     impact.add_argument("--base", help="comparison SHA (defaults to first parent)")
     impact.add_argument("--repository", help="upstream owner/repository")
     impact.add_argument("--checkout", type=Path, help="local upstream Git checkout")
+    verify = commands.add_parser("verify", parents=[common], help="run registered checks in this trusted checkout")
+    verify.add_argument("--commit")
+    verify.add_argument("--base")
+    verify.add_argument("--output", type=Path)
+    verify.add_argument("--full", action="store_true")
+    for action in (verify, impact):
+        action.add_argument("--receipt", type=Path, help="trusted baseline receipt.json")
+        action.add_argument("--receipt-sha256", help="independent digest of the baseline receipt")
     commands.add_parser("property", parents=[common]).add_argument("identifier")
     for name in ("properties", "evidence"):
         listing = commands.add_parser(name, parents=[common])
@@ -257,10 +279,13 @@ def main():
     args = parser.parse_args(namespace=argparse.Namespace(root=ev.ROOT, json=False))
     try:
         data = run(args)
-    except (ValueError, OSError, KeyError, TypeError) as error:
+    except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as error:
         parser.error(str(error))
     if args.json:
         print(json.dumps(data, sort_keys=True))
+    elif args.command == "verify":
+        display_plan(data["plan"])
+        print(data["status"], data["seconds"], "seconds", data["receipt"], data["receipt_sha256"])
     elif args.command == "impact":
         display_impact(data)
     else:

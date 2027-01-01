@@ -1,0 +1,124 @@
+"""Run registered checks on a clean, trusted checkout. Never execute plan strings."""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from time import monotonic
+
+from . import contract as c, impact, lean_dependencies as deps, local_symbols, plan, properties
+
+
+def _clean(root, commit):
+    c.require(impact._git(root, "rev-parse", "HEAD").decode().strip() == commit, "check out target first")
+    c.require(not impact._git(root, "status", "--porcelain", "--untracked-files=normal"),
+              "verification requires a clean checkout")
+
+
+def _env(root):
+    def version(program):
+        return subprocess.check_output([program, "--version"], cwd=root, text=True, timeout=40).strip()
+    return {**{k: version(k) for k in ("lean", "lake", "make", "git", "cargo", "rustc", "forge")},
+            "python": sys.version, "platform": sys.platform}
+
+
+def _audit(root, catalog, folder):
+    modules = sorted({v.removesuffix(".lean").replace("/", ".") for v in deps.claims(root).values()})
+    with (folder/"build.log").open("wb") as log:
+        subprocess.run(["lake", "build", *("+"+m for m in modules)], cwd=root,
+                       stdout=log, stderr=subprocess.STDOUT, check=True)
+    names = sorted(deps.claims(root))
+    code = "\n".join([*("import "+m for m in modules), *("#print axioms "+n for n in names)])+"\n"
+    output = subprocess.check_output(["lake","env","lean","-DwarningAsError=true","--stdin"],
+                                     cwd=root, input=code, text=True, timeout=180)
+    (folder/"axioms.log").write_text(output)
+    from .evidence import AXIOMS
+    rows = re.findall(r"^'([\w.]+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])$",
+                      output, re.M)
+    c.require([name for name,_ in rows] == names, "incomplete axiom inventory")
+    audit = {name: sorted(filter(None, raw.split(", "))) for name,raw in rows}
+    c.require(all(set(a) <= AXIOMS for a in audit.values()), "unapproved axiom")
+    old = os.environ.get("LEAN_PATH")
+    try:
+        os.environ["LEAN_PATH"] = subprocess.check_output(
+            ["lake","env","printenv","LEAN_PATH"], cwd=root, text=True).strip()
+        graph = deps.extract(root)
+    finally:
+        if old is None:
+            os.environ.pop("LEAN_PATH", None)
+        else:
+            os.environ["LEAN_PATH"] = old
+    c.require(all(graph["symbols"][n]["bodyHash"] for n in names), "missing theorem body")
+    (folder/"graph.json").write_text(json.dumps(graph, sort_keys=True)+"\n")
+    return {k:{n:dict(axioms=audit[n], closure=graph["targets"][n]["fingerprint"])
+               for n in p["claims"]} for k,p in catalog.items()}
+
+
+def write(path, obj):
+    with TemporaryDirectory(dir=path.parent) as tmp:
+        staged = Path(tmp)/"out"
+        staged.write_text(json.dumps(obj, sort_keys=True, indent=2)+"\n")
+        staged.replace(path)
+
+
+def run(root, args):
+    start = monotonic()
+    commit = impact._git(root, "rev-parse", "HEAD").decode().strip()
+    if args.commit:
+        c.require(commit == impact._resolve(root, args.commit), "check out the requested target first")
+    _clean(root, commit)
+    info = impact.analyze(root, commit, base=args.base)
+    info["syntax"] = local_symbols.enrich(root, info)
+    out = (args.output or root/".work/property-checks"/commit).resolve()
+    baseline = args.receipt or root/".work/property-checks"/str(info["base"])/"receipt.json"
+    c.require(out != baseline.resolve().parent, "separate output from the baseline receipt")
+    out.mkdir(parents=True, exist_ok=True)
+    dest = out/"receipt.json"
+    write(dest, {"status":"pending"})
+    try:
+        catalog = properties.load(root)
+        c.require(catalog.keys() == plan.COMMANDS.keys() and all(
+            p["command"] == "make "+plan.COMMANDS[k] for k,p in catalog.items()),
+            "unsupported check inventory")
+        context = _env(root)
+        proofs = _audit(root, catalog, out)
+        live = dict(environment=context, proofs=proofs)
+        schedule = plan.plan(root, info, force=args.full, receipt=baseline, expected=args.receipt_sha256, live=live)
+        keys = plan.inputs(root, commit, catalog)
+        c.require({row["id"] for row in schedule["tasks"][1:]} == catalog.keys(), "plan mismatch")
+        analysis = monotonic()-start
+        checks = {}
+        for row in schedule["tasks"][1:]:
+            key = row["id"]
+            path = out/(key+".log")
+            then = monotonic()
+            if row["action"] == "run":
+                with path.open("wb") as log:
+                    subprocess.run(["make", plan.COMMANDS[key]], cwd=root, stdout=log,
+                                   stderr=subprocess.STDOUT, check=True)
+                origin = commit
+            else:
+                previous = plan.read_receipt(baseline, info["base"], args.receipt_sha256)["checks"][key]
+                c.require(previous["inputs"] == keys[key] and previous["proofs"] == proofs[key],
+                          "baseline changed during verification")
+                shutil.copyfile(baseline.parent/path.name, path)
+                c.require(previous["log"] == sha256(path.read_bytes()).hexdigest(), "log changed")
+                origin = previous["origin"]
+            c.require(path.stat().st_size > 0, f"empty verification log for {key}")
+            checks[key] = dict(action=row["action"], origin=origin, status="passed", exit=0, inputs=keys[key],
+                               proofs=proofs[key], command=row["command"], log=sha256(path.read_bytes()).hexdigest(),
+                               seconds=round(monotonic()-then, 4))
+        _clean(root, commit)
+        report = dict(scope=plan.SCOPE, status="passed", environment=context, checks=checks,
+                      commit=commit, base=info["base"], controller=plan.controller(), plan=schedule,
+                      impact=info["status"], analysis_seconds=round(analysis, 4), seconds=round(monotonic()-start, 4))
+        report["checksum"] = plan.digest(report)
+        write(dest, report)
+        return dict(report, receipt=str(dest), receipt_sha256=sha256(dest.read_bytes()).hexdigest())
+    except BaseException:
+        write(dest, {"status":"failed","commit":commit})
+        raise
