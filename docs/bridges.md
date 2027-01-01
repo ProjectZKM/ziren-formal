@@ -38,3 +38,7 @@ Run `make check-bitvm check-settlement check-operator-settlement check-contract-
 | Accounting | Connect message amounts to actual balance changes, custody and pending claims per asset. State unit conversion, fee, token, initialization and upgrade assumptions. Check the upstream ERC20 fixtures. |
 
 Use `make proof` for the two encoding claims. Inspect the [upstream protocol](https://github.com/metisl2/metis/blob/78c17d3428dbe4d914fc4533866397822b3a49d2/spec/protocol/bridge.json) and [ERC20 tests](https://github.com/metisl2/metis/blob/78c17d3428dbe4d914fc4533866397822b3a49d2/contracts/test/FreshERC20Bridge.t.sol) when checking the deployed revision. ETH, native METIS, legacy routes and generic calls require separate arguments.
+
+### Metis component checks
+
+Run `make check-metis-bridge` for the [settlement layout and checkpoints](../Composition/Metis/README.md) and `make check-metis-erc20` for the [standard token model](../Composition/Metis/ERC20/README.md). The latter checks delivery and refund exclusivity and a conditional reserve bound. A proof that the concrete authenticated storage slots encode the same transfer identity remains open.
