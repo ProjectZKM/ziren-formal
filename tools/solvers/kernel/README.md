@@ -68,3 +68,5 @@ universal preservation theorem concerns the Lean command language. It
 does not verify arbitrary SMT-LIB, the Python reader, translation into Lean
 propositions, or third-party parsers. A separate proof of each proposition
 is required for UNSAT.
+
+[Generated queries](GENERATED.md) use a separate target to prove the business correspondence and successful evaluation of eight actual SMT inputs.

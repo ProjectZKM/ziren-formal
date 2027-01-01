@@ -20,6 +20,8 @@ def audit(log, names):
         extra = {a.strip() for a in axioms.split(",") if a.strip()} - ALLOWED
         require(not extra, f"{name} depends on {extra}")
 
+    return {name: [a.strip() for a in axioms.split(",") if a.strip()] for name, axioms in records}
+
 
 def compile_lean(directory, name):
     result = subprocess.run(["lean", "-DwarningAsError=true", "-o", name + ".olean", name + ".lean"],
