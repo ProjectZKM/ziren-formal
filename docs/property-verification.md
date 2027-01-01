@@ -128,7 +128,7 @@ Approval of a new command requires reviewing all of its source reads,
 including indirect scripts and dynamic imports.
 
 Recompute the inventory from local Git objects with
-`python3 -m tools.reports.model_inputs 60e8d5e 169284b 65eb98b`.
+`python3 -m tools.reports.model_inputs 60e8d5e a205968 65eb98b`.
 These revisions have identical driver and module fingerprints. The three
 Makefiles differ outside the seven commands. The signatures bind paths,
 file modes and Git object identities. They do not establish completeness
@@ -141,3 +141,24 @@ For example, a change to `Hyperliquid.Margin.notional` can affect the
 opening and leverage claims. Both the margin and liquidation checks still
 consume the margin model. Their registered input takes precedence over a
 smaller list of affected proof terms.
+
+### Controlled comparisons
+
+Use the full BTC warmup at `60e8d5e` as the receipt and create a separate
+disposable worktree at that revision per row. Apply the indicated expression
+change in the named declaration and commit locally. Run `zf audit`, then
+`zf impact` with the baseline receipt and target audit. Run `zf verify --full`
+and `zf verify` with separate output directories as above. Compare every
+command status, input fingerprint, axiom set and proof closure at that target.
+
+| File and declaration | Replace | With | Expected checks |
+| --- | --- | --- | --- |
+| `Composition/BitVM/Machine/Domain.lean`, `World.txid` | `flatMap r.part` | `flatMap (fun field => r.part field)` | GOAT principal and settlement |
+| `Projects/Metis/ERC20/Model.lean`, `Opening.valid` | `o.verified &&` | `id o.verified &&` | Metis principal and settlement |
+| `Projects/Hyperliquid/Margin/Model.lean`, `notional` | `sizeE5 * markE6` | `id (sizeE5 * markE6)` | BTC margin and liquidation |
+
+As a separate negative control in `State.emit` in the GOAT file, replace
+`log := e :: s.log` with `log := id (e :: s.log)`. Despite the equal values,
+the pinned proof script fails at `Composition/BitVM/Machine/Proofs.lean:152`.
+Check that both modes reject this target at that proof and retain failed
+receipts. A failed or pending audit cannot authorize reuse.

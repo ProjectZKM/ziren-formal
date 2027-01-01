@@ -307,8 +307,14 @@ class VerificationPlan(unittest.TestCase):
         self.check(dict(info, commit=self.base), audit=audit)
         audit.with_name("graph.json").write_bytes(b"{}")
         self.check(info, audit=audit, audit_expected=checksum)
-        audit.write_text('{"status":"pending"}')
-        self.check(info, audit=audit)
+        for status in ("pending", "failed"):
+            audit.write_text(json.dumps({"status":status}))
+            result = self.check(info, audit=audit)
+            self.assertIn("target audit is "+status, result["fallback"])
+            self.assertNotIn("declarations", result)
+        for status in ("pending", "failed"):
+            self.receipt.write_text(json.dumps({"status":status}))
+            self.assertIn("baseline verification is "+status, self.check(info)["fallback"])
 
     def test_broken_graph_invalidates_receipt(self):
         info = self.change(BRIDGES)
