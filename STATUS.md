@@ -131,6 +131,14 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |`Formal.normalize_refines`|Normalize projections instantiate the frontend relation for a supplied Core validity predicate.|propext, Classical.choice, Quot.sound|
 |`Formal.normalize_count`|A complete certified tree of projected leaves ends at shard one plus the number of fragments.|propext, Classical.choice, Quot.sound|
 |`Formal.normalized_root`|The linked Shrink root preserves a nonempty ordered walk and the compressed end shard equals one plus the leaf count.|propext, Classical.choice, Quot.sound|
+|`Formal.shard_walk_path`|A walk whose steps fix both endpoints lists its fragments in order, each starting at the exit point of its predecessor.|propext, Quot.sound|
+|`Formal.shard_chain_run`|For a machine whose runs compose, fragments that each run and whose states meet at every seam form one run from the first start to the last stop.|propext|
+|`Formal.shard_addresses_across`|Shard address lists that increase strictly within bounds linked from each shard to the next increase across all shards.|propext, Quot.sound|
+|`Formal.shard_digest_pinned`|In a certified tree of Normalize leaves every nonzero fragment digest equals the row digest, which is the digest of the last fragment.|propext, Classical.choice, Quot.sound|
+|`Formal.shard_sum`|In a certified tree of Normalize leaves the global sum of the row is the sum of the fragment global sums.|propext, Classical.choice, Quot.sound|
+|`Formal.chained_tree`|A complete certified tree of Normalize leaves, with the first shard assertions and a state seam premise, is one run from the program entry to PC zero with pinned digest, zero global sum, zero initial address vectors and linked Core endpoints.|propext, Classical.choice, Quot.sound|
+|`Formal.chained_finalize`|Finalized addresses bounded by the linked previous and last finalize vectors of each shard are distinct across all shards.|propext, Classical.choice, Quot.sound|
+|`Formal.chained_root`|At the linked Shrink root the leaves form one run from the program entry to PC zero, with pinned digest and zero global sum.|propext, Classical.choice, Quot.sound|
 |`Formal.bitvm_competitors`|Take1 and Take2 have exactly the specified direct rivals in the extracted graph. Single-spend histories exclude co-confirmation with each rival.|propext, Classical.choice, Quot.sound|
 |`Formal.bitvm_delays`|Every accepted BitVM configuration satisfies the window policy and all eight CSV delays lie in the block range 1 through 65535.|propext, Classical.choice, Quot.sound|
 |`Formal.bitvm_take2`|Given a confirmed spend of connector D within either response budget, single-spend and CSV enforcement preclude Take2 in the same history.|propext, Classical.choice, Quot.sound|

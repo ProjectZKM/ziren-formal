@@ -110,6 +110,14 @@ import Claims
 #print axioms Formal.normalize_refines
 #print axioms Formal.normalize_count
 #print axioms Formal.normalized_root
+#print axioms Formal.shard_walk_path
+#print axioms Formal.shard_chain_run
+#print axioms Formal.shard_addresses_across
+#print axioms Formal.shard_digest_pinned
+#print axioms Formal.shard_sum
+#print axioms Formal.chained_tree
+#print axioms Formal.chained_finalize
+#print axioms Formal.chained_root
 #print axioms Formal.bitvm_competitors
 #print axioms Formal.bitvm_delays
 #print axioms Formal.bitvm_take2
