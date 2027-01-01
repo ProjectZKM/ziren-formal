@@ -52,7 +52,41 @@ The relay proof and message hash computation remain outside the model.
 
 Each block contains exactly one relevant transfer. All five deltas agree
 in magnitude. The Ethereum custody excess of 5060002706 USDT base units
-remains unchanged. Its origin is outside this observation.
+remains unchanged. The separate custody check below accounts for it.
+
+### What accounts for the custody difference
+
+[The USDT replay](custody.py) compares the bridge token balance with
+`deposits(USDT, domain, remoteToken)` at blocks 26746334 and 26746335.
+The balance is shared by multiple keys. Subtracting only domain 1088
+and token `0xbb06dca3ae6887fabf931640f67cab3e3a16f4dc` leaves
+5,060.002706 USDT at both blocks.
+
+| Ethereum block | Change in USDT | Observed credit |
+|---|---:|---|
+| 13652939 | 40 | 1088, token `0x7c6b91d9be155a6db01f749217d76ff02a7227f2` |
+| 15615129 | 20 | 1, token `0xbb06…f4dc` |
+| 18983723 | 5,000 | 59901, token `0xbb06…f4dc` |
+| 24255779 | 0.000666 | Direct USDT transfer |
+| 24273452 | 0.002040 | Direct USDT transfer |
+
+Each alternate deposit moves its own key from zero to the stated amount.
+The three keys retain those amounts on both sides of the payment. The
+two direct ERC20 transfers have no corresponding bridge event in their
+blocks. Their sum explains the remaining 2,706 base units. No change in the
+selected deposits key occurred at any of the five credits.
+
+[Recorded observations](custody.json) bind the five transaction hashes to
+the receipts, Transfer logs, calldata, parent hashes and archive calls. The
+search sampled historical balance differences, then narrowed unequal
+endpoints to adjacent blocks. This explains the measured net difference.
+Offsetting flows between observations, the senders' intentions, ownership
+of the residual and liabilities outside these keys remain unverified.
+The historical proxy and RPC assumptions above apply. This observation
+does not establish solvency of any deployed bridge.
+
+Run `python3 Composition/Metis/Mainnet/History/custody.py` for the offline
+replay and ten negative controls. Add `--compare` for a read-only RPC check.
 
 ### Separate unresolved transfer
 
