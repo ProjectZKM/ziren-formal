@@ -1,7 +1,8 @@
 """Regenerate the precompile row relations and audit their results.
 
 The default run covers the 256-bit word rows. `--fields` covers the base field rows instead,
-whose generated proofs take longer to compile."""
+whose generated proofs take longer to compile. `--curves` covers the 256-bit products and the
+curve rows."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
@@ -19,6 +20,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[3] / "tools"))
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
+import curves
 from fieldop import render as field_proofs, render_extension, render_product
 from messages import render
 from sources import ROOT, WORK, require
@@ -70,6 +72,29 @@ FIELDS = {
 }
 FIELD_SHARED = ["Word256", "FieldLimbs", "FieldRange"]
 FIELD_MODULES = [*FIELD_SHARED, "FieldOps", "Fp2Ops"]
+# Product and curve rows: the messages of each group of chips are committed and regenerated. Each
+# generated row module belongs to one chip.
+CURVE_MESSAGES = {
+    "UintMessages": ["Uint256MulMod", "U256XU2048Mul"],
+    "WeierstrassMessages": [*(f"{curve}{kind}Assign" for curve in curves.CURVES
+                              for kind in ("Add", "Double")),
+                            *(f"{curve}Decompress" for curve in curves.COMPRESSED)],
+    "EdwardsMessages": ["EdAddAssign", "EdDecompress"],
+}
+CURVE_CHIPS = [name for names in CURVE_MESSAGES.values() for name in names]
+CURVE_SHARED = ["RowCheck", "RowData", "CurveRow", "CurveFormula"]
+# The statements on the messages and the generated modules each of them imports.
+CURVE_RESULTS = {
+    "Uint256Bus": ["Uint256Row", "Uint2048Row"],
+    "WeierstrassBus": [*(f"{curve}{kind}Row" for curve in curves.CURVES
+                         for kind in ("Double", "Add")),
+                       *(f"{curve}DecompressRow" for curve in curves.COMPRESSED)],
+    "EdwardsBus": ["EdAddRow", "EdDecompressRow"],
+}
+CURVE_CLAIMS = ["uint256_mulmod", "u256x2048_mul", "ed_add", "ed_decompress",
+                *(f"{curve.lower()}_{kind}" for curve in curves.CURVES
+                  for kind in ("add", "double")),
+                *(f"{curve.lower()}_decompress" for curve in curves.COMPRESSED)]
 PRIMES = [Path("ZirenDet/Proof/Pratt"), Path("ZirenDet/Proof/Primes")]
 
 
@@ -91,16 +116,20 @@ def extract(stage, repo, names):
     return {name: (stage / CHIPS_DIR / f"{name}.lean").read_text() for name in names}
 
 
-def generate(stage, repo):
-    """Extract the ALU chips the shared lemmas need and the word precompiles, then run the
-    driver that prints the Syscall and Memory messages."""
-    sources = extract(stage, repo, [*ALU.CHIPS, *LINKED])
+def bus_messages(stage, repo, names):
+    """Run the driver that prints the Syscall and Memory messages of the chips."""
     driver = repo / "crates/fv/picus/examples/precompile.rs"
     driver.parent.mkdir(exist_ok=True)
     shutil.copyfile(HERE / "src/driver.rs", driver)
-    messages = subprocess.check_output([*RUN, "--example", "precompile", "--", *LINKED],
-                                       cwd=repo, env=cargo(stage), text=True)
-    return sources, messages
+    return subprocess.check_output([*RUN, "--example", "precompile", "--", *names],
+                                   cwd=repo, env=cargo(stage), text=True)
+
+
+def generate(stage, repo):
+    """Extract the ALU chips the shared lemmas need and the word precompiles with their
+    messages."""
+    sources = extract(stage, repo, [*ALU.CHIPS, *LINKED])
+    return sources, bus_messages(stage, repo, LINKED)
 
 
 def relation(name, text):
@@ -252,6 +281,118 @@ def check_fields(stage, workers):
     print(f"PASS {count} field operations on {len(FIELDS)} chips, {len(expected)} theorems")
 
 
+def row_relation(name, text):
+    """The raw declarations of a product or curve chip. The row is a function from column
+    numbers to the field instead of a structure with thousands of fields, and `w.vN` is its
+    value at `N`. The constraints are unchanged."""
+    body = FORMS.strip(text)
+    require(not re.search(r"\b(theorem|opaque|axiom|sorry|picus_\w+)\b", body),
+            f"Unexpected declaration in {name}")
+    field = r"(?:  /-- `[^`]*` -/\n)?  v\d+ : F\n"
+
+    def columns(match):
+        numbers = re.findall(r"^  v(\d+) : F$", match[2], re.M)
+        return (f"{match[1]}  /-- The value of every column. -/\n  row : ℕ → F\n\n" +
+                "".join(f"abbrev W.v{n} (w : W) : F := w.row {n}\n" for n in numbers))
+
+    body, count = re.subn(rf"(structure W where\n)((?:{field})+)", columns, body)
+    require(count == 1, f"Unexpected row structure in {name}")
+    return body
+
+
+def curve_messages(messages, sources):
+    """The message module of each group of chips."""
+    lines = messages.splitlines()
+    numbers = [line for line in lines if line.startswith("ID ")]
+    out = {}
+    for module, names in CURVE_MESSAGES.items():
+        own = [line for line in lines if line.startswith("BUS ") and line.split()[1] in names]
+        out[module] = render("\n".join(numbers + own), {name: sources[name] for name in names})
+    return out
+
+
+def declared(texts):
+    """The full name of every public theorem of the given modules."""
+    names = []
+    theorems(texts)
+    for text in texts.values():
+        scopes = []
+        for line in text.splitlines():
+            if found := re.match(r"namespace ([\w.]+)$", line):
+                scopes.append(found[1])
+            elif scopes and line == f"end {scopes[-1]}":
+                scopes.pop()
+            elif found := re.match(r"theorem ([^\s:({\[]+)", line):
+                names.append(".".join([*scopes, found[1]]))
+    return set(names)
+
+
+def curve_base(stage):
+    """Stage the modules that no extracted curve relation enters, and the prime proofs."""
+    upstream = ALU.zirendet()
+    for path in PRIMES:
+        (stage / path).parent.mkdir(exist_ok=True, parents=True)
+        shutil.copyfile(upstream / f"{path}.lean", stage / f"{path}.lean")
+    (stage / PROOFS).mkdir(parents=True)
+    for module in [*FIELD_SHARED, *CURVE_SHARED, *CURVE_MESSAGES, *CURVE_RESULTS, "CurveAudit"]:
+        shutil.copyfile(HERE / f"{module}.lean", stage / PROOFS / f"{module}.lean")
+
+
+def compile_curves(stage, env, workers, rows):
+    """Build the shared modules, the relations, the messages, the rows and the statements."""
+    ALU.compile(stage, env, [*ALU.BASE, ALU.PROOFS / "Word",
+                             *(PROOFS / name for name in [*FIELD_SHARED, *CURVE_SHARED])])
+
+    def batch(modules):
+        with ThreadPoolExecutor(workers) as pool:
+            list(pool.map(lambda module: lean(stage, env, module), modules))
+
+    with ThreadPoolExecutor(1) as side:
+        primes = side.submit(lambda: [lean(stage, env, path) for path in PRIMES])
+        batch([CHIPS_DIR / name for name in CURVE_CHIPS])
+        batch([PROOFS / name for name in CURVE_MESSAGES])
+        # The BLS12-381 rows take longest, so they start first.
+        batch([PROOFS / name for name in sorted(rows, key=lambda name: "Bls" not in name)])
+        primes.result()
+    batch([PROOFS / name for name in CURVE_RESULTS])
+
+
+def check_curves(stage, workers, write):
+    """Generate and audit the proofs of the 256-bit product and curve rows."""
+    repo = ALU.unpack(stage)
+    sources = extract(stage, repo, [*ALU.CHIPS, *CURVE_CHIPS])
+    for name, text in sources.items():
+        digest = ALU.CHIPS[name][0] if name in ALU.CHIPS else INVENTORY[name]["sha256"]
+        actual = sha256(text.encode()).hexdigest()
+        require(actual == digest, f"Review the new {name} output, SHA256 {actual}")
+    for module, text in curve_messages(bus_messages(stage, repo, CURVE_CHIPS), sources).items():
+        path = HERE / f"{module}.lean"
+        if write:
+            path.write_text(text)
+        require(path.read_text() == text, f"Unexpected {module}. Review it with --curves --write.")
+    rows = curves.modules(sources)
+    require(set(rows) == {name for names in CURVE_RESULTS.values() for name in names},
+            "Unexpected row modules")
+    expected = declared({name: (HERE / f"{name}.lean").read_text()
+                         for name in [*CURVE_SHARED, *CURVE_RESULTS]})
+    for claim in CURVE_CLAIMS:
+        require({f"ZirenDet.Bridge.Precompile.{claim}_{kind}" for kind in ("bus", "slots")} <=
+                expected, f"Missing theorem of {claim}")
+    print(f"PASS AIR digests and messages of {len(CURVE_CHIPS)} product and curve chips, and "
+          "certificates for their operations", flush=True)
+    env = ALU.prepare(stage, ALU.relations(sources))
+    curve_base(stage)
+    for name in CURVE_CHIPS:
+        (stage / CHIPS_DIR / f"{name}.lean").write_text(row_relation(name, sources[name]))
+    for module, text in rows.items():
+        require(not re.search(r"\b(sorry|admit|axiom|opaque|native_decide|unsafe)\b", text),
+                f"Unexpected declaration in {module}")
+        (stage / PROOFS / f"{module}.lean").write_text(text)
+    compile_curves(stage, env, workers, rows)
+    audit(stage, env, PROOFS / "CurveAudit.lean", expected)
+    print(f"PASS {len(CURVE_CLAIMS)} product and curve operations, {len(expected)} theorems")
+
+
 def check(stage, workers, write):
     repo = ALU.unpack(stage)
     sources, messages = generate(stage, repo)
@@ -283,12 +424,16 @@ if __name__ == "__main__":
     parser.add_argument("--stage", type=Path, help="keep the staged tree in this directory")
     parser.add_argument("--write", action="store_true", help="refresh the generated module")
     parser.add_argument("--fields", action="store_true", help="check the field rows instead")
+    parser.add_argument("--curves", action="store_true",
+                        help="check the 256-bit product and curve rows instead")
     args = parser.parse_args()
     WORK.mkdir(exist_ok=True)
 
     def run(stage):
         if args.fields:
             check_fields(stage, args.workers)
+        elif args.curves:
+            check_curves(stage, args.workers, args.write)
         else:
             check(stage, args.workers, args.write)
 

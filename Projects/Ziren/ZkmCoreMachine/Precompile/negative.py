@@ -7,9 +7,11 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
-from check import (ALU, CHIPS_DIR, FIELD_SHARED, FIELDS, HERE, INVENTORY, LINKED, MACHINE, PROOFS,
-                   WORK, compile, extract, field_proof, field_proofs, field_relation, generate,
-                   lean, prepare, relation, render, require)
+import curves
+from check import (ALU, CHIPS_DIR, CURVE_CHIPS, FIELD_SHARED, FIELDS, HERE, INVENTORY, LINKED,
+                   MACHINE, PROOFS, WORK, bus_messages, compile, compile_curves, curve_base,
+                   curve_messages, extract, field_proof, field_proofs, field_relation, generate,
+                   lean, prepare, relation, render, require, row_relation)
 
 RUST = Path("crates/core/machine/src/u256_word")
 FORMS = MACHINE / "Forms"
@@ -74,6 +76,49 @@ FIELD_PROOF = [
      f" < {FIELDS['Bn254FpOpAssign'][3] - 1} := by"),
     ("bn254_fp_add_result", "_is_add.in_mem_read_15_val w) +",
      "_is_add.in_mem_read_15_val w) *"),
+]
+
+
+# Changes of the Rust product and curve rows. The files differ, so one build covers all of them.
+# The certificate search must refuse every chip named here.
+CURVE_SOURCE = [
+    (["Uint256MulMod"], "uint256/air.rs", "coeff_2_256.resize(32, AB::Expr::ZERO);",
+     "coeff_2_256.resize(31, AB::Expr::ZERO);"),
+    (["U256XU2048Mul"], "u256x2048_mul/air.rs", "&outputs[i - 1].carry,",
+     "&outputs[i - 1].result,"),
+    (["Secp256k1AddAssign"], "weierstrass/weierstrass_add.rs",
+     "local.y3_range.eval(builder, &local.y3_ins.result, &modulus, local.is_real);",
+     "local.y3_range.eval(builder, &local.x3_ins.result, &modulus, local.is_real);"),
+    (["Secp256k1DoubleAssign"], "weierstrass/weierstrass_double.rs",
+     "&Polynomial::from_coefficients(&one),\n                &local.slope_denominator.result,",
+     "&Polynomial::from_coefficients(&one),\n                &local.slope_numerator.result,"),
+    (["Secp256k1Decompress"], "weierstrass/weierstrass_decompress.rs",
+     ".when_ne(local.y.lsb, local.sign_bit)",
+     ".when_ne(local.y.lsb, AB::Expr::ONE - local.sign_bit)"),
+    (["Bls12381Decompress"], "weierstrass/weierstrass_decompress.rs",
+     ".assert_eq(choice_cols.is_y_eq_sqrt_y_result, choice_cols.when_neg_y_res_is_lt);",
+     ".assert_eq(choice_cols.is_y_eq_sqrt_y_result, choice_cols.when_sqrt_y_res_is_lt);"),
+    (["EdDecompress"], "edwards/ed_decompress.rs",
+     "when(self.sign).assert_all_eq(self.neg_x.result, x_limbs);",
+     "when(self.sign).assert_all_eq(self.x.multiplication.result, x_limbs);"),
+]
+# This change keeps the field operations and moves the clock of the written point.
+CURVE_CLOCK = ("edwards/ed_add.rs", "local.clk + AB::F::from_u32(1),",
+               "local.clk + AB::F::from_u32(2),")
+# Altered certificates and statements: module, theorem, original text, replacement.
+CURVE_PROOF = [
+    ("Uint256Row", "product0", "(true, 0, 3)", "(false, 0, 3)"),
+    ("Uint256Row", "product1", "(offset := 16384)", "(offset := 16385)"),
+    ("Uint256Bus", "uint256_mulmod_bus", "% 2 ^ 256", "% 2 ^ 255"),
+    ("Uint256Bus", "u256x2048_mul_bus", "+ 2 ^ 2048 *", "+ 2 ^ 2040 *"),
+    ("EdwardsBus", "ed_add_bus",
+     "(num 8 16 (EdAddAssign_writes w)) (num 8 24 (EdAddAssign_writes w))",
+     "(num 8 24 (EdAddAssign_writes w)) (num 8 16 (EdAddAssign_writes w))"),
+    ("EdwardsBus", "ed_decompress_bus", "EvenOdd ed25519Modulus", "LowHigh ed25519Modulus"),
+    ("WeierstrassBus", "secp256r1_double_bus", "Doubles secp256r1Curve",
+     "Doubles (curve secp256r1Modulus 0 7)"),
+    ("WeierstrassBus", "bn254_add_slots", "(a, clk + 1, 16)", "(a, clk, 16)"),
+    ("WeierstrassBus", "secp256k1_decompress_bus", "8 EvenOdd", "8 LowHigh"),
 ]
 
 
@@ -194,13 +239,74 @@ def fields(stage):
         print(f"PASS altered claim rejected by {theorem}", flush=True)
 
 
+def curve_rows(stage):
+    """The certificate search refuses a changed row, Lean refuses a moved clock, an altered
+    certificate and an altered statement."""
+    repo = ALU.unpack(stage)
+    sources = extract(stage, repo, [*ALU.CHIPS, *CURVE_CHIPS])
+    rows = curves.modules(sources)
+    root = repo / "crates/core/machine/src/syscall/precompiles"
+    originals = {}
+    for name, before, after in [*(mutation[1:] for mutation in CURVE_SOURCE), CURVE_CLOCK]:
+        text = (root / name).read_text()
+        originals.setdefault(name, text)
+        (root / name).write_text(once(text, before, after, name))
+    scratch = stage / "mutants"
+    scratch.mkdir()
+    changed = extract(scratch, repo, CURVE_CHIPS)
+    messages = curve_messages(bus_messages(scratch, repo, CURVE_CHIPS), changed)
+    for name, text in originals.items():
+        (root / name).write_text(text)
+    for chips, *_ in CURVE_SOURCE:
+        for chip in chips:
+            try:
+                curves.modules({**sources, chip: changed[chip]})
+            except SystemExit as refusal:
+                print(f"PASS {chip} source mutation refused: {refusal}", flush=True)
+            else:
+                raise SystemExit(f"Lost mutation of {chip}")
+    env = ALU.prepare(stage, ALU.relations(sources))
+    curve_base(stage)
+    for name in CURVE_CHIPS:
+        (stage / CHIPS_DIR / f"{name}.lean").write_text(row_relation(name, sources[name]))
+    for module, text in rows.items():
+        (stage / PROOFS / f"{module}.lean").write_text(text)
+    compile_curves(stage, env, 8, rows)
+    for module, theorem, before, after in CURVE_PROOF:
+        path = stage / PROOFS / f"{module}.lean"
+        original = path.read_text()
+        low, high = extent(original, theorem)
+        lines = original.splitlines(keepends=True)
+        body = "".join(lines[low - 1:high])
+        require(before in body, f"No mutation site in {theorem}")
+        path.write_text("".join(lines[:low - 1]) + body.replace(before, after, 1) +
+                        "".join(lines[high:]))
+        reject(stage, env, PROOFS / module, theorem, first=True)
+        path.write_text(original)
+        print(f"PASS altered proof rejected by {theorem}", flush=True)
+    chip = "EdAddAssign"
+    (stage / CHIPS_DIR / f"{chip}.lean").write_text(row_relation(chip, changed[chip]))
+    (stage / PROOFS / "EdwardsMessages.lean").write_text(messages["EdwardsMessages"])
+    moved = curves.modules({**sources, chip: changed[chip]})
+    (stage / PROOFS / "EdAddRow.lean").write_text(moved["EdAddRow"])
+    for module in (CHIPS_DIR / chip, *(PROOFS / name for name in (
+            "EdwardsMessages", "EdAddRow", "EdDecompressRow"))):
+        lean(stage, env, module)
+    reject(stage, env, PROOFS / "EdwardsBus", "ed_add_slots", first=True)
+    print(f"PASS {chip} clock mutation rejected by ed_add_slots", flush=True)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fields", action="store_true", help="test the field rows instead")
+    parser.add_argument("--curves", action="store_true",
+                        help="test the product and curve rows instead")
     args = parser.parse_args()
     WORK.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=WORK) as directory:
         if args.fields:
             fields(Path(directory))
+        elif args.curves:
+            curve_rows(Path(directory))
         else:
             main(Path(directory), 8)
