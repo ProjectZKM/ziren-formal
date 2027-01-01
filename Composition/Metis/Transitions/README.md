@@ -13,6 +13,14 @@ The exporter checks distinctness, closure under all four actions and full
 state restoration after rejection. Both directions must give exactly the
 same projected table. The resulting 16 rows cover this finite profile.
 
+The default `make check-metis-transitions` checks the generated table
+against [rules.json](rules.json) and replays every cell in Lean. With
+the pinned TLC jar available through `TLA2TOOLS`, run
+`make check-metis-transitions-native` for the baseline, injected
+counterexample, control and native replays. The report is written to
+`.work/transition-metis/report.json`. The following commands can also
+run individual stages.
+
 ```sh
 lake build +Composition.Metis.Settlement.Model
 P=Composition/Metis/Transitions
