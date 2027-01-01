@@ -285,6 +285,10 @@ import Claims
 #print axioms Formal.balance_fractions
 #print axioms Formal.balance_fingerprint
 #print axioms Formal.balance_sound
+#print axioms Formal.balance_order
+#print axioms Formal.balance_padded
+#print axioms Formal.balance_kind
+#print axioms Formal.balance_checked
 #print axioms Formal.machine_logup_complete
 #print axioms Formal.machine_logup
 #print axioms Formal.machine_logup_quintic
@@ -320,3 +324,10 @@ import Claims
 #print axioms Formal.lowering_compose_member
 #print axioms Formal.lowering_shrink_member
 #print axioms Formal.lowering_members
+#print axioms Formal.core_union
+#print axioms Formal.core_global_shape
+#print axioms Formal.core_local_padded
+#print axioms Formal.core_local
+#print axioms Formal.core_global_padded
+#print axioms Formal.core_global
+#print axioms Formal.core_bound

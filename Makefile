@@ -65,7 +65,7 @@ check-vm-memory: build
 	python3 Projects/Ziren/ZkmCoreMachine/Memory/test_reviewed.py
 	lake env python3 Projects/Ziren/ZkmCoreMachine/Memory/check.py
 
-check-vm-lookup:
+check-vm-lookup: build
 	lake env python3 Projects/Ziren/ZkmCoreMachine/Lookup/check.py
 
 check-vm-addsub:
@@ -236,6 +236,13 @@ check: check-balance
 check-balance: build
 	lake build +Claims.Balance +Claims.Machine +Claims.Lowering
 	lake env python3 Projects/Ziren/ZkmRecursionCore/balance.py
+
+.PHONY: check-core-balance
+check: check-core-balance
+check-core-balance: build
+	lake build +Claims.Balance +Claims.CoreBalance
+	python3 Projects/Ziren/ZkmCoreMachine/Balance/check.py
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Balance/negative.py
 
 .PHONY: check-circuits check-circuits-hax
 check: check-circuits

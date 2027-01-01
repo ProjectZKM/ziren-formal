@@ -58,4 +58,49 @@ public theorem balance_sound (d : ℕ) (xs : List (F × M)) (slots : M → ℕ �
       (xs.length - 1) * ((d + 1) * Fintype.card F ^ d) :=
   card_passes_le d xs slots distinct unbalanced
 
+omit [DecidableEq M] [Fintype F] [DecidableEq F] in
+/-- The check does not depend on the order of the entries. -/
+public theorem balance_order {xs ys : List (F × M)} (h : xs.Perm ys) (den : M → F) :
+    Passes xs den ↔ Passes ys den :=
+  passes_perm h den
+
+/-- The check with messages of a kind and values enforces the balance of the padded
+messages, with no premise on the messages. If the entries whose kind and values fill
+the first `2 ^ d` slots as `v` have a nonzero total multiplicity for some `v`, at most
+`(n - 1) * (d + 1) * |F| ^ d` pairs of a challenge and a seed pass. -/
+public theorem balance_padded (d : ℕ) (xs : List (F × Message F))
+    (unbalanced : ∃ v, weight (xs.map fun x => (x.1, x.2.pad d)) v ≠ 0) :
+    #{x : F × (Fin d → F) | Passes xs fun μ => x.1 + fingerprint (List.ofFn x.2) μ.slots} ≤
+      (xs.length - 1) * ((d + 1) * Fintype.card F ^ d) :=
+  card_passes_padded_le d xs unbalanced
+
+/-- With kinds below the characteristic, a message is balanced if every entry of its
+kind has its number of values, these fit the table, and the check passes on more pairs
+than the bound. -/
+public theorem balance_kind (p : ℕ) [CharP F p] (d : ℕ) (xs : List (F × Message F))
+    (kinds : ∀ x ∈ xs, x.2.kind < p) (μ : Message F) (kind : μ.kind < p)
+    (fit : μ.values.length + 1 ≤ 2 ^ d)
+    (same : ∀ x ∈ xs, x.2.kind = μ.kind → x.2.values.length = μ.values.length)
+    (many : (xs.length - 1) * ((d + 1) * Fintype.card F ^ d) <
+      #{x : F × (Fin d → F) | Passes xs fun ν => x.1 + fingerprint (List.ofFn x.2) ν.slots}) :
+    weight xs μ = 0 :=
+  weight_of_many p d xs kinds μ kind fit same many
+
+/-- Messages of kind `k` with `n` natural values below the characteristic, sent and
+received with multiplicity one next to entries of other kinds, are sent and received
+equally often modulo the characteristic if the check passes on more pairs than the bound. -/
+public theorem balance_checked {α : Type} [DecidableEq α] (p : ℕ) [CharP F p] (d k n : ℕ)
+    (kind : k < p) (fit : n + 1 ≤ 2 ^ d) (values : α → List ℕ)
+    (inj : Function.Injective values) (sent received : List α)
+    (shape : ∀ a ∈ sent ++ received, (values a).length = n ∧ ∀ v ∈ values a, v < p)
+    (others : List (F × Message F)) (apart : ∀ x ∈ others, x.2.kind < p ∧ x.2.kind ≠ k)
+    (many : (sent.length + received.length + others.length - 1) *
+        ((d + 1) * Fintype.card F ^ d) <
+      #{x : F × (Fin d → F) |
+        Passes (signed (sent.map fun a => encode k (values a))
+            (received.map fun a => encode k (values a)) ++ others)
+          fun ν => x.1 + fingerprint (List.ofFn x.2) ν.slots})
+    (a : α) : sent.count a ≡ received.count a [MOD p] :=
+  counts_of_many p d k n kind fit values inj sent received shape others apart many a
+
 end Formal
