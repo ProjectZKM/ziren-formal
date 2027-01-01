@@ -203,6 +203,14 @@ import Claims
 #print axioms Formal.jagged_batching
 #print axioms Formal.jagged_reduction_sound
 #print axioms Formal.jagged_verifier_sound
+#print axioms Formal.rounds_sound
+#print axioms Formal.gkr_sound
+#print axioms Formal.gkr_fractions_sound
+#print axioms Formal.zerocheck_sound
+#print axioms Formal.constraint_point
+#print axioms Formal.gkr_point_sound
+#print axioms Formal.shard_sound
+#print axioms Formal.shard_quintic_sound
 #print axioms Formal.machine_row
 #print axioms Formal.machine_memory
 #print axioms Formal.machine_exact
