@@ -1,0 +1,74 @@
+"""Exercise planning and command failures without starting a proof build."""
+import os
+import subprocess
+import unittest
+from unittest.mock import patch
+import tiers
+
+C = "Claims/Example.lean"
+MODEL = "Projects/Hyperliquid/Model.lean"
+TRACE = tiers.VM + "Trace/native.py"
+
+
+def delta(*files):
+    return dict(base="a"*40, commit="b"*40, properties=[], unknown=[],
+                changes=[dict(path=n, old_path=None, status="M") for n in files])
+
+
+class Selection(unittest.TestCase):
+    def plan(self, diff, *graphs):
+        return tiers.select(diff, tiers.ownership(), {"Formal.example": C}, graphs or [{C: {MODEL}}])
+
+    def test_directions(self):
+        self.assertEqual(self.plan(delta(MODEL))["claims"], ["Formal.example"])
+        self.assertEqual(self.plan(delta(C))["projects"], ["hyperliquid"])
+        self.assertEqual(self.plan(delta("README.md"))["projects"], [])
+
+    def test_removed_edge(self):
+        d = delta("Projects/ZkmFleet/GPU/Limit.lean")
+        d["changes"][0].update(status="R", old_path=MODEL)
+        p = self.plan(d, {C: {MODEL}}, {C: set()})
+        self.assertEqual(p["projects"], ["fleet", "hyperliquid"])
+        self.assertEqual(p["claims"], ["Formal.example"])
+
+    def test_registry_consumers(self):
+        item = "Projects/Ziren/ZkmProver/Example.lean"
+        self.assertEqual(self.plan(delta(item), {C: {item}})["projects"], ["metis", "ziren"])
+
+    def test_unknown_history_and_shared_inputs(self):
+        for path in ("Lib/Trace.lean", "Makefile", "other.txt", "sources.json"):
+            self.assertEqual(self.plan(delta(path))["targets"], ["check-all"])
+        d = delta()
+        d["unknown"].append("Missing Git object")
+        self.assertTrue(self.plan(d)["fallback"])
+
+    def test_vm_component_extends_property_scope(self):
+        d = delta(TRACE)
+        d["unknown"].append("Unmapped local file: "+TRACE)
+        doc = self.plan(d)
+        self.assertEqual(doc["projects"], ["ziren"])
+        self.assertIn("check-vm-rows", doc["targets"])
+        self.assertFalse(doc["fallback"])
+
+    def test_property_only_audit(self):
+        names = tiers.declarations()
+        for prop in tiers.properties.load(tiers.ROOT).values():
+            for n in prop["claims"]:
+                self.assertEqual(names[n], prop["declaration"])
+
+    def test_malformed_audit_fails(self):
+        for text in ["", "'Formal.example' depends on axioms: [sorryAx]\n"]:
+            with patch.object(subprocess, "run"), patch.object(subprocess, "check_output", return_value=text):
+                with self.assertRaises(ValueError):
+                    tiers.run(self.plan(delta(C)))
+
+    def test_no_ignored_failure(self):
+        with patch.dict(os.environ, {"MAKEFLAGS": "-in"}), patch.object(
+                subprocess, "run", side_effect=subprocess.CalledProcessError(1, "make")) as runner:
+            with self.assertRaises(subprocess.CalledProcessError):
+                tiers.run(self.plan(delta(TRACE)))
+            self.assertNotIn("MAKEFLAGS", runner.call_args.kwargs["env"])
+
+
+if __name__ == "__main__":
+    unittest.main()

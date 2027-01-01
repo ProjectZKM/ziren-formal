@@ -758,3 +758,18 @@ check-lean-dependencies:
 	python3 tools/reports/test_lean_dependencies.py
 	python3 tools/reports/claim_evidence.py
 	lake env python3 -m tools.reports.lean_dependencies
+
+.PHONY: check-fast plan-impact check-impact check-project
+check-fast:
+	python3 tools/tiers.py fast
+	python3 tools/check_targets.py
+	python3 tools/test_tiers.py
+
+plan-impact:
+	@python3 tools/tiers.py plan
+
+check-impact:
+	python3 tools/tiers.py impact
+
+check-project:
+	python3 tools/tiers.py project

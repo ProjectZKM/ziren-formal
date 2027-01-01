@@ -186,6 +186,8 @@ Relating acceptance to a satisfying witness additionally requires a protocol sou
 
 ## Reproduction
 
+Use [verification tiers](docs/verification.md) to inspect the impact of a change, check a project or run the complete suite. Start with `make check-fast` for the offline inventory checks.
+
 ### Lean proofs
 
 Install Git, Make, Python 3.12 or later and [elan](https://github.com/leanprover/elan). Run from the repository root. The [toolchain](lean-toolchain) and [Lake manifest](lake-manifest.json) pin Lean and its dependencies.
