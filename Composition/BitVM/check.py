@@ -134,10 +134,12 @@ def compare(probe, path):
 
 def audit():
     subprocess.run(["lake", "build", "+Claims.Settlement", "+Claims.HappySettlement",
-                    "+Claims.DisproveSettlement", "+Claims.Gateway"], cwd=ROOT, check=True)
+                    "+Claims.DisproveSettlement", "+Claims.Gateway", "+Claims.GoatBridge",
+                    "+Composition.BitVM.Execution.Fixture"], cwd=ROOT, check=True)
     output = "".join(subprocess.check_output(["lean", ROOT / "tests" / name], cwd=ROOT, text=True)
                      for name in ("Settlement.lean", "HappySettlement.lean", "DisproveSettlement.lean",
-                                  "Gateway.lean", "Execution.lean", "ExecutionFramework.lean"))
+                                  "Gateway.lean", "Execution.lean", "ExecutionFramework.lean",
+                                  "GoatBridge.lean"))
     print(output, end="")
     expected = set()
     for ns, path in [("Composition.BitVM", HERE / "Proofs.lean"),
@@ -148,6 +150,8 @@ def audit():
                      ("Lib.Execution.Model", ROOT / "Lib/Execution.lean"),
                      ("Composition.BitVM.Execution", HERE / "Execution/Adapters.lean"),
                      ("Composition.BitVM.Execution", HERE / "Execution/Proofs.lean"),
+                     ("Composition.BitVM.Bridge", HERE / "Bridge.lean"),
+                     ("Formal", ROOT / "Claims/GoatBridge.lean"),
                      ("Formal", ROOT / "Claims/Settlement.lean"),
                      ("Formal", ROOT / "Claims/HappySettlement.lean"),
                      ("Formal", ROOT / "Claims/DisproveSettlement.lean"),
@@ -156,7 +160,8 @@ def audit():
             expected.add(f"{ns}.{name}")
     entries = re.findall(r"^'([.\w]+)' (?:does not depend on any axioms|"
                          r"depends on axioms: \[([^\]]*)\])$", output, re.M)
-    check(expected and expected == {n for n, _ in entries}, "Incomplete settlement audit")
+    check(expected and len(entries) == len(expected) and expected == {n for n, _ in entries},
+          "Missing or duplicate settlement audit")
     for name, axioms in entries:
         extra = {x.strip() for x in axioms.split(",") if x.strip()} - {
             "Classical.choice", "Quot.sound", "propext"}
