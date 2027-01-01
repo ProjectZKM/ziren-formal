@@ -21,6 +21,8 @@ The default `make check` requires `make check-vm`. Each target below also runs i
 
 `make check-all` also runs `check-vm-rows`, a [row test](Trace/README.md) that compares the extracted Lean constraints with the Rust `eval` of every chip on real and perturbed rows. It is a test and has no declarations.
 
+`make check-poseidon2-precompile` covers the [Poseidon2 precompile chip](Poseidon2/README.md): a real row writes the permutation of the sixteen words it reads. It does not use the Picus extraction. Lake builds it together with the recursion hash proof it reuses, and its three claims are registered in `claims.toml`, so it is a target of `make check` beside `check-vm`.
+
 The [legacy check](Legacy/README.md) also compares source inventories and audits three chips at two revisions. We report those results separately to avoid double counting.
 
 These counts include supporting lemmas. The step theorems take the program lookup, the received state and the register values as premises. The machine proof still requires the step of the other instruction classes, cross-table consistency, boundary conditions and full trace construction. The balance of the Byte and register buses and the Program lookup follow from the lookup check. The step theorems are not restated with it, and the other row theorems are not yet composed with it.
