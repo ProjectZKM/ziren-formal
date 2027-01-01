@@ -125,6 +125,37 @@ evaluation takes minutes, so the modules are outside the default build and the t
 not a claim. It is a test: the premises can hold together, and the hand-written round
 function agrees with the trace generator on these rows. It says nothing about other programs.
 
+### Restoring the sample module
+
+The default Lake libraries exclude `HashSample`. The ordinary proof build needs
+no hash extraction. To evaluate the sample after setting up Lake packages,
+run the following commands from the repository root.
+
+```sh
+python3 Projects/Ziren/ZkmCoreMachine/Hash/check.py --restore-sample
+lake build +Projects.Ziren.ZkmCoreMachine.HashSample.Premises
+python3 Projects/Ziren/ZkmCoreMachine/Hash/test_sample_cache.py -v
+```
+
+`SAMPLE_PIN` in [manifest.py](../../../../tools/generated/manifest.py) pins
+the sample. The cache key binds the input files, the Ziren revision, the
+Plonky3 extractor, the archive and Cargo lock digests, the Lean and Rust pins, and the reported
+Python, Cargo and rustc versions. A cold restore runs the pinned Rust sample
+driver and needs the Ziren archive and Cargo dependencies, or access to
+fetch them. A warm restore checks the installed Rust versions and reads
+`.work/hash-sample/<key>/{rows.txt,receipt.json}`. It validates the six table
+shapes, renders the 144 rows again and compares the resulting Lean bytes
+with the pinned digest. Missing or corrupt entries trigger regeneration.
+A changed input runs Rust again, and other rows than the pinned ones stop the
+restore, like a toolchain that differs from the pinned one. A matching destination retains its modification time.
+
+The cache stores data for the sample. A hit does not establish that a fresh
+Rust invocation produced those rows, or that Lean checked the premises.
+The default `check.py` invocation always runs both Rust drivers, checks the
+six chip modules and refreshes the sample cache. It restores an absent
+sample and rejects an unexpected local edit. The explicit `--write` review
+mode can change generated files and does not seed the verified cache.
+
 ## Premises and limits
 
 - **Byte table.** That active byte lookups are rows of the table is the soundness of the
