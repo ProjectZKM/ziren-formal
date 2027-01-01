@@ -617,6 +617,13 @@ check-reports:
 reports:
 	python3 tools/reports/export.py --save-reports .work/reports
 
+.PHONY: check-hyperliquid-validator-history
+check: check-hyperliquid-validator-history
+check-hyperliquid-validator-history:
+	lake build +Composition.Hyperliquid.ValidatorHistory.Bounds
+	lake env python3 Composition/Hyperliquid/ValidatorHistory/check.py
+	python3 Composition/Hyperliquid/ValidatorHistory/test_oracle.py
+
 .PHONY: check-hyperliquid-margin
 check: check-hyperliquid-margin
 ifneq ($(MAKECMDGOALS),check-hyperliquid-margin)
