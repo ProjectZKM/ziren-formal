@@ -607,6 +607,7 @@ check-query-witnesses: check-bridge-solvers
 .PHONY: check-reports
 check-dashboard: check-reports
 check-reports:
+	python3 tools/reports/test_properties.py
 	python3 tools/reports/test_contract.py
 	python3 tools/reports/test_channels.py
 	python3 tools/reports/test_export.py
