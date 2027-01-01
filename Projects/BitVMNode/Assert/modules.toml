@@ -1,0 +1,43 @@
+# Digests of the pinned bitvm-node files and of the reviewed model with the Rust lines it
+# follows. `check.py` verifies all of them.
+
+[sources]
+"circuits/crates/bitcoin-light-client-circuit/src/lib.rs" = "e0b3502b91ea407a5c99b5460b978d59bf90593c8e31e1e38b0a9c4034996e04"
+"circuits/operator-proof/guest/src/main.rs" = "6f901ffd943d40200de4878e91ac0d6ca0954160e0eb9335e66dc7cc1b1a113a"
+"crates/bitvm-gc/src/types.rs" = "69e8bfa41784e77b7918736b33e6b6305580611096bc194b97d7cc0a1b33ab2d"
+"crates/goat/src/assert_scripts.rs" = "45115ac9ff26f13409f53cb9d4167db44391ba066410921bf9eb2b3461effc44"
+"crates/goat/src/connectors/assert_connectors.rs" = "8a7e427b18390276301e23544cb6e57028d602003ff3c59c6d2007d59f023f84"
+"crates/goat/src/connectors/connector_c.rs" = "dc1138f0f2083149a16cfbfaa78df4179311d526db85289011f86901c844181e"
+"crates/goat/src/connectors/connector_d.rs" = "1984d79ef21718c50a798dc2bc5de37dc0d850868bbcec40efa3e438ac4979d3"
+"crates/goat/src/connectors/connector_e.rs" = "ce60a754e6791d0a21634e1d05b3e8880c8c0fe9a98e42ad2967628b73bfa05e"
+"crates/goat/src/connectors/watchtower_connectors.rs" = "d6154840dc4071addf716330b3806866631d50e6fcf0b4f38263560d47f0b0bc"
+"crates/goat/src/pubin_disprove_scripts.rs" = "fd40df0f1b7a754c097b81993638dc38ceab79a5e378c8fbfbf9a3abc3dee7b5"
+"node/src/utils/graph_validate.rs" = "12381e8b43db36b2c03abfec1e02d1f49ca392e2cd9c2a097b1f5d4363f78094"
+
+[models.assert]
+lean = "Projects/BitVMNode/Assert/Model.lean"
+sha256 = "f2d776aec8e0c297e6c02fb779b530c06c4a4b3206d8e49dec841fe739ab3d0c"
+source = [
+  {file = "crates/goat/src/pubin_disprove_scripts.rs", first = 9, last = 79, sha256 = "47c3f02db9c76055d5223f4a042bd0e969a65401ccf9819fd027f81a1ff70942", starts = "pub const GUEST_PUBIN_NUM: usize = 3;"},
+  {file = "crates/goat/src/pubin_disprove_scripts.rs", first = 81, last = 112, sha256 = "1890b2feb19c19b28815f7afb3ca52ad413eb7a0f2d407ec2468196e3d90d833", starts = "pub fn verify_constant_pubin_segment_dup"},
+  {file = "crates/goat/src/pubin_disprove_scripts.rs", first = 139, last = 202, sha256 = "a11aefdb462bb057bdfc50f0d2a36ffd7d11ed7d17728669688562013e90c388", starts = "fn verify_hashlock_pubin_script_inner(ha"},
+  {file = "crates/goat/src/pubin_disprove_scripts.rs", first = 259, last = 268, sha256 = "a9faf467b468a648218380d2b2542ebfb943ddc892e3d8a54698414ff8712390", starts = "pub fn generate_guest_pubin_commitment(g"},
+  {file = "crates/goat/src/assert_scripts.rs", first = 5, last = 98, sha256 = "8e32c22c9b399eda223fc097da9b917092338f658a45c294e8862da6ead51d76", starts = "pub const INPUT_WIRE_NUM: usize = 768;"},
+  {file = "crates/goat/src/connectors/connector_c.rs", first = 45, last = 47, sha256 = "25a9c51104c339506c80a8bf2ba70ade8131368c89004440b77923a7ba7fc94c", starts = "fn generate_taproot_leaf_1_script(&self)"},
+  {file = "crates/goat/src/connectors/connector_c.rs", first = 105, last = 113, sha256 = "3962fab0f3f89a97e029a6a283f12749a2ffcde4b763d100939fc7f570ee61de", starts = "fn generate_taproot_spend_info(&self) ->"},
+  {file = "crates/goat/src/connectors/connector_e.rs", first = 48, last = 50, sha256 = "48938ab4d11498982be044615da97e9ccb4a1e5216e99d6a9a55cb3eb8104bf4", starts = "fn generate_taproot_leaf_0_script(&self)"},
+  {file = "crates/goat/src/connectors/connector_e.rs", first = 112, last = 120, sha256 = "3962fab0f3f89a97e029a6a283f12749a2ffcde4b763d100939fc7f570ee61de", starts = "fn generate_taproot_spend_info(&self) ->"},
+  {file = "crates/goat/src/connectors/connector_d.rs", first = 81, last = 89, sha256 = "83f58e7e3ce28a29fd38d56f2d40cca3efcb7c46ad94cc52f9ca1b9e595178cd", starts = "fn generate_taproot_leaf_2_script(&self)"},
+  {file = "crates/goat/src/connectors/connector_d.rs", first = 115, last = 125, sha256 = "28e32522564d000aab5280f5a4f7c5fc2ecdb192d7e77c27472d19e686a423eb", starts = "fn generate_taproot_spend_info(&self) ->"},
+  {file = "crates/goat/src/connectors/assert_connectors.rs", first = 41, last = 44, sha256 = "21ab0247f536bad61d1dac976f3fb6dff76f6b2468428da044b77db1bfa30a34", starts = "fn generate_taproot_leaf_0_script(&self)"},
+  {file = "crates/goat/src/connectors/assert_connectors.rs", first = 85, last = 91, sha256 = "dc95462ee048277be26839bf5cf14526c2a251d26d156803fa1bc2e732219633", starts = "fn generate_taproot_spend_info(&self) ->"},
+  {file = "crates/goat/src/connectors/assert_connectors.rs", first = 121, last = 134, sha256 = "a070e986871d44e0996608222ee0830847c7b5a26916b19bd661594488562cac", starts = "fn generate_taproot_leaf_0_script(&self)"},
+  {file = "crates/goat/src/connectors/assert_connectors.rs", first = 158, last = 166, sha256 = "3962fab0f3f89a97e029a6a283f12749a2ffcde4b763d100939fc7f570ee61de", starts = "fn generate_taproot_spend_info(&self) ->"},
+  {file = "crates/goat/src/connectors/watchtower_connectors.rs", first = 125, last = 134, sha256 = "5afda3704e2a3a88d6ebbd2676b7522f2efda27ec3826ac141acbef1d006de67", starts = "fn generate_taproot_leaf_1_script(&self)"},
+  {file = "crates/goat/src/connectors/watchtower_connectors.rs", first = 182, last = 192, sha256 = "28e32522564d000aab5280f5a4f7c5fc2ecdb192d7e77c27472d19e686a423eb", starts = "fn generate_taproot_spend_info(&self) ->"},
+  {file = "crates/bitvm-gc/src/types.rs", first = 421, last = 432, sha256 = "600fec0a198bbdfe3c74464661e6e1c611a72a39c93cee6008a48afff2f167df", starts = "pub fn connector_d(&self) -> ConnectorD "},
+  {file = "node/src/utils/graph_validate.rs", first = 86, last = 105, sha256 = "606ff43a700e943d7102cab82776a95a0385abfecd2cc4b0bb332185672746e8", starts = "/// Validates the graph's ordered watcht"},
+  {file = "node/src/utils/graph_validate.rs", first = 319, last = 327, sha256 = "310cc3fe5846d14af8479ebb5854021c3c84850bd1204117c3c92fb0c1bdf919", starts = "validate_watchtower_selection("},
+  {file = "circuits/crates/bitcoin-light-client-circuit/src/lib.rs", first = 600, last = 606, sha256 = "2afeb7ebeee18d3c8f68c8aafd8546c917cf1759cd9c9c89760d786218f810b7", starts = "assert_eq!("},
+  {file = "circuits/operator-proof/guest/src/main.rs", first = 48, last = 50, sha256 = "0a8bf1fb7d4b47d953ee3ab24e376c1b15fd72cbc913217a35f68560b2d5af6c", starts = "zkm_zkvm::io::commit(&btc_best_block_has"},
+]
