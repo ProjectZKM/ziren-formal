@@ -235,6 +235,7 @@ check-ir: build
 
 .PHONY: check-bitvm check-bitvm-take1 check-bitvm-graph check-bitvm-timelocks check-bitvm-rust check-bitvm-tla
 check-bitvm: build check-bitvm-graph check-bitvm-timelocks check-bitvm-take1
+	python3 Composition/BitVM/Mainnet/test_templates.py
 	lake build +Claims.BitVM +Claims.Take1
 	lake env python3 Projects/BitVMNode/BitvmGc/negative.py
 
@@ -530,10 +531,10 @@ check-circuits: build
 .PHONY: check-goat-mainnet
 check: check-goat-mainnet
 check-goat-mainnet:
-	lake build +Composition.BitVM.NativeBridge.Receipt
-	lake env python3 Composition/BitVM/NativeBridge/check.py
-	python3 Composition/BitVM/Mainnet/review.py
-	python3 Composition/BitVM/Mainnet/test_mainnet.py
+	lake build +Composition.GOATNative.Receipt
+	lake env python3 Composition/GOATNative/check.py
+	python3 Composition/GOATNative/Mainnet/review.py
+	python3 Composition/GOATNative/Mainnet/test_mainnet.py
 
 .PHONY: check-operator-settlement
 check: check-operator-settlement

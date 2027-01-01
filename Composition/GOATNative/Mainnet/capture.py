@@ -56,17 +56,13 @@ def native_receipt(record):
 
 
 def capture():
-    templates = (HERE / "templates.json").read_bytes()
-    native = (HERE.parent / "NativeBridge/mainnet.json").read_bytes()
+    native = (HERE.parent / "mainnet.json").read_bytes()
     d = json.loads(native)
     block = rpc("eth_getBlockByNumber", hex(END), False)
     out = dict(chain=int(rpc("eth_chainId"), 16), start=START, end=int(block["number"], 16),
                block=block["hash"], timestamp=int(block["timestamp"], 16),
-               templates=sha256(templates).hexdigest(), native_pin=sha256(native).hexdigest())
-    topics = sorted(t for contract in json.loads(templates)["contracts"].values()
-                    for t in contract["topics"].values())
+               native_pin=sha256(native).hexdigest())
     scope = dict(fromBlock=hex(START), toBlock=hex(END))
-    out["events"] = dict(topics=topics, logs=rpc("eth_getLogs", dict(scope, topics=[topics])))
     controls = [d[s]["event"]["topics"][0] for s in ("withdraw", "paid")]
     out["controls"] = rpc("eth_getLogs", dict(scope, topics=[controls, d["paid"]["event"]["topics"][1]]))
     code = bytes.fromhex(rpc("eth_getCode", NATIVE, hex(END))[2:])

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "goat-native",
+  "label": "GOAT Native Bridge",
+  "scope": "Native GOAT withdrawal 5030, Bitcoin outputs and fees.",
+  "limits": "The revision pins the original receipt evidence. Inclusion, completeness, chain finality and fee attribution remain external.",
+  "command": "make check-goat-mainnet",
+  "components": [{
+    "id": "goat-native-receipts",
+    "label": "Native withdrawal accounting",
+    "path": "Composition/GOATNative",
+    "sources": {"ProjectZKM/ziren-formal": "bd7722edcb20473d9b5d565b6b4ae688fc16de66"}
+  }],
+  "uses": [],
+  "capabilities": ["properties", "replay"]
+}

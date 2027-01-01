@@ -1,4 +1,4 @@
-"""Replay one bounded GOAT event query and its separate native-bridge controls."""
+"""Replay the GOAT native bridge receipts and the corresponding Bitcoin payment."""
 import argparse
 from hashlib import sha256
 import json
@@ -8,10 +8,9 @@ import sys
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT))
-from Composition.BitVM.NativeBridge import check as native
+from Composition.GOATNative import check as native
 
-PIN = "57af28f5db01f9fc24ae823e35f6fe3359fdba23ab7773a4dba92eecee417c3c"
-TEMPLATES = "a4e30281a3e0ecadda1b9088b3e8644eb45e8fea85d6f17039ddc19645c2d75d"
+PIN = "ce75d87bde971fbf561e7206a3f75b1f26cd10c0f46ed11679adfdc69b1a9769"
 END_HASH = "0xa0a088e9f960cdaf1722eeff76aa7e1c749bb033375d345cc86d483ef2e46f88"
 FOUNDATION_TOPIC = "0x0553260a2e46b0577270d8992db02d30856ca880144c72d6e9503760946aef13"
 SAT = 10**10
@@ -83,28 +82,16 @@ def reconcile(snapshot, baseline):
 
 
 def review(snapshot):
-    templates = pinned(HERE / "templates.json", TEMPLATES)
-    baseline = pinned(HERE.parent / "NativeBridge/mainnet.json", native.PIN)
-    require(snapshot["templates"] == TEMPLATES and snapshot["native_pin"] == native.PIN, "inputs")
-    pins = json.loads((ROOT / "sources.json").read_text())
-    require(templates["pin"] == pins[templates["repository"]], "source revision")
+    baseline = pinned(HERE.parent / "mainnet.json", native.PIN)
+    require(snapshot["native_pin"] == native.PIN, "inputs")
+    require("events" not in snapshot and "templates" not in snapshot, "mixed projects")
     require((snapshot["chain"], snapshot["start"], snapshot["end"], snapshot["block"],
              snapshot["timestamp"]) == (2345, 17908009, 18022496, END_HASH, 1798796003), "scope")
-    topics = sorted(t for c in templates["contracts"].values() for t in c["topics"].values())
-    require(len(set(topics)) == 17 and topics == snapshot["events"]["topics"], "topic coverage")
-    require(snapshot["events"]["logs"] == [], "changed or incomplete event result needs review")
-
-    # Never interpret the L2 native endpoint as a Gateway proxy. Sampled
-    # runtime and historical archive pins are independent of the local build.
     runtime = snapshot["native_runtime"]
     require(runtime == dict(address=native.BRIDGE, size=7484, sha256=native.CODE,
                             slots={k: "0x" + "00"*32 for k in ("implementation", "beacon")}),
             "native runtime or proxy slot")
-    require(all(runtime["size"] != c["size"] for c in templates["contracts"].values()),
-            "review candidate lengths")
-    return dict(bitvm=dict(deployment="Unknown", principal="Unknown", topics=len(topics),
-                           reason="No independently bound Gateway proxy or settlement in this sample"),
-                native_5030=reconcile(snapshot, baseline))
+    return dict(project="goat-native", native_5030=reconcile(snapshot, baseline))
 
 
 def main():

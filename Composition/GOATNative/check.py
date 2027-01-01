@@ -85,7 +85,7 @@ def main():
         except ValueError:
             continue
         raise ValueError(f"Accepted changed {key}")
-    src = f"""import Composition.BitVM.NativeBridge.Receipt
+    src = f"""import Composition.GOATNative.Receipt
 open Goat.Native
 def actual : Receipt := ⟨{values}⟩
 theorem recorded : matchesReceipt actual = true := by decide +kernel
@@ -97,19 +97,19 @@ theorem changes :
 #print axioms recorded
 #print axioms changes
 #print axioms Goat.Native.reconcile
+#print axioms Goat.Native.total
 """
     with TemporaryDirectory() as tmp:
         path = Path(tmp)/"Receipt5030.lean"
         path.write_text(src)
         audit = subprocess.check_output(["lean", "-DwarningAsError=true", path], text=True)
     print(audit, end="")
-    for k in ["recorded", "changes", "Goat.Native.reconcile"]:
+    for k in ["recorded", "changes", "Goat.Native.reconcile", "Goat.Native.total"]:
         reports = [x for x in audit.splitlines() if x.startswith(f"'{k}' ")]
         require(len(reports) == 1 and (reports[0].endswith("does not depend on any axioms") or
-                (k == "Goat.Native.reconcile" and reports[0].endswith("depends on axioms: [propext, Quot.sound]"))),
+                (k in {"Goat.Native.reconcile", "Goat.Native.total"} and reports[0].endswith("depends on axioms: [propext, Quot.sound]"))),
                 f"unexpected axiom report {k}")
     print("PASS native bridge 5030. 52000 sats = 51643 received + 305 miner fee + 52 tax.")
-    print("Unknown for BitVM Gateway and StakeManagement.")
 
 
 if __name__ == "__main__":

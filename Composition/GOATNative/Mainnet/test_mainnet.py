@@ -6,7 +6,6 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import review
-from build import runtime
 
 
 class History(unittest.TestCase):
@@ -15,8 +14,10 @@ class History(unittest.TestCase):
 
     def test_separate_outcomes(self):
         report = review.review(self.data)
-        self.assertEqual(report["bitvm"]["deployment"], "Unknown")
-        self.assertEqual(report["bitvm"]["principal"], "Unknown")
+        self.assertEqual(set(report), {"project", "native_5030"})
+        self.assertEqual(report["project"], "goat-native")
+        with self.assertRaisesRegex(ValueError, "mixed projects"):
+            review.review(dict(self.data, events={}))
         self.assertEqual(report["native_5030"], dict(
             status="Matched", gross_sats=52000, delivered_sats=51643, miner_sats=305,
             treasury_sats=52, gas_wei=17055098302))
@@ -34,10 +35,7 @@ class History(unittest.TestCase):
         self.reject(["chain"], 31337, "scope")
         self.reject(["end"], 18022497, "scope")
         self.reject(["block"], "0x00", "scope")
-        self.reject(["templates"], "0"*64, "inputs")
-        self.reject(["events", "topics"], self.data["events"]["topics"][1:], "topic coverage")
-        self.reject(["events", "logs"], None, "incomplete event result")
-        self.reject(["events", "logs"], self.data["controls"], "changed")
+        self.reject(["native_pin"], "0"*64, "inputs")
         self.reject(["controls"], [], "missing control")
 
     def test_runtime(self):
@@ -64,16 +62,6 @@ class History(unittest.TestCase):
         self.reject(["bitcoin", "fee"], 306, "fee")
         self.reject(["bitcoin", "txid"], "00"*32, "txid")
         self.reject(["bitcoin", "status", "confirmed"], False, "status")
-
-    def test_template_substitutions_are_local(self):
-        record = dict(object="0x12345678", linkReferences={"a": {"b": [{"start": 1, "length": 1}]}},
-                      immutableReferences={"42": [{"start": 2, "length": 1}]})
-        original = runtime(record)
-        self.assertEqual(runtime(dict(record, object="0x12abcd78")), original)
-        self.assertNotEqual(runtime(dict(record, object="0x12abcd79")), original)
-        with self.assertRaisesRegex(ValueError, "out-of-bounds"):
-            runtime(dict(record, object="0x12"))
-
 
 if __name__ == "__main__":
     unittest.main()
