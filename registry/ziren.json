@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "id": "ziren",
+  "label": "Ziren zkVM",
+  "scope": "Selected memory, lookup, recursive program and wrapper claims.",
+  "limits": "These statements have local hypotheses. They do not establish full VM correctness or the soundness of the proof system.",
+  "command": "make proof check-vm check-recursion-programs",
+  "components": [
+    {
+      "id": "ziren-zkm-core-machine",
+      "label": "ZkmCoreMachine",
+      "path": "Projects/Ziren/ZkmCoreMachine",
+      "sources": {
+        "ProjectZKM/Ziren": "pinned"
+      }
+    },
+    {
+      "id": "ziren-zkm-prover",
+      "label": "ZkmProver",
+      "path": "Projects/Ziren/ZkmProver",
+      "sources": {
+        "ProjectZKM/Ziren": "pinned"
+      }
+    },
+    {
+      "id": "ziren-zkm-recursion-circuit",
+      "label": "ZkmRecursionCircuit",
+      "path": "Projects/Ziren/ZkmRecursionCircuit",
+      "sources": {
+        "ProjectZKM/Ziren": "pinned"
+      }
+    },
+    {
+      "id": "ziren-zkm-recursion-core",
+      "label": "ZkmRecursionCore",
+      "path": "Projects/Ziren/ZkmRecursionCore",
+      "sources": {
+        "ProjectZKM/Ziren": "pinned"
+      }
+    },
+    {
+      "id": "ziren-zkm-recursion-gnark",
+      "label": "ZkmRecursionGnark",
+      "path": "Projects/Ziren/ZkmRecursionGnark",
+      "sources": {
+        "ProjectZKM/Ziren": "pinned"
+      }
+    },
+    {
+      "id": "ziren-composition",
+      "label": "Execution composition",
+      "path": "Composition/Ziren",
+      "sources": {
+        "ProjectZKM/Ziren": "pinned"
+      }
+    }
+  ],
+  "uses": [],
+  "capabilities": [
+    "properties"
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "id": "fleet",
+  "label": "ZKM Fleet",
+  "scope": "GPU allocation, lease confirmation, placement, preemption and retry.",
+  "limits": "The model assumes serialized ledger updates and valid snapshots. Resource safety alone does not guarantee progress or physical availability.",
+  "command": "make proof check-fleet",
+  "components": [
+    {
+      "id": "fleet-app",
+      "label": "App",
+      "path": "Projects/ZkmFleet/App",
+      "sources": {
+        "ProjectZKM/zkm-fleet": "pinned"
+      }
+    },
+    {
+      "id": "fleet-gpu",
+      "label": "GPU",
+      "path": "Projects/ZkmFleet/GPU",
+      "sources": {
+        "ProjectZKM/zkm-fleet": "pinned"
+      }
+    },
+    {
+      "id": "fleet-leases",
+      "label": "Leases",
+      "path": "Projects/ZkmFleet/Leases",
+      "sources": {
+        "ProjectZKM/zkm-fleet": "pinned"
+      }
+    },
+    {
+      "id": "fleet-policy",
+      "label": "Policy",
+      "path": "Projects/ZkmFleet/Policy",
+      "sources": {
+        "ProjectZKM/zkm-fleet": "pinned"
+      }
+    },
+    {
+      "id": "fleet-quota",
+      "label": "Quota",
+      "path": "Projects/ZkmFleet/Quota",
+      "sources": {
+        "ProjectZKM/zkm-fleet": "pinned"
+      }
+    },
+    {
+      "id": "fleet-recovery",
+      "label": "Recovery",
+      "path": "Projects/ZkmFleet/Recovery",
+      "sources": {
+        "ProjectZKM/zkm-fleet": "pinned"
+      }
+    }
+  ],
+  "uses": [],
+  "capabilities": [
+    "properties"
+  ]
+}

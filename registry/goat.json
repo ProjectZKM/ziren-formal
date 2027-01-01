@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "id": "goat",
+  "label": "GOAT BitVM Bridge",
+  "scope": "Gateway and StakeManagement across the BitVM L2 contracts.",
+  "limits": "Local execution and ledger premises leave production inclusion, finality and principal reconciliation open.",
+  "command": "make check-bitvm check-settlement check-contract-proofs",
+  "components": [
+    {
+      "id": "bitvm-node",
+      "label": "Transaction graph and dispute windows",
+      "path": "Projects/BitVMNode",
+      "sources": {
+        "GOATNetwork/bitvm-node": "pinned",
+        "GOATNetwork/bitvm-gc": "pinned"
+      }
+    },
+    {
+      "id": "bitvm-l2",
+      "label": "Gateway and StakeManagement",
+      "path": "Projects/BitVML2Contracts",
+      "sources": {
+        "GOATNetwork/bitvm-L2-contracts": "pinned"
+      }
+    },
+    {
+      "id": "bitvm-settlement",
+      "label": "Settlement composition",
+      "path": "Composition/BitVM",
+      "sources": {
+        "GOATNetwork/bitvm-node": "pinned",
+        "GOATNetwork/bitvm-L2-contracts": "pinned"
+      }
+    }
+  ],
+  "uses": [],
+  "capabilities": [
+    "properties",
+    "models",
+    "coverage",
+    "regions",
+    "scenarios",
+    "comparison",
+    "replay"
+  ]
+}

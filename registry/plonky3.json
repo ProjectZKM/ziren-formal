@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "plonky3",
+  "label": "Plonky3",
+  "scope": "Canonical arithmetic and Montgomery representation.",
+  "limits": "The selected results assume canonical operands and are limited to the modeled scalar operations.",
+  "command": "make proof",
+  "components": [
+    {
+      "id": "p3-monty31",
+      "label": "Montgomery arithmetic",
+      "path": "Projects/Plonky3/P3Monty31",
+      "sources": {
+        "Plonky3/Plonky3-lean": "pinned"
+      }
+    }
+  ],
+  "uses": [],
+  "capabilities": [
+    "properties"
+  ]
+}

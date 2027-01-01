@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Project verification report, version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project", "revision", "sources", "evidence"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "project": {"$ref": "#/$defs/id"},
+    "revision": {"$ref": "#/$defs/sha"},
+    "sources": {
+      "type": "object", "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {
+        "type": "object", "minProperties": 1,
+        "propertyNames": {"pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"},
+        "additionalProperties": {"$ref": "#/$defs/sha"}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"$ref": "#/$defs/evidence"}
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+    "sha": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "evidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["origin", "status", "message", "data"],
+      "properties": {
+        "origin": {"type": "string", "minLength": 1},
+        "message": {"type": "string", "minLength": 1},
+        "status": {"type": "string"},
+        "data": {}
+      },
+      "oneOf": [
+        {"properties": {"status": {"enum": ["available", "passed", "failed"]},
+                        "data": {"type": "object", "minProperties": 1}}},
+        {"properties": {"status": {"enum": ["unverified", "not_applicable", "stale"]},
+                        "data": {"type": "null"}}}
+      ]
+    }
+  }
+}
