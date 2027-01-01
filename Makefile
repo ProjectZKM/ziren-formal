@@ -27,6 +27,7 @@ check-settlement: build
 	lake env python3 Composition/BitVM/check.py
 	lake env python3 Composition/BitVM/Happy/negative.py
 	lake env python3 Composition/BitVM/Machine/negative.py
+	lake env python3 Composition/BitVM/SemanticDiff/check.py
 
 check-settlement-native: build
 	lake build +Claims.Settlement +Claims.HappySettlement +Claims.DisproveSettlement +Claims.Gateway
