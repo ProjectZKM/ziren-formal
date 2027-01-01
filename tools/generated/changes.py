@@ -68,13 +68,20 @@ def check(root, rows, write=False):
 
 def snapshot(root, ref):
     commit = git(root, "rev-parse", "--verify", "--end-of-options", ref+"^{commit}").decode().strip()
-    if not git(root, "ls-tree", "-r", "--name-only", "-z", commit, "--", CHECKER):
+    paths = set(git(root, "ls-tree", "-r", "--name-only", "-z", commit).split(b"\0"))
+    if CHECKER.encode() not in paths:
         return commit, {}
     # Compute the records of that revision with this code. Never run old scripts.
     with TemporaryDirectory() as temp, tarfile.open(
             fileobj=BytesIO(git(root, "archive", "--format=tar", commit))) as files:
         files.extractall(temp, filter="data")
-        return commit, inventory(Path(temp))
+        rows = inventory(Path(temp))
+    # The inventory retains a recovery pin even when an optional output is absent.
+    # Only files committed at this revision have a digest in the diff.
+    for path, row in rows.items():
+        if path.encode() not in paths:
+            rows[path] = dict(row, sha256=None)
+    return commit, rows
 
 
 def summary(root, base, head):

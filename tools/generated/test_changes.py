@@ -63,6 +63,24 @@ class Changes(unittest.TestCase):
             ch.check(self.root, {self.output:self.row}, True)
         self.assertEqual(attr.read_text(), "*.lean text\n")
 
+    def test_optional_output_digest_follows_the_git_tree(self):
+        checker = self.root/ch.CHECKER
+        checker.parent.mkdir(parents=True)
+        checker.touch()
+        self.record(kind="sample", tracked=False)
+        self.git("add", ".")
+        self.git("commit", "-qm", "tracked sample")
+        # Keep the local file and the inventory pin through the transition.
+        self.git("rm", "--cached", self.output)
+        self.git("commit", "-qm", "restore sample on demand")
+        pin = self.row["sha256"]
+        self.assertEqual(ch.inventory(self.root)[self.output]["sha256"], pin)
+        for base, head, expected in (("HEAD^", "HEAD", (pin, None)), ("HEAD", "HEAD^", (None, pin))):
+            with self.subTest(base=base):
+                entry, = ch.summary(self.root, base, head)["changes"]
+                self.assertTrue(entry["output_changed"])
+                self.assertEqual((entry["before"], entry["after"]), expected)
+
     def test_changed_input_without_regeneration(self):
         self.git("commit", "-qm", "before the inventory")
         checker = self.root/ch.CHECKER
