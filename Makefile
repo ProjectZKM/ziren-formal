@@ -273,6 +273,12 @@ check-operator-settlement: build
 	lake env python3 Projects/BitVMNode/Assert/check.py
 	lake env python3 Projects/BitVML2Contracts/Spv/check.py
 
+.PHONY: check-metis-bridge
+check: check-metis-bridge
+check-metis-bridge: build
+	lake build +Claims.MetisBridge
+	lake env python3 Composition/Metis/check.py
+
 check-all: check-circuits-hax
 check-circuits-hax:
 	python3 Projects/BitVMNode/Circuits/upstream.py
