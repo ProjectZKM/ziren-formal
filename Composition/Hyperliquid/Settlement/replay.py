@@ -243,6 +243,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     report, cases = replay(fixture())
     lean(cases)
+    from grid_check import check
+    check()
     if args.json:
         print(json.dumps(report, indent=2))
     else:

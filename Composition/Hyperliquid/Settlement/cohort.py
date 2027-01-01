@@ -24,7 +24,7 @@ def units(x, scale):
     return int(v)
 
 
-def replay(case):
+def projections(case):
     """Compute all candidates before looking at reported PnL. Fees are separate."""
     side = case["side"]
     require(side in ("Long", "Short"), "position side")
@@ -65,6 +65,11 @@ def replay(case):
     require(case["vault"] == [time, tid, n, px] and action == "backstop", "vault counterfill")
     require(time == case["time"] and case["mode"] == {"Isolated": {"asset": 0}},
             "isolated BTC transaction")
+    return predicted
+
+
+def replay(case):
+    predicted = projections(case)
     observed = case["observed"]
     require(len(observed) == len(predicted), "missing close observation")
     return [[pred[i] - units(obs, MICRO) for pred, obs in zip(predicted, observed, strict=True)]

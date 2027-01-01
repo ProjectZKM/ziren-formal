@@ -83,6 +83,9 @@ def project(fills, fetch=victim, at=block):
             trades.append([t["time"], t["tid"], kind, t["startPosition"], t["sz"], t["px"]])
             if not opening:
                 observed.append(t["closedPnl"])
+        if any(prev[2] != "open" and nxt[2] == "open" for prev, nxt in zip(trades, trades[1:])):
+            excluded["added after liquidation began"] += 1
+            continue
         included[key] = dict(accountDigest=sha256(owner.encode()).hexdigest(), tx=key,
                              side=side, time=peer["time"], trades=trades, observed=observed,
                              vault=[peer["time"], peer["tid"], peer["sz"], peer["px"]])

@@ -161,3 +161,54 @@ has errors −520, −519, −520 and +12840 respectively. This is an
 empirical disagreement with candidate arithmetic. Missing prior cost
 adjustments, state ordering and per-fill accounting remain unresolved.
 The data do not determine the liquidation trigger or the funding oracle.
+
+## Independent test of a tenth-dollar price grid
+
+Exploring the 152 accounts above suggested truncating entry cost per lot.
+One lot is 0.00001 BTC. An integer micro-USDC per lot corresponds to 0.1
+USDC/BTC. The candidate uses the floor of remaining cost divided by lots
+for each realized close. It removes the floor of the pro-rata cost share
+and carries the remainder forward. For shorts it reverses the PnL sign.
+The candidate was fixed before scoring the [August sample](august.json).
+The earlier 152 positions are now the exploration set, where it matched
+938 of 939 closes. The remaining error is −178 micro-USDC on the second
+close of `0xadaeb5e92d692d88af28044a236ce9020cd100cec86c4c5a5177613bec6d0773`.
+
+The first public liquidator-vault fills page requested for August 2026
+yielded 227 isolated BTC backstops. Nine lacked a flat entry, one lacked
+the victim backstop, 22 had other closes and one added size during
+liquidation. The remaining 194 distinct accounts do not occur in the
+exploration set. All were shorts on 19 August. The four HyperCore blocks
+1115982066, 1115982136, 1115982314 and 1115982390 form a **single shock**
+over about 22 seconds. This tests new accounts and a different price move.
+It cannot establish performance on other shocks or book-only exits.
+
+| Rule on the same August observations | All closes match / 194 positions | Exact / 515 fills |
+|---|---:|---:|
+| Exact or micro-dollar opening average | 123 | 262 |
+| Remaining cost | 123 | 267 |
+| Whole-dollar opening average | 131 | 342 |
+| Tenth-dollar price grid | 187 | 502 |
+
+The grid fits all 19 direct backstops and 168 of 175 book-plus-backstop
+positions. Thirteen residuals remain, including three of magnitude
+0.0001 micro-USDC retained at the reported precision. The largest absolute
+residual is 34,109 micro-USDC. Close index 1 of
+`0x086ab8a9d9a28d8a09e40442848938016a00d08f74a5ac5cac3363fc98a66774`
+differs by +3,251 micro-USDC. The reported price grid is a hypothesis.
+These counterexamples rule out exact agreement on the projection.
+
+[Grid.lean](Grid.lean) proves the candidate's price bound, exact allocation
+of the closed and remaining cost and zero residual basis after a full close.
+The kernel reduces each projected opening basis and sequence of closes
+against the Python predictions. The collector, position selection and
+projection to integer units remain external. Observations are read only
+for the separate empirical comparison. Run the following from the root.
+
+```sh
+python3 Composition/Hyperliquid/Settlement/grid.py
+make check-hyperliquid-replay
+```
+
+The optional `grid.py --online` compares the August projection with public
+endpoints subject to retention. It does not overwrite the fixture.

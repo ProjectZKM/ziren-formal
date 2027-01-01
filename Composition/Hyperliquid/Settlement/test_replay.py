@@ -2,6 +2,7 @@
 import unittest
 
 import cohort
+import grid
 
 from replay import fixture, replay, units
 
@@ -132,6 +133,47 @@ class PositionTests(unittest.TestCase):
         data["positions"].append(data["positions"][0])
         with self.assertRaisesRegex(ValueError, "duplicate account"):
             cohort.report(data)
+
+
+class TickTests(unittest.TestCase):
+    def test_grid_controls(self):
+        # In 1e-5 BTC lots, a 0.1 USD price increment contributes one micro-USDC.
+        legs = [[0, 0, "open", "0", "0.00001", "7.2"],
+                [1, 1, "open", "0.00001", "0.00001", "7.3"],
+                [2, 2, "market", "0.00002", "0.00001", "7.1"],
+                [3, 3, "backstop", "0.00001", "0.00001", "7.4"]]
+        self.assertEqual(grid.predict(legs, "Long"), [-1, 1])
+        self.assertEqual(grid.predict(legs, "Short"), [1, -1])
+        with self.assertRaisesRegex(ValueError, "incomplete close"):
+            grid.predict(legs[:-1], "Short")
+
+    def test_exploration_counterexample(self):
+        prior = grid.summarize(cohort.load()["positions"])
+        self.assertEqual((prior["exact"], prior["fills"]), (938, 939))
+        case, = prior["discrepancies"]
+        self.assertEqual((case["close"], case["deltaMicro"]), (1, "-178"))
+
+    def test_august(self):
+        cases = grid.sample()["positions"]
+        result = grid.summarize(cases)
+        self.assertEqual((result["positions"], result["matched"]), (194, 187))
+        self.assertEqual((result["fills"], result["exact"], result["submicro"]), (515, 502, 3))
+        self.assertEqual(len(result["discrepancies"]), 7)
+        self.assertEqual(grid.baselines(cases)["whole_dollar"], dict(matched=131, exact=342))
+        before = grid.predict(cases[0]["trades"], "Short")
+        cases[0]["observed"][0] = "100000.0"
+        self.assertEqual(grid.predict(cases[0]["trades"], "Short"), before)
+        self.assertEqual(grid.summarize(cases)["exact"], 501)
+
+    def test_validation_overlap(self):
+        data = grid.sample()
+        seen = {c["accountDigest"] for c in cohort.load()["positions"]}
+        grid.validate(data, seen.copy())
+        with self.assertRaisesRegex(ValueError, "overlapping"):
+            grid.validate(data, {data["positions"][0]["accountDigest"]})
+        data["positions"][0]["time"] = 0
+        with self.assertRaisesRegex(ValueError, "block time"):
+            grid.validate(data, seen.copy())
 
 
 if __name__ == '__main__':
