@@ -485,3 +485,8 @@ endif
 check-hyperliquid-margin:
 	lake build +Claims.HyperliquidMargin
 	lake env python3 Projects/Hyperliquid/Margin/check.py
+
+.PHONY: check-transition-generator
+check: check-transition-generator
+check-transition-generator:
+	python3 tools/transitions/test_generate.py
