@@ -83,4 +83,48 @@ theorem reverse_open (w : Tx) (eth metis : Search) (ok : unmatched w eth metis =
   obtain ⟨debit, supply⟩ := burn_delta w burn
   exact ⟨supply, by omega, noPay, noRefund⟩
 
+structure Release where
+  tx : Tx
+  bookBefore : Nat
+  bookAfter : Nat
+
+/-- Reconstruct the complete relay header and dynamic message. The second
+dynamic argument is an opaque proof outside this accounting check. -/
+def releaseMessage (w : Tx) (p : Release) : Bool :=
+  let nonce := p.tx.input.word (4 + 4 * 32)
+  let recipient := w.input.word 36
+  let units := burned w
+  let message := dynamic (call 0xeac93b56 [1088, l1, l2, 192, nonce, 512]) (withdrawalPayload w)
+  let observed := p.tx.input.value / 256 ^ (p.tx.input.size - message.size)
+  withdrawalAtNonce w nonce && units > 0 &&
+  p.tx.chain == 1 && p.tx.target == originBridge && p.tx.status == 1 &&
+  p.tx.token == tether && p.tx.owner == recipient &&
+  p.tx.input.size > message.size && observed == message.value &&
+  p.tx.logs == [
+    transfer tether l1 recipient units,
+    ⟨l1, [0xc333b5c3e71358b85edbb94334230ac00644c26af29851f9034a7105eb84b077], words [1088]⟩,
+    ⟨l1, [0x3ceee06c1e37648fcbb6ed52e17b3e1f275a1f8c7b22a84b2b84732431e046b3,
+      tether, usdt, w.sender], words [recipient, units, 96, 0]⟩,
+    ⟨originBridge, [0x4641df4a962071e12719d8c8c8e5ac7fc4d97b927346a3d7a335b1f7517e133c,
+      0x89f50a22b23f0a4e712372a6155cddd4f5aec89d3193248ea8563d6a82e535e7], ⟨0, 0⟩⟩]
+
+def paid (w : Tx) (p : Release) : Bool :=
+  releaseMessage w p &&
+  p.tx.balanceAfter == p.tx.balanceBefore + burned w &&
+  p.tx.totalBefore == p.tx.totalAfter + burned w &&
+  p.bookBefore == p.bookAfter + burned w &&
+  p.bookBefore == w.totalBefore && p.bookAfter == w.totalAfter
+
+/-- The beneficiary credit equals the sender debit, supply reduction,
+escrow reduction and decrease in recorded deposits. -/
+theorem reverse_paid (w : Tx) (p : Release) (ok : paid w p = true) :
+    w.balanceBefore + p.tx.balanceBefore = w.balanceAfter + p.tx.balanceAfter ∧
+    w.totalBefore + p.tx.balanceBefore = w.totalAfter + p.tx.balanceAfter ∧
+    p.tx.totalBefore + p.tx.balanceBefore = p.tx.totalAfter + p.tx.balanceAfter ∧
+    p.bookBefore + p.tx.balanceBefore = p.bookAfter + p.tx.balanceAfter := by
+  simp only [paid, Bool.and_eq_true, beq_iff_eq] at ok
+  obtain ⟨⟨⟨⟨⟨message, credit⟩, escrow⟩, recorded⟩, _⟩, _⟩ := ok
+  simp only [releaseMessage, withdrawalAtNonce, Bool.and_eq_true, beq_iff_eq] at message
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> omega
+
 end Metis.Mainnet.History
