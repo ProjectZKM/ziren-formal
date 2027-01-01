@@ -25,6 +25,7 @@ check-composition: build
 check-settlement: build
 	lake build +Claims.Settlement +Claims.HappySettlement +Claims.DisproveSettlement +Claims.Gateway
 	lake env python3 Composition/BitVM/check.py
+	lake env python3 Composition/BitVM/Regions/check.py
 	lake env python3 Composition/BitVM/Happy/negative.py
 	lake env python3 Composition/BitVM/Machine/negative.py
 
@@ -260,3 +261,8 @@ check-all: check-vm-tables
 check-vm-tables: build
 	python3 $(LEGACY_BATCH)/second_test.py
 	lake env python3 $(LEGACY_BATCH)/tables.py --workers $(SECOND_WORKERS)
+
+.PHONY: check-gateway-regions
+check-gateway-regions:
+	lake build +Composition.BitVM.Regions.Samples
+	lake env python3 Composition/BitVM/Regions/check.py
