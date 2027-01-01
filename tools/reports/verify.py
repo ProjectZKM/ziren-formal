@@ -19,6 +19,14 @@ def _clean(root, commit):
               "verification requires a clean checkout")
 
 
+def _make_env(commit):
+    # A caller's dry run, ignore-errors mode or injected makefile can turn a
+    # failing target into a successful process with non-empty output.
+    excluded = {"MAKEFLAGS", "MFLAGS", "GNUMAKEFLAGS", "MAKEFILES", "MAKELEVEL",
+                "MAKE", "MAKEOVERRIDES", "MAKE_RESTARTS"}
+    return dict({k:v for k,v in os.environ.items() if k not in excluded}, SHA=commit)
+
+
 def _env(root):
     def version(program):
         return subprocess.check_output([program, "--version"], cwd=root, text=True, timeout=40).strip()
@@ -74,7 +82,8 @@ def run(root, args):
     info = impact.analyze(root, commit, base=args.base)
     info["syntax"] = local_symbols.enrich(root, info)
     out = (args.output or root/".work/property-checks"/commit).resolve()
-    baseline = args.receipt or root/".work/property-checks"/str(info["base"])/"receipt.json"
+    base = info["base"] if re.fullmatch(c.SHA, info["base"] or "") else "unknown"
+    baseline = args.receipt or root/".work/property-checks"/base/"receipt.json"
     c.require(out != baseline.resolve().parent, "separate output from the baseline receipt")
     out.mkdir(parents=True, exist_ok=True)
     dest = out/"receipt.json"
@@ -86,7 +95,11 @@ def run(root, args):
             "unsupported check inventory")
         context = _env(root)
         proofs = _audit(root, catalog, out)
-        live = dict(environment=context, proofs=proofs)
+        c.require(plan.valid_environment(context) and proofs.keys() == catalog.keys()
+                  and all(plan.valid_proofs(proofs[k], p["claims"]) for k,p in catalog.items()),
+                  "invalid live audit or toolchain")
+        graph = (out/"graph.json").read_bytes()
+        live = dict(environment=context, proofs=proofs, graph=json.loads(graph))
         schedule = plan.plan(root, info, force=args.full, receipt=baseline, expected=args.receipt_sha256, live=live)
         keys = plan.inputs(root, commit, catalog)
         c.require({row["id"] for row in schedule["tasks"][1:]} == catalog.keys(), "plan mismatch")
@@ -95,14 +108,17 @@ def run(root, args):
         for row in schedule["tasks"][1:]:
             key = row["id"]
             path = out/(key+".log")
+            c.require(not path.is_symlink(), "unexpected log symlink")
             then = monotonic()
             if row["action"] == "run":
                 with path.open("wb") as log:
-                    subprocess.run(["make", plan.COMMANDS[key]], cwd=root, stdout=log,
+                    subprocess.run(["make", plan.COMMANDS[key]], cwd=root, env=_make_env(commit), stdout=log,
                                    stderr=subprocess.STDOUT, check=True)
                 origin = commit
             else:
-                previous = plan.read_receipt(baseline, info["base"], args.receipt_sha256)["checks"][key]
+                source = plan.read_receipt(baseline, info["base"], args.receipt_sha256)
+                c.require(source["environment"] == context, "baseline environment changed")
+                previous = source["checks"][key]
                 c.require(previous["inputs"] == keys[key] and previous["proofs"] == proofs[key],
                           "baseline changed during verification")
                 shutil.copyfile(baseline.parent/path.name, path)
@@ -114,7 +130,7 @@ def run(root, args):
                                seconds=round(monotonic()-then, 4))
         _clean(root, commit)
         report = dict(scope=plan.SCOPE, status="passed", environment=context, checks=checks,
-                      commit=commit, base=info["base"], controller=plan.controller(), plan=schedule,
+                      commit=commit, base=info["base"], graph=sha256(graph).hexdigest(), controller=plan.controller(), plan=schedule,
                       impact=info["status"], analysis_seconds=round(analysis, 4), seconds=round(monotonic()-start, 4))
         report["checksum"] = plan.digest(report)
         write(dest, report)

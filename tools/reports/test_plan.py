@@ -44,6 +44,8 @@ class VerificationPlan(unittest.TestCase):
             k: {n: dict(axioms=["propext"], closure=plan.digest(n)) for n in p["claims"]}
             for k, p in self.catalog.items()})
         self.receipt = tmp/"receipt.json"
+        self.graph = b'{"schema":"lean-dependencies/v1","symbols":{},"targets":{}}'
+        (tmp/"graph.json").write_bytes(self.graph)
         checks = {}
         for key, prop in self.catalog.items():
             log = (key+" fixture\n").encode()
@@ -51,7 +53,7 @@ class VerificationPlan(unittest.TestCase):
             checks[key] = dict(command=prop["command"], exit=0, status="passed", inputs=inputs[key],
                                origin=self.base, action="run",
                                proofs=self.live["proofs"][key], log=sha256(log).hexdigest())
-        self.data = dict(status="passed", scope=plan.SCOPE, commit=self.base, controller=plan.controller(),
+        self.data = dict(graph=sha256(self.graph).hexdigest(), status="passed", scope=plan.SCOPE, commit=self.base, controller=plan.controller(),
                          environment=self.live["environment"], checks=checks)
         self.save(self.data)
         self.expected = sha256(self.receipt.read_bytes()).hexdigest()
@@ -218,6 +220,31 @@ class VerificationPlan(unittest.TestCase):
                 self.save(data)
                 self.check(info, live=self.live)
 
+    def test_broken_graph_invalidates_receipt(self):
+        info = self.change(BRIDGES)
+        (self.receipt.parent/"graph.json").write_bytes(b"{}")
+        self.check(info, live=self.live)
+
+    def test_graph_and_proof_must_agree(self):
+        info = self.change(BRIDGES)
+        graph = json.loads(self.graph)
+        name = self.catalog[GOAT]["claims"][0]
+        graph["targets"][name] = {"fingerprint": "new"}
+        result = self.check(info, {"goat-settlement", "metis-settlement", GOAT},
+                            live=dict(self.live, graph=graph))
+        self.assertEqual(result["declarations"]["affected"], [name])
+
+    def test_parent_make_flags_cannot_hide_failure(self):
+        path = self.receipt.parent/"fail.mk"
+        path.write_text("check:\n\t@false\n")
+        for key in ("MAKEFLAGS", "GNUMAKEFLAGS", "MFLAGS", "MAKEFILES"):
+            for flag in ("n", "i"):
+                with self.subTest(key=key, flag=flag), patch.dict(os.environ, {key:flag}):
+                    env = verify._make_env(self.base)
+                    self.assertNotIn(key, env)
+                    self.assertNotEqual(subprocess.run(["make", "-f", str(path)], env=env,
+                                                       capture_output=True).returncode, 0)
+
     def test_runner_replaces_previous_success_on_failure(self):
         info = self.change(FUNDING)
         out = self.receipt.parent/"results"
@@ -227,12 +254,17 @@ class VerificationPlan(unittest.TestCase):
         def invoke(argv, *, stdout, check, **kwargs):
             self.assertEqual(argv, ["make", "check-hyperliquid-funding"])
             self.assertTrue(check)
+            self.assertEqual(kwargs["env"]["SHA"], info["commit"])
+            self.assertNotIn("MAKEFLAGS", kwargs["env"])
             if outcome == "empty":
                 return
             stdout.write(b"captured output\n")
             if outcome == "failure":
                 raise subprocess.CalledProcessError(2, argv)
 
+        os.environ["MAKEFLAGS"] = "n"
+        out.mkdir()
+        (out/"graph.json").write_bytes(self.graph)
         runner = SimpleNamespace(run=invoke, STDOUT=subprocess.STDOUT)
         with patch.object(verify, "subprocess", runner), \
              patch.object(verify, "_env", return_value=self.live["environment"]), \
