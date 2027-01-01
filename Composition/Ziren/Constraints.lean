@@ -2,6 +2,7 @@ module
 
 public import Projects.Ziren.ZkmRecursionCircuit.Spec.Tape
 public import Projects.Ziren.ZkmRecursionCore.Proofs.Folded
+public import Projects.Ziren.ZkmRecursionCore.Proofs.Folder
 
 @[expose] public section
 
@@ -88,5 +89,52 @@ theorem native_zerocheck (ω : E) (rest : Interfaces KoalaBear.Field E (Opening 
       c.proof.row (nativeChips cast (names c) (x c) c) c.proof.zero := by
   rw [folded_chips cast (folded h.2.1)]
   exact h.2.2.2.1
+
+/-! The same replacement for chips given by their tables, which the core machine needs. -/
+
+/-- A chip whose widths and evaluations are those of the recursive verifier for the tables `d`. -/
+def Emitted (α : E) (v : Nat → E) (d : Folder) (c : Zero.Chip E) : Prop :=
+  (c.prepWidth, c.mainWidth) = (d.prepWidth, d.mainWidth) ∧
+  c.air = d.air α (cells c.prep) (cells c.main) v ∧ c.padding = d.padding α v
+
+/-- The chip with the widths and evaluations of the native verifier for the tables `d`. -/
+noncomputable def nativeOf (α : E) (v : Nat → E) (d : Folder) (c : Zero.Chip E) : Zero.Chip E :=
+  { c with
+    prepWidth := d.prepWidth
+    mainWidth := d.mainWidth
+    air := d.nativeAir α (cells c.prep) (cells c.main) v
+    padding := d.nativePadding α v }
+
+include cast in
+theorem nativeOf_eq {α : E} {v : Nat → E} {d : Folder} {c : Zero.Chip E} (hd : d.Checked)
+    (h : Emitted α v d c) : nativeOf α v d c = c := by
+  obtain ⟨hw, ha, hp⟩ := h
+  rw [(Proofs.Ziren.ZkmRecursionCore.Folder.sound hd cast α _ (cells c.main) v).1] at ha
+  rw [(Proofs.Ziren.ZkmRecursionCore.Folder.sound hd cast α (cells c.prep) (cells c.main) v).2] at hp
+  obtain ⟨mw, pw, main, prep, fm, fp, deg, air, pad⟩ := c
+  have h1 := congrArg Prod.fst hw
+  have h2 := congrArg Prod.snd hw
+  simp only at h1 h2 ha hp
+  subst h1 h2 ha hp
+  rfl
+
+include cast in
+/-- A row of chips whose evaluations are those the recursive verifier emits satisfies the
+zerocheck equations on the native folding of the constraints in the checked tables. -/
+theorem emitted_zerocheck (ω : E) (height : Nat) (row : List E) (α : E) (v : Nat → E)
+    (ds : List Folder) (cs : List (Zero.Chip E)) (proof : Zero.Proof E)
+    (checked : ∀ d ∈ ds, d.Checked) (emitted : Forall₂ (Emitted α v) ds cs)
+    (h : Zero.Ordinary ω height (Zero.capacity cs) row cs proof) :
+    Zero.Ordinary ω height (Zero.capacity (List.zipWith (nativeOf α v) ds cs)) row
+      (List.zipWith (nativeOf α v) ds cs) proof := by
+  have e : List.zipWith (nativeOf α v) ds cs = cs := by
+    clear h
+    induction emitted with
+    | nil => rfl
+    | cons head _ ih =>
+      rw [List.forall_mem_cons] at checked
+      rw [List.zipWith_cons_cons, nativeOf_eq cast checked.1 head, ih checked.2]
+  rw [e]
+  exact h
 
 end Composition.Ziren.Constraints
