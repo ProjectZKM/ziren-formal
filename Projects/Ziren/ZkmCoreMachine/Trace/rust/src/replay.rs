@@ -25,6 +25,7 @@ pub struct Row {
     pub expected: Vec<u32>,
     chip: Chip,
     ports: usize,
+    pub(crate) port_values: [Vec<u32>; 2],
     projected: bool,
 }
 
@@ -815,6 +816,7 @@ impl Module {
             expected,
             chip,
             ports: count,
+            port_values: ports,
             projected: self.projected,
         })
     }
@@ -1084,6 +1086,7 @@ mod tests {
             expected: vec![0; chip.layout().output_width],
             chip,
             ports: 0,
+            port_values: Default::default(),
             projected: false,
         };
         validate_tag(&row, &mut bases, false).unwrap();

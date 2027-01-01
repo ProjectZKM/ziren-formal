@@ -70,6 +70,7 @@ pub struct Report {
     chip: &'static str,
     examples: BTreeMap<&'static str, String>,
     cases: Vec<String>,
+    pub(crate) pending: Vec<(usize, usize, usize)>,
 }
 
 impl Report {
@@ -284,6 +285,7 @@ fn inspect(
                 "equivalent"
             } else {
                 report.unknown += 1;
+                report.pending.push((base_index, i, ordinal));
                 "unknown"
             };
             report.mutated += 1;
