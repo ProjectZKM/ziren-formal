@@ -67,6 +67,7 @@ open ZirenDet.Bridge.Precompile
 #print axioms Rows.product_row
 #print axioms Rows.carry_row
 #print axioms Rows.Op.claim.mod
+#print axioms Rows.words_bytes
 #print axioms Rows.mul_row
 #print axioms Rows.add_row
 #print axioms Rows.mul_add_row

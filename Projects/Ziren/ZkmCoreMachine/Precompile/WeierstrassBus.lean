@@ -147,13 +147,13 @@ theorem secp256k1_double_bus (w : W) (hw : constraints w) :
   Secp256k1Double.points w hw
 
 /-- The call and the accesses of a `SECP256K1_DOUBLE` row. The point is at the first argument, and
-the second argument is zero. -/
+the second argument is zero. Every written limb is a byte. -/
 theorem secp256k1_double_slots (w : W) (hw : constraints w) :
     ∃ shard clk a : F, Secp256k1DoubleAssign_call w = (1, [shard, clk, SECP256K1_DOUBLE, a, 0]) ∧
       Accesses shard (Secp256k1DoubleAssign_reads w) (Secp256k1DoubleAssign_writes w)
         [(a, clk, 16)] ∧
-      PtrTo 64 a :=
-  ⟨_, _, _, rfl, by row_slots, Secp256k1Double.p_ptr w hw⟩
+      ByteWords (wordsOf (Secp256k1DoubleAssign_writes w)) ∧ PtrTo 64 a :=
+  ⟨_, _, _, rfl, by row_slots, Secp256k1Double.written_bytes w hw, Secp256k1Double.p_ptr w hw⟩
 
 end
 
@@ -166,14 +166,16 @@ theorem secp256k1_add_bus (w : W) (hw : constraints w) :
   Secp256k1Add.points w hw
 
 /-- The call and the accesses of a `SECP256K1_ADD` row. The row writes `P`, at the first
-argument, one clock after the call, and writes `Q`, at the second argument, back unchanged. -/
+argument, one clock after the call, and writes `Q`, at the second argument, back unchanged. Every
+written limb is a byte. -/
 theorem secp256k1_add_slots (w : W) (hw : constraints w) :
     ∃ shard clk a b : F, Secp256k1AddAssign_call w = (1, [shard, clk, SECP256K1_ADD, a, b]) ∧
       Accesses shard (Secp256k1AddAssign_reads w) (Secp256k1AddAssign_writes w)
         [(b, clk, 16), (a, clk + 1, 16)] ∧
       Kept 16 0 (Secp256k1AddAssign_reads w) (Secp256k1AddAssign_writes w) ∧
-      PtrTo 64 a ∧ PtrTo 64 b :=
-  ⟨_, _, _, _, rfl, by row_slots, rfl, Secp256k1Add.p_ptr w hw, Secp256k1Add.q_ptr w hw⟩
+      ByteWords (wordsOf (Secp256k1AddAssign_writes w)) ∧ PtrTo 64 a ∧ PtrTo 64 b :=
+  ⟨_, _, _, _, rfl, by row_slots, rfl, Secp256k1Add.written_bytes w hw, Secp256k1Add.p_ptr w hw,
+    Secp256k1Add.q_ptr w hw⟩
 
 end
 
@@ -188,16 +190,17 @@ theorem secp256k1_decompress_bus (w : W) (hw : constraints w) :
   Secp256k1Decompress.point w hw
 
 /-- The call and the accesses of a `SECP256K1_DECOMPRESS` row. The sign is a bit, `y` is at
-the first argument and `x` follows it. -/
+the first argument and `x` follows it. Every written limb is a byte. -/
 theorem secp256k1_decompress_slots (w : W) (hw : constraints w) :
     ∃ shard clk a s : F,
       Secp256k1Decompress_call w = (1, [shard, clk, SECP256K1_DECOMPRESS, a, s]) ∧
       (s = 0 ∨ s = 1) ∧
       Accesses shard (Secp256k1Decompress_reads w) (Secp256k1Decompress_writes w)
         [(a + 32, clk, 8), (a, clk, 8)] ∧
-      Kept 8 0 (Secp256k1Decompress_reads w) (Secp256k1Decompress_writes w) ∧ PtrTo 64 a :=
+      Kept 8 0 (Secp256k1Decompress_reads w) (Secp256k1Decompress_writes w) ∧
+      ByteWords (wordsOf (Secp256k1Decompress_writes w)) ∧ PtrTo 64 a :=
   ⟨_, _, _, _, rfl, by simpa using Secp256k1Decompress.sign_bit w hw, by row_slots, rfl,
-    Secp256k1Decompress.ptr w hw⟩
+    Secp256k1Decompress.written_bytes w hw, Secp256k1Decompress.ptr w hw⟩
 
 end
 
@@ -210,13 +213,13 @@ theorem secp256r1_double_bus (w : W) (hw : constraints w) :
   Secp256r1Double.points w hw
 
 /-- The call and the accesses of a `SECP256R1_DOUBLE` row. The point is at the first argument, and
-the second argument is zero. -/
+the second argument is zero. Every written limb is a byte. -/
 theorem secp256r1_double_slots (w : W) (hw : constraints w) :
     ∃ shard clk a : F, Secp256r1DoubleAssign_call w = (1, [shard, clk, SECP256R1_DOUBLE, a, 0]) ∧
       Accesses shard (Secp256r1DoubleAssign_reads w) (Secp256r1DoubleAssign_writes w)
         [(a, clk, 16)] ∧
-      PtrTo 64 a :=
-  ⟨_, _, _, rfl, by row_slots, Secp256r1Double.p_ptr w hw⟩
+      ByteWords (wordsOf (Secp256r1DoubleAssign_writes w)) ∧ PtrTo 64 a :=
+  ⟨_, _, _, rfl, by row_slots, Secp256r1Double.written_bytes w hw, Secp256r1Double.p_ptr w hw⟩
 
 end
 
@@ -229,14 +232,16 @@ theorem secp256r1_add_bus (w : W) (hw : constraints w) :
   Secp256r1Add.points w hw
 
 /-- The call and the accesses of a `SECP256R1_ADD` row. The row writes `P`, at the first
-argument, one clock after the call, and writes `Q`, at the second argument, back unchanged. -/
+argument, one clock after the call, and writes `Q`, at the second argument, back unchanged. Every
+written limb is a byte. -/
 theorem secp256r1_add_slots (w : W) (hw : constraints w) :
     ∃ shard clk a b : F, Secp256r1AddAssign_call w = (1, [shard, clk, SECP256R1_ADD, a, b]) ∧
       Accesses shard (Secp256r1AddAssign_reads w) (Secp256r1AddAssign_writes w)
         [(b, clk, 16), (a, clk + 1, 16)] ∧
       Kept 16 0 (Secp256r1AddAssign_reads w) (Secp256r1AddAssign_writes w) ∧
-      PtrTo 64 a ∧ PtrTo 64 b :=
-  ⟨_, _, _, _, rfl, by row_slots, rfl, Secp256r1Add.p_ptr w hw, Secp256r1Add.q_ptr w hw⟩
+      ByteWords (wordsOf (Secp256r1AddAssign_writes w)) ∧ PtrTo 64 a ∧ PtrTo 64 b :=
+  ⟨_, _, _, _, rfl, by row_slots, rfl, Secp256r1Add.written_bytes w hw, Secp256r1Add.p_ptr w hw,
+    Secp256r1Add.q_ptr w hw⟩
 
 end
 
@@ -251,16 +256,17 @@ theorem secp256r1_decompress_bus (w : W) (hw : constraints w) :
   Secp256r1Decompress.point w hw
 
 /-- The call and the accesses of a `SECP256R1_DECOMPRESS` row. The sign is a bit, `y` is at
-the first argument and `x` follows it. -/
+the first argument and `x` follows it. Every written limb is a byte. -/
 theorem secp256r1_decompress_slots (w : W) (hw : constraints w) :
     ∃ shard clk a s : F,
       Secp256r1Decompress_call w = (1, [shard, clk, SECP256R1_DECOMPRESS, a, s]) ∧
       (s = 0 ∨ s = 1) ∧
       Accesses shard (Secp256r1Decompress_reads w) (Secp256r1Decompress_writes w)
         [(a + 32, clk, 8), (a, clk, 8)] ∧
-      Kept 8 0 (Secp256r1Decompress_reads w) (Secp256r1Decompress_writes w) ∧ PtrTo 64 a :=
+      Kept 8 0 (Secp256r1Decompress_reads w) (Secp256r1Decompress_writes w) ∧
+      ByteWords (wordsOf (Secp256r1Decompress_writes w)) ∧ PtrTo 64 a :=
   ⟨_, _, _, _, rfl, by simpa using Secp256r1Decompress.sign_bit w hw, by row_slots, rfl,
-    Secp256r1Decompress.ptr w hw⟩
+    Secp256r1Decompress.written_bytes w hw, Secp256r1Decompress.ptr w hw⟩
 
 end
 
@@ -273,13 +279,13 @@ theorem bn254_double_bus (w : W) (hw : constraints w) :
   Bn254Double.points w hw
 
 /-- The call and the accesses of a `BN254_DOUBLE` row. The point is at the first argument, and
-the second argument is zero. -/
+the second argument is zero. Every written limb is a byte. -/
 theorem bn254_double_slots (w : W) (hw : constraints w) :
     ∃ shard clk a : F, Bn254DoubleAssign_call w = (1, [shard, clk, BN254_DOUBLE, a, 0]) ∧
       Accesses shard (Bn254DoubleAssign_reads w) (Bn254DoubleAssign_writes w)
         [(a, clk, 16)] ∧
-      PtrTo 64 a :=
-  ⟨_, _, _, rfl, by row_slots, Bn254Double.p_ptr w hw⟩
+      ByteWords (wordsOf (Bn254DoubleAssign_writes w)) ∧ PtrTo 64 a :=
+  ⟨_, _, _, rfl, by row_slots, Bn254Double.written_bytes w hw, Bn254Double.p_ptr w hw⟩
 
 end
 
@@ -292,14 +298,16 @@ theorem bn254_add_bus (w : W) (hw : constraints w) :
   Bn254Add.points w hw
 
 /-- The call and the accesses of a `BN254_ADD` row. The row writes `P`, at the first
-argument, one clock after the call, and writes `Q`, at the second argument, back unchanged. -/
+argument, one clock after the call, and writes `Q`, at the second argument, back unchanged. Every
+written limb is a byte. -/
 theorem bn254_add_slots (w : W) (hw : constraints w) :
     ∃ shard clk a b : F, Bn254AddAssign_call w = (1, [shard, clk, BN254_ADD, a, b]) ∧
       Accesses shard (Bn254AddAssign_reads w) (Bn254AddAssign_writes w)
         [(b, clk, 16), (a, clk + 1, 16)] ∧
       Kept 16 0 (Bn254AddAssign_reads w) (Bn254AddAssign_writes w) ∧
-      PtrTo 64 a ∧ PtrTo 64 b :=
-  ⟨_, _, _, _, rfl, by row_slots, rfl, Bn254Add.p_ptr w hw, Bn254Add.q_ptr w hw⟩
+      ByteWords (wordsOf (Bn254AddAssign_writes w)) ∧ PtrTo 64 a ∧ PtrTo 64 b :=
+  ⟨_, _, _, _, rfl, by row_slots, rfl, Bn254Add.written_bytes w hw, Bn254Add.p_ptr w hw,
+    Bn254Add.q_ptr w hw⟩
 
 end
 
@@ -312,13 +320,13 @@ theorem bls12381_double_bus (w : W) (hw : constraints w) :
   Bls12381Double.points w hw
 
 /-- The call and the accesses of a `BLS12381_DOUBLE` row. The point is at the first argument, and
-the second argument is zero. -/
+the second argument is zero. Every written limb is a byte. -/
 theorem bls12381_double_slots (w : W) (hw : constraints w) :
     ∃ shard clk a : F, Bls12381DoubleAssign_call w = (1, [shard, clk, BLS12381_DOUBLE, a, 0]) ∧
       Accesses shard (Bls12381DoubleAssign_reads w) (Bls12381DoubleAssign_writes w)
         [(a, clk, 24)] ∧
-      PtrTo 96 a :=
-  ⟨_, _, _, rfl, by row_slots, Bls12381Double.p_ptr w hw⟩
+      ByteWords (wordsOf (Bls12381DoubleAssign_writes w)) ∧ PtrTo 96 a :=
+  ⟨_, _, _, rfl, by row_slots, Bls12381Double.written_bytes w hw, Bls12381Double.p_ptr w hw⟩
 
 end
 
@@ -331,14 +339,16 @@ theorem bls12381_add_bus (w : W) (hw : constraints w) :
   Bls12381Add.points w hw
 
 /-- The call and the accesses of a `BLS12381_ADD` row. The row writes `P`, at the first
-argument, one clock after the call, and writes `Q`, at the second argument, back unchanged. -/
+argument, one clock after the call, and writes `Q`, at the second argument, back unchanged. Every
+written limb is a byte. -/
 theorem bls12381_add_slots (w : W) (hw : constraints w) :
     ∃ shard clk a b : F, Bls12381AddAssign_call w = (1, [shard, clk, BLS12381_ADD, a, b]) ∧
       Accesses shard (Bls12381AddAssign_reads w) (Bls12381AddAssign_writes w)
         [(b, clk, 24), (a, clk + 1, 24)] ∧
       Kept 24 0 (Bls12381AddAssign_reads w) (Bls12381AddAssign_writes w) ∧
-      PtrTo 96 a ∧ PtrTo 96 b :=
-  ⟨_, _, _, _, rfl, by row_slots, rfl, Bls12381Add.p_ptr w hw, Bls12381Add.q_ptr w hw⟩
+      ByteWords (wordsOf (Bls12381AddAssign_writes w)) ∧ PtrTo 96 a ∧ PtrTo 96 b :=
+  ⟨_, _, _, _, rfl, by row_slots, rfl, Bls12381Add.written_bytes w hw, Bls12381Add.p_ptr w hw,
+    Bls12381Add.q_ptr w hw⟩
 
 end
 
@@ -353,16 +363,17 @@ theorem bls12381_decompress_bus (w : W) (hw : constraints w) :
   Bls12381Decompress.point w hw
 
 /-- The call and the accesses of a `BLS12381_DECOMPRESS` row. The sign is a bit, `y` is at
-the first argument and `x` follows it. -/
+the first argument and `x` follows it. Every written limb is a byte. -/
 theorem bls12381_decompress_slots (w : W) (hw : constraints w) :
     ∃ shard clk a s : F,
       Bls12381Decompress_call w = (1, [shard, clk, BLS12381_DECOMPRESS, a, s]) ∧
       (s = 0 ∨ s = 1) ∧
       Accesses shard (Bls12381Decompress_reads w) (Bls12381Decompress_writes w)
         [(a + 48, clk, 12), (a, clk, 12)] ∧
-      Kept 12 0 (Bls12381Decompress_reads w) (Bls12381Decompress_writes w) ∧ PtrTo 96 a :=
+      Kept 12 0 (Bls12381Decompress_reads w) (Bls12381Decompress_writes w) ∧
+      ByteWords (wordsOf (Bls12381Decompress_writes w)) ∧ PtrTo 96 a :=
   ⟨_, _, _, _, rfl, by simpa using Bls12381Decompress.sign_bit w hw, by row_slots, rfl,
-    Bls12381Decompress.ptr w hw⟩
+    Bls12381Decompress.written_bytes w hw, Bls12381Decompress.ptr w hw⟩
 
 end
 

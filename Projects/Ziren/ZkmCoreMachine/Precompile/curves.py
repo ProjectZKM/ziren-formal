@@ -207,6 +207,8 @@ class Chip:
 
     def render(self, messages, tail, imports=()):
         m8, m16 = self.masks
+        count = len(re.findall(r"^def out_mem_write_\d+_val ", self.relation.body, re.M))
+        written = [self.relation.port(f"out_mem_write_{i}_val") for i in range(count)]
         out = [HEADER.format(chip=self.chip, label=self.label, messages=messages, imports="".join(
             f"import {name}\n" for name in imports))]
         out += [f"def {name} : Opd := {operand(value)}" for name, value in self.operands.items()]
@@ -220,7 +222,10 @@ class Chip:
                 f"theorem bytes (w : W) (hw : constraints w) : Marked w.row {m8} 255 :=",
                 "  bytes_eq ▸ marked (sat w hw) 255", "",
                 f"theorem halves (w : W) (hw : constraints w) : Marked w.row {m16} 65535 :=",
-                "  halves_eq ▸ marked (sat w hw) 65535", ""]
+                "  halves_eq ▸ marked (sat w hw) 65535", "",
+                "theorem written_bytes (w : W) (hw : constraints w) :",
+                f"    ByteWords (wordsOf ({self.chip}_writes w)) :=",
+                f"  words_bytes (bytes w hw) {written} (by decide +kernel)", ""]
         return "\n".join([*out, *self.body, *tail,
                           f"end ZirenDet.Bridge.Precompile.{self.label}", ""])
 

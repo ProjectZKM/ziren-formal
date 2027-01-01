@@ -177,7 +177,8 @@ show that at most one value satisfies the conclusion, so the row determines its 
 `[shard, clk, id, a0, a1]`, and the address, shard and clock of every word. The results of the
 two products and of the additions carry the clock of the call plus one. The results of the
 doublings and decompressions carry the clock of the call. Operands that are not overwritten are
-written back unchanged. `PtrTo span a` states that a pointer is word-aligned, at least `0x10000`
+written back unchanged. Every written limb is a byte, so the value of a result determines its
+words. `PtrTo span a` states that a pointer is word-aligned, at least `0x10000`
 and ends below `0x7F000000`, so the word addresses do not wrap. The two result pointers of
 `U256XU2048_MUL` are the values of the registers `A2` and `A3`, which the row reads.
 
@@ -192,7 +193,7 @@ the order of its Rust `eval`. Neither script is trusted. [CurveRow](CurveRow.lea
 [CurveFormula](CurveFormula.lean) derive the statements from the operations. The fifteen
 generated row modules are not kept in the repository. The message modules are, and the check
 compares them with the driver output. Use `--curves --write` when reviewing an update. The audit
-covers the 123 public theorems of the committed modules. Their axioms include those of the
+covers the 124 public theorems of the committed modules. Their axioms include those of the
 generated modules they use.
 
 ## Premises and limits
