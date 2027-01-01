@@ -194,6 +194,7 @@ import Claims
 #print axioms Formal.sumcheck_function_sound
 #print axioms Formal.jagged_batching
 #print axioms Formal.jagged_reduction_sound
+#print axioms Formal.jagged_verifier_sound
 #print axioms Formal.machine_row
 #print axioms Formal.machine_memory
 #print axioms Formal.machine_exact
