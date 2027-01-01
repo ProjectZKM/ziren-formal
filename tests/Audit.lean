@@ -356,6 +356,13 @@ import Claims
 #print axioms Formal.program_rows
 #print axioms Formal.program_table
 #print axioms Formal.folded_air
+#print axioms Formal.folder_conforms
+#print axioms Formal.wrap_folders
+#print axioms Formal.emitted_zerocheck
+#print axioms Formal.lookup_fraction
+#print axioms Formal.chip_lookups
+#print axioms Formal.native_logup
+#print axioms Formal.chip_height
 #print axioms Formal.folded_padding
 #print axioms Formal.native_zerocheck
 #print axioms Formal.native_transcript
