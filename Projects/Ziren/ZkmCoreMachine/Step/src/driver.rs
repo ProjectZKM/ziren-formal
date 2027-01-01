@@ -69,6 +69,14 @@ fn main() {
         if modules.is_empty() {
             modules.push((name.clone(), build_selector_env(&info, None, true)));
         }
+        if name == "CloClz" {
+            // The CLO half has no selector. The Integer driver lowers it with this environment.
+            let [(column, _)] = info.selector_indices[..] else { panic!("expected is_clz") };
+            let mut env = build_selector_env(&info, None, true);
+            assert_eq!(env.len(), 1, "expected is_real");
+            assert!(env.insert(column, 0).is_none());
+            modules.push(("CloClzClo_is_clo".to_string(), env));
+        }
         for (module, env) in modules {
             for (direction, lookups) in [("SEND", chip.sends()), ("RECV", chip.receives())] {
                 for lookup in lookups {

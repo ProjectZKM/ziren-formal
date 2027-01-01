@@ -45,7 +45,13 @@ CHIPS = {"AddSub": "ZirenDet.Chips.AddSub", "Bitwise": "ZirenDet.Chips.AluAIR",
          "ShiftRightImm": "ZirenDet.Chips.ShiftRightImm", "Branch": "ZirenDet.Chips.Branch", "Jump": "ZirenDet.Chips.Jump",
          "LoadWord": "ZirenDet.Chips.LoadWord", "LoadNarrow": "ZirenDet.Chips.LoadNarrow",
          "StoreWord": "ZirenDet.Chips.StoreWord", "StoreNarrow": "ZirenDet.Chips.StoreNarrow",
-         "MemoryUnaligned": "ZirenDet.Chips.MemoryUnaligned"}
+         "MemoryUnaligned": "ZirenDet.Chips.MemoryUnaligned", "Mul": "ZirenDet.Chips.Mul",
+         "DivRem": "ZirenDet.Chips.DivRem", "MovCond": "ZirenDet.Chips.MovCond",
+         "CloClz": "ZirenDet.Chips.CloClz", "CloClzClo": "ZirenDet.Chips.CloClzClo",
+         "MiscInstrs": "ZirenDet.Chips.MiscInstrs"}
+# The driver prints the CLO half of CloClz under the name of the relation that the Integer
+# driver writes for it.
+DRIVEN = [name for name in CHIPS if name != "CloClzClo"]
 # Rust functions that the hand-written table model transcribes. A change needs a new review.
 MODEL = {
     ("crates/core/machine/src/instruction.rs",
@@ -57,7 +63,7 @@ MODEL = {
         "63f19cf339658380589a7697203f39fc4bdeac9d242159ca70f2f6315886a295",
 }
 MODULES = ["Model", "Fetch", "Extraction", "Register", "Immediate", "Rows", "Branch", "Jump",
-           "Memory", "MemoryRows", "Program"]
+           "Memory", "MemoryRows", "Alu", "AluRows", "Coverage", "Program"]
 # The decoder and the generated Program trace, which `Program` relates to the table premise.
 # They are listed in build order, after the modules that the other proofs import.
 DECODE = MACHINE / "Decode"
@@ -69,7 +75,9 @@ ROWS = ["add", "sub", "and", "or", "xor", "nor", "slt", "sltu", "sll", "srl", "s
         *(f"{op}_imm" for op in ("add", "and", "or", "xor", "slt", "sltu", "sll", "srl", "sra",
                                  "ror")),
         "beq", "bne", "bltz", "bgez", "blez", "bgtz", "jump", "jumpi", "jumpdirect",
-        "lw", "ll", "lb", "lbu", "lh", "lhu", "lwl", "lwr", "sw", "sc", "sb", "sh", "swl", "swr"]
+        "lw", "ll", "lb", "lbu", "lh", "lhu", "lwl", "lwr", "sw", "sc", "sb", "sh", "swl", "swr",
+        "mul", "mult", "multu", "div", "divu", "movn", "movz", "wsbh", "clz", "clo", "sext", "ext",
+        "ins", "madd", "maddu", "msub", "msubu", "teq"]
 
 
 def model(repo):
@@ -99,7 +107,7 @@ def generate(stage, repo):
     subprocess.run([*run, "--", "--chip", "Jump", "--format", "lean", "--lean-out-dir", stage],
                    cwd=repo, env=env, check=True, stdout=subprocess.DEVNULL)
     jumps = jump.relation((stage / jump.CHIP).read_text())
-    output = subprocess.check_output([*run, "--example", "step", "--", *CHIPS],
+    output = subprocess.check_output([*run, "--example", "step", "--", *DRIVEN],
                                      cwd=repo, env=env, text=True)
     return text, jumps, output
 

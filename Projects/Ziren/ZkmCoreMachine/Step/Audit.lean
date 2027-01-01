@@ -2,6 +2,8 @@ import Projects.Ziren.ZkmCoreMachine.Step.Rows
 import Projects.Ziren.ZkmCoreMachine.Step.Branch
 import Projects.Ziren.ZkmCoreMachine.Step.Jump
 import Projects.Ziren.ZkmCoreMachine.Step.MemoryRows
+import Projects.Ziren.ZkmCoreMachine.Step.AluRows
+import Projects.Ziren.ZkmCoreMachine.Step.Coverage
 import Projects.Ziren.ZkmCoreMachine.Step.Program
 
 open ZirenDet.Step
@@ -141,6 +143,51 @@ open ZirenDet.Step
 #print axioms sh_step
 #print axioms swl_step
 #print axioms swr_step
+#print axioms effect_set
+#print axioms effect_keep
+#print axioms effect_both
+#print axioms mul_form
+#print axioms mult_form
+#print axioms multu_form
+#print axioms div_form
+#print axioms divu_form
+#print axioms madd_form
+#print axioms maddu_form
+#print axioms msub_form
+#print axioms msubu_form
+#print axioms clz_form
+#print axioms clo_form
+#print axioms wsbh_form
+#print axioms sext_form
+#print axioms positions
+#print axioms ext_form
+#print axioms ins_form
+#print axioms movn_form
+#print axioms movz_form
+#print axioms teq_form
+#print axioms alu_core
+#print axioms alu_row
+#print axioms alu_row_short
+#print axioms scaled
+#print axioms mul_step
+#print axioms mult_step
+#print axioms multu_step
+#print axioms div_step
+#print axioms divu_step
+#print axioms movn_step
+#print axioms movz_step
+#print axioms wsbh_step
+#print axioms clz_step
+#print axioms clo_step
+#print axioms sext_step
+#print axioms ext_step
+#print axioms ins_step
+#print axioms madd_step
+#print axioms maddu_step
+#print axioms msub_step
+#print axioms msubu_step
+#print axioms teq_step
+#print axioms covered
 #print axioms encode_eq
 #print axioms padding_eq
 #print axioms table_iff

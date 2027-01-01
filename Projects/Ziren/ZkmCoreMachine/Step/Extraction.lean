@@ -14,6 +14,12 @@ import ZirenDet.Chips.LoadNarrow
 import ZirenDet.Chips.StoreWord
 import ZirenDet.Chips.StoreNarrow
 import ZirenDet.Chips.MemoryUnaligned
+import ZirenDet.Chips.Mul
+import ZirenDet.Chips.DivRem
+import ZirenDet.Chips.MovCond
+import ZirenDet.Chips.CloClz
+import ZirenDet.Chips.CloClzClo
+import ZirenDet.Chips.MiscInstrs
 
 
 namespace ZirenDet.Step
@@ -1221,5 +1227,539 @@ def MemoryUnaligned_is_swr_memory_receives (w : Chips.MemoryUnaligned.MemoryUnal
      w.v38, w.v39, w.v40, w.v41]),
    (1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
    (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `Mul_is_mul` row. -/
+def Mul_is_mul_fetch (w : Chips.Mul.Mul_is_mul.W) : List F :=
+  [w.v0, 2, w.v47, w.v48, 0, 0, 0, w.v49, 0, 0, 0, w.v50, 0, 0]
+
+/-- State received by the `Mul_is_mul` row. -/
+def Mul_is_mul_state_receive (w : Chips.Mul.Mul_is_mul.W) : List F :=
+  [w.v44, w.v45 + w.v46 * 65536, w.v0, w.v1]
+
+/-- State sent by the `Mul_is_mul` row. -/
+def Mul_is_mul_state_send (w : Chips.Mul.Mul_is_mul.W) : List F :=
+  [w.v44, 5 + w.v45 + w.v46 * 65536, w.v1, 4 + w.v1]
+
+/-- Memory tuples consumed by the `Mul_is_mul` row, with their multiplicities. -/
+def Mul_is_mul_memory_sends (w : Chips.Mul.Mul_is_mul.W) :
+    List (F × List F) :=
+  [(1, [w.v44, w.v64, w.v48, w.v60, w.v61, w.v62, w.v63]),
+   (1, [w.v44, w.v69, w.v49, w.v65, w.v66, w.v67, w.v68]),
+   (1, [w.v44, w.v59, w.v47, w.v51, w.v52, w.v53, w.v54]),
+   (w.v43, [w.v38, w.v39, 33, w.v30, w.v31, w.v32, w.v33])]
+
+/-- Memory tuples produced by the `Mul_is_mul` row, with their multiplicities. -/
+def Mul_is_mul_memory_receives (w : Chips.Mul.Mul_is_mul.W) :
+    List (F × List F) :=
+  [(1, [w.v44, 2 + w.v45 + w.v46 * 65536, w.v48, w.v60, w.v61, w.v62, w.v63]),
+   (1, [w.v44, 1 + w.v45 + w.v46 * 65536, w.v49, w.v65, w.v66, w.v67, w.v68]),
+   (1, [w.v44, 3 + w.v45 + w.v46 * 65536, w.v47, w.v55, w.v56, w.v57, w.v58]),
+   (w.v43, [w.v44, 4 + w.v45 + w.v46 * 65536, 33, w.v34, w.v35, w.v36, w.v37])]
+
+/-- Instruction sent on the Program bus by the `Mul_is_mult` row. -/
+def Mul_is_mult_fetch (w : Chips.Mul.Mul_is_mult.W) : List F :=
+  [w.v0, 3, w.v47, w.v48, 0, 0, 0, w.v49, 0, 0, 0, w.v50, 0, 0]
+
+/-- State received by the `Mul_is_mult` row. -/
+def Mul_is_mult_state_receive (w : Chips.Mul.Mul_is_mult.W) : List F :=
+  [w.v44, w.v45 + w.v46 * 65536, w.v0, w.v1]
+
+/-- State sent by the `Mul_is_mult` row. -/
+def Mul_is_mult_state_send (w : Chips.Mul.Mul_is_mult.W) : List F :=
+  [w.v44, 5 + w.v45 + w.v46 * 65536, w.v1, 4 + w.v1]
+
+/-- Memory tuples consumed by the `Mul_is_mult` row, with their multiplicities. -/
+def Mul_is_mult_memory_sends (w : Chips.Mul.Mul_is_mult.W) :
+    List (F × List F) :=
+  [(1, [w.v44, w.v64, w.v48, w.v60, w.v61, w.v62, w.v63]),
+   (1, [w.v44, w.v69, w.v49, w.v65, w.v66, w.v67, w.v68]),
+   (1, [w.v44, w.v59, w.v47, w.v51, w.v52, w.v53, w.v54]),
+   (w.v43, [w.v38, w.v39, 33, w.v30, w.v31, w.v32, w.v33])]
+
+/-- Memory tuples produced by the `Mul_is_mult` row, with their multiplicities. -/
+def Mul_is_mult_memory_receives (w : Chips.Mul.Mul_is_mult.W) :
+    List (F × List F) :=
+  [(1, [w.v44, 2 + w.v45 + w.v46 * 65536, w.v48, w.v60, w.v61, w.v62, w.v63]),
+   (1, [w.v44, 1 + w.v45 + w.v46 * 65536, w.v49, w.v65, w.v66, w.v67, w.v68]),
+   (1, [w.v44, 3 + w.v45 + w.v46 * 65536, w.v47, w.v55, w.v56, w.v57, w.v58]),
+   (w.v43, [w.v44, 4 + w.v45 + w.v46 * 65536, 33, w.v34, w.v35, w.v36, w.v37])]
+
+/-- Instruction sent on the Program bus by the `Mul_is_multu` row. -/
+def Mul_is_multu_fetch (w : Chips.Mul.Mul_is_multu.W) : List F :=
+  [w.v0, 4, w.v47, w.v48, 0, 0, 0, w.v49, 0, 0, 0, w.v50, 0, 0]
+
+/-- State received by the `Mul_is_multu` row. -/
+def Mul_is_multu_state_receive (w : Chips.Mul.Mul_is_multu.W) : List F :=
+  [w.v44, w.v45 + w.v46 * 65536, w.v0, w.v1]
+
+/-- State sent by the `Mul_is_multu` row. -/
+def Mul_is_multu_state_send (w : Chips.Mul.Mul_is_multu.W) : List F :=
+  [w.v44, 5 + w.v45 + w.v46 * 65536, w.v1, 4 + w.v1]
+
+/-- Memory tuples consumed by the `Mul_is_multu` row, with their multiplicities. -/
+def Mul_is_multu_memory_sends (w : Chips.Mul.Mul_is_multu.W) :
+    List (F × List F) :=
+  [(1, [w.v44, w.v64, w.v48, w.v60, w.v61, w.v62, w.v63]),
+   (1, [w.v44, w.v69, w.v49, w.v65, w.v66, w.v67, w.v68]),
+   (1, [w.v44, w.v59, w.v47, w.v51, w.v52, w.v53, w.v54]),
+   (w.v43, [w.v38, w.v39, 33, w.v30, w.v31, w.v32, w.v33])]
+
+/-- Memory tuples produced by the `Mul_is_multu` row, with their multiplicities. -/
+def Mul_is_multu_memory_receives (w : Chips.Mul.Mul_is_multu.W) :
+    List (F × List F) :=
+  [(1, [w.v44, 2 + w.v45 + w.v46 * 65536, w.v48, w.v60, w.v61, w.v62, w.v63]),
+   (1, [w.v44, 1 + w.v45 + w.v46 * 65536, w.v49, w.v65, w.v66, w.v67, w.v68]),
+   (1, [w.v44, 3 + w.v45 + w.v46 * 65536, w.v47, w.v55, w.v56, w.v57, w.v58]),
+   (w.v43, [w.v44, 4 + w.v45 + w.v46 * 65536, 33, w.v34, w.v35, w.v36, w.v37])]
+
+/-- Instruction sent on the Program bus by the `DivRem_is_div` row. -/
+def DivRem_is_div_fetch (w : Chips.DivRem.DivRem_is_div.W) : List F :=
+  [w.v0, 5, w.v93, w.v94, 0, 0, 0, w.v95, 0, 0, 0, w.v96, 0, 0]
+
+/-- State received by the `DivRem_is_div` row. -/
+def DivRem_is_div_state_receive (w : Chips.DivRem.DivRem_is_div.W) : List F :=
+  [w.v90, w.v91 + w.v92 * 65536, w.v0, w.v1]
+
+/-- State sent by the `DivRem_is_div` row. -/
+def DivRem_is_div_state_send (w : Chips.DivRem.DivRem_is_div.W) : List F :=
+  [w.v90, 5 + w.v91 + w.v92 * 65536, w.v1, 4 + w.v1]
+
+/-- Memory tuples consumed by the `DivRem_is_div` row, with their multiplicities. -/
+def DivRem_is_div_memory_sends (w : Chips.DivRem.DivRem_is_div.W) :
+    List (F × List F) :=
+  [(1, [w.v90, w.v110, w.v94, w.v106, w.v107, w.v108, w.v109]),
+   (1, [w.v90, w.v115, w.v95, w.v111, w.v112, w.v113, w.v114]),
+   (1, [w.v90, w.v105, w.v93, w.v97, w.v98, w.v99, w.v100]),
+   (1, [w.v154, w.v155, 33, w.v146, w.v147, w.v148, w.v149])]
+
+/-- Memory tuples produced by the `DivRem_is_div` row, with their multiplicities. -/
+def DivRem_is_div_memory_receives (w : Chips.DivRem.DivRem_is_div.W) :
+    List (F × List F) :=
+  [(1, [w.v90, 2 + w.v91 + w.v92 * 65536, w.v94, w.v106, w.v107, w.v108, w.v109]),
+   (1, [w.v90, 1 + w.v91 + w.v92 * 65536, w.v95, w.v111, w.v112, w.v113, w.v114]),
+   (1, [w.v90, 3 + w.v91 + w.v92 * 65536, w.v93, w.v101, w.v102, w.v103, w.v104]),
+   (1, [w.v90, 4 + w.v91 + w.v92 * 65536, 33, w.v150, w.v151, w.v152, w.v153])]
+
+/-- Instruction sent on the Program bus by the `DivRem_is_divu` row. -/
+def DivRem_is_divu_fetch (w : Chips.DivRem.DivRem_is_divu.W) : List F :=
+  [w.v0, 6, w.v93, w.v94, 0, 0, 0, w.v95, 0, 0, 0, w.v96, 0, 0]
+
+/-- State received by the `DivRem_is_divu` row. -/
+def DivRem_is_divu_state_receive (w : Chips.DivRem.DivRem_is_divu.W) : List F :=
+  [w.v90, w.v91 + w.v92 * 65536, w.v0, w.v1]
+
+/-- State sent by the `DivRem_is_divu` row. -/
+def DivRem_is_divu_state_send (w : Chips.DivRem.DivRem_is_divu.W) : List F :=
+  [w.v90, 5 + w.v91 + w.v92 * 65536, w.v1, 4 + w.v1]
+
+/-- Memory tuples consumed by the `DivRem_is_divu` row, with their multiplicities. -/
+def DivRem_is_divu_memory_sends (w : Chips.DivRem.DivRem_is_divu.W) :
+    List (F × List F) :=
+  [(1, [w.v90, w.v110, w.v94, w.v106, w.v107, w.v108, w.v109]),
+   (1, [w.v90, w.v115, w.v95, w.v111, w.v112, w.v113, w.v114]),
+   (1, [w.v90, w.v105, w.v93, w.v97, w.v98, w.v99, w.v100]),
+   (1, [w.v154, w.v155, 33, w.v146, w.v147, w.v148, w.v149])]
+
+/-- Memory tuples produced by the `DivRem_is_divu` row, with their multiplicities. -/
+def DivRem_is_divu_memory_receives (w : Chips.DivRem.DivRem_is_divu.W) :
+    List (F × List F) :=
+  [(1, [w.v90, 2 + w.v91 + w.v92 * 65536, w.v94, w.v106, w.v107, w.v108, w.v109]),
+   (1, [w.v90, 1 + w.v91 + w.v92 * 65536, w.v95, w.v111, w.v112, w.v113, w.v114]),
+   (1, [w.v90, 3 + w.v91 + w.v92 * 65536, w.v93, w.v101, w.v102, w.v103, w.v104]),
+   (1, [w.v90, 4 + w.v91 + w.v92 * 65536, 33, w.v150, w.v151, w.v152, w.v153])]
+
+/-- Instruction sent on the Program bus by the `DivRem_is_mod` row. -/
+def DivRem_is_mod_fetch (w : Chips.DivRem.DivRem_is_mod.W) : List F :=
+  [w.v0, 7, w.v93, w.v94, 0, 0, 0, w.v95, 0, 0, 0, w.v96, 0, 0]
+
+/-- State received by the `DivRem_is_mod` row. -/
+def DivRem_is_mod_state_receive (w : Chips.DivRem.DivRem_is_mod.W) : List F :=
+  [w.v90, w.v91 + w.v92 * 65536, w.v0, w.v1]
+
+/-- State sent by the `DivRem_is_mod` row. -/
+def DivRem_is_mod_state_send (w : Chips.DivRem.DivRem_is_mod.W) : List F :=
+  [w.v90, 5 + w.v91 + w.v92 * 65536, w.v1, 4 + w.v1]
+
+/-- Memory tuples consumed by the `DivRem_is_mod` row, with their multiplicities. -/
+def DivRem_is_mod_memory_sends (w : Chips.DivRem.DivRem_is_mod.W) :
+    List (F × List F) :=
+  [(1, [w.v90, w.v110, w.v94, w.v106, w.v107, w.v108, w.v109]),
+   (1, [w.v90, w.v115, w.v95, w.v111, w.v112, w.v113, w.v114]),
+   (1, [w.v90, w.v105, w.v93, w.v97, w.v98, w.v99, w.v100])]
+
+/-- Memory tuples produced by the `DivRem_is_mod` row, with their multiplicities. -/
+def DivRem_is_mod_memory_receives (w : Chips.DivRem.DivRem_is_mod.W) :
+    List (F × List F) :=
+  [(1, [w.v90, 2 + w.v91 + w.v92 * 65536, w.v94, w.v106, w.v107, w.v108, w.v109]),
+   (1, [w.v90, 1 + w.v91 + w.v92 * 65536, w.v95, w.v111, w.v112, w.v113, w.v114]),
+   (1, [w.v90, 3 + w.v91 + w.v92 * 65536, w.v93, w.v101, w.v102, w.v103, w.v104])]
+
+/-- Instruction sent on the Program bus by the `DivRem_is_modu` row. -/
+def DivRem_is_modu_fetch (w : Chips.DivRem.DivRem_is_modu.W) : List F :=
+  [w.v0, 8, w.v93, w.v94, 0, 0, 0, w.v95, 0, 0, 0, w.v96, 0, 0]
+
+/-- State received by the `DivRem_is_modu` row. -/
+def DivRem_is_modu_state_receive (w : Chips.DivRem.DivRem_is_modu.W) : List F :=
+  [w.v90, w.v91 + w.v92 * 65536, w.v0, w.v1]
+
+/-- State sent by the `DivRem_is_modu` row. -/
+def DivRem_is_modu_state_send (w : Chips.DivRem.DivRem_is_modu.W) : List F :=
+  [w.v90, 5 + w.v91 + w.v92 * 65536, w.v1, 4 + w.v1]
+
+/-- Memory tuples consumed by the `DivRem_is_modu` row, with their multiplicities. -/
+def DivRem_is_modu_memory_sends (w : Chips.DivRem.DivRem_is_modu.W) :
+    List (F × List F) :=
+  [(1, [w.v90, w.v110, w.v94, w.v106, w.v107, w.v108, w.v109]),
+   (1, [w.v90, w.v115, w.v95, w.v111, w.v112, w.v113, w.v114]),
+   (1, [w.v90, w.v105, w.v93, w.v97, w.v98, w.v99, w.v100])]
+
+/-- Memory tuples produced by the `DivRem_is_modu` row, with their multiplicities. -/
+def DivRem_is_modu_memory_receives (w : Chips.DivRem.DivRem_is_modu.W) :
+    List (F × List F) :=
+  [(1, [w.v90, 2 + w.v91 + w.v92 * 65536, w.v94, w.v106, w.v107, w.v108, w.v109]),
+   (1, [w.v90, 1 + w.v91 + w.v92 * 65536, w.v95, w.v111, w.v112, w.v113, w.v114]),
+   (1, [w.v90, 3 + w.v91 + w.v92 * 65536, w.v93, w.v101, w.v102, w.v103, w.v104])]
+
+/-- Instruction sent on the Program bus by the `MovCond_is_meq` row. -/
+def MovCond_is_meq_fetch (w : Chips.MovCond.MovCond_is_meq.W) : List F :=
+  [w.v0, 50, w.v14, w.v15, w.v16, w.v17, w.v18, w.v19, w.v20, w.v21, w.v22, w.v23, w.v24, w.v25]
+
+/-- State received by the `MovCond_is_meq` row. -/
+def MovCond_is_meq_state_receive (w : Chips.MovCond.MovCond_is_meq.W) : List F :=
+  [w.v11, w.v12 + w.v13 * 65536, w.v0, w.v1]
+
+/-- State sent by the `MovCond_is_meq` row. -/
+def MovCond_is_meq_state_send (w : Chips.MovCond.MovCond_is_meq.W) : List F :=
+  [w.v11, 5 + w.v12 + w.v13 * 65536, w.v1, 4 + w.v1]
+
+/-- Memory tuples consumed by the `MovCond_is_meq` row, with their multiplicities. -/
+def MovCond_is_meq_memory_sends (w : Chips.MovCond.MovCond_is_meq.W) :
+    List (F × List F) :=
+  [(1 - w.v24, [w.v11, w.v39, w.v15, w.v35, w.v36, w.v37, w.v38]),
+   (1 - w.v25, [w.v11, w.v44, w.v19, w.v40, w.v41, w.v42, w.v43]),
+   (1, [w.v11, w.v34, w.v14, w.v26, w.v27, w.v28, w.v29])]
+
+/-- Memory tuples produced by the `MovCond_is_meq` row, with their multiplicities. -/
+def MovCond_is_meq_memory_receives (w : Chips.MovCond.MovCond_is_meq.W) :
+    List (F × List F) :=
+  [(1 - w.v24, [w.v11, 2 + w.v12 + w.v13 * 65536, w.v15, w.v35, w.v36, w.v37, w.v38]),
+   (1 - w.v25, [w.v11, 1 + w.v12 + w.v13 * 65536, w.v19, w.v40, w.v41, w.v42, w.v43]),
+   (1, [w.v11, 3 + w.v12 + w.v13 * 65536, w.v14, w.v30, w.v31, w.v32, w.v33])]
+
+/-- Instruction sent on the Program bus by the `MovCond_is_mne` row. -/
+def MovCond_is_mne_fetch (w : Chips.MovCond.MovCond_is_mne.W) : List F :=
+  [w.v0, 51, w.v14, w.v15, w.v16, w.v17, w.v18, w.v19, w.v20, w.v21, w.v22, w.v23, w.v24, w.v25]
+
+/-- State received by the `MovCond_is_mne` row. -/
+def MovCond_is_mne_state_receive (w : Chips.MovCond.MovCond_is_mne.W) : List F :=
+  [w.v11, w.v12 + w.v13 * 65536, w.v0, w.v1]
+
+/-- State sent by the `MovCond_is_mne` row. -/
+def MovCond_is_mne_state_send (w : Chips.MovCond.MovCond_is_mne.W) : List F :=
+  [w.v11, 5 + w.v12 + w.v13 * 65536, w.v1, 4 + w.v1]
+
+/-- Memory tuples consumed by the `MovCond_is_mne` row, with their multiplicities. -/
+def MovCond_is_mne_memory_sends (w : Chips.MovCond.MovCond_is_mne.W) :
+    List (F × List F) :=
+  [(1 - w.v24, [w.v11, w.v39, w.v15, w.v35, w.v36, w.v37, w.v38]),
+   (1 - w.v25, [w.v11, w.v44, w.v19, w.v40, w.v41, w.v42, w.v43]),
+   (1, [w.v11, w.v34, w.v14, w.v26, w.v27, w.v28, w.v29])]
+
+/-- Memory tuples produced by the `MovCond_is_mne` row, with their multiplicities. -/
+def MovCond_is_mne_memory_receives (w : Chips.MovCond.MovCond_is_mne.W) :
+    List (F × List F) :=
+  [(1 - w.v24, [w.v11, 2 + w.v12 + w.v13 * 65536, w.v15, w.v35, w.v36, w.v37, w.v38]),
+   (1 - w.v25, [w.v11, 1 + w.v12 + w.v13 * 65536, w.v19, w.v40, w.v41, w.v42, w.v43]),
+   (1, [w.v11, 3 + w.v12 + w.v13 * 65536, w.v14, w.v30, w.v31, w.v32, w.v33])]
+
+/-- Instruction sent on the Program bus by the `MovCond_is_wsbh` row. -/
+def MovCond_is_wsbh_fetch (w : Chips.MovCond.MovCond_is_wsbh.W) : List F :=
+  [w.v0, 52, w.v14, w.v15, w.v16, w.v17, w.v18, w.v19, w.v20, w.v21, w.v22, w.v23, w.v24, w.v25]
+
+/-- State received by the `MovCond_is_wsbh` row. -/
+def MovCond_is_wsbh_state_receive (w : Chips.MovCond.MovCond_is_wsbh.W) : List F :=
+  [w.v11, w.v12 + w.v13 * 65536, w.v0, w.v1]
+
+/-- State sent by the `MovCond_is_wsbh` row. -/
+def MovCond_is_wsbh_state_send (w : Chips.MovCond.MovCond_is_wsbh.W) : List F :=
+  [w.v11, 5 + w.v12 + w.v13 * 65536, w.v1, 4 + w.v1]
+
+/-- Memory tuples consumed by the `MovCond_is_wsbh` row, with their multiplicities. -/
+def MovCond_is_wsbh_memory_sends (w : Chips.MovCond.MovCond_is_wsbh.W) :
+    List (F × List F) :=
+  [(1 - w.v24, [w.v11, w.v39, w.v15, w.v35, w.v36, w.v37, w.v38]),
+   (1 - w.v25, [w.v11, w.v44, w.v19, w.v40, w.v41, w.v42, w.v43]),
+   (1, [w.v11, w.v34, w.v14, w.v26, w.v27, w.v28, w.v29])]
+
+/-- Memory tuples produced by the `MovCond_is_wsbh` row, with their multiplicities. -/
+def MovCond_is_wsbh_memory_receives (w : Chips.MovCond.MovCond_is_wsbh.W) :
+    List (F × List F) :=
+  [(1 - w.v24, [w.v11, 2 + w.v12 + w.v13 * 65536, w.v15, w.v35, w.v36, w.v37, w.v38]),
+   (1 - w.v25, [w.v11, 1 + w.v12 + w.v13 * 65536, w.v19, w.v40, w.v41, w.v42, w.v43]),
+   (1, [w.v11, 3 + w.v12 + w.v13 * 65536, w.v14, w.v30, w.v31, w.v32, w.v33])]
+
+/-- Instruction sent on the Program bus by the `CloClz_is_clz` row. -/
+def CloClz_is_clz_fetch (w : Chips.CloClz.CloClz_is_clz.W) : List F :=
+  [w.v0, 19, w.v69, w.v70, 0, 0, 0, w.v71, w.v72, w.v73, w.v74, w.v75, 0, 1]
+
+/-- State received by the `CloClz_is_clz` row. -/
+def CloClz_is_clz_state_receive (w : Chips.CloClz.CloClz_is_clz.W) : List F :=
+  [w.v66, w.v67 + w.v68 * 65536, w.v0, w.v1]
+
+/-- State sent by the `CloClz_is_clz` row. -/
+def CloClz_is_clz_state_send (w : Chips.CloClz.CloClz_is_clz.W) : List F :=
+  [w.v66, 5 + w.v67 + w.v68 * 65536, w.v1, 4 + w.v1]
+
+/-- Memory tuples consumed by the `CloClz_is_clz` row, with their multiplicities. -/
+def CloClz_is_clz_memory_sends (w : Chips.CloClz.CloClz_is_clz.W) :
+    List (F × List F) :=
+  [(1, [w.v66, w.v89, w.v70, w.v85, w.v86, w.v87, w.v88]),
+   (1, [w.v66, w.v84, w.v69, w.v76, w.v77, w.v78, w.v79])]
+
+/-- Memory tuples produced by the `CloClz_is_clz` row, with their multiplicities. -/
+def CloClz_is_clz_memory_receives (w : Chips.CloClz.CloClz_is_clz.W) :
+    List (F × List F) :=
+  [(1, [w.v66, 2 + w.v67 + w.v68 * 65536, w.v70, w.v85, w.v86, w.v87, w.v88]),
+   (1, [w.v66, 3 + w.v67 + w.v68 * 65536, w.v69, w.v80, w.v81, w.v82, w.v83])]
+
+/-- Instruction sent on the Program bus by the `CloClzClo_is_clo` row. -/
+def CloClzClo_is_clo_fetch (w : Chips.CloClzClo.CloClzClo_is_clo.W) : List F :=
+  [w.v0, 20, w.v69, w.v70, 0, 0, 0, w.v71, w.v72, w.v73, w.v74, w.v75, 0, 1]
+
+/-- State received by the `CloClzClo_is_clo` row. -/
+def CloClzClo_is_clo_state_receive (w : Chips.CloClzClo.CloClzClo_is_clo.W) : List F :=
+  [w.v66, w.v67 + w.v68 * 65536, w.v0, w.v1]
+
+/-- State sent by the `CloClzClo_is_clo` row. -/
+def CloClzClo_is_clo_state_send (w : Chips.CloClzClo.CloClzClo_is_clo.W) : List F :=
+  [w.v66, 5 + w.v67 + w.v68 * 65536, w.v1, 4 + w.v1]
+
+/-- Memory tuples consumed by the `CloClzClo_is_clo` row, with their multiplicities. -/
+def CloClzClo_is_clo_memory_sends (w : Chips.CloClzClo.CloClzClo_is_clo.W) :
+    List (F × List F) :=
+  [(1, [w.v66, w.v89, w.v70, w.v85, w.v86, w.v87, w.v88]),
+   (1, [w.v66, w.v84, w.v69, w.v76, w.v77, w.v78, w.v79])]
+
+/-- Memory tuples produced by the `CloClzClo_is_clo` row, with their multiplicities. -/
+def CloClzClo_is_clo_memory_receives (w : Chips.CloClzClo.CloClzClo_is_clo.W) :
+    List (F × List F) :=
+  [(1, [w.v66, 2 + w.v67 + w.v68 * 65536, w.v70, w.v85, w.v86, w.v87, w.v88]),
+   (1, [w.v66, 3 + w.v67 + w.v68 * 65536, w.v69, w.v80, w.v81, w.v82, w.v83])]
+
+/-- Instruction sent on the Program bus by the `MiscInstrs_is_ext` row. -/
+def MiscInstrs_is_ext_fetch (w : Chips.MiscInstrs.MiscInstrs_is_ext.W) : List F :=
+  [w.v34, 53, w.v3, w.v4, w.v5, w.v6, w.v7, w.v8, w.v9, w.v10, w.v11, w.v12, w.v13, w.v14]
+
+/-- State received by the `MiscInstrs_is_ext` row. -/
+def MiscInstrs_is_ext_state_receive (w : Chips.MiscInstrs.MiscInstrs_is_ext.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v34, w.v35]
+
+/-- State sent by the `MiscInstrs_is_ext` row. -/
+def MiscInstrs_is_ext_state_send (w : Chips.MiscInstrs.MiscInstrs_is_ext.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v35, 4 + w.v35]
+
+/-- Memory tuples consumed by the `MiscInstrs_is_ext` row, with their multiplicities. -/
+def MiscInstrs_is_ext_memory_sends (w : Chips.MiscInstrs.MiscInstrs_is_ext.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, w.v28, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, w.v33, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, w.v23, w.v3, w.v15, w.v16, w.v17, w.v18])]
+
+/-- Memory tuples produced by the `MiscInstrs_is_ext` row, with their multiplicities. -/
+def MiscInstrs_is_ext_memory_receives (w : Chips.MiscInstrs.MiscInstrs_is_ext.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, 1 + w.v1 + w.v2 * 65536, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v19, w.v20, w.v21, w.v22])]
+
+/-- Instruction sent on the Program bus by the `MiscInstrs_is_ins` row. -/
+def MiscInstrs_is_ins_fetch (w : Chips.MiscInstrs.MiscInstrs_is_ins.W) : List F :=
+  [w.v34, 45, w.v3, w.v4, w.v5, w.v6, w.v7, w.v8, w.v9, w.v10, w.v11, w.v12, w.v13, w.v14]
+
+/-- State received by the `MiscInstrs_is_ins` row. -/
+def MiscInstrs_is_ins_state_receive (w : Chips.MiscInstrs.MiscInstrs_is_ins.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v34, w.v35]
+
+/-- State sent by the `MiscInstrs_is_ins` row. -/
+def MiscInstrs_is_ins_state_send (w : Chips.MiscInstrs.MiscInstrs_is_ins.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v35, 4 + w.v35]
+
+/-- Memory tuples consumed by the `MiscInstrs_is_ins` row, with their multiplicities. -/
+def MiscInstrs_is_ins_memory_sends (w : Chips.MiscInstrs.MiscInstrs_is_ins.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, w.v28, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, w.v33, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, w.v23, w.v3, w.v15, w.v16, w.v17, w.v18])]
+
+/-- Memory tuples produced by the `MiscInstrs_is_ins` row, with their multiplicities. -/
+def MiscInstrs_is_ins_memory_receives (w : Chips.MiscInstrs.MiscInstrs_is_ins.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, 1 + w.v1 + w.v2 * 65536, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v19, w.v20, w.v21, w.v22])]
+
+/-- Instruction sent on the Program bus by the `MiscInstrs_is_madd` row. -/
+def MiscInstrs_is_madd_fetch (w : Chips.MiscInstrs.MiscInstrs_is_madd.W) : List F :=
+  [w.v34, 48, w.v3, w.v4, w.v5, w.v6, w.v7, w.v8, w.v9, w.v10, w.v11, w.v12, w.v13, w.v14]
+
+/-- State received by the `MiscInstrs_is_madd` row. -/
+def MiscInstrs_is_madd_state_receive (w : Chips.MiscInstrs.MiscInstrs_is_madd.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v34, w.v35]
+
+/-- State sent by the `MiscInstrs_is_madd` row. -/
+def MiscInstrs_is_madd_state_send (w : Chips.MiscInstrs.MiscInstrs_is_madd.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v35, 4 + w.v35]
+
+/-- Memory tuples consumed by the `MiscInstrs_is_madd` row, with their multiplicities. -/
+def MiscInstrs_is_madd_memory_sends (w : Chips.MiscInstrs.MiscInstrs_is_madd.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, w.v28, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, w.v33, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, w.v23, w.v3, w.v15, w.v16, w.v17, w.v18]),
+   (1, [w.v68, w.v69, 33, w.v60, w.v61, w.v62, w.v63])]
+
+/-- Memory tuples produced by the `MiscInstrs_is_madd` row, with their multiplicities. -/
+def MiscInstrs_is_madd_memory_receives (w : Chips.MiscInstrs.MiscInstrs_is_madd.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, 1 + w.v1 + w.v2 * 65536, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 4 + w.v1 + w.v2 * 65536, 33, w.v64, w.v65, w.v66, w.v67])]
+
+/-- Instruction sent on the Program bus by the `MiscInstrs_is_maddu` row. -/
+def MiscInstrs_is_maddu_fetch (w : Chips.MiscInstrs.MiscInstrs_is_maddu.W) : List F :=
+  [w.v34, 46, w.v3, w.v4, w.v5, w.v6, w.v7, w.v8, w.v9, w.v10, w.v11, w.v12, w.v13, w.v14]
+
+/-- State received by the `MiscInstrs_is_maddu` row. -/
+def MiscInstrs_is_maddu_state_receive (w : Chips.MiscInstrs.MiscInstrs_is_maddu.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v34, w.v35]
+
+/-- State sent by the `MiscInstrs_is_maddu` row. -/
+def MiscInstrs_is_maddu_state_send (w : Chips.MiscInstrs.MiscInstrs_is_maddu.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v35, 4 + w.v35]
+
+/-- Memory tuples consumed by the `MiscInstrs_is_maddu` row, with their multiplicities. -/
+def MiscInstrs_is_maddu_memory_sends (w : Chips.MiscInstrs.MiscInstrs_is_maddu.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, w.v28, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, w.v33, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, w.v23, w.v3, w.v15, w.v16, w.v17, w.v18]),
+   (1, [w.v68, w.v69, 33, w.v60, w.v61, w.v62, w.v63])]
+
+/-- Memory tuples produced by the `MiscInstrs_is_maddu` row, with their multiplicities. -/
+def MiscInstrs_is_maddu_memory_receives (w : Chips.MiscInstrs.MiscInstrs_is_maddu.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, 1 + w.v1 + w.v2 * 65536, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 4 + w.v1 + w.v2 * 65536, 33, w.v64, w.v65, w.v66, w.v67])]
+
+/-- Instruction sent on the Program bus by the `MiscInstrs_is_msub` row. -/
+def MiscInstrs_is_msub_fetch (w : Chips.MiscInstrs.MiscInstrs_is_msub.W) : List F :=
+  [w.v34, 49, w.v3, w.v4, w.v5, w.v6, w.v7, w.v8, w.v9, w.v10, w.v11, w.v12, w.v13, w.v14]
+
+/-- State received by the `MiscInstrs_is_msub` row. -/
+def MiscInstrs_is_msub_state_receive (w : Chips.MiscInstrs.MiscInstrs_is_msub.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v34, w.v35]
+
+/-- State sent by the `MiscInstrs_is_msub` row. -/
+def MiscInstrs_is_msub_state_send (w : Chips.MiscInstrs.MiscInstrs_is_msub.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v35, 4 + w.v35]
+
+/-- Memory tuples consumed by the `MiscInstrs_is_msub` row, with their multiplicities. -/
+def MiscInstrs_is_msub_memory_sends (w : Chips.MiscInstrs.MiscInstrs_is_msub.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, w.v28, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, w.v33, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, w.v23, w.v3, w.v15, w.v16, w.v17, w.v18]),
+   (1, [w.v68, w.v69, 33, w.v60, w.v61, w.v62, w.v63])]
+
+/-- Memory tuples produced by the `MiscInstrs_is_msub` row, with their multiplicities. -/
+def MiscInstrs_is_msub_memory_receives (w : Chips.MiscInstrs.MiscInstrs_is_msub.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, 1 + w.v1 + w.v2 * 65536, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 4 + w.v1 + w.v2 * 65536, 33, w.v64, w.v65, w.v66, w.v67])]
+
+/-- Instruction sent on the Program bus by the `MiscInstrs_is_msubu` row. -/
+def MiscInstrs_is_msubu_fetch (w : Chips.MiscInstrs.MiscInstrs_is_msubu.W) : List F :=
+  [w.v34, 47, w.v3, w.v4, w.v5, w.v6, w.v7, w.v8, w.v9, w.v10, w.v11, w.v12, w.v13, w.v14]
+
+/-- State received by the `MiscInstrs_is_msubu` row. -/
+def MiscInstrs_is_msubu_state_receive (w : Chips.MiscInstrs.MiscInstrs_is_msubu.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v34, w.v35]
+
+/-- State sent by the `MiscInstrs_is_msubu` row. -/
+def MiscInstrs_is_msubu_state_send (w : Chips.MiscInstrs.MiscInstrs_is_msubu.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v35, 4 + w.v35]
+
+/-- Memory tuples consumed by the `MiscInstrs_is_msubu` row, with their multiplicities. -/
+def MiscInstrs_is_msubu_memory_sends (w : Chips.MiscInstrs.MiscInstrs_is_msubu.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, w.v28, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, w.v33, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, w.v23, w.v3, w.v15, w.v16, w.v17, w.v18]),
+   (1, [w.v68, w.v69, 33, w.v60, w.v61, w.v62, w.v63])]
+
+/-- Memory tuples produced by the `MiscInstrs_is_msubu` row, with their multiplicities. -/
+def MiscInstrs_is_msubu_memory_receives (w : Chips.MiscInstrs.MiscInstrs_is_msubu.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, 1 + w.v1 + w.v2 * 65536, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 4 + w.v1 + w.v2 * 65536, 33, w.v64, w.v65, w.v66, w.v67])]
+
+/-- Instruction sent on the Program bus by the `MiscInstrs_is_sext` row. -/
+def MiscInstrs_is_sext_fetch (w : Chips.MiscInstrs.MiscInstrs_is_sext.W) : List F :=
+  [w.v34, 55, w.v3, w.v4, w.v5, w.v6, w.v7, w.v8, w.v9, w.v10, w.v11, w.v12, w.v13, w.v14]
+
+/-- State received by the `MiscInstrs_is_sext` row. -/
+def MiscInstrs_is_sext_state_receive (w : Chips.MiscInstrs.MiscInstrs_is_sext.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v34, w.v35]
+
+/-- State sent by the `MiscInstrs_is_sext` row. -/
+def MiscInstrs_is_sext_state_send (w : Chips.MiscInstrs.MiscInstrs_is_sext.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v35, 4 + w.v35]
+
+/-- Memory tuples consumed by the `MiscInstrs_is_sext` row, with their multiplicities. -/
+def MiscInstrs_is_sext_memory_sends (w : Chips.MiscInstrs.MiscInstrs_is_sext.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, w.v28, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, w.v33, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, w.v23, w.v3, w.v15, w.v16, w.v17, w.v18])]
+
+/-- Memory tuples produced by the `MiscInstrs_is_sext` row, with their multiplicities. -/
+def MiscInstrs_is_sext_memory_receives (w : Chips.MiscInstrs.MiscInstrs_is_sext.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, 1 + w.v1 + w.v2 * 65536, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v19, w.v20, w.v21, w.v22])]
+
+/-- Instruction sent on the Program bus by the `MiscInstrs_is_teq` row. -/
+def MiscInstrs_is_teq_fetch (w : Chips.MiscInstrs.MiscInstrs_is_teq.W) : List F :=
+  [w.v34, 54, w.v3, w.v4, w.v5, w.v6, w.v7, w.v8, w.v9, w.v10, w.v11, w.v12, w.v13, w.v14]
+
+/-- State received by the `MiscInstrs_is_teq` row. -/
+def MiscInstrs_is_teq_state_receive (w : Chips.MiscInstrs.MiscInstrs_is_teq.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v34, w.v35]
+
+/-- State sent by the `MiscInstrs_is_teq` row. -/
+def MiscInstrs_is_teq_state_send (w : Chips.MiscInstrs.MiscInstrs_is_teq.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v35, 4 + w.v35]
+
+/-- Memory tuples consumed by the `MiscInstrs_is_teq` row, with their multiplicities. -/
+def MiscInstrs_is_teq_memory_sends (w : Chips.MiscInstrs.MiscInstrs_is_teq.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, w.v28, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, w.v33, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, w.v23, w.v3, w.v15, w.v16, w.v17, w.v18])]
+
+/-- Memory tuples produced by the `MiscInstrs_is_teq` row, with their multiplicities. -/
+def MiscInstrs_is_teq_memory_receives (w : Chips.MiscInstrs.MiscInstrs_is_teq.W) :
+    List (F × List F) :=
+  [(1 - w.v13, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v24, w.v25, w.v26, w.v27]),
+   (1 - w.v14, [w.v0, 1 + w.v1 + w.v2 * 65536, w.v8, w.v29, w.v30, w.v31, w.v32]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v19, w.v20, w.v21, w.v22])]
 
 end ZirenDet.Step
