@@ -106,3 +106,58 @@ oracle. See the [EVM time-binding check](../Oracle/README.md).
   gives 49691 and matches each close. This alternative was considered after
   observing the difference and remains an exploratory rounding hypothesis.
   The final account balance and other assets are outside the evidence.
+
+## Out-of-sample BTC liquidation replay
+
+Run `python3 Composition/Hyperliquid/Settlement/cohort.py` for the error
+distribution, first counterexample per rule, block counts and strata.
+The ordinary `test_replay.py` entry checks the pinned cohort and failure
+cases. For a separate public comparison, run
+`python3 Composition/Hyperliquid/Settlement/collect_cohort.py --online`.
+Retention limits can prevent a later refresh. No balances, funding fees or
+oracle estimates enter the PnL calculation.
+
+[The cohort](cohort.json) starts with BTC fills in the public liquidator
+vault from 1 October 2026 through 1 January 2027, using non-aggregated
+`userFillsByTime` pages. Pagination advances past the last millisecond
+and can lose fills at page boundaries. Among 255 distinct observed
+backstops, 76 used cross margin, 3 lacked the victim fill, 12 lacked
+a flat entry and 12 included other closes. The collector checks both
+counterparties and the successful HyperCore `liquidate` request for isolated
+asset zero at the recorded block index. It groups the preceding market
+liquidations and the residual backstop with their flat-start inventory,
+checks the signed size at each fill and requires a flat ending.
+Each public account digest and liquidation transaction occurs once.
+The rows store time, trade ID, role, starting BTC position, size and price.
+The observed close PnLs are separate, in close order.
+
+The 26 December exploratory case above remains separate. The validation
+cohort comprises 151 other accounts across ten liquidation blocks on
+29 November and 3–6 December. It has 131 longs and 20 shorts. There are
+104 direct backstops and 47 with preceding book fills. No book-only
+liquidations enter this backstop sample. Of the 151 positions, 147 fall
+on two days and 62 share one block. These are distinct account histories
+with correlated market shocks. The sample cannot estimate the prevalence
+of any mechanism across all liquidations.
+
+The first two candidates price each close at the original weighted average,
+either exact or truncated to a micro-dollar. Both truncate gross PnL
+toward zero at six decimals. The third allocates the remaining integer
+entry cost pro rata in micro-USDC, rounding each cost share down. The
+fourth tests the whole-dollar hypothesis from the exploratory case.
+A position matches only when every close matches. Signed error is
+prediction minus observation in micro-USDC.
+
+| Candidate | Positions / 151 | Fills / 934 | Negative / positive | Error range |
+|---|---:|---:|---:|---:|
+| Exact average | 94 | 123 | 784 / 27 | −1080764 to 648244 |
+| Micro-dollar average | 94 | 123 | 784 / 27 | −1080754 to 648244 |
+| Remaining cost | 94 | 123 | 784 / 27 | −1080801 to 648253 |
+| Whole-dollar average | 97 | 129 | 28 / 777 | −5725328 to 8800000 |
+
+All four candidates have counterexamples. For example, close zero of
+`0x0107ad990d3300fb0281044a409654017f00c57ea8361fcda4d058ebcc36dae5`
+has errors −520, −519, −520 and +12840 respectively. This is an
+empirical disagreement with candidate arithmetic. Missing prior cost
+adjustments, state ordering and per-fill accounting remain unresolved.
+The data do not determine the liquidation trigger or the funding oracle.

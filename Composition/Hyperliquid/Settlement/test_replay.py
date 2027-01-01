@@ -1,6 +1,8 @@
 """Offline regression and evidence-isolation controls for the historical BTC case."""
 import unittest
 
+import cohort
+
 from replay import fixture, replay, units
 
 
@@ -95,6 +97,41 @@ class SettlementTests(unittest.TestCase):
         for value in ['0.0000001', '1e4', 1, 'nan']:
             with self.assertRaises(ValueError):
                 units(value)
+
+
+class PositionTests(unittest.TestCase):
+    def test_validation(self):
+        r = cohort.report(cohort.load())
+        self.assertEqual((r["candidates"], r["exploration"]["positions"]), (255, 1))
+        v = r["validation"]
+        self.assertEqual((v["positions"], len(v["blocks"]), len(v["days"])), (151, 10, 5))
+        self.assertEqual([(s["positions"], s["exact_fills"], s["fills"]) for s in v["rules"].values()],
+                         [(94, 123, 934)] * 3 + [(97, 129, 934)])
+        self.assertEqual(r["exploration"]["rules"]["whole_dollar"]["exact_fills"], 5)
+
+    def test_outcome_is_not_an_input(self):
+        c = cohort.load()["positions"][0]
+        before = cohort.replay(c)
+        c["observed"][0] = "-1009.960159"
+        after = cohort.replay(c)
+        for old, new in zip(before, after, strict=True):
+            self.assertEqual(new, [old[0] - 1] + old[1:])
+
+    def test_invalid_position_or_population(self):
+        for field, value in (("mode", {"Cross": {}}), ("vault", []), ("trades", []),
+                             ("observed", []), ("index", -1)):
+            data = cohort.load()
+            data["positions"][0][field] = value
+            with self.assertRaises(ValueError):
+                cohort.report(data)
+        data = cohort.load()
+        data["positions"][0]["trades"][0][3] = "1"
+        with self.assertRaisesRegex(ValueError, "continuity"):
+            cohort.report(data)
+        data = cohort.load()
+        data["positions"].append(data["positions"][0])
+        with self.assertRaisesRegex(ValueError, "duplicate account"):
+            cohort.report(data)
 
 
 if __name__ == '__main__':
