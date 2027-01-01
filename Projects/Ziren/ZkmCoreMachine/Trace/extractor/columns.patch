@@ -9,7 +9,7 @@
  use clap::{Parser, ValueEnum, ValueHint};
  use p3_air::{Air, BaseAir};
  use zkm_core_machine::MipsAir;
-@@ -70,6 +72,28 @@
+@@ -70,6 +72,32 @@
      #[arg(long = "keep-padding", default_value_t = false)]
      pub keep_padding: bool,
  
@@ -35,10 +35,14 @@
 +    #[arg(long, default_value_t = 20261231)]
 +    pub seed: u64,
 +
++    /// Restrict witness and mutation files, retaining all committed message checks.
++    #[arg(long = "row-chip", value_name = "LEAN_NAME")]
++    pub row_chips: Vec<String>,
++
      /// Run the determinism propagation pass on every extracted module and write nothing.
      #[arg(long, default_value_t = false)]
      pub analyze: bool,
-@@ -301,6 +325,11 @@
+@@ -301,6 +329,11 @@
          }
      }
  
@@ -50,7 +54,7 @@
      zkm_picus::lean::REPLAY_DIAGNOSE
          .store(args.derive_diagnose, std::sync::atomic::Ordering::Relaxed);
      let mut failures = Vec::new();
-@@ -316,6 +345,9 @@
+@@ -316,6 +349,9 @@
              }
          };
          zkm_picus::propagate::set_names(names.clone());

@@ -1107,6 +1107,13 @@ pub fn run(args: &Args, selected: &[&MipsChip], dir: &Path) {
     fs::create_dir_all(dir).expect("rows directory");
     let mut summary = String::new();
 
+    let requested: BTreeSet<_> = args.row_chips.iter().cloned().collect();
+    if !requested.is_empty() {
+        let known: BTreeSet<_> = selected.iter().map(|c| lean::lean_ident(&c.name())).collect();
+        assert!(requested.is_subset(&known), "unknown row chip");
+        fs::write(dir.join("selected"), args.row_chips.join("\n")).expect("chip selection");
+    }
+
     // Extraction, exactly as `--format lean` does it.
     let mut infos: BTreeMap<String, ChipInfo> = BTreeMap::new();
     for chip in selected {
@@ -1291,6 +1298,11 @@ pub fn run(args: &Args, selected: &[&MipsChip], dir: &Path) {
             }
         }
         let _ = writeln!(summary, "committed {name} rows {} differing {differing}", chip_rows.len());
+        // Cross-chip message checks above run on every real and zero row. Only
+        // the witness files and per-module mutation streams are chip-local.
+        if !requested.is_empty() && !requested.contains(&lean::lean_ident(&name)) {
+            continue;
+        }
         for m in info.modules.iter().filter(|m| !m.opaque) {
             let stem = format!("{}.{}", lean::lean_ident(&name), lean::lean_ident(&m.name));
             let mut witness = BufWriter::new(fs::File::create(dir.join(format!("{stem}.rows"))).unwrap());

@@ -80,13 +80,13 @@ def fingerprint(files):
     return sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
 
 
-def extract(stage, cap, mutations, seed):
+def extract(stage, cap, mutations, seed, chips=()):
     """Add the row outputs to the pinned extractor, then write the Lean files and the rows."""
     collector = stage / "collect"
     subprocess.run(["rustc", "--edition=2021", HERE / "extractor/collect.rs", "-o", collector],
                    check=True)
     subprocess.run([collector, stage, PINS["ProjectZKM/Ziren"]["rev"], WORK / "vm-target",
-                    str(cap), str(mutations), str(seed)], check=True)
+                    str(cap), str(mutations), str(seed), *chips], check=True)
     files = {p.stem: sha256(p.read_bytes()).hexdigest()
              for p in (stage / "lean/ZirenDet/Chips").glob("*.lean")}
     for name, digest in PINNED.items():
@@ -236,6 +236,9 @@ def controls(stage, env, table):
 
 
 def check(stage, args):
+    requested = sorted(set(args.chip or []))
+    if args.selected_rows:
+        require(requested, "--selected-rows requires at least one --chip")
     started = time.time()
     if (stage / "rows/summary").exists():
         # A stage kept by --stage: reuse its rows and compiled support modules.
@@ -243,13 +246,19 @@ def check(stage, args):
                    LEAN_PATH=os.pathsep.join((str(stage), os.environ["LEAN_PATH"])))
     else:
         unpack(stage)
-        upstream = extract(stage, args.cap, args.mutations, args.seed)
+        upstream = extract(stage, args.cap, args.mutations, args.seed,
+                           requested if args.selected_rows else ())
         print(f"PASS traced the programs in {time.time() - started:.0f} s", flush=True)
         env = prepare(stage, upstream)
     table = compare.byte_table(stage / "rows/byte_table")
     chips = sorted(p.stem for p in (stage / "columns").glob("*.json"))
-    if args.chip:
-        chips = [c for c in chips if c in args.chip]
+    if requested:
+        require(set(requested) <= set(chips), "Unknown Trace chip")
+        chips = requested
+    selection = stage / "rows/selected"
+    if selection.exists():
+        require(set(chips) <= set(selection.read_text().splitlines()),
+                "Requested checks exceed retained row selection")
     report = compare.Report((stage / "rows/summary").read_text())
 
     def work(chip):
@@ -303,6 +312,8 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=20261231)
     parser.add_argument("--workers", type=int, default=3)
     parser.add_argument("--chip", action="append", help="evaluate only this chip (repeatable)")
+    parser.add_argument("--selected-rows", action="store_true",
+                        help="collect witness and mutation files only for requested chips")
     parser.add_argument("--module", action="append", help="evaluate only this module")
     parser.add_argument("--stage", type=Path, help="work in this directory and keep it")
     arguments = parser.parse_args()
