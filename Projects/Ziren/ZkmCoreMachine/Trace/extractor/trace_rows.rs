@@ -212,7 +212,7 @@ struct ModuleInfo {
     opaque: bool,
 }
 
-struct ChipInfo {
+pub(crate) struct ChipInfo {
     layout: VarLayout,
     has_preprocessed: bool,
     modules: Vec<ModuleInfo>,
@@ -466,16 +466,17 @@ fn columns_json(chip: &MipsChip, info: &ChipInfo, names: &HashMap<usize, String>
 }
 
 /// Writes `<dir>/<Chip>.json` for a chip that was just extracted.
-pub fn write_columns(
+pub(crate) fn write_columns(
     chip: &MipsChip,
     program: &PicusProgram,
     names: &HashMap<usize, String>,
     dir: &Path,
-) {
+) -> ChipInfo {
     fs::create_dir_all(dir).expect("columns directory");
     let info = chip_info(chip, program);
     let path = dir.join(format!("{}.json", lean::lean_ident(&chip.name())));
     fs::write(&path, columns_json(chip, &info, names)).expect("write columns");
+    info
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1103,7 +1104,12 @@ fn in_env(m: &ModuleInfo, row: &Row) -> bool {
 }
 
 /// Runs the programs and writes the rows of every selected chip.
-pub fn run(args: &Args, selected: &[&MipsChip], dir: &Path) {
+pub(crate) fn run(
+    args: &Args,
+    selected: &[&MipsChip],
+    dir: &Path,
+    extracted: Option<BTreeMap<String, ChipInfo>>,
+) {
     fs::create_dir_all(dir).expect("rows directory");
     let mut summary = String::new();
 
@@ -1114,12 +1120,17 @@ pub fn run(args: &Args, selected: &[&MipsChip], dir: &Path) {
         fs::write(dir.join("selected"), args.row_chips.join("\n")).expect("chip selection");
     }
 
-    // Extraction, exactly as `--format lean` does it.
-    let mut infos: BTreeMap<String, ChipInfo> = BTreeMap::new();
-    for chip in selected {
-        let (program, _) = crate::extract_chip(chip, args);
-        infos.insert(chip.name(), chip_info(chip, &program));
+    // The combined exporter passes the exact metadata used to write columns.
+    // Standalone --rows remains available as the independent two-pass control.
+    if let Some(infos) = &extracted {
+        eprintln!("Using {} extracted column maps for rows", infos.len());
     }
+    let infos = extracted.unwrap_or_else(|| {
+        selected.iter().map(|chip| {
+            let (program, _) = crate::extract_chip(chip, args);
+            (chip.name(), chip_info(chip, &program))
+        }).collect()
+    });
 
     // The Byte and Range tables: every tuple their rows receive.
     let table_program = halt();

@@ -100,20 +100,7 @@ fn collect(
             .into_string()
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "non-UTF8 stage"))
     };
-    invoke(
-        &repo,
-        target,
-        &stage,
-        &log,
-        &[
-            "--format",
-            "lean",
-            "--lean-out-dir",
-            &path("lean")?,
-            "--columns",
-            &path("columns")?,
-        ],
-    )?;
+    let (lean, columns) = (path("lean")?, path("columns")?);
     let (pending, cap, mutations, seed) = (
         path("pending")?,
         cap.to_string(),
@@ -121,6 +108,12 @@ fn collect(
         seed.to_string(),
     );
     let mut args = vec![
+        "--format",
+        "lean",
+        "--lean-out-dir",
+        &lean,
+        "--columns",
+        &columns,
         "--rows",
         &pending,
         "--rows-cap",

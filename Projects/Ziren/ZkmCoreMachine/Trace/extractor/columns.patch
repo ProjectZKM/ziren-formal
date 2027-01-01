@@ -19,7 +19,7 @@
 +    pub columns: Option<PathBuf>,
 +
 +    /// Execute the test programs, and write under `<DIR>` the witness of every real and
-+    /// perturbed row with the values of the chip's own `eval` on it.  Writes no Lean.
++    /// perturbed row with the values of the chip's own `eval` on it.  Pass --columns to reuse extraction.
 +    #[arg(long, value_name = "DIR", value_hint = ValueHint::DirPath)]
 +    pub rows: Option<PathBuf>,
 +
@@ -42,28 +42,47 @@
      /// Run the determinism propagation pass on every extracted module and write nothing.
      #[arg(long, default_value_t = false)]
      pub analyze: bool,
-@@ -301,6 +329,11 @@
+@@ -301,10 +329,16 @@
          }
      }
  
-+    if let Some(dir) = &args.rows {
-+        trace_rows::run(&args, &selected, dir);
++    if let (Some(dir), None) = (&args.rows, &args.columns) {
++        trace_rows::run(&args, &selected, dir, None);
 +        return;
 +    }
++    let mut row_info = BTreeMap::new();
 +
      zkm_picus::lean::REPLAY_DIAGNOSE
          .store(args.derive_diagnose, std::sync::atomic::Ordering::Relaxed);
      let mut failures = Vec::new();
-@@ -316,6 +349,9 @@
+-    for chip in selected {
++    for &chip in &selected {
+         println!("Extracting {} .....", chip.name());
+         let result =
+             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| extract_chip(chip, &args)));
+@@ -316,6 +350,12 @@
              }
          };
          zkm_picus::propagate::set_names(names.clone());
 +        if let Some(dir) = &args.columns {
-+            trace_rows::write_columns(chip, &program, &names, dir);
++            let info = trace_rows::write_columns(chip, &program, &names, dir);
++            if args.rows.is_some() {
++                assert!(row_info.insert(chip.name(), info).is_none(), "duplicate row chip");
++            }
 +        }
          if args.analyze || args.derive {
              for (name, m) in program.modules() {
                  if name == "top" || !name.starts_with(&chip.name()) {
+@@ -383,5 +423,9 @@
+         tracing::warn!("extraction FAILED for {} chip(s): {}", failures.len(), failures.join(", "));
+         std::process::exit(1);
+     }
++    if let Some(dir) = &args.rows {
++        assert_eq!(row_info.len(), selected.len());
++        trace_rows::run(&args, &selected, dir, Some(row_info));
++    }
+     println!("Done.");
+ }
 --- a/crates/fv/picus/src/lean.rs
 +++ b/crates/fv/picus/src/lean.rs
 @@ -2484,6 +2484,37 @@
