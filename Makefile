@@ -251,6 +251,16 @@ check-all: check-recursion-machine-negative
 check-recursion-machine-negative:
 	python3 Projects/Ziren/ZkmRecursionCore/negative.py
 
+.PHONY: check-poseidon2-precompile check-poseidon2-precompile-negative
+check: check-poseidon2-precompile
+check-poseidon2-precompile: build
+	lake build +Claims.Poseidon2
+	python3 Projects/Ziren/ZkmCoreMachine/Poseidon2/check.py
+
+check-all: check-poseidon2-precompile-negative
+check-poseidon2-precompile-negative: build
+	python3 Projects/Ziren/ZkmCoreMachine/Poseidon2/negative.py
+
 .PHONY: check-balance
 check: check-balance
 check-balance: build

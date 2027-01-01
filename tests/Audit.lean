@@ -219,6 +219,9 @@ import Claims
 #print axioms Formal.machine_permute
 #print axioms Formal.machine_wrap
 #print axioms Formal.machine_hash_form
+#print axioms Formal.poseidon2_precompile_memory
+#print axioms Formal.poseidon2_precompile_row
+#print axioms Formal.poseidon2_precompile_words
 #print axioms Formal.circuit_pow
 #print axioms Formal.circuit_retarget
 #print axioms Formal.circuit_work
