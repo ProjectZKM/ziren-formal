@@ -79,7 +79,8 @@ def fixture(root):
     write(work/"generated-certificates/report.json",
           dict(status="correct", require_all=True, absent=[], results=proofs))
     return dict(schema_version=1, status="passed", revision=REV, sources=hashes,
-                properties=fingerprints, entries=rows)
+                properties=fingerprints, entries=rows,
+                claims={pid: {n: [] for n in prop["claims"]} for pid, prop in catalog.items()})
 
 
 class Traceability(unittest.TestCase):
@@ -117,8 +118,9 @@ class Traceability(unittest.TestCase):
                     self.assertEqual(reverse["property"]["id"], pid)
                     self.assertEqual(reverse["evidence"], [e])
 
-    def test_unreported_principal(self):
-        for pid in ["goat-principal", "metis-principal"]:
+    def test_unreported_claims(self):
+        del self.report["claims"]
+        for pid in self.report["properties"]:
             result = self.query(property_id=pid)
             row, = result["properties"]
             self.assertEqual(row["status"], "unknown")
