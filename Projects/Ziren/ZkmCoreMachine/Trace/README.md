@@ -228,3 +228,13 @@ and no debug information. All three enable debug assertions and overflow
 checks. Each has a separate target directory. Changing this option has
 no effect on a retained stage. Use a new stage to measure capture and
 report first compilation separately from warm execution.
+
+For the optimized `trace` profile the collector materializes the patched
+source tree at a stable path under its Cargo target. Every invocation still
+unpacks and authenticates the archive. Before running Cargo, the collector
+compares the complete fresh input tree with the staged copy, including
+directory membership and file bytes. Special files and mismatches fail
+closed. The directory key distinguishes revisions and exporter versions
+but carries no authority. Cargo and its local build cache remain trusted.
+Only sources and build artifacts are reused. Output files, traces, mutations
+and all checks are produced anew. Use a clean target if a cache check fails.
