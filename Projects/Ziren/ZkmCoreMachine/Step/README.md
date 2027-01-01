@@ -143,8 +143,8 @@ Every premise is a hypothesis of the theorem or a field of
   step theorems take `Table` as a premise, which contains the agreement of the executor decoder
   with `Isa.decode` and `Isa.toInternal`. `generated_table` derives it for the generated trace
   from the [decoder theorem on every word](../Decode/README.md), for a program without words
-  of the two classes on which the decoders differ. For such a word the table holds the
-  executor's instruction and `Table` is false. That the table of a proof is this trace is the
+  of the two classes on which the decoders differ. For such a word the generated trace holds
+  the executor's instruction, which is not the one that `Table` names. That the table of a proof is this trace is the
   binding of the verifying key to the program and stays a premise.
 - **Program counter.** The State tuple that the row receives carries `pc` and `nextPc` of `s`
   as canonical field elements. `s.pc` is not zero, which separates the row from the padding
