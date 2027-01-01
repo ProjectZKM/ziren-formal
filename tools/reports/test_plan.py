@@ -3,6 +3,7 @@ from copy import deepcopy
 from hashlib import sha256
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -13,7 +14,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from tools.reports import impact, plan, properties, verify
+from tools.reports import impact, model_inputs, plan, properties, verify
 from tools.reports.test_impact import FORMAL, commit, init
 from tools.reports.test_properties import stage
 
@@ -131,6 +132,50 @@ class VerificationPlan(unittest.TestCase):
         info = self.change(BRIDGES)
         self.check(dict(info, status="unknown"), live=self.live)
         self.check(dict(info, repository="GOATNetwork/bitvm-node"), live=self.live)
+
+    def test_model_closures_and_unreviewed_drivers(self):
+        # Use the project's real Lean imports. The temporary tree has a synthetic
+        # build driver and its own reviewed signature, separate from production.
+        for prefix in ("Projects/BitVML2Contracts", "Projects/BitVMNode", "Projects/Metis",
+                       "Projects/Hyperliquid", "Composition/BitVM", "Composition/Metis",
+                       "Claims", "Lib", "tests"):
+            for src in (ROOT/prefix).rglob("*.lean"):
+                dst = self.root/src.relative_to(ROOT)
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(src, dst)
+        makefile = self.root/"Makefile"
+        makefile.write_text("check:\n\ttrue\n")
+        self.base = commit(self.root)
+        cat, _, imports = impact._snapshot(self.root, self.base)
+        record, deps = model_inputs.inspect_tree(impact._git(self.root, "ls-tree", "-rz", self.base),
+                                                 cat, imports)
+        self.assertEqual(deps.keys(), cat.keys())
+        record["makefiles"] = [record.pop("makefile")]
+        lock = self.receipt.parent/"review.json"
+        lock.write_text(json.dumps(record))
+        with patch.object(model_inputs, "LOCK", lock):
+            baseline = plan.inputs(self.root, self.base, cat)
+            for model, consumers in [
+                ("Projects/Hyperliquid/Margin/Model.lean",
+                 {"hyperliquid-margin", "hyperliquid-liquidation"}),
+                ("Composition/BitVM/Machine/Domain.lean", {"goat-principal", "goat-settlement"}),
+                ("Projects/Metis/ERC20/Model.lean", {"metis-principal", "metis-settlement"}),
+                ("Projects/Hyperliquid/Funding/Model.lean", {"hyperliquid-funding"}),
+                ("Makefile", set(cat)),
+                ("Composition/Metis/Principal/check.py", set(cat)),
+            ]:
+                with self.subTest(model=model):
+                    path = self.root/model
+                    original = path.read_bytes() if path.exists() else None
+                    path.write_bytes((original or b"")+b"\n")
+                    revision = commit(self.root)
+                    target, _, _ = impact._snapshot(self.root, revision)
+                    current = plan.inputs(self.root, revision, target)
+                    self.assertEqual({k for k in cat if current[k] != baseline[k]}, consumers)
+                    if original is None:
+                        path.unlink()
+                    else:
+                        path.write_bytes(original)
 
     def test_mismatched_target_audit(self):
         info = self.change(FUNDING)

@@ -1,0 +1,17 @@
+{
+  "drivers": "fb3cb0e1ea87663c9299dea5e81354f73072bf12883824326ae61cdeda302ee7",
+  "makefiles": [
+    "100644 blob 249d165bc2bb2f847f2d3d5c489871b96585bb15",
+    "100644 blob 177b744cc81a68f61625a79422c334b1d37bbbb5",
+    "100644 blob 5df6d87d5dd1fb6fda5c163f1b9fa76603625eb4"
+  ],
+  "modules": {
+    "goat-principal": "dd589558dec37eb8c69093ee08200d497527bd827daca15bf2716589153a231d",
+    "goat-settlement": "369d005847b930ba5ac73a9be6a35b7648e446cf247b90c2da4b29e44936e0d0",
+    "hyperliquid-funding": "6f14fffe2d9e656915c71826fd725d3e2522298897ece0fed4c10e521bec7dce",
+    "hyperliquid-liquidation": "cb7057c599045397faab5374b5d75fed69bb4a610b18eab4678ab815e457fd8d",
+    "hyperliquid-margin": "cf83e5d92453dcd40cf0d49191ba88aff27d661deb06bfbbd2621e18657e06ae",
+    "metis-principal": "27e002e28c3ed54f5e981ca5a48fd3e28a040ff5a27b496b2058a2f7dffc2300",
+    "metis-settlement": "5e8f3a14e3445bfcda902c466dbd23a623e62911a68aadf6153434beffeeb32e"
+  }
+}
