@@ -1,0 +1,39 @@
+{
+  "endpoint": "https://api.hyperliquid.xyz/info",
+  "query": {
+    "type": "meta"
+  },
+  "meta_sha256": "8198558b3eeb84798e59eaece4d70d92b4766f9e9b6030acdc606d61b38a03be",
+  "documents": {
+    "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/margining.md": "a23f42f24a5b367948cf7991b20ae6fb43067fb678cb7bea5c94080b28857ec6",
+    "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/margin-tiers.md": "2c1baa71f6b2088d9ea476a100650dda1d995b240175173cbd14f58218d776a0"
+  },
+  "projection": {
+    "universe": [
+      {
+        "szDecimals": 5,
+        "name": "BTC",
+        "maxLeverage": 40,
+        "marginTableId": 56
+      }
+    ],
+    "marginTables": [
+      [
+        56,
+        {
+          "description": "tiered 40x",
+          "marginTiers": [
+            {
+              "lowerBound": "0.0",
+              "maxLeverage": 40
+            },
+            {
+              "lowerBound": "150000000.0",
+              "maxLeverage": 20
+            }
+          ]
+        }
+      ]
+    ]
+  }
+}

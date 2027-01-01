@@ -454,3 +454,12 @@ check-reports:
 .PHONY: reports
 reports:
 	python3 tools/reports/export.py --save-reports .work/reports
+
+.PHONY: check-hyperliquid-margin
+check: check-hyperliquid-margin
+ifneq ($(MAKECMDGOALS),check-hyperliquid-margin)
+check-hyperliquid-margin: build
+endif
+check-hyperliquid-margin:
+	lake build +Claims.HyperliquidMargin
+	lake env python3 Projects/Hyperliquid/Margin/check.py
