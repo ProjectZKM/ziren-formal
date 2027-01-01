@@ -1,0 +1,73 @@
+# Property and evidence lookup
+
+Run `./zf` at the repository root with Python 3.11 or later. These commands
+read local files only. They do not invoke Lean, a solver or an RPC endpoint.
+Use `--json` for a machine-readable result. With no report the CLI still
+lists projects, registered properties and their declared claims.
+
+```sh
+./zf projects
+./zf properties --project goat
+./zf property goat.principal_conservation
+./zf properties --status unverified
+./zf evidence --status stale
+./zf evidence --type certificate
+./zf evidence --project hyperliquid --type counterexample --json
+./zf trace --theorem Formal.metis_principal_prefix
+./zf trace --query Margin/symbolic
+./zf trace --counterexample Goat/Ok
+```
+
+## Generating a report
+
+Use the [solver dependencies](../solvers/README.md), the pinned
+`TLA2TOOLS` and the [CPC prerequisites](../certificates/README.md).
+Run the verification target before selecting a certificate. For a source
+archive, export `SHA` as its 40-character verification commit and supply
+`--root PATH` to inspect that archive. In a Git checkout the CLI uses HEAD.
+
+```sh
+make check-generated-evidence SOLVER_PYTHON=/path/to/venv/bin/python
+proof=$(./zf evidence --type certificate --status passed --json |
+  python3 -c 'import json,sys; print(json.load(sys.stdin)["evidence"][0]["id"])')
+./zf trace --certificate "$proof"
+```
+
+## Reading a trace
+
+A [property](../../registry/properties) links source revisions and locations,
+model files, assumptions, public claims and an optional query profile.
+A theorem can belong to multiple properties. A query links its intermediate
+representation, both backend results, kernel audits and either a CPC
+certificate or replayed witnesses. Use `--query` with a profile/case ID or
+the input SHA-256. Certificate IDs are SHA-256 digests of the original
+proofs. `--solver` takes an ID such as `Funding/symbolic/cvc5`.
+The generic `--evidence` selector follows all matching IDs.
+
+The index reads `.work/verification/report.json`, compares property
+fingerprints and file digests, and checks both solver records beside each
+query. It compares the original query and proof with the generated CPC
+report and checks theorem names and allowed axiom lists. The originating
+verification job is trusted to have run the checks it records. There is
+no signature or independent authentication of the archive.
+
+| Status | Interpretation |
+|---|---|
+| `passed` | The report and local artifacts agree for the selected model profile or independent claim audit. |
+| `unverified` | The report, evidence or applicable audit is absent. |
+| `failed` | A run failed or evidence was inconsistent. |
+| `stale` | The verification revision, registered inputs or property fingerprint changed. |
+
+A normal result concerns one of eight generated queries. All 17
+counterexample cases are injected controls with independently replayed
+assignments. A successful replay confirms detection of the injected
+change. The two principal properties rely on their own public-claim
+audits. A bridge equivalence certificate supplies no principal audit.
+Production correspondence remains unknown throughout this report.
+
+`zf` exits zero on a successful listing or lookup, including results
+whose verification status is unknown. Invalid selectors exit 2.
+For an acceptance gate, use
+`python3 tools/reports/evidence.py --property hyperliquid-funding --json`
+or `python3 tools/reports/evidence.py --evidence Metis/equivalence --json`.
+These commands exit zero only when the selected checks pass.

@@ -1,0 +1,149 @@
+"""Explore properties, model proofs and injected counterexamples offline."""
+import argparse
+import json
+from pathlib import Path
+
+from . import contract as c, evidence as ev, properties
+
+TYPES = ("certificate", "query", "theorem", "solver", "counterexample")
+STATES = ("passed", "failed", "stale", "unverified")
+
+
+def state(status):
+    return status if status in STATES else "unverified"
+
+
+def index(bundle):
+    props, artifacts = {}, {}
+
+    def link(kind, uid, status, query=None, **data):
+        key = kind, uid
+        row = artifacts.setdefault(key, dict(type=kind, id=uid, status=status,
+                                            properties=[], queries=[], **data))
+        if pid not in row["properties"]:
+            row["properties"].append(pid)
+        if query and query not in row["queries"]:
+            row["queries"].append(query)
+
+    for group in bundle["properties"]:
+        p = group["property"]
+        pid, status = p["id"], state(group["status"])
+        props[pid] = dict(p, status=status, scope="model", production="unknown")
+        claims = group.get("claims", {})
+        for name in p["claims"]:
+            claim_status = "passed" if name in claims else "unverified" if status == "passed" else status
+            link("theorem", name, claim_status, axioms=claims.get(name))
+        if not group["evidence"]:
+            # Withhold stale or invalid solver payloads. Only expose expected slots.
+            for query in ev.inventory(p["profile"]):
+                link("query", query, status, query)
+                if query.split("/")[1] in ev.NORMAL:
+                    link("certificate", query, status, query)
+            continue
+        for entry in group["evidence"]:
+            query, kind = entry["id"], entry["kind"]
+            link("query", query, status, query, classification=kind, path=entry["query"],
+                 ir=entry["ir"], input_sha256=entry["input_sha256"])
+            if entry["certificate"]:
+                cert = entry["certificate"]
+                link("certificate", cert["proof_sha256"], status, query,
+                     path=f"generated-certificates/evidence/{query}/proof.cpc", **cert)
+            if kind == "injected":
+                link("counterexample", query, status, query, classification=kind,
+                     replayed=True, witnesses={s["backend"]: s["witness"] for s in entry["solvers"]})
+            for name, axioms in entry["kernel"]["theorems"].items():
+                link("theorem", name, status, query, axioms=axioms)
+            for solver in entry["solvers"]:
+                link("solver", f"{query}/{solver['backend']}", status, query,
+                     backend=solver["backend"], version=solver["version"], verdict=solver["status"],
+                     elapsed_ms=solver["elapsed_ms"], replayed=solver["replayed"])
+    return props, list(artifacts.values())
+
+
+def run(args):
+    root = args.root.resolve()
+    if args.command == "projects":
+        projects, _ = c.discover(root/"registry", c.read(root/"sources.json"))
+        catalog = properties.load(root)
+        return dict(projects=[dict(p, property_count=sum(x["project"] == k for x in catalog.values()))
+                              for k, p in projects.items()])
+    bundle = ev.lookup(root)
+    props, artifacts = index(bundle)
+    result = dict(revision=bundle["revision"], problems=bundle["problems"])
+    ids = set(props)
+    if args.project:
+        projects, _ = c.discover(root/"registry", c.read(root/"sources.json"))
+        c.require(args.project in projects, f"Unknown project {args.project}")
+        ids = {k for k in ids if props[k]["project"] == args.project}
+    if args.command in ("property", "properties"):
+        if args.command == "property":
+            pid = properties.resolve(props, args.identifier)["id"]
+            ids = {pid}
+            result["evidence"] = [a for a in artifacts if pid in a["properties"]]
+        result["properties"] = [p for k, p in props.items() if k in ids
+                                and (not args.status or p["status"] == args.status)]
+        return result
+    if args.command == "trace":
+        kind = next(k for k in (*TYPES, "evidence") if getattr(args, k))
+        uid = getattr(args, kind)
+        hits = [a for a in artifacts if (kind == "evidence" or a["type"] == kind)
+                and uid in (a["id"], a.get("input_sha256"))]
+        c.require(hits, f"Unknown {kind} {uid}")
+        ids = {pid for a in hits for pid in a["properties"]}
+        qs = {q for a in hits for q in a["queries"]}
+        result["properties"] = [props[k] for k in sorted(ids)]
+        result["evidence"] = [a for a in artifacts if a in hits or qs.intersection(a["queries"])]
+    else:
+        result["evidence"] = [a for a in artifacts if ids.intersection(a["properties"])
+                              and (not args.type or args.type == a["type"])
+                              and (not args.status or args.status == a["status"])]
+    return result
+
+
+def display(data, detailed):
+    if data.get("revision"):
+        print("Revision", data["revision"])
+    for problem in data.get("problems", []):
+        print(problem)
+    for p in data.get("projects", []):
+        print(p["id"], p["label"], f"({p['property_count']} properties)")
+    for p in data.get("properties", []):
+        print(p["id"], p["status"], p["label"], *p["aliases"])
+        if detailed:
+            print("  Model only. Production correspondence unknown.")
+            for k in ("sources", "locations", "model", "assumptions", "claims", "command"):
+                print(" ", k, json.dumps(p[k], ensure_ascii=True))
+    for a in data.get("evidence", []):
+        print(a["type"], a["id"], a["status"], *a["properties"], *a["queries"])
+        if detailed:
+            print(" ", json.dumps({k:v for k,v in a.items()
+                                    if k not in ("id", "type", "status", "properties", "queries")}))
+
+
+def main():
+    common = argparse.ArgumentParser(add_help=False, argument_default=argparse.SUPPRESS)
+    common.add_argument("--root", type=Path)
+    common.add_argument("--json", action="store_true")
+    parser = argparse.ArgumentParser(description=__doc__, parents=[common])
+    parser.set_defaults(project=None, status=None)
+    commands = parser.add_subparsers(required=True, dest="command")
+    commands.add_parser("projects", parents=[common])
+    commands.add_parser("property", parents=[common]).add_argument("identifier")
+    for name in ("properties", "evidence"):
+        listing = commands.add_parser(name, parents=[common])
+        listing.add_argument("--project")
+        listing.add_argument("--status", choices=STATES)
+    listing.add_argument("--type", choices=TYPES)
+    trace = commands.add_parser("trace", parents=[common]).add_mutually_exclusive_group(required=True)
+    for kind in (*TYPES, "evidence"):
+        trace.add_argument("--"+kind)
+    args = parser.parse_args(namespace=argparse.Namespace(root=ev.ROOT, json=False))
+    try:
+        data = run(args)
+    except (ValueError, OSError, KeyError, TypeError) as error:
+        parser.error(str(error))
+    if args.json:
+        print(json.dumps(data, sort_keys=True))
+    else:
+        display(data, args.command in ("property", "trace"))
+    return 0
