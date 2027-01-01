@@ -164,7 +164,7 @@ def run(args):
     for split in ["train", "test", "all"]:
         folder = out / split
         jobs = batches(folder, split, labels, records)
-        order = (["cpu"] if args.cpu_only else ["cpu", "cuda"]) if split == "train" else modes
+        order = (["cpu"] if args.cpu_only else ["cpu", "cuda", "both"]) if split == "train" else modes
         def hashes():
             return {p.name: digest(p) for p in folder.iterdir() if p.is_file()}
         manifest = hashes()
