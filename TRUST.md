@@ -273,7 +273,7 @@ The preprocessed columns come from the pinned `generate_preprocessed_trace` on o
 
 [`machine_row`](Claims/Machine.lean) states that a satisfying row performs its instructions on the values it sends and receives. [`machine_exact`](Claims/Machine.lean) states that satisfying rows with a balanced memory argument exist exactly when the program holds on some memory. The remaining premises are:
 
-* **Balance** — for every address and value, the sent and received multiplicities have equal sums in the field. The [lookup claims](Claims/Shard.lean) give a zero sum of fractions at a sampled challenge. The step from that sum to this equality is probabilistic and is not proved.
+* **Balance** — for every address and value, the sent and received multiplicities have equal sums in the field. [`machine_checked`](Claims/Machine.lean) replaces this premise by the [lookup check](#lookup-balance) on the fractions of all rows. That the verifier's accepted outputs are the sums of those fractions is not proved.
 * **Fixed columns** — the verifying key commits to the preprocessed columns of the intended program. Each address has one writer, and fewer reads occur than the field characteristic. The probe checks single writers and exact read counts on the compiled completion checks and on each lowered operation, and on no other program.
 * **Programs** — the models of the recursion programs elsewhere in this repository are not lowered to these instructions. The results apply to a compiled program whose instructions are supplied.
 
@@ -284,6 +284,14 @@ The [hash proof](Projects/Ziren/ZkmRecursionCore/Proofs/Hash.lean) relates the r
 The [readable constraints](Projects/Ziren/ZkmCoreMachine/Forms/README.md) rename the variables of an extracted module after the Rust column struct and regroup its constraints. A generated theorem proves each readable module equivalent to its raw module, so this form adds no premise to the extractor. Column names, groups and source comments come from a provenance patch to the extractor and from the Rust struct syntax. They are documentation and are checked against the extractor only through column widths.
 
 The [remaining integer proofs](Projects/Ziren/ZkmCoreMachine/Integer/README.md) cover twelve further chips under the same trust. A driver compiled into a temporary copy of the pinned extractor lowers the CLO half of CloClz and prints the Program and Byte sends that the Rust lookup builder records. The checker replaces the opaque ShrCarry relation with table membership and distributes the columns of MiscInstrs over several parent structures, because Lean compiles constructors with at most 255 fields. Program fetch must supply immediates as canonical bytes, the immediate flags of MovCond and MiscInstrs, and the decoded immediate of SEB and SEH. BLEZ and BGTZ rows assume that the register named by the second operand reads as zero. The pinned ISA model has no MOD or MODU, so their theorems state the remainder and were compared with the executor by review. The digests of fourteen executor functions detect a change, and the agreement of those functions with the ISA model is a matter of reading.
+
+## Lookup balance
+
+[`balance_sound`](Claims/Balance.lean) is proved for every finite field and every type of message: if some message has a nonzero total multiplicity, the sum of the fractions `m / (α + fingerprint)` vanishes with nonzero denominators on at most `(n - 1) · (d + 1) · |F|^d` of the `|F|^(d+1)` pairs of a challenge and a seed of `d` coordinates. [`balance_complete`](Claims/Balance.lean) is the converse. The fingerprint is the multilinear one of the pinned verifier, and messages must differ in one of their first `2^d` slots.
+
+[`machine_logup`](Claims/Machine.lean) instantiates the bound for the memory bus of the recursion machine, and [`machine_checked`](Claims/Machine.lean) and [`lowering_checked`](Claims/Lowering.lean) use it in place of the balance premise. The [model](Projects/Ziren/ZkmRecursionCore/Model/LogUp.lean) of the check is written by hand from the pinned [fraction](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/shard_level/row_gkr/first_layer.rs#L29-L54) and [verifier](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/shard_level/verifier.rs#L2292-L2397) and is not extracted. It applies the extracted sends and receives of the nine chips.
+
+These theorems count challenges for fixed rows. They [assume](docs/lookup-balance.md#what-remains-assumed) that the outputs the verifier accepts are the sums of the row fractions, which is the soundness of the GKR reduction and of the openings, and that the challenge is sampled independently of the rows. Multiplicities are field elements, so balance means equal counts modulo the characteristic, and the bound on the counts stays a premise. The buses of the core machine and the global sum across shards use the same check and are not composed with their row theorems.
 
 ## Ziren extraction row test
 
@@ -323,7 +331,7 @@ The [lifecycle extractor](Projects/BitVML2Contracts/lifecycle.py) translates all
 
 ## What remains open
 
-* **Ziren** — AIR constraints outside the listed row theorems, the balance of the memory argument, the interpretation of segments as VM executions, compilation and full verifier correctness remain open.
+* **Ziren** — AIR constraints outside the listed row theorems, the reduction of the lookup sums and the balance of the core machine's buses, the interpretation of segments as VM executions, compilation and full verifier correctness remain open.
 * **Metis** — the original iterator, macro expansion, ABI, aggregation and settlement logic remain outside the Lean proof.
 * **Bitcoin** — the [tape translation](docs/bitcoin-tape.md#complete-tapes) is proved for a Lean translator with recorded gadgets. Its agreement with the Rust function rests on 32 circuits compared in Lean, further interpreter tests and inspection. The [inventory](Projects/BitcoinStarkVerifier/WhirGc/modules.toml) pins the reviewed text and the Rust ranges of the five hand-written models. The meaning of the operations is transcribed from the source. The recorder and the uniformity of the emitted requests over all operand wirings remain trusted. A circuit rejects some accepted runs whose unselected operand exceeds an inferred byte width. The parser, slot reuse, garbling, repeated reads of one input with different bits and the relation between a tape and the STARK verifier remain open.
 
