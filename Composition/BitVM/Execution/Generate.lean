@@ -32,12 +32,12 @@ def gatewayPaths : List (List Action) := Id.run do
       paths := paths ++ [opening ++ middle ++ [.proceed, close, .init]]
   return paths
 
-def gatewayTrace (s : State Bank) : List Action → List (List Nat)
-  | [] => []
-  | a :: more =>
-    let (id, c) := a.input
-    let out := step env s c
-    (id :: statusBytes (observe env 0 0 4 out)) :: gatewayTrace out.state more
+def gatewayView : Lib.Execution.View (State Bank) Command Action (List Nat) where
+  calls a := [a.input.2]
+  read a out := a.input.1 :: statusBytes (observe env 0 0 4 (Result.ofRun out))
+
+def gatewayTrace (s : State Bank) (xs : List Action) : List (List Nat) :=
+  ((executor env).trace gatewayView s xs).1
 
 inductive Operation where
   | deposit | withdraw | lock | release | slash
@@ -70,15 +70,17 @@ def stakePaths : List (List Request) := Id.run do
         paths := paths ++ [[deposit, lock, (op, sender, amount)]]
   return paths
 
-def stakeTrace (s : State Bank) : List Request → List (List Nat)
-  | [] => []
-  | (op, sender, n) :: more =>
-    let (id, e) := op.input
-    let out := step env s (.stake e ⟨sender, args 4 n, true⟩)
-    let obs := observe env 0 0 4 out
-    let balances := out.state.stake.tokens 2
-    [id, sender, n, obs.ok.toNat, obs.staked, obs.locked, obs.custody, balances 4, balances 3] ::
-      stakeTrace out.state more
+def stakeView : Lib.Execution.View (State Bank) Command Request (List Nat) where
+  calls
+    | (op, sender, n) => [.stake op.input.2 ⟨sender, args 4 n, true⟩]
+  read
+    | (op, sender, n), out =>
+      let obs := observe env 0 0 4 (Result.ofRun out)
+      let balances := out.state.stake.tokens 2
+      [op.input.1, sender, n, obs.ok.toNat, obs.staked, obs.locked, obs.custody, balances 4, balances 3]
+
+def stakeTrace (s : State Bank) (xs : List Request) : List (List Nat) :=
+  ((executor env).trace stakeView s xs).1
 
 def main : IO Unit := do
   for path in gatewayPaths do IO.println (toString (gatewayTrace start path))

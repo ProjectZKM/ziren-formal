@@ -8,22 +8,23 @@ variable {σ : Type} (E : Env σ) (s : State σ)
 theorem gateway_iff (e : Machine.Entry) (a : Machine.Args Nat Nat Nat) (t : State σ) :
     commit E s (.gateway e a) = some t ↔
       Machine.exec E.world a t.gateway (Machine.program e) s.gateway ∧ t.stake = s.stake := by
-  rw [Machine.exec_iff]
-  cases t
-  simp only [commit]
-  split <;> simp_all [eq_comm]
+  simp only [commit, Option.map_eq_some_iff, gateway_commit_iff]
+  constructor
+  · rintro ⟨_, exec, rfl⟩
+    exact ⟨exec, rfl⟩
+  · rintro ⟨exec, eq⟩
+    exact ⟨t.gateway, exec, by cases t; simp_all⟩
 
 theorem stake_after (e : Entry) (x : Call) :
     (step E s (.stake e x)).state =
       {s with stake := e.code.after E.self E.token x s.stake} := by
-  simp only [step, run, List.foldlM_cons, List.foldlM_nil, bind_pure, commit]
+  simp only [step, run, Lib.Execution.Model.singleton, Result.ofRun, executor, commit, stakeModel]
   unfold Code.after
   cases e.code.exec E.self E.token x s.stake <;> rfl
 
 theorem rollback (calls : List Command) (failed : (run E s calls).ok = false) :
     (run E s calls).state = s := by
-  unfold run at *
-  cases h : calls.foldlM (commit E) s <;> simp_all
+  exact (executor E).rollback s calls failed
 
 def Valid (s : State σ) : Prop :=
   Machine.Reachable E.world s.gateway ∧ Sound s.stake.storage
@@ -50,7 +51,7 @@ theorem preserved (c : Command) (v : Valid E s) (ev : Evidence E s c)
     exact ⟨.step v.1 (.entry e a ok), eq ▸ v.2⟩
   | stake e x =>
     have eq : (step E s (.stake e x)).state = t := by
-      simp [step, run, h]
+      simp [step, run, Lib.Execution.Model.singleton, Result.ofRun, executor, h]
     rw [← eq, stake_after]
     exact ⟨v.1, sound_step e E.self E.token x s.stake v.2⟩
   | finish g route ok =>
@@ -61,27 +62,23 @@ theorem preserved (c : Command) (v : Valid E s) (ev : Evidence E s c)
       exact ⟨.step v.1 (finish_step E s g route ev ok), v.2⟩
 
 /-- Evidence is checked at the intermediate state, never after rollback. -/
-def Supported (s : State σ) : List Command → Prop
-  | [] => True
-  | c :: cs => Evidence E s c ∧ ∀ t, commit E s c = some t → Supported t cs
+def Supported (s : State σ) (calls : List Command) : Prop :=
+  (executor E).Supported (Evidence E) s calls
 
 theorem transaction (calls : List Command) (v : Valid E s) (ev : Supported E s calls) :
-    Valid E (run E s calls).state := by
-  change Valid E ((calls.foldlM (commit E) s).getD s)
-  induction calls generalizing s with
-  | nil => exact v
-  | cons c cs ih =>
-    rw [List.foldlM_cons]
-    cases h : commit E s c with
-    | none => exact v
-    | some t =>
-      have vt := preserved E s c v ev.1 h
-      have ok := ih t vt (ev.2 t h)
-      change Valid E ((cs.foldlM (commit E) t).getD s)
-      cases w : cs.foldlM (commit E) t <;> simp_all only [Option.getD_some, Option.getD_none]
+    Valid E (run E s calls).state :=
+  (executor E).preserves (P := Valid E) (premise := Evidence E)
+    (fun a c _ valid evidence ok => preserved E a c valid evidence ok) s calls v ev
 
 def Transition (s : State σ) (calls : List Command) (t : State σ) : Prop :=
-  Supported E s calls ∧ Lib.Transaction.Atomic (fun a xs => xs.foldlM (commit E) a) s calls t
+  Supported E s calls ∧ Lib.Transaction.Atomic (executor E).batch s calls t
+
+/-- External evidence and a recorded observation describe a supported transition
+precisely when the observation is the one returned by the product executor. -/
+theorem observation_iff (i g operator : Nat) (calls : List Command) (o : Observation) (t : State σ) :
+    (Supported E s calls ∧ (executor E).Observed (observationView E i g operator) s (calls, o) t) ↔
+      Transition E s calls t ∧ o = observe E i g operator (run E s calls) :=
+  and_assoc.symm
 
 theorem history {xs : List (List Command)} {t : State σ} (start : Valid E s)
     (trace : Lib.StateMachine.Run (Transition E) s xs t) :
