@@ -127,6 +127,8 @@ function agrees with the trace generator on these rows. It says nothing about ot
 
 ### Restoring the sample module
 
+Git omits only the sample module `HashSample/Generated.lean`. Run
+`make check-hash-precompiles-sample` to restore it and check its premises.
 The default Lake libraries exclude `HashSample`. The ordinary proof build needs
 no hash extraction. To evaluate the sample after setting up Lake packages,
 run the following commands from the repository root.

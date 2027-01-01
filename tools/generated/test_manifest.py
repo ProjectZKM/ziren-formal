@@ -30,7 +30,7 @@ class Inventory(unittest.TestCase):
         old = path.read_bytes() if path.exists() else None
         try:
             if replacement is None:
-                path.unlink()
+                path.unlink(missing_ok=True)
             else:
                 path.write_bytes(replacement)
             yield
@@ -87,9 +87,9 @@ class Inventory(unittest.TestCase):
         self.assertEqual(rows[chips], {"inputs", "sources"})
 
     def test_only_the_sample_may_be_absent(self):
-        with self.change(m.SAMPLE, None), self.assertRaises(ValueError):
+        with patch.object(m, "TRACK_SAMPLE", True), self.change(m.SAMPLE, None), self.assertRaises(ValueError):
             m.build(self.root)
-        with patch.object(m, "TRACK_SAMPLE", False), self.change(m.SAMPLE, None):
+        with self.change(m.SAMPLE, None):
             row, = [r for r in m.build(self.root)["files"] if not r["tracked"]]
             self.assertEqual((row["path"], row["sha256"]), (m.SAMPLE, m.SAMPLE_PIN))
 
