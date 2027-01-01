@@ -67,6 +67,7 @@ impl Profile {
                 return Err("malformed cost sample".into());
             };
             let chip = match *name {
+                "Lookup" => Chip::Lookup,
                 "ShaExtend" => Chip::ShaExtend,
                 "ShaCompress" => Chip::ShaCompress,
                 "Jump" => Chip::Jump,

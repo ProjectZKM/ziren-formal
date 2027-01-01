@@ -16,6 +16,7 @@ fn ms(t: Instant) -> f64 {
     t.elapsed().as_secs_f64() * 1000.0
 }
 
+mod lookup_job;
 mod scheduler;
 use scheduler::{Backend, Mode, Profile};
 
@@ -242,6 +243,9 @@ fn decode(chip: Chip, data: &[u8], factor: usize) -> Res<(Vec<u32>, Vec<u32>)> {
 }
 
 fn main() -> Res<()> {
+    if env::args().nth(1).as_deref() == Some("lookup") {
+        return lookup_job::run(&env::args().skip(2).collect::<Vec<_>>());
+    }
     let mut args = env::args().skip(1);
     let (mut options, mut positional) = (std::collections::BTreeMap::new(), Vec::new());
     let mut resident = false;

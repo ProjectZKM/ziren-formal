@@ -906,6 +906,7 @@ pub fn load(stage: &Path, chip: Chip) -> Res<Batch> {
         Chip::ShaExtend => &["ShaExtend"],
         Chip::Jump => &["Jump_is_jump", "Jump_is_jumpi", "Jump_is_jumpdirect", "top"],
         Chip::MemoryBump => &["MemoryBump"],
+        Chip::Lookup => return Err("lookup groups use the lookup subcommand".into()),
         Chip::ShaCompress => &[
             "ShaCompress_is_initialize",
             "ShaCompress_is_compression",
