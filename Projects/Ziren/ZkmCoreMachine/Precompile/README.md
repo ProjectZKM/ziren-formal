@@ -1,0 +1,99 @@
+# 256-bit word precompile rows
+
+This target proves that the rows of seven syscall chips of the
+[pinned core machine](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/u256_word/mod.rs)
+write the result of their 256-bit operation on the words they read. It reuses the byte and
+carry lemmas of [Alu](../Alu/README.md) and [AddSub](../AddSub/README.md) and the
+[readable constraints](../Forms/README.md).
+
+## Reproduction
+
+Run these targets with the [VM prerequisites](../README.md#reproduction).
+
+```sh
+make check-vm-precompile
+make check-vm-precompile-negative
+```
+
+The first target is part of `make check-vm`. [check.py](check.py) verifies the Ziren archive,
+runs the pinned Picus extractor and compares the SHA-256 digest of each output with the digest
+that the readable form pins. It gives the three opaque byte relations of U256Bitwise the table
+meaning [described for Alu](../Alu/README.md#lookup-meaning). The [driver](src/driver.rs) is
+compiled into the temporary copy of the extractor as an example. It prints the Syscall and
+Memory messages that the Rust lookup builder records for each row relation, after the selector
+specialization of the extractor. [messages.py](messages.py) renders them in
+[Extraction.lean](Extraction.lean). The check regenerates and compares that file, then compiles
+the proofs and audits all 73 public theorems. Use `--write` when reviewing an update.
+
+The second target is part of `make check-all`. [negative.py](negative.py) changes the Rust AIR
+at four sites, reruns the extractor for each and requires the named module or theorem to fail.
+Three changes alter a constraint and fail the link of the readable form. The fourth moves the
+comparison flag to another byte and fails the result theorem on the messages. It then alters
+eleven claims and requires the first error in the altered theorem.
+
+## Statements
+
+A slot is eight little-endian 32-bit words of four bytes each. `Encodes256 ws v` states that
+every limb of the eight words `ws` is a byte and that their value is the 256-bit vector `v`.
+A row sends the previous state of each word it accesses to the Memory bus and receives the new
+state. `*_reads` and `*_writes` are those two lists of messages. Rows with two slots list word
+`i` of `y` at position `2i` and word `i` of `x` at position `2i+1`. Below, `x` and `y` are
+the values of the previous states and the result is the value of the new state of `x`.
+
+Each `u256_*_bus` theorem in [U256Bus](U256Bus.lean) holds for every row that satisfies the
+extracted relation of its operation. It has no other premise.
+
+| Chip | Operation | New value of `x` |
+|---|---|---|
+| U256AddSub | `U256_ADD`, `U256_SUB` | `y + x` and `y - x` modulo 2²⁵⁶ |
+| U256Bitwise | `U256_AND`, `U256_OR`, `U256_XOR` | The bitwise operation of `y` and `x` |
+| U256Bitwise | `U256_NOT` | The complement of `x`. The row accesses no `y`. |
+| U256Compare | `U256_LT`, `U256_GT` | One when `y < x` or `x < y` as unsigned integers, else zero |
+| U256Compare | `U256_SLT`, `U256_SGT` | The same for two's complement integers |
+| U256Compare | `U256_EQ` | One when `y = x`, else zero |
+| U256Compare | `U256_ISZERO` | One when `x = 0`, else zero. The row accesses no `y`. |
+| U256Copy | `U256_COPY` | `y` |
+| U256RevCopy | `U256_REVCOPY` | The 32 bytes of `y` in reverse order, stated on the byte lists |
+| U256Swap | `U256_SWAP` | `y`. The new value of `y` is the previous `x`. |
+| U256Set | `U256_SET` | The zero extension of the 32-bit argument `a1` of the syscall message |
+
+The comparison results are full slots: the flag in the low byte and zero in the other 31.
+
+`u256_keeps_y` states that every row with two slots other than `U256_SWAP` writes `y` back
+unchanged. `u256_slots` states that word `i` of `x` is at address `a0 + 4i` and word `i` of
+`y` at `a1 + 4i`, where the row forms `a0` and `a1` from the 16-bit halves in its syscall
+message. The sums are field expressions. [Extraction.lean](Extraction.lean) also shows the
+syscall number, shard and clock of each message. Every write carries the clock of the call
+plus one.
+
+The theorems of [U256AddSub](U256AddSub.lean), [U256Bitwise](U256Bitwise.lean),
+[U256Compare](U256Compare.lean) and [U256Move](U256Move.lean) state the same results on the
+named columns of the readable form and on the ports of the raw relation. The ports list only
+the columns of a written word and omit its constant limbs, so the comparison, copy and set
+results are complete only on the messages.
+[Word256](Word256.lean) and [Borrow256](Borrow256.lean) hold the 256-bit value, carry and
+borrow lemmas.
+
+## Premises and limits
+
+- **Extraction.** The row relations are the output of the pinned Picus extractor, as for the
+  other [VM targets](../README.md). The extractor writes each byte range lookup as a bound on
+  the value. The message lists come from the driver, which reads the lookups that
+  `Chip::sends` and `Chip::receives` record. Both are trusted to agree with the Rust `eval`.
+- **Buses.** The theorems concern the messages of one row. That the previous states equal the
+  memory contents, that the new states reach later readers and that a CPU row sends the
+  matching syscall message are properties of the Memory and Syscall buses. They are not proved
+  here.
+- **Bytes read.** Every limb a row reads is constrained to be a byte, except the previous value
+  of `x` in a `U256_COPY`, `U256_REVCOPY` or `U256_SET` row, which the row overwrites without
+  using it. The conclusions therefore include the byte bounds of the written words.
+- **Addresses.** A pointer is four times one column plus 65536 times another, and the row
+  range-checks it. The range is not restated. The executor rejects a call whose slots are
+  unaligned, outside the permitted region or overlapping. That no row exists for overlapping
+  slots follows from the timestamps of the Memory bus and is not proved here.
+- **Executor.** We compared each operation with
+  [u256_word.rs](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/executor/src/syscalls/u256_word.rs)
+  by reading. No Lean model of the executor is involved.
+- **Existence.** No theorem states that a satisfying row exists for given operands.
+- **Not covered.** U256Shl, U256Shr, U256XU2048Mul and Uint256MulMod have more than 255 columns
+  and no readable form. Their results are not proved here.
