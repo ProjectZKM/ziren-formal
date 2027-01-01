@@ -68,7 +68,7 @@ def source_mutations(stage):
     for name, (digest, _) in CHIPS.items():
         require(sha256(sources[name].encode()).hexdigest() != digest, f"Lost mutation of {name}")
     air = relations(sources)
-    env = prepare(stage, repo, air)
+    env = prepare(stage, air)
     (stage / PROOFS / "Extraction.lean").write_text(project(HERE, "alu", repo, stage / AIR))
     compile(stage, env, [*BASE, *(PROOFS / name for name in ("Word", "Tables", "Extraction"))])
     for chip, _, _, module, theorem in SOURCE:
@@ -78,7 +78,7 @@ def source_mutations(stage):
 
 def proof_mutations(stage):
     repo = unpack(stage)
-    env = prepare(stage, repo, relations(generate(stage, repo)))
+    env = prepare(stage, relations(generate(stage, repo)))
     compile(stage, env, [*BASE, *(PROOFS / name for name in (
         "Word", "Tables", "Extraction", "Lt", "Bitwise", "ShiftLeft"))])
     for module, theorem, before, after in PROOF:
