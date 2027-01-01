@@ -27,10 +27,12 @@ example. It prints the Program, State and Memory interactions that `Chip::sends`
 `Chip::receives` record for each row relation after the specialization of the extractor, and
 the interaction of the Program chip. [interactions.py](interactions.py) renders them in
 [Extraction.lean](Extraction.lean). The check regenerates and compares that file, compiles the
-proofs and audits all 92 public theorems. Use `--write` when reviewing an update.
+proofs and audits all 98 public theorems. It also compiles the modules of the
+[decoder component](../Decode/README.md), which [Program.lean](Program.lean) imports. Use
+`--write` when reviewing an update.
 
 The second target is part of `make check-all`. [negative.py](negative.py) changes twenty-one
-generated interactions the way a changed frame would and seventeen definitions or claims. It
+generated interactions the way a changed frame would and nineteen definitions or claims. It
 requires a proof to fail after each change.
 
 ## What a row sends and receives
@@ -69,6 +71,9 @@ The driver stops on an interaction of any other kind or scope, so the lists in
 | `*_step` ([Rows](Rows.lean)) | The statement below for each row relation. |
 | `branch_form`, `branch_row`, `*_step` ([Branch](Branch.lean)) | A branch names two registers and an offset, and a Branch row with the transition of its chip performs the step. |
 | `jump_form`, `jump_row`, `*_step` ([Jump](Jump.lean)) | A jump names a link register and a target operand, and a Jump row with its link value and target performs the step. |
+| `encode_eq`, `padding_eq`, `table_iff` ([Program](Program.lean)) | `encode`, `padding` and `Table` are the definitions of the [decoder component](../Decode/README.md) at the KoalaBear field. |
+| `generated_table`, `generated_context` | The trace that the model of the Program chip's generator writes from the executor's decoding of the words of `p` satisfies `Table p`, if no word of `p` is in the classes `Modulo` or `LinkBranch` of the decoder component. With the other four premises it gives `Context`. |
+| `generated_mem` | Each row of that trace is a padding row or encodes the executor's decoding of a word of `p` at its address, for every program. |
 
 Each `*_step` theorem takes a satisfying row `w` and the premises of the next section and
 concludes `RegisterStep` or `ImmediateStep`:
@@ -135,7 +140,12 @@ Every premise is a hypothesis of the theorem or a field of
   and
   [`InstructionCols::populate`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/instruction.rs#L37-L46).
   The check pins the digests of both functions and of the `eval` of the Program chip. The
-  agreement of the executor decoder with `Isa.decode` and `Isa.toInternal` is assumed here.
+  step theorems take `Table` as a premise, which contains the agreement of the executor decoder
+  with `Isa.decode` and `Isa.toInternal`. `generated_table` derives it for the generated trace
+  from the [decoder theorem on every word](../Decode/README.md), for a program without words
+  of the two classes on which the decoders differ. For such a word the table holds the
+  executor's instruction and `Table` is false. That the table of a proof is this trace is the
+  binding of the verifying key to the program and stays a premise.
 - **Program counter.** The State tuple that the row receives carries `pc` and `nextPc` of `s`
   as canonical field elements. `s.pc` is not zero, which separates the row from the padding
   rows of the table. The program ends below the KoalaBear modulus, and so does

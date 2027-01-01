@@ -89,6 +89,12 @@ CLAIMS = [
     ("Model", "limbs i.opB ++ limbs i.opC ++", "limbs i.opC ++ limbs i.opB ++"),
     # The destination holds the new value.
     ("Model", "Encodes a (register s' rd)", "Encodes old (register s' rd)"),
+    # The generated trace is a table only without the words on which the decoders differ.
+    ("Program", "(regular : ∀ w ∈ p.words, ¬ Decode.Modulo w ∧ ¬ Decode.LinkBranch w) "
+     "(height : ℕ) :\n    Table p", "(regular : ∀ w ∈ p.words, ¬ Decode.Modulo w) "
+     "(height : ℕ) :\n    Table p"),
+    # The generated trace starts at the base address of the program.
+    ("Program", "Decode.preprocessed p.code.toNat is height", "Decode.preprocessed 0 is height"),
     # The delayed program counter advances by one instruction.
     ("Fetch", "(4 + x).val = (v + 4).toNat", "(4 + x).val = (v + 8).toNat"),
     # The branch target is computed from the address of the branch, so the delay slot must
@@ -111,7 +117,8 @@ AFFECTED = {"Model": ["Model", "Fetch", "Register", "Immediate", "Rows", "Branch
             "Extraction": ["Extraction", "Rows", "Branch", "Jump"],
             "Register": ["Register", "Immediate", "Rows", "Branch", "Jump"],
             "Immediate": ["Immediate", "Rows", "Branch", "Jump"], "Rows": ["Rows"],
-            "Branch": ["Branch", "Jump"], "Jump": ["Jump"]}
+            "Branch": ["Branch", "Jump"], "Jump": ["Jump"],
+            "Program": ["Program"]}
 
 
 def compiles(stage, env, module):

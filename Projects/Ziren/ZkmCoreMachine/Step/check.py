@@ -53,7 +53,14 @@ MODEL = {
     ("crates/core/machine/src/program/mod.rs", r"    fn eval\(&self, builder: &mut AB\) \{.*?^    }\n"):
         "63f19cf339658380589a7697203f39fc4bdeac9d242159ca70f2f6315886a295",
 }
-MODULES = ["Model", "Fetch", "Extraction", "Register", "Immediate", "Rows", "Branch", "Jump"]
+MODULES = ["Model", "Fetch", "Extraction", "Register", "Immediate", "Rows", "Branch", "Jump",
+           "Program"]
+# The decoder and the generated Program trace, which `Program` relates to the table premise.
+# They are listed in build order, after the modules that the other proofs import.
+DECODE = MACHINE / "Decode"
+DECODED = [DECODE / name for name in (
+    "Generated/Types", "Generated/Assumptions/FunsExternal", "Generated/FunsExternal",
+    "Generated/Funs", "Generated", "Fields", "Executor", "Table")]
 GENERATED = "Extraction"
 ROWS = ["add", "sub", "and", "or", "xor", "nor", "slt", "sltu", "sll", "srl", "sra", "ror",
         *(f"{op}_imm" for op in ("add", "and", "or", "xor", "slt", "sltu", "sll", "srl", "sra",
@@ -164,12 +171,15 @@ def build(stage, write):
     (stage / jump.CHIP).write_text(jumps)
     staged = [MACHINE / "Lookup/Interactions", *(MACHINE / "AddSub" / n for n in
                                                 ("AddSub", "Existence", "Zero")),
-              *(PROOFS / name for name in [*MODULES, "Audit"])]
+              *DECODED, *(PROOFS / name for name in [*MODULES, "Audit"])]
     for module in staged:
         target = stage / f"{module}.lean"
         target.parent.mkdir(exist_ok=True, parents=True)
         shutil.copyfile(ROOT / f"{module}.lean", target)
-    alu.compile(stage, env, closure(stage, [PROOFS / name for name in MODULES]))
+    last = PROOFS / MODULES[-1]
+    order = [m for m in closure(stage, [PROOFS / name for name in MODULES])
+             if m not in DECODED and m != last]
+    alu.compile(stage, env, [*order, *DECODED, last])
     return env, expected
 
 
