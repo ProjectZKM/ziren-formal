@@ -74,6 +74,8 @@ def read_receipt(filename, base, expected=None):
     if expected is not None:
         c.require(sha256(raw).hexdigest() == expected, "receipt digest mismatch")
     r = json.loads(raw, object_pairs_hook=c.unique)
+    if r.get("status") in ("pending", "failed"):
+        raise ValueError("baseline verification is "+r["status"])
     c.require(r["status"] == "passed" and r["scope"] == SCOPE and r["commit"] == base,
               "wrong baseline or verification scope")
     c.require(r["controller"] == controller(), "different verification tools")
@@ -131,6 +133,8 @@ def read_audit(path, commit, expected):
     if expected is not None:
         c.require(sha256(raw).hexdigest() == expected, "target audit digest mismatch")
     obj = json.loads(raw, object_pairs_hook=c.unique)
+    if obj.get("status") in ("pending", "failed"):
+        raise ValueError("target audit is "+obj["status"])
     c.require(obj["scope"] == AUDIT and obj["status"] == "audited" and obj["commit"] == commit
               and obj["controller"] == controller(), "wrong audit revision, status or controller")
     c.require(obj["checksum"] == digest({k:v for k,v in obj.items() if k != "checksum"}),
@@ -183,7 +187,7 @@ def plan(root, info, *, receipt=None, expected=None, force=False, live=None,
         except FileNotFoundError:
             baseline, problem = None, "missing baseline, audit or task log"
         except (KeyError, TypeError, AttributeError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
-            baseline, problem = None, "unusable baseline or checkout: "+str(exc)
+            baseline, problem = None, "cannot reuse evidence: "+str(exc)
     checked = None if live is None else (live["proofs"] if baseline else {})
     result = decide(info, catalog, keys, baseline, force=force, problem=problem, checked=checked)
     result["provisional"] = provisional
