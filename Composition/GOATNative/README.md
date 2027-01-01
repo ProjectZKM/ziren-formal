@@ -68,3 +68,5 @@ only the native receipt evidence, run
 python3 Composition/GOATNative/Mainnet/capture.py --online /tmp/native-5030.json
 python3 Composition/GOATNative/Mainnet/review.py /tmp/native-5030.json
 ```
+
+See the [batch reconciliation](Mainnet/Batch/README.md) for the 122-request historical window, per-transaction fees and the replay commands.
