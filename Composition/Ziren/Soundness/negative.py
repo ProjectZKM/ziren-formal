@@ -26,8 +26,8 @@ MUTATIONS = [
     ("Gkr.lean", "¬ gkrWrong k R T L st'} ≤ 3 := by\n  cases st with",
      "¬ gkrWrong k R T L st'} ≤ 2 := by\n  cases st with", "gkr_round"),
     # The openings are batched from β^1, apart from the constraint term.
-    ("Zerocheck.lean", "def batch {w : ℕ} (v : Fin w → F) (b : F) : F := ∑ k, v k * b ^ ((k : ℕ) + 1)",
-     "def batch {w : ℕ} (v : Fin w → F) (b : F) : F := ∑ k, v k * b ^ (k : ℕ)", "zc_round"),
+    ("Zerocheck.lean", "def openBatch {w : ℕ} (v : Fin w → F) (b : F) : F := ∑ k, v k * b ^ ((k : ℕ) + 1)",
+     "def openBatch {w : ℕ} (v : Fin w → F) (b : F) : F := ∑ k, v k * b ^ (k : ℕ)", "zc_round"),
     # The skip message has 61 coefficients.
     ("Zerocheck.lean", "g.length ≤ 61 then", "g.length ≤ 62 then", "zc_round"),
     ("Zerocheck.lean", "else if s = 3 then 60 else 4", "else if s = 3 then 59 else 4", "zc_round"),

@@ -66,13 +66,13 @@ structure Zc (F : Type) where
 def Zc.P (Z : Zc F) (i : Fin Z.n) (a : F) : F := ∑ c, Z.Cz i c * a ^ (c : ℕ)
 
 /-- `Σ_k β^(k+1) · v k`. -/
-def batch {w : ℕ} (v : Fin w → F) (b : F) : F := ∑ k, v k * b ^ ((k : ℕ) + 1)
+def openBatch {w : ℕ} (v : Fin w → F) (b : F) : F := ∑ k, v k * b ^ ((k : ℕ) + 1)
 
 /-- The claimed sum computed from the GKR openings. -/
-def Zc.claim (Z : Zc F) (b l : F) : F := ∑ i : Fin Z.n, l ^ (i : ℕ) * batch (Z.o i) b
+def Zc.claim (Z : Zc F) (b l : F) : F := ∑ i : Fin Z.n, l ^ (i : ℕ) * openBatch (Z.o i) b
 
 /-- The true sum. -/
-def Zc.truth (Z : Zc F) (a b l : F) : F := ∑ i : Fin Z.n, l ^ (i : ℕ) * (Z.P i a + batch (Z.Vz i) b)
+def Zc.truth (Z : Zc F) (a b l : F) : F := ∑ i : Fin Z.n, l ^ (i : ℕ) * (Z.P i a + openBatch (Z.Vz i) b)
 
 def Zc.skipSum (Z : Zc F) (p : F[X]) : F := ∑ i ∈ range 16, p.eval (Z.ω ^ i)
 
@@ -93,7 +93,7 @@ noncomputable def zcStep (Z : Zc F) : ℕ → ZSt F → List F → F → Option 
 def zcWrong (Z : Zc F) : ZSt F → Prop
   | .alpha => ∃ i, (∃ c, Z.Cz i c ≠ 0) ∨ ∃ k, Z.Vz i k ≠ Z.o i k
   | .beta a => ∃ i, Z.P i a ≠ 0 ∨ ∃ k, Z.Vz i k ≠ Z.o i k
-  | .lam a b => ∃ i, Z.P i a + batch (Z.Vz i) b - batch (Z.o i) b ≠ 0
+  | .lam a b => ∃ i, Z.P i a + openBatch (Z.Vz i) b - openBatch (Z.o i) b ≠ 0
   | .skip a b l => Z.claim b l ≠ Z.truth a b l
   | .sc a b l r0 c j w => c ≠ psum Z.M (Z.Ψ a b l r0) j w
 
@@ -197,17 +197,17 @@ theorem zc_round (Z : Zc F)
     have e := hx i
     rw [Fin.sum_univ_succ]
     simp only [f, Fin.cons_zero, Fin.cons_succ, Fin.val_zero, pow_zero, mul_one, Fin.val_succ]
-    rw [← e, batch, batch, add_sub_assoc, ← sum_sub_distrib]
+    rw [← e, openBatch, openBatch, add_sub_assoc, ← sum_sub_distrib]
     congr 1
     exact sum_congr rfl fun k _ => by ring
   | lam a b =>
     simp only [zcIndex] at h; subst h
     obtain ⟨i, hi⟩ := wrong
     refine (card_le_card fun x hx => ?_).trans (coeff_card
-      (fun i => Z.P i a + batch (Z.Vz i) b - batch (Z.o i) b) ⟨i, hi⟩)
+      (fun i => Z.P i a + openBatch (Z.Vz i) b - openBatch (Z.o i) b) ⟨i, hi⟩)
     simp only [mem_filter, mem_univ, true_and, zcStep, Option.some.injEq, exists_eq_left',
       zcWrong, not_not] at hx ⊢
-    have : ∑ i : Fin Z.n, (Z.P i a + batch (Z.Vz i) b - batch (Z.o i) b) * x ^ (i : ℕ) =
+    have : ∑ i : Fin Z.n, (Z.P i a + openBatch (Z.Vz i) b - openBatch (Z.o i) b) * x ^ (i : ℕ) =
         Z.truth a b x - Z.claim b x := by
       rw [Zc.claim, Zc.truth, ← sum_sub_distrib]
       exact sum_congr rfl fun i _ => by ring
@@ -301,7 +301,7 @@ theorem zerocheck_count (Z : Zc F)
 /-- The protocol that samples a point coordinate by coordinate; used to count points. -/
 def pointProto (m : ℕ) (f : (ℕ → Bool) → F) : Protocol F (ℕ × (ℕ → F)) Unit where
   step := fun _ st _ x => some (st.1 + 1, Function.update st.2 st.1 x)
-  wrong := fun st => ∃ y : Fin m → Bool, mle m f (mix st.1 st.2 y) ≠ mle m (fun _ => 0) (mix st.1 st.2 y)
+  wrong := fun st => ∃ y : Fin m → Bool, cubeExt m f (mix st.1 st.2 y) ≠ cubeExt m (fun _ => 0) (mix st.1 st.2 y)
   inv := fun s st => st.1 = s
 
 omit [Fintype F] [DecidableEq F] in
@@ -325,12 +325,12 @@ open scoped Classical in
 /-- **The constraint extension at a random point.** A table of `m` variables with a nonzero entry
     has a zero multilinear extension at most at `m · |F| ^ (m - 1)` of the points. -/
 theorem constraint_point_count (m : ℕ) (f : (ℕ → Bool) → F) (y₀ : Fin m → Bool)
-    (ne : f (ext y₀) ≠ 0) : #{ζ : Fin m → F | mle m f (seq ζ) = 0} ≤ m * Fintype.card F ^ (m - 1) := by
+    (ne : f (ext y₀) ≠ 0) : #{ζ : Fin m → F | cubeExt m f (seq ζ) = 0} ≤ m * Fintype.card F ^ (m - 1) := by
   have h := rounds_count (pointProto m f) (fun _ => ()) (0, fun _ => 0) m (fun _ => 1)
-    (fun st => st.1 = m ∧ mle m f st.2 = 0)
+    (fun st => st.1 = m ∧ cubeExt m f st.2 = 0)
     ⟨y₀, by
       have : mix 0 (fun _ => (0 : F)) y₀ = emb y₀ := by funext i; simp [mix]
-      simp only [this, mle_emb]; simpa [mle, eqF_emb] using ne⟩
+      simp only [this, cubeExt_emb]; simpa [cubeExt, eqF_emb] using ne⟩
     rfl
     (fun s st _ x st' h e => by
       simp only [pointProto, Option.some.injEq] at e h; subst e; subst h; rfl)
@@ -348,14 +348,14 @@ theorem constraint_point_count (m : ℕ) (f : (ℕ → Bool) → F) (y₀ : Fin 
       simp only [pointProto] at h hy; subst h
       apply hy
       have c : ∀ i < j, mix j v y i = v i := fun i hi => by simp [mix, hi]
-      rw [mle_congr _ c, mle_congr _ c, hz]
-      simp [mle])
+      rw [cubeExt_congr _ c, cubeExt_congr _ c, hz]
+      simp [cubeExt])
   calc _ ≤ #{r : Fin m → F | ∃ st, (pointProto m f).run (fun _ => ()) (0, fun _ => 0) (seq r) m =
-        some st ∧ st.1 = m ∧ mle m f st.2 = 0} := card_le_card fun ζ hζ => by
+        some st ∧ st.1 = m ∧ cubeExt m f st.2 = 0} := card_le_card fun ζ hζ => by
           simp only [mem_filter, mem_univ, true_and] at hζ ⊢
           refine ⟨_, pointProto_run m f (seq ζ) m, rfl, ?_⟩
           rw [← hζ]
-          exact mle_congr _ fun i hi => by simp [hi]
+          exact cubeExt_congr _ fun i hi => by simp [hi]
     _ ≤ (∑ s ∈ range m, 1) * Fintype.card F ^ (m - 1) := by convert h
     _ = _ := by rw [sum_const, card_range, smul_eq_mul, mul_one]
 

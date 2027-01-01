@@ -6,7 +6,7 @@ public import Composition.Ziren.Soundness.Rounds
 # Multilinear extensions and sum-check rounds
 
 Points are sequences `ℕ → F` and tables are functions of Boolean sequences. A table of `m`
-variables reads the first `m` coordinates. `mle m f z` is its multilinear extension at `z`.
+variables reads the first `m` coordinates. `cubeExt m f z` is its multilinear extension at `z`.
 
 `psum m G j w` is the sum of `G` over the Boolean points whose first `j` coordinates are those of
 `w`. A sum-check round binds coordinate `j`: the two halves of `psum m G j w` are
@@ -33,7 +33,7 @@ def emb {m : ℕ} (y : Fin m → Bool) : ℕ → F := fun i => if h : i < m then
 /-- A Boolean point of `m` coordinates as a sequence, false past `m`. -/
 def ext {m : ℕ} (y : Fin m → Bool) : ℕ → Bool := fun i => if h : i < m then y ⟨i, h⟩ else false
 
-def mle (m : ℕ) (f : (ℕ → Bool) → F) (z : ℕ → F) : F :=
+def cubeExt (m : ℕ) (f : (ℕ → Bool) → F) (z : ℕ → F) : F :=
   ∑ y : Fin m → Bool, eqF m (emb y) z * f (ext y)
 
 /-- Prepend a coordinate. -/
@@ -59,12 +59,12 @@ theorem eqF_emb (m : ℕ) (y y' : Fin m → Bool) :
   simp only [eqF, h, prod_boole, funext_iff]
   simp
 
-theorem mle_emb (m : ℕ) (f : (ℕ → Bool) → F) (y : Fin m → Bool) : mle m f (emb y) = f (ext y) := by
-  simp [mle, eqF_emb]
+theorem cubeExt_emb (m : ℕ) (f : (ℕ → Bool) → F) (y : Fin m → Bool) : cubeExt m f (emb y) = f (ext y) := by
+  simp [cubeExt, eqF_emb]
 
-theorem mle_congr {m : ℕ} (f : (ℕ → Bool) → F) {z z' : ℕ → F} (h : ∀ i < m, z i = z' i) :
-    mle m f z = mle m f z' := by
-  simp only [mle]; congr 1; funext y; rw [eqF_congr h]
+theorem cubeExt_congr {m : ℕ} (f : (ℕ → Bool) → F) {z z' : ℕ → F} (h : ∀ i < m, z i = z' i) :
+    cubeExt m f z = cubeExt m f z' := by
+  simp only [cubeExt]; congr 1; funext y; rw [eqF_congr h]
 
 /-- The equality polynomial is affine in each coordinate of its second point. -/
 theorem eqF_update {m j : ℕ} (hj : j < m) (a b : ℕ → F) (t : F) :
@@ -82,10 +82,10 @@ theorem eqF_update {m j : ℕ} (hj : j < m) (a b : ℕ → F) (t : F) :
   rw [key, key, key]; ring
 
 /-- A multilinear extension is affine in each coordinate. -/
-theorem mle_update {m j : ℕ} (hj : j < m) (f : (ℕ → Bool) → F) (z : ℕ → F) (t : F) :
-    mle m f (Function.update z j t) =
-      (1 - t) * mle m f (Function.update z j 0) + t * mle m f (Function.update z j 1) := by
-  rw [mle, mle, mle, mul_sum, mul_sum, ← sum_add_distrib]
+theorem cubeExt_update {m j : ℕ} (hj : j < m) (f : (ℕ → Bool) → F) (z : ℕ → F) (t : F) :
+    cubeExt m f (Function.update z j t) =
+      (1 - t) * cubeExt m f (Function.update z j 0) + t * cubeExt m f (Function.update z j 1) := by
+  rw [cubeExt, cubeExt, cubeExt, mul_sum, mul_sum, ← sum_add_distrib]
   refine sum_congr rfl fun y _ => ?_
   rw [eqF_update hj]; ring
 
@@ -125,10 +125,10 @@ theorem sum_cons {M : Type} [AddCommMonoid M] {m : ℕ} (f : (Fin (m + 1) → Bo
   rfl
 
 /-- Prepending a coordinate splits the extension into the two halves of the table. -/
-theorem mle_cons (m : ℕ) (f : (ℕ → Bool) → F) (t : F) (z : ℕ → F) :
-    mle (m + 1) f (ncons t z) =
-      (1 - t) * mle m (fun y => f (ncons false y)) z + t * mle m (fun y => f (ncons true y)) z := by
-  rw [mle, sum_cons, mle, mle, mul_sum, mul_sum]
+theorem cubeExt_cons (m : ℕ) (f : (ℕ → Bool) → F) (t : F) (z : ℕ → F) :
+    cubeExt (m + 1) f (ncons t z) =
+      (1 - t) * cubeExt m (fun y => f (ncons false y)) z + t * cubeExt m (fun y => f (ncons true y)) z := by
+  rw [cubeExt, sum_cons, cubeExt, cubeExt, mul_sum, mul_sum]
   congr 1 <;> refine sum_congr rfl fun y _ => ?_ <;>
     rw [eqF_cons, ext_cons] <;> simp [bit] <;> ring
 
