@@ -158,3 +158,34 @@ def resolve(project, components, revision, report=None):
     return dict(project=project, revision=revision, sources=expected, evidence=results,
                 reported_revision=report["revision"] if report else None,
                 reported_sources=report["sources"] if report else None)
+
+
+def bundle(data):
+    """Validate a self-contained snapshot without consulting Git or any project."""
+    fields(data, "schema_version revision repository projects components")
+    version(data)
+    string(data["revision"], SHA)
+    string(data["repository"], REPO)
+    require(isinstance(data["projects"], dict), "Missing projects")
+    projects, components = index(row["project"] for row in data["projects"].values())
+    require(components == data["components"], "Component index disagrees with manifests")
+    for key, row in data["projects"].items():
+        fields(row, "project revision sources evidence reported_revision reported_sources")
+        project = row["project"]
+        require(project["id"] == key, "Incorrect project ID")
+        require(row["revision"] == data["revision"], "Inconsistent snapshot revision")
+        require(row["sources"] == pins(project, components), "Component revisions differ")
+        require(set(project["capabilities"]) == row["evidence"].keys(), "Missing capability status")
+        validate(dict(schema_version=VERSION, project=key, revision=row["revision"],
+                      sources=row["sources"], evidence=row["evidence"]))
+        if row["reported_revision"] is None:
+            require(row["reported_sources"] is None and
+                    all(v["status"] == "unverified" for v in row["evidence"].values()),
+                    "Unexpected results without report identity")
+        else:
+            validate(dict(schema_version=VERSION, project=key, revision=row["reported_revision"],
+                          sources=row["reported_sources"], evidence={}))
+            if row["reported_revision"] != row["revision"] or row["reported_sources"] != row["sources"]:
+                require(all(v["status"] in {"unverified", "stale"} for v in row["evidence"].values()),
+                        "Out-of-date evidence must not be displayed")
+    return data

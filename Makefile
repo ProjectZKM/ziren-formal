@@ -189,7 +189,7 @@ check-contracts:
 	lake env python3 Projects/BitVML2Contracts/check.py
 
 .PHONY: dashboard check-dashboard
-dashboard:
+dashboard: reports
 	python3 tools/dashboard/build.py
 
 check-dashboard:
