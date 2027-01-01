@@ -108,16 +108,18 @@ fn collect(
     let log = File::create_new(stage.join("extract.log"))?;
     fs::create_dir(stage.join("empty"))?;
     patch(&repo)?;
-    let repo = if env::var("ZF_PICUS_PROFILE").as_deref() == Ok("trace") {
-        // The key only selects a path. Compare every file before running Cargo.
-        use std::hash::{DefaultHasher, Hash, Hasher};
-        let mut key = DefaultHasher::new();
-        include_bytes!("columns.patch").hash(&mut key);
-        include_bytes!("trace_rows.rs").hash(&mut key);
-        let dir = target.join(format!("inputs-{rev}-{:016x}", key.finish()));
-        staged::checked(&repo, &dir)?
+    let (repo, target) = if env::var("ZF_PICUS_PROFILE").as_deref() == Ok("trace") {
+        staged::prepare(
+            &repo,
+            target,
+            &[
+                include_bytes!("collect.rs"),
+                include_bytes!("columns.patch"),
+                include_bytes!("trace_rows.rs"),
+            ],
+        )?
     } else {
-        repo
+        (repo, target.to_owned())
     };
     let path = |name| {
         stage
@@ -152,7 +154,7 @@ fn collect(
     for chip in chips {
         args.extend(["--row-chip", chip.as_str()]);
     }
-    invoke(&repo, target, &stage, &log, &args)?;
+    invoke(&repo, &target, &stage, &log, &args)?;
     if !chips.is_empty() && fs::read_to_string(stage.join("pending/selected"))? != chips.join("\n")
     {
         return Err("row selection mismatch".into());
