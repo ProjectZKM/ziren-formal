@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from audit import audit
 from codec import validate
 from meaning import PROFILES, INTERFACES, prove, compile_module
 from render import ROOT, read, require, statement
@@ -140,6 +141,10 @@ def revision():
 
 
 def report():
+    sys.path.insert(0, str(ROOT))
+    from tools.reports import claim_evidence, properties
+    catalog = properties.load(ROOT)
+    claims = claim_evidence.verify(catalog, audit)
     manifest, inputs, checks, jobs = collect(WORK)
     validate(checks)
     with TemporaryDirectory() as tmp:
@@ -160,7 +165,11 @@ def report():
     sources.update(str(p.relative_to(ROOT)) for p in (ROOT/"registry").rglob("*.json"))
     sources.update(["claims.toml", "Lib/SmtEval.lean", "Lib/SmtCodec.lean",
                     "Lib/Transition.lean", "Lib/TransitionSMT.lean"])
-    return dict(schema_version=1, status="passed", revision=revision(), entries=manifest,
+    require(catalog == properties.load(ROOT), "catalog inputs changed during verification")
+    for prop in catalog.values():
+        sources.update(prop["hashes"])
+    return dict(schema_version=1, status="passed", revision=revision(), entries=manifest, claims=claims,
+                properties={k: p["fingerprint"] for k, p in catalog.items()},
                 sources={name: digest(ROOT/name) for name in sorted(sources)})
 
 
