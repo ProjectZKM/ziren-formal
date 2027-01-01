@@ -1,0 +1,1165 @@
+{
+  "inputs": {
+    "depth": 8,
+    "encoding": "file-bytes",
+    "regions_sha256": "21cdd6aff17ea8cbda38c65449c449155adeaccb859b07e6b0096fc58dd63608",
+    "spec_sha256": "64b0cc607e7e9dfa69baa8da244653f989f5faa3468e2e803c755ea1b6907871"
+  },
+  "regions": [
+    {
+      "conflicts": [],
+      "entry": "postPeginRequest",
+      "evidence": "../Regions/regions.json#/programs/0/regions/0/sample",
+      "facts": {
+        "peginUnused": false
+      },
+      "index": 0,
+      "matches": [
+        "request-rejected"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/0/regions/0",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "postPeginRequest",
+      "evidence": "../Regions/regions.json#/programs/0/regions/1/sample",
+      "facts": {
+        "peginUnused": true
+      },
+      "index": 1,
+      "matches": [
+        "open-request"
+      ],
+      "observed": {
+        "commit": true,
+        "writes": [
+          "request"
+        ]
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/0/regions/1",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "answerPeginRequest",
+      "evidence": "../Regions/regions.json#/programs/1/regions/0/sample",
+      "facts": {
+        "peginPending": false
+      },
+      "index": 0,
+      "matches": [
+        "answer-requires-pending-request"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/1/regions/0",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "answerPeginRequest",
+      "evidence": "../Regions/regions.json#/programs/1/regions/1/sample",
+      "facts": {
+        "peginPending": true
+      },
+      "index": 1,
+      "matches": [
+        "answer-pending-request"
+      ],
+      "observed": {
+        "commit": true,
+        "writes": []
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/1/regions/1",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "postPeginData",
+      "evidence": "../Regions/regions.json#/programs/2/regions/0/sample",
+      "facts": {
+        "peginPending": false
+      },
+      "index": 0,
+      "matches": [
+        "reject-unrequested-deposit"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/2/regions/0",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "postPeginData",
+      "evidence": "../Regions/regions.json#/programs/2/regions/1/sample",
+      "facts": {
+        "instanceMatches": false,
+        "peginPending": true
+      },
+      "index": 1,
+      "matches": [
+        "reject-wrong-instance"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/2/regions/1",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "postPeginData",
+      "evidence": "../Regions/regions.json#/programs/2/regions/2/sample",
+      "facts": {
+        "inclusionAccepted": false,
+        "instanceMatches": true,
+        "peginPending": true
+      },
+      "index": 2,
+      "matches": [
+        "require-deposit-inclusion"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/2/regions/2",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "postPeginData",
+      "evidence": "../Regions/regions.json#/programs/2/regions/3/sample",
+      "facts": {
+        "inclusionAccepted": true,
+        "instanceMatches": true,
+        "peginPending": true
+      },
+      "index": 3,
+      "matches": [
+        "mint-deposit-and-fee"
+      ],
+      "observed": {
+        "commit": true,
+        "writes": [
+          "enable",
+          "bindPegin",
+          "mint",
+          "mint"
+        ]
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/2/regions/3",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "postGraphData",
+      "evidence": "../Regions/regions.json#/programs/3/regions/0/sample",
+      "facts": {
+        "graphUnposted": false
+      },
+      "index": 0,
+      "matches": [
+        "preserve-posted-graph"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/3/regions/0",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "postGraphData",
+      "evidence": "../Regions/regions.json#/programs/3/regions/1/sample",
+      "facts": {
+        "graphUnposted": true,
+        "submittedPeginMatches": false
+      },
+      "index": 1,
+      "matches": [
+        "reject-unrelated-graph"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/3/regions/1",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "postGraphData",
+      "evidence": "../Regions/regions.json#/programs/3/regions/2/sample",
+      "facts": {
+        "graphUnposted": true,
+        "submittedPeginMatches": true
+      },
+      "index": 2,
+      "matches": [
+        "publish-graph"
+      ],
+      "observed": {
+        "commit": true,
+        "writes": [
+          "publish",
+          "setInstance"
+        ]
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/3/regions/2",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "initWithdraw",
+      "evidence": "../Regions/regions.json#/programs/4/regions/0/sample",
+      "facts": {
+        "peginWithdrawable": false,
+        "withdrawalUnused": true
+      },
+      "index": 0,
+      "matches": [
+        "require-withdrawable-pegin"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/4/regions/0",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "initWithdraw",
+      "evidence": "../Regions/regions.json#/programs/4/regions/1/sample",
+      "facts": {
+        "peginWithdrawable": true,
+        "postedForPegin": false,
+        "withdrawalUnused": true
+      },
+      "index": 1,
+      "matches": [
+        "require-graph-before-lock"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/4/regions/1",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "initWithdraw",
+      "evidence": "../Regions/regions.json#/programs/4/regions/2/sample",
+      "facts": {
+        "matchesPegin": false,
+        "peginWithdrawable": true,
+        "postedForPegin": true,
+        "withdrawalUnused": true
+      },
+      "index": 2,
+      "matches": [
+        "require-matching-pegin"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/4/regions/2",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "initWithdraw",
+      "evidence": "../Regions/regions.json#/programs/4/regions/3/sample",
+      "facts": {
+        "matchesPegin": true,
+        "peginWithdrawable": true,
+        "postedForPegin": true,
+        "withdrawalUnused": true
+      },
+      "index": 3,
+      "matches": [
+        "start-withdrawal"
+      ],
+      "observed": {
+        "commit": true,
+        "writes": [
+          "lock",
+          "escrow",
+          "bindWithdrawal",
+          "initialize",
+          "setInstance"
+        ]
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/4/regions/3",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "initWithdraw",
+      "evidence": "../Regions/regions.json#/programs/4/regions/4/sample",
+      "facts": {
+        "peginWithdrawable": false,
+        "withdrawalCanceled": true,
+        "withdrawalUnused": false
+      },
+      "index": 4,
+      "matches": [
+        "require-withdrawable-pegin"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/4/regions/4",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "initWithdraw",
+      "evidence": "Composition.BitVM.Regions.reachable_region",
+      "facts": {
+        "peginWithdrawable": true,
+        "postedForPegin": false,
+        "withdrawalCanceled": true,
+        "withdrawalUnused": false
+      },
+      "index": 5,
+      "matches": [
+        "require-graph-before-lock"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "infeasible",
+      "source": "../Regions/regions.json#/programs/4/regions/5",
+      "status": "infeasible",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "initWithdraw",
+      "evidence": "../Regions/regions.json#/programs/4/regions/6/sample",
+      "facts": {
+        "matchesPegin": false,
+        "peginWithdrawable": true,
+        "postedForPegin": true,
+        "withdrawalCanceled": true,
+        "withdrawalUnused": false
+      },
+      "index": 6,
+      "matches": [
+        "require-matching-pegin"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/4/regions/6",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "initWithdraw",
+      "evidence": "../Regions/regions.json#/programs/4/regions/7/sample",
+      "facts": {
+        "matchesPegin": true,
+        "peginWithdrawable": true,
+        "postedForPegin": true,
+        "withdrawalCanceled": true,
+        "withdrawalUnused": false
+      },
+      "index": 7,
+      "matches": [
+        "reopen-canceled-withdrawal"
+      ],
+      "observed": {
+        "commit": true,
+        "writes": [
+          "lock",
+          "escrow",
+          "bindWithdrawal",
+          "initialize",
+          "setInstance"
+        ]
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/4/regions/7",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "initWithdraw",
+      "evidence": "../Regions/regions.json#/programs/4/regions/8/sample",
+      "facts": {
+        "withdrawalCanceled": false,
+        "withdrawalUnused": false
+      },
+      "index": 8,
+      "matches": [
+        "reject-ineligible-withdrawal"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/4/regions/8",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "committeeCancelWithdraw",
+      "evidence": "../Regions/regions.json#/programs/5/regions/0/sample",
+      "facts": {
+        "withdrawalInitialized": true
+      },
+      "index": 0,
+      "matches": [
+        "cancel-and-refund"
+      ],
+      "observed": {
+        "commit": true,
+        "writes": [
+          "cancel",
+          "refund",
+          "unlockStored"
+        ]
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/5/regions/0",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "committeeCancelWithdraw",
+      "evidence": "../Regions/regions.json#/programs/5/regions/1/sample",
+      "facts": {
+        "withdrawalInitialized": false
+      },
+      "index": 1,
+      "matches": [
+        "reject-cancellation"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/5/regions/1",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "proceedWithdraw",
+      "evidence": "Composition.BitVM.Regions.reachable_region",
+      "facts": {
+        "postedForWithdrawal": false,
+        "withdrawalInitialized": true
+      },
+      "index": 0,
+      "matches": [
+        "reject-unposted-withdrawal"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "infeasible",
+      "source": "../Regions/regions.json#/programs/6/regions/0",
+      "status": "infeasible",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "proceedWithdraw",
+      "evidence": "Composition.BitVM.Regions.reachable_region",
+      "facts": {
+        "matchesWithdrawal": false,
+        "postedForWithdrawal": true,
+        "withdrawalInitialized": true
+      },
+      "index": 1,
+      "matches": [
+        "reject-mismatched-withdrawal"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "infeasible",
+      "source": "../Regions/regions.json#/programs/6/regions/1",
+      "status": "infeasible",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "proceedWithdraw",
+      "evidence": "../Regions/regions.json#/programs/6/regions/2/sample",
+      "facts": {
+        "kickoffMatches": false,
+        "matchesWithdrawal": true,
+        "postedForWithdrawal": true,
+        "withdrawalInitialized": true
+      },
+      "index": 2,
+      "matches": [
+        "require-posted-kickoff"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/6/regions/2",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "proceedWithdraw",
+      "evidence": "../Regions/regions.json#/programs/6/regions/3/sample",
+      "facts": {
+        "inclusionAccepted": false,
+        "kickoffMatches": true,
+        "matchesWithdrawal": true,
+        "postedForWithdrawal": true,
+        "withdrawalInitialized": true
+      },
+      "index": 3,
+      "matches": [
+        "require-kickoff-inclusion"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/6/regions/3",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "proceedWithdraw",
+      "evidence": "../Regions/regions.json#/programs/6/regions/4/sample",
+      "facts": {
+        "inclusionAccepted": true,
+        "kickoffMatches": true,
+        "matchesWithdrawal": true,
+        "postedForWithdrawal": true,
+        "withdrawalInitialized": true
+      },
+      "index": 4,
+      "matches": [
+        "proceed-and-burn"
+      ],
+      "observed": {
+        "commit": true,
+        "writes": [
+          "process",
+          "burn"
+        ]
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/6/regions/4",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "proceedWithdraw",
+      "evidence": "../Regions/regions.json#/programs/6/regions/5/sample",
+      "facts": {
+        "withdrawalInitialized": false
+      },
+      "index": 5,
+      "matches": [
+        "require-initialized-withdrawal"
+      ],
+      "observed": {
+        "commit": false,
+        "writes": []
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/6/regions/5",
+      "status": "covered",
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "unlockOperatorStake",
+      "evidence": "../Regions/regions.json#/programs/7/regions/0/sample",
+      "facts": {},
+      "index": 0,
+      "matches": [
+        "unlock-has-no-projected-effect"
+      ],
+      "observed": {
+        "commit": true,
+        "writes": []
+      },
+      "reachability": "witness",
+      "source": "../Regions/regions.json#/programs/7/regions/0",
+      "status": "covered",
+      "violations": []
+    }
+  ],
+  "scenarios": [
+    {
+      "conflicts": [],
+      "entry": "postPeginRequest",
+      "given": {
+        "peginUnused": false
+      },
+      "id": "request-rejected",
+      "indices": [
+        0
+      ],
+      "status": "covered",
+      "then": {
+        "commit": false,
+        "writes": []
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "postPeginRequest",
+      "given": {
+        "peginUnused": true
+      },
+      "id": "open-request",
+      "indices": [
+        1
+      ],
+      "status": "covered",
+      "then": {
+        "commit": true,
+        "writes": [
+          "request"
+        ]
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "answerPeginRequest",
+      "given": {
+        "peginPending": false
+      },
+      "id": "answer-requires-pending-request",
+      "indices": [
+        0
+      ],
+      "status": "covered",
+      "then": {
+        "commit": false,
+        "writes": []
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "answerPeginRequest",
+      "given": {
+        "peginPending": true
+      },
+      "id": "answer-pending-request",
+      "indices": [
+        1
+      ],
+      "status": "covered",
+      "then": {
+        "commit": true,
+        "writes": []
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "postPeginData",
+      "given": {
+        "peginPending": false
+      },
+      "id": "reject-unrequested-deposit",
+      "indices": [
+        0
+      ],
+      "status": "covered",
+      "then": {
+        "commit": false,
+        "writes": []
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "postPeginData",
+      "given": {
+        "instanceMatches": false,
+        "peginPending": true
+      },
+      "id": "reject-wrong-instance",
+      "indices": [
+        1
+      ],
+      "status": "covered",
+      "then": {
+        "commit": false,
+        "writes": []
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "postPeginData",
+      "given": {
+        "inclusionAccepted": false,
+        "instanceMatches": true
+      },
+      "id": "require-deposit-inclusion",
+      "indices": [
+        2
+      ],
+      "status": "covered",
+      "then": {
+        "commit": false,
+        "writes": []
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "postPeginData",
+      "given": {
+        "inclusionAccepted": true,
+        "instanceMatches": true,
+        "peginPending": true
+      },
+      "id": "mint-deposit-and-fee",
+      "indices": [
+        3
+      ],
+      "status": "covered",
+      "then": {
+        "commit": true,
+        "writes": [
+          "enable",
+          "bindPegin",
+          "mint",
+          "mint"
+        ]
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "postGraphData",
+      "given": {
+        "graphUnposted": false
+      },
+      "id": "preserve-posted-graph",
+      "indices": [
+        0
+      ],
+      "status": "covered",
+      "then": {
+        "commit": false,
+        "writes": []
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "postGraphData",
+      "given": {
+        "graphUnposted": true,
+        "submittedPeginMatches": false
+      },
+      "id": "reject-unrelated-graph",
+      "indices": [
+        1
+      ],
+      "status": "covered",
+      "then": {
+        "commit": false,
+        "writes": []
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "postGraphData",
+      "given": {
+        "graphUnposted": true,
+        "submittedPeginMatches": true
+      },
+      "id": "publish-graph",
+      "indices": [
+        2
+      ],
+      "status": "covered",
+      "then": {
+        "commit": true,
+        "writes": [
+          "publish",
+          "setInstance"
+        ]
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "initWithdraw",
+      "given": {
+        "withdrawalCanceled": false,
+        "withdrawalUnused": false
+      },
+      "id": "reject-ineligible-withdrawal",
+      "indices": [
+        8
+      ],
+      "status": "covered",
+      "then": {
+        "commit": false,
+        "writes": []
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "initWithdraw",
+      "given": {
+        "peginWithdrawable": false
+      },
+      "id": "require-withdrawable-pegin",
+      "indices": [
+        0,
+        4
+      ],
+      "status": "covered",
+      "then": {
+        "commit": false,
+        "writes": []
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "initWithdraw",
+      "given": {
+        "peginWithdrawable": true,
+        "postedForPegin": false
+      },
+      "id": "require-graph-before-lock",
+      "indices": [
+        1,
+        5
+      ],
+      "status": "covered",
+      "then": {
+        "commit": false,
+        "writes": []
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "initWithdraw",
+      "given": {
+        "matchesPegin": false,
+        "postedForPegin": true
+      },
+      "id": "require-matching-pegin",
+      "indices": [
+        2,
+        6
+      ],
+      "status": "covered",
+      "then": {
+        "commit": false,
+        "writes": []
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "initWithdraw",
+      "given": {
+        "matchesPegin": true,
+        "peginWithdrawable": true,
+        "withdrawalUnused": true
+      },
+      "id": "start-withdrawal",
+      "indices": [
+        3
+      ],
+      "status": "covered",
+      "then": {
+        "commit": true,
+        "writes": [
+          "lock",
+          "escrow",
+          "bindWithdrawal",
+          "initialize",
+          "setInstance"
+        ]
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "initWithdraw",
+      "given": {
+        "matchesPegin": true,
+        "peginWithdrawable": true,
+        "withdrawalCanceled": true
+      },
+      "id": "reopen-canceled-withdrawal",
+      "indices": [
+        7
+      ],
+      "status": "covered",
+      "then": {
+        "commit": true,
+        "writes": [
+          "lock",
+          "escrow",
+          "bindWithdrawal",
+          "initialize",
+          "setInstance"
+        ]
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "committeeCancelWithdraw",
+      "given": {
+        "withdrawalInitialized": true
+      },
+      "id": "cancel-and-refund",
+      "indices": [
+        0
+      ],
+      "status": "covered",
+      "then": {
+        "commit": true,
+        "writes": [
+          "cancel",
+          "refund",
+          "unlockStored"
+        ]
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "committeeCancelWithdraw",
+      "given": {
+        "withdrawalInitialized": false
+      },
+      "id": "reject-cancellation",
+      "indices": [
+        1
+      ],
+      "status": "covered",
+      "then": {
+        "commit": false,
+        "writes": []
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "proceedWithdraw",
+      "given": {
+        "withdrawalInitialized": false
+      },
+      "id": "require-initialized-withdrawal",
+      "indices": [
+        5
+      ],
+      "status": "covered",
+      "then": {
+        "commit": false,
+        "writes": []
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "proceedWithdraw",
+      "given": {
+        "postedForWithdrawal": false,
+        "withdrawalInitialized": true
+      },
+      "id": "reject-unposted-withdrawal",
+      "indices": [
+        0
+      ],
+      "status": "unreachable",
+      "then": {
+        "commit": false,
+        "writes": []
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "proceedWithdraw",
+      "given": {
+        "matchesWithdrawal": false,
+        "postedForWithdrawal": true,
+        "withdrawalInitialized": true
+      },
+      "id": "reject-mismatched-withdrawal",
+      "indices": [
+        1
+      ],
+      "status": "unreachable",
+      "then": {
+        "commit": false,
+        "writes": []
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "proceedWithdraw",
+      "given": {
+        "kickoffMatches": false,
+        "matchesWithdrawal": true
+      },
+      "id": "require-posted-kickoff",
+      "indices": [
+        2
+      ],
+      "status": "covered",
+      "then": {
+        "commit": false,
+        "writes": []
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "proceedWithdraw",
+      "given": {
+        "inclusionAccepted": false,
+        "kickoffMatches": true
+      },
+      "id": "require-kickoff-inclusion",
+      "indices": [
+        3
+      ],
+      "status": "covered",
+      "then": {
+        "commit": false,
+        "writes": []
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "proceedWithdraw",
+      "given": {
+        "inclusionAccepted": true,
+        "kickoffMatches": true,
+        "matchesWithdrawal": true,
+        "withdrawalInitialized": true
+      },
+      "id": "proceed-and-burn",
+      "indices": [
+        4
+      ],
+      "status": "covered",
+      "then": {
+        "commit": true,
+        "writes": [
+          "process",
+          "burn"
+        ]
+      },
+      "violations": []
+    },
+    {
+      "conflicts": [],
+      "entry": "unlockOperatorStake",
+      "given": {},
+      "id": "unlock-has-no-projected-effect",
+      "indices": [
+        0
+      ],
+      "status": "covered",
+      "then": {
+        "commit": true,
+        "writes": []
+      },
+      "violations": []
+    }
+  ],
+  "schema_version": 1,
+  "summary": {
+    "conflict": 0,
+    "covered": 26,
+    "infeasible": 3,
+    "missing": 0,
+    "unknown": 0,
+    "violation": 0
+  }
+}

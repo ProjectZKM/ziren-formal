@@ -26,6 +26,7 @@ check-settlement: build
 	lake build +Claims.Settlement +Claims.HappySettlement +Claims.DisproveSettlement +Claims.Gateway
 	lake env python3 Composition/BitVM/check.py
 	lake env python3 Composition/BitVM/Regions/check.py
+	lake env python3 Composition/BitVM/Scenarios/check.py
 	lake env python3 Composition/BitVM/Happy/negative.py
 	lake env python3 Composition/BitVM/Machine/negative.py
 	lake env python3 Composition/BitVM/SemanticDiff/check.py
@@ -301,3 +302,8 @@ check-vm-tables: build
 check-gateway-regions:
 	lake build +Composition.BitVM.Regions.Samples
 	lake env python3 Composition/BitVM/Regions/check.py
+
+.PHONY: check-gateway-scenarios
+check-gateway-scenarios: check-gateway-regions
+	lake build +Composition.BitVM.Scenarios.Policy
+	lake env python3 Composition/BitVM/Scenarios/check.py
