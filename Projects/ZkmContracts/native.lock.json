@@ -1,0 +1,85 @@
+{
+  "version": "v2.1.0",
+  "verifiers": {
+    "groth16": {
+      "verifier_hash": "0x54ee6d7417992a4f754edbe1391a053b3eaad5911a3580bd7b8e824592de958f",
+      "vk_root": "0x00733860cb7108cda67a8bc36a4826da8d62fbc26f7a94d87ef8ed3237c3d39e"
+    },
+    "plonk": {
+      "verifier_hash": "0x81601ff96ffb34e049e837f2ff0eb6ad1f8d91a342e7b99850106b45093de036",
+      "vk_root": "0x00733860cb7108cda67a8bc36a4826da8d62fbc26f7a94d87ef8ed3237c3d39e"
+    }
+  },
+  "zkm": {
+    "repo": "ProjectZKM/zkm-contracts",
+    "rev": "a939b965ea4da3251685307c734cae123d19ccf7",
+    "archive_sha256": "38fa727e4bf6d87ace50d7a0c6bd536f7687d0650e9e4f5713af5d57d05bef6e",
+    "files": {
+      "contracts/src/IZKMVerifier.sol": "681b135bc7b76f6fb3922ca4e64416ca79fed884d7d7d6f34a31bd005a37a75c",
+      "contracts/src/v2.1.0/Groth16Verifier.sol": "109219172e624a757a3a7671827bb1b84730152ef8e6741c7441e55b32a6b118",
+      "contracts/src/v2.1.0/PlonkVerifier.sol": "4cad1b12ded42e1597d3995935d3e370169c576d4b8c78a2f6cf3feaaf19f8f1",
+      "contracts/src/v2.1.0/ZKMVerifierGroth16.sol": "2188ef2bda5e747163afac8ab9237bc05a1a055687a8dacee11c907c04b0c57f",
+      "contracts/src/v2.1.0/ZKMVerifierPlonk.sol": "2adb0271341641c3a6df08c8e617d93966a5f17587cd5c0ec030101143bef1f6",
+      "contracts/test/v2.1.0/ZKMVerifierGroth16.t.sol": "843b91af04cfd5c6dd60cbf90d540b8f36f7c6759b3f9dafa065ad89cafdbbf6",
+      "contracts/test/v2.1.0/ZKMVerifierPlonk.t.sol": "41204b5608d19fa83cfd55e5a3880d5647a7d61a7d0a0dc9f2ae91aa660ec114",
+      "contracts/test/v2.1.0/fixtures/groth16-fixture.json": "27402ac2c58c5091b635a2d94280595f1b6cde28d19c193a3ea6cbacb459aa0f",
+      "contracts/test/v2.1.0/fixtures/plonk-fixture.json": "9ff57fbf53e3d08a00215987bf3395d5a791a6b8157cbff842cae0a03e1d0267"
+    }
+  },
+  "metis": {
+    "repo": "ProjectZKM/ziren-metis",
+    "active": "f7505ad2109c46f8306a048e8575d0a0bb6b0260",
+    "revisions": {
+      "c81d3a277b15b63262e8b3759a43791074123791": {
+        "archive_sha256": "d427c13832de7fc3720a373d5881c222dae5792c1cb29afca8d5516ce4398152",
+        "gitlink": {
+          "mode": "160000",
+          "path": "contracts/lib/zkm-contracts",
+          "sha": "a939b965ea4da3251685307c734cae123d19ccf7",
+          "type": "commit"
+        }
+      },
+      "f7505ad2109c46f8306a048e8575d0a0bb6b0260": {
+        "archive_sha256": "668c000ca3396024c11d1044118b22966dabd9fb2c35ceb646c5829cecfaea56",
+        "gitlink": {
+          "mode": "160000",
+          "path": "contracts/lib/zkm-contracts",
+          "sha": "a939b965ea4da3251685307c734cae123d19ccf7",
+          "type": "commit"
+        }
+      }
+    },
+    "files": {
+      "contracts/metis-verifier/src/MetisZirenVerifier.sol": "e594aa3c850f5f0acc15fd0de412e95d7ed90c9a45152e06219cda8e7317693b",
+      "contracts/metis-verifier/src/MetisConfig.sol": "d874ac4b79fe15a0a1866be76ad51a8fc54535abd0db83962c2a611e5839876f",
+      "contracts/metis-verifier/test/HoodiFile.sol": "24d987b57ad92120f0e5073369ba344e7c71061a5ca10ccd80e40418c4673c58",
+      "contracts/metis-verifier/test/MetisZirenVerifier.t.sol": "94a97122ebf869785cb1b892bb460ef104aa3b56f5f85f131e54a86cca660ee4",
+      "contracts/metis-verifier/script/Deploy.s.sol": "bdc20678c6347d7a823fa06c17ae22a7b327021600533d71a2be0dcb8fed4103",
+      "contracts/metis-verifier/foundry.toml": "a31deee7e30c9b922939e1735120e64afef3baab55e647a2e80a5207e0e17fba",
+      "prover/tests/data/hoodi.json": "b7e78dc942c9450b192cb476f102ae93569f0bea3fe88c5122e3fbcea64da070",
+      "prover/tests/data/proof-config.json": "8fb53c9779292920579f7b6781145e4671eb42338151f40213fdae6f43b1b791"
+    }
+  },
+  "forge_commit": "1c57854462289b2e71ee7654cd6666217ed86ffd",
+  "forge_std": {
+    "repo": "foundry-rs/forge-std",
+    "rev": "60acb7aaadcce2d68e52986a0a66fe79f07d138f",
+    "archive_sha256": "6c93ddd696e03e2c53e32b7c61e07188316c4905008ccdee8e42a14a347a8437"
+  },
+  "solc": {
+    "zkm": {
+      "name": "solc-linux-amd64-v0.8.20+commit.a1b79de6",
+      "sha256": "0479d44fdf9c501c25337fdc540419f1593b884a87b47f023da4f1c700fda782"
+    },
+    "metis": {
+      "name": "solc-linux-amd64-v0.8.30+commit.73712a01",
+      "sha256": "f3e987dc6ecebd4bd350c48edcbc320b46cf9e3109bd3fc3d88f1acaf4c428f7"
+    }
+  },
+  "forge_std_gitlink": {
+    "mode": "160000",
+    "path": "contracts/lib/forge-std",
+    "sha": "60acb7aaadcce2d68e52986a0a66fe79f07d138f",
+    "type": "commit"
+  }
+}
