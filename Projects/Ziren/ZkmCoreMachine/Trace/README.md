@@ -262,3 +262,23 @@ It checks Cargo's actual freshness reports and executes the resulting binaries.
 Edits to source, patch bytes, generator input, the lockfile, a toolchain file
 and compiler flags must each select a new target. Restoring the original inputs
 must recover the original executable. This control does not run Ziren.
+
+### Full source invalidation controls
+
+For the two real builds, first run a clean successful capture with the same
+flags. Each control extracts a new authenticated checkout and changes only
+a Rust library in that disposable checkout. Expect a new target, a diagnostic
+from rustc for the exact marker, and no promoted output. A patch error,
+timeout or unrelated Cargo failure fails the control. A changed build can
+take as long as a cold compile. Keep the flags and project checkout fixed
+throughout the test.
+
+```sh
+t=Projects/Ziren/ZkmCoreMachine/Trace
+export CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 ZF_TRACE_LOOKUP=1
+python3 "$t/extractor/machine.py" --stable-source
+python3 "$t/extractor/test_rebuild.py" air
+lake env python3 "$t/native.py" --selected-rows --picus-profile trace \
+  --chip ShaCompress --chip Jump --chip MemoryBump --chip ShaExtend
+lake env python3 "$t/extractor/test_rebuild.py" picus
+```
