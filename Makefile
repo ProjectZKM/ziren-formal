@@ -491,12 +491,17 @@ check-shard-level: build
 .PHONY: check-hash-precompiles check-hash-precompiles-sample check-hash-precompiles-negative
 check: check-hash-precompiles
 check-hash-precompiles: build
+	python3 Projects/Ziren/ZkmCoreMachine/Hash/test_sample_cache.py
 	lake build +Claims.Hash
 	python3 Projects/Ziren/ZkmCoreMachine/Hash/check.py
 
 check-all: check-hash-precompiles-sample check-hash-precompiles-negative
 # The kernel evaluates the premises of the call theorems on a generated trace.
+ifneq ($(filter check-all check-hash-precompiles,$(MAKECMDGOALS)),)
+check-hash-precompiles-sample: check-hash-precompiles
+endif
 check-hash-precompiles-sample: build
+	python3 Projects/Ziren/ZkmCoreMachine/Hash/check.py --restore-sample
 	lake build +Projects.Ziren.ZkmCoreMachine.HashSample.Premises
 check-hash-precompiles-negative: build
 	python3 Projects/Ziren/ZkmCoreMachine/Hash/negative.py
