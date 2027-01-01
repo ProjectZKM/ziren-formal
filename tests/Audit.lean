@@ -268,3 +268,14 @@ import Claims
 #print axioms Formal.memory_initial
 #print axioms Formal.memory_boundary
 #print axioms Formal.memory_distinct
+#print axioms Formal.outer_emit_sound
+#print axioms Formal.outer_emit_samples
+#print axioms Formal.outer_public_inputs
+#print axioms Formal.outer_reduce
+#print axioms Formal.outer_field_arithmetic
+#print axioms Formal.outer_field_assertions
+#print axioms Formal.outer_canonical
+#print axioms Formal.outer_field_order_limbs
+#print axioms Formal.outer_pack_words_injective
+#print axioms Formal.outer_pack_bytes
+#print axioms Formal.outer_groth16_check

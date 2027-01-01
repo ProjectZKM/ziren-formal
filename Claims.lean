@@ -27,3 +27,4 @@ import Claims.Circuits
 import Claims.Lowering
 import Claims.Balance
 import Claims.Memory
+import Claims.WrapOuter
