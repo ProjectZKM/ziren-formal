@@ -22,7 +22,7 @@ name = "Claims"
 name = "Projects"
 # The VM checkers stage their own generated AIR and imports. Balance has no such input.
 globs = ["Projects.BitVMNode.+", "Projects.BitVML2Contracts.+", "Projects.ZkmFleet.+",
-         "Projects.Metis.ERC20.+",
+         "Projects.Metis.ERC20.+", "Projects.ZkmContracts.+",
          "Projects.BitcoinStarkVerifier.+", "Projects.Plonky3.+", "Projects.ZirenMetis.+",
          "Projects.Ziren.ZkmProver.+", "Projects.Ziren.ZkmRecursionCircuit.+",
          "Projects.Ziren.ZkmRecursionCore.+", "Projects.Ziren.ZkmRecursionGnark.+",
