@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "project": "hyperliquid",
+  "properties": [
+    {
+      "id": "hyperliquid-margin",
+      "label": "BTC tier cap, initial margin and maintenance deduction",
+      "profile": "Margin",
+      "component": "hyperliquid-btc",
+      "locations": {"hyperliquid-dex/hyperliquid-python-sdk": ["hyperliquid/info.py"]},
+      "model": [
+        "Projects/Hyperliquid/rules.json",
+        "Projects/Hyperliquid/Margin/btc.json",
+        "Projects/Hyperliquid/Margin/Model.lean",
+        "Projects/Hyperliquid/Rules/Model.lean",
+        "Projects/Hyperliquid/Rules/Emit.lean"
+      ],
+      "assumptions": [
+        "The SDK identifies API vocabulary. Rule references and metadata digests in rules.json identify the observed BTC tiers.",
+        "The notional scale and selected leverage are inputs. Engine admission and historical continuity remain external."
+      ],
+      "declaration": "Claims/HyperliquidMargin.lean",
+      "claims": ["Formal.hyperliquid_margin_opening", "Formal.hyperliquid_margin_tiers", "Formal.hyperliquid_margin_leverage"],
+      "audit": "Projects/Hyperliquid/Margin/check.py",
+      "command": "make check-hyperliquid-margin"
+    },
+    {
+      "id": "hyperliquid-funding",
+      "label": "Signed hourly BTC funding payment",
+      "profile": "Funding",
+      "component": "hyperliquid-btc",
+      "locations": {"hyperliquid-dex/hyperliquid-python-sdk": ["hyperliquid/info.py"]},
+      "model": [
+        "Projects/Hyperliquid/rules.json",
+        "Projects/Hyperliquid/Funding/Model.lean",
+        "Projects/Hyperliquid/Semantics/Model.lean",
+        "Projects/Hyperliquid/Semantics/Emit.lean"
+      ],
+      "assumptions": [
+        "The SDK identifies API vocabulary. The query starts with the signed gross product and assumes truncation toward zero.",
+        "Actual settlement oracle, historical weight and exchange rounding remain unconfirmed."
+      ],
+      "declaration": "Claims/HyperliquidFunding.lean",
+      "claims": ["Formal.hyperliquid_funding_direction", "Formal.hyperliquid_funding_rounding"],
+      "audit": "Projects/Hyperliquid/Funding/check.py",
+      "command": "make check-hyperliquid-funding"
+    },
+    {
+      "id": "hyperliquid-liquidation",
+      "label": "Isolated BTC liquidation and backstop eligibility",
+      "profile": "Liquidation",
+      "component": "hyperliquid-btc",
+      "locations": {"hyperliquid-dex/hyperliquid-python-sdk": ["hyperliquid/info.py"]},
+      "model": [
+        "Projects/Hyperliquid/rules.json",
+        "Projects/Hyperliquid/Margin/Model.lean",
+        "Projects/Hyperliquid/Liquidation/Model.lean",
+        "Projects/Hyperliquid/Rules/Model.lean",
+        "Projects/Hyperliquid/Rules/Emit.lean"
+      ],
+      "assumptions": [
+        "The SDK identifies API vocabulary. Equity and maintenance use the same mark and positive scale.",
+        "The unsuccessful order-book attempt is supplied. Eligibility does not establish execution."
+      ],
+      "declaration": "Claims/HyperliquidLiquidation.lean",
+      "claims": ["Formal.hyperliquid_isolated_liquidation", "Formal.hyperliquid_backstop"],
+      "audit": "Projects/Hyperliquid/Liquidation/check.py",
+      "command": "make check-hyperliquid-liquidation"
+    }
+  ]
+}

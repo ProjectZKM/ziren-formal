@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "project": "goat",
+  "properties": [
+    {
+      "id": "goat-settlement",
+      "label": "Gateway withdrawal transitions",
+      "profile": "Goat",
+      "component": "bitvm-l2",
+      "locations": {"GOATNetwork/bitvm-L2-contracts": ["src/Gateway.sol"]},
+      "model": [
+        "Composition/BitVM/Machine/Extraction.lean",
+        "Composition/BitVM/Machine/Domain.lean",
+        "Composition/BitVM/Execution/Model.lean",
+        "Composition/BitVM/Settlement/Schedules.lean",
+        "Composition/BitVM/Transitions/Run.lean",
+        "Composition/BitVM/Transitions/rules.json"
+      ],
+      "assumptions": [
+        "One posted graph, fixed balances and independent Init, Cancel and Proceed calls.",
+        "The finite table checks opening and step equivalence. The related Gateway claims have their own reachability premises.",
+        "Bitcoin inclusion, user receipt and production finality are outside the projection."
+      ],
+      "declaration": "Claims/Gateway.lean",
+      "claims": ["Formal.gateway_paid_once", "Formal.gateway_exclusive_lock"],
+      "audit": "tests/Audit.lean",
+      "command": "make check-goat-transitions"
+    },
+    {
+      "id": "goat-principal",
+      "aliases": ["goat.principal_conservation"],
+      "label": "GOAT principal conservation per withdrawal attempt",
+      "profile": null,
+      "component": "bitvm-settlement",
+      "locations": {
+        "GOATNetwork/bitvm-L2-contracts": ["src/Gateway.sol"],
+        "GOATNetwork/bitvm-node": ["crates/goat/src/transactions/take1.rs#L85-L106", "crates/goat/src/transactions/take2.rs#L80-L100"]
+      },
+      "model": [
+        "Composition/BitVM/Principal/Model.lean",
+        "Composition/BitVM/Principal/Gateway.lean",
+        "Composition/BitVM/Principal/Proofs.lean"
+      ],
+      "assumptions": [
+        "A matched account requires independent balances, authorized graph identity and complete committed effects.",
+        "Take pays the operator. A user payout needs separate evidence. Stake and rewards are separate flows."
+      ],
+      "declaration": "Claims/GoatPrincipal.lean",
+      "claims": ["Formal.goat_principal_balances", "Formal.goat_principal_attempt", "Formal.goat_principal_output", "Formal.goat_principal_authorized"],
+      "audit": "Composition/BitVM/Principal/check.py",
+      "command": "make check-goat-principal"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "project": "metis",
+  "properties": [
+    {
+      "id": "metis-settlement",
+      "label": "Metis ERC20 settlement transitions",
+      "profile": "Metis",
+      "component": "metis-erc20",
+      "locations": {
+        "metisl2/metis": ["spec/protocol/bridge.json", "contracts/test/FreshERC20Bridge.t.sol"],
+        "felicityin/metis": ["spec/protocol/bridge.json", "contracts/test/FreshERC20Bridge.t.sol"]
+      },
+      "model": [
+        "Projects/Metis/ERC20/stage.py",
+        "Projects/Metis/ERC20/Generated.lean",
+        "Projects/Metis/ERC20/Model.lean",
+        "Composition/Metis/ERC20/Accounting.lean",
+        "Composition/Metis/Settlement/Model.lean",
+        "Composition/Metis/Transitions/Emit.lean",
+        "Composition/Metis/Transitions/rules.json"
+      ],
+      "assumptions": [
+        "Both directions use a prepared standard ERC20 route and a successful send of 30 units.",
+        "Cancellation opens refund evidence immediately. External payments succeed. The finite query checks the table and the separate claim concerns observed histories."
+      ],
+      "declaration": "Claims/MetisERC20.lean",
+      "claims": ["Formal.metis_erc20_settlement"],
+      "audit": "Composition/Metis/ERC20/verify.py",
+      "command": "make check-metis-transitions"
+    },
+    {
+      "id": "metis-principal",
+      "aliases": ["metis.principal_conservation"],
+      "label": "Metis ERC20 principal and fees per committed prefix",
+      "profile": null,
+      "component": "metis-erc20",
+      "locations": {
+        "metisl2/metis": ["spec/protocol/bridge.json", "contracts/test/FreshERC20Bridge.t.sol"],
+        "felicityin/metis": ["spec/protocol/bridge.json", "contracts/test/FreshERC20Bridge.t.sol"]
+      },
+      "model": [
+        "Projects/Metis/ERC20/stage.py",
+        "Projects/Metis/ERC20/Model.lean",
+        "Composition/Metis/Principal/Model.lean",
+        "Composition/Metis/Principal/Proofs.lean"
+      ],
+      "assumptions": [
+        "One token pair has common units and complete ordered receipts with independent balance readings.",
+        "Transfer keys, opening balances, native fee schedule and direction-specific authentication are external inputs."
+      ],
+      "declaration": "Claims/MetisPrincipal.lean",
+      "claims": ["Formal.metis_principal_prefix", "Formal.metis_principal_complete"],
+      "audit": "Composition/Metis/Principal/check.py",
+      "command": "make check-metis-principal"
+    }
+  ]
+}
