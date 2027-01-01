@@ -71,6 +71,8 @@ generated modules and five reviewed models, and also fixes the Rust ranges of ea
 
 ### BitVM execution roadmap
 
+Use the [offline evidence CLI](tools/reports/EVIDENCE.md) to trace a property to its source, assumptions, Lean declarations and solver evidence. Run `./zf projects` or `./zf property goat.principal_conservation` from the repository root. Generate a fresh report with `make check-generated-evidence`. Properties without a complete audit remain unverified.
+
 The [project registry and report format](tools/reports/README.md) distinguish evidence inventories from test verdicts. Run `make dashboard` for the [offline dashboard](tools/dashboard/README.md) or render an existing bundle with `make dashboard REPORT=path/to/report.json`. The overview lists registered projects, shared components and missing or stale results. Project views expose source revisions, proof scope and available execution evidence.
 
 The [executable model](Composition/BitVM/Execution/README.md) combines Gateway and StakeManagement calls with atomic rollback. Independent workstreams use the same projected semantics.
