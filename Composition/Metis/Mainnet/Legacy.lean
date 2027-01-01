@@ -120,11 +120,13 @@ def linkBalances (d : Lock) (m : Relay) : Bool :=
   d.recordedBefore == m.tx.totalBefore && d.recordedAfter == m.tx.totalAfter &&
   m.tx.totalAfter == m.tx.totalBefore + a && m.tx.balanceAfter == m.tx.balanceBefore + a
 
-def withdrawal (w : Tx) : Bool :=
+def withdrawalPayload (w : Tx) : Bytes :=
+  call 0x6cebdc45 [1088, tether, usdt, w.sender, w.input.word 36, burned w, 224, 0]
+
+def withdrawalAtNonce (w : Tx) (nonce : Nat) : Bool :=
   let a := burned w
   let who := w.input.word (4 + 32)
-  let inner := call 0x6cebdc45 [1088, tether, usdt, w.sender, who, a, 224, 0]
-  let request := dynamic (words [l2, 160, 0x1a7d2, 0, 1]) inner
+  let request := dynamic (words [l2, 160, nonce, 0, 1]) (withdrawalPayload w)
   w.chain == 1088 && w.status == 1 && w.target == l2 && w.owner == w.sender && w.token == usdt &&
   w.input == call 0xa3a79548 [usdt, who, a, 0, 160, 0] &&
   w.logs == [
@@ -134,6 +136,9 @@ def withdrawal (w : Tx) : Bool :=
     ⟨l2, [0x73d170910aba9e6d50b102db522b1dbcd796216f5128b445aa2135272886497e,
       tether, usdt, w.sender], words [who, a, 96, 0]⟩] &&
   w.balanceBefore == w.balanceAfter + a && w.totalBefore == w.totalAfter + a
+
+/-- Keep the original burn-only evidence bound to its observed nonce. -/
+def withdrawal (w : Tx) : Bool := withdrawalAtNonce w 0x1a7d2
 
 theorem same_delta (d : Lock) (m : Relay) (checked : linkBalances d m = true) :
     d.tx.totalAfter + m.tx.totalBefore = d.tx.totalBefore + m.tx.totalAfter ∧
@@ -146,7 +151,7 @@ theorem same_delta (d : Lock) (m : Relay) (checked : linkBalances d m = true) :
 
 theorem burn_delta (w : Tx) (checked : withdrawal w = true) :
     w.balanceBefore = w.balanceAfter + burned w ∧ w.totalBefore = w.totalAfter + burned w := by
-  simp only [withdrawal, Bool.and_eq_true, beq_iff_eq] at checked
+  simp only [withdrawal, withdrawalAtNonce, Bool.and_eq_true, beq_iff_eq] at checked
   exact ⟨checked.1.2, checked.2⟩
 
 end Metis.Mainnet.Legacy

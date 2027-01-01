@@ -32,7 +32,31 @@ intent and any offsetting flows between samples remain unknown.
 
 ## Metis to Ethereum
 
-The [USDT withdrawal](../evidence/burn.json) burned 3098420557 units.
+### Confirmed transfer
+
+The [paired records](payment.json) link a [Metis burn at block 23579224](https://andromeda-explorer.metis.io/tx/0x72b6273238d69e25b89fe4e52652b669d5eed4e19984c289b31b73010c9c3f74)
+to an [Ethereum payment at block 26746335](https://etherscan.io/tx/0x11632303593ed442c33bb5250ada23b36521a0f34d1bb432903edcf2dc9f12e2).
+The Lean decoder reconstructs the message from the burn, checks the
+outgoing request and incoming relay with nonce 108487, then checks the
+payment and finalization events. The Ethereum relay's proof argument
+remains opaque. Its event hash is checked against the observed topic.
+The relay proof and message hash computation remain outside the model.
+
+| Measured USDT base units | Before | After |
+| --- | ---: | ---: |
+| Metis sender | 3419443598 | 0 |
+| Metis supply | 1305682246014 | 1302262802416 |
+| Ethereum recipient | 0 | 3419443598 |
+| Ethereum deposits | 1305682246014 | 1302262802416 |
+| Ethereum custody | 1310742248720 | 1307322805122 |
+
+Each block contains exactly one relevant transfer. All five deltas agree
+in magnitude. The Ethereum custody excess of 5060002706 USDT base units
+remains unchanged. Its origin is outside this observation.
+
+### Separate unresolved transfer
+
+The [other USDT withdrawal](../evidence/burn.json) burned 3098420557 units.
 The debit and supply reduction match the outbound calldata and request.
 The search covers all Transfer events to the requested beneficiary on
 Ethereum and to the sender on Metis, including transfers from third
@@ -61,10 +85,10 @@ lake env python3 Composition/Metis/Mainnet/History/verify.py
 
 The offline check reuses the existing ABI decoder and verifies the
 evidence digest, historical runtimes, log provenance, complete pagination
-and a known positive transfer on each chain. Thirteen adapter mutations
-and seven kernel controls must fail their respective predicates. The
+and a known positive transfer on each chain. Eighteen adapter mutations
+and fifteen kernel controls must fail their respective predicates. The
 [proofs](Balance.lean) and concrete replay allow only `propext` and
-`Quot.sound`. The three kernel checks require no axioms. The generated
+`Quot.sound`. The five kernel checks require no axioms. The generated
 replay and report are in `.work/metis-mainnet/history/`.
 
 To compare fresh archive RPC responses with the stored records, run
