@@ -63,10 +63,10 @@ def index(bundle):
 
 def source_impact(root, checkout, data):
     """Keep unregistered dependencies visible as candidates, including their rechecks."""
-    from . import upstream
+    from . import upstream_symbols
     catalog = properties.load(root) if data["pins"] else {}
     original_status = data["status"]
-    upstream.enrich(checkout, catalog, data)
+    upstream_symbols.enrich(checkout, catalog, data)
     rows = {p["id"]: p for p in data["properties"]}
     for edge in data["dependencies"]:
         if len(edge["chain"]) == 1:
