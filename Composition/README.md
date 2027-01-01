@@ -16,7 +16,8 @@ The [segment model](Ziren/Segments.lean) defines a nonempty walk over a list of 
 8. [Challenger helpers](Ziren/Encoded.lean) replace the abstract limb and bit encoding in that context with the constraints of each helper call.
 9. [Child transcripts](Ziren/Child.lean) run each child from its key through LogUp, zerocheck and the jagged reduction, and start its WHIR check in the resulting state.
 10. [Witness streams](Ziren/Stream.lean) supply that context with the proof recovered from an honestly written stream. The result is a correspondence for honest inputs. It adds no constraint on the hinted words.
-11. [Constraint folding](Ziren/Constraints.lean) replaces the chip evaluations of an accepted child by the native folding of the extracted constraints of the recursion chips. That the program passes the outputs of its folder to the zerocheck equations is a premise.
+11. [Constraint folding](Ziren/Constraints.lean) replaces the chip evaluations of an accepted child by the native folding of the extracted constraints of the recursion chips. That the program passes the outputs of its folder to the zerocheck equations is a premise. A second statement replaces the evaluations of any list of chips given by [checked tables](../TRUST.md#chips-of-the-core-and-wrap-machines), which covers the core machine.
+12. [Lookup fractions](Ziren/Lookups.lean) replace the lookup evaluations of an accepted child by the native fractions of the extracted lookups of its chips, under the same kind of premise.
 
 The conclusion concerns the designated public words and digest mode. It permits the row to change when Shrink rewrites its digest. The verifier guard checks a single coordinate. Full verifier acceptance, extraction of a certified tree from an accepted proof, authorization of the trusted root, VM trace validity and the full Normalize verifier, backend correctness and protocol soundness remain separate obligations.
 
