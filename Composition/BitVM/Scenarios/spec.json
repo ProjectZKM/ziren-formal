@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "id": "request-rejected",
+      "given": {"peginUnused": false},
+      "when": "postPeginRequest",
+      "then": {"commit": false, "writes": []}
+    },
+    {
+      "id": "open-request",
+      "given": {"peginUnused": true},
+      "when": "postPeginRequest",
+      "then": {"commit": true, "writes": ["request"]}
+    },
+    {
+      "id": "answer-requires-pending-request",
+      "given": {"peginPending": false},
+      "when": "answerPeginRequest",
+      "then": {"commit": false, "writes": []}
+    },
+    {
+      "id": "answer-pending-request",
+      "given": {"peginPending": true},
+      "when": "answerPeginRequest",
+      "then": {"commit": true, "writes": []}
+    },
+    {
+      "id": "reject-unrequested-deposit",
+      "given": {"peginPending": false},
+      "when": "postPeginData",
+      "then": {"commit": false, "writes": []}
+    },
+    {
+      "id": "reject-wrong-instance",
+      "given": {"peginPending": true, "instanceMatches": false},
+      "when": "postPeginData",
+      "then": {"commit": false, "writes": []}
+    },
+    {
+      "id": "require-deposit-inclusion",
+      "given": {"instanceMatches": true, "inclusionAccepted": false},
+      "when": "postPeginData",
+      "then": {"commit": false, "writes": []}
+    },
+    {
+      "id": "mint-deposit-and-fee",
+      "given": {"peginPending": true, "instanceMatches": true, "inclusionAccepted": true},
+      "when": "postPeginData",
+      "then": {"commit": true, "writes": ["enable", "bindPegin", "mint", "mint"]}
+    },
+    {
+      "id": "preserve-posted-graph",
+      "given": {"graphUnposted": false},
+      "when": "postGraphData",
+      "then": {"commit": false, "writes": []}
+    },
+    {
+      "id": "reject-unrelated-graph",
+      "given": {"graphUnposted": true, "submittedPeginMatches": false},
+      "when": "postGraphData",
+      "then": {"commit": false, "writes": []}
+    },
+    {
+      "id": "publish-graph",
+      "given": {"graphUnposted": true, "submittedPeginMatches": true},
+      "when": "postGraphData",
+      "then": {"commit": true, "writes": ["publish", "setInstance"]}
+    },
+    {
+      "id": "reject-ineligible-withdrawal",
+      "given": {"withdrawalUnused": false, "withdrawalCanceled": false},
+      "when": "initWithdraw",
+      "then": {"commit": false, "writes": []}
+    },
+    {
+      "id": "require-withdrawable-pegin",
+      "given": {"peginWithdrawable": false},
+      "when": "initWithdraw",
+      "then": {"commit": false, "writes": []}
+    },
+    {
+      "id": "require-graph-before-lock",
+      "given": {"peginWithdrawable": true, "postedForPegin": false},
+      "when": "initWithdraw",
+      "then": {"commit": false, "writes": []}
+    },
+    {
+      "id": "require-matching-pegin",
+      "given": {"postedForPegin": true, "matchesPegin": false},
+      "when": "initWithdraw",
+      "then": {"commit": false, "writes": []}
+    },
+    {
+      "id": "start-withdrawal",
+      "given": {"withdrawalUnused": true, "peginWithdrawable": true, "matchesPegin": true},
+      "when": "initWithdraw",
+      "then": {"commit": true, "writes": ["lock", "escrow", "bindWithdrawal", "initialize", "setInstance"]}
+    },
+    {
+      "id": "reopen-canceled-withdrawal",
+      "given": {"withdrawalCanceled": true, "peginWithdrawable": true, "matchesPegin": true},
+      "when": "initWithdraw",
+      "then": {"commit": true, "writes": ["lock", "escrow", "bindWithdrawal", "initialize", "setInstance"]}
+    },
+    {
+      "id": "cancel-and-refund",
+      "given": {"withdrawalInitialized": true},
+      "when": "committeeCancelWithdraw",
+      "then": {"commit": true, "writes": ["cancel", "refund", "unlockStored"]}
+    },
+    {
+      "id": "reject-cancellation",
+      "given": {"withdrawalInitialized": false},
+      "when": "committeeCancelWithdraw",
+      "then": {"commit": false, "writes": []}
+    },
+    {
+      "id": "require-initialized-withdrawal",
+      "given": {"withdrawalInitialized": false},
+      "when": "proceedWithdraw",
+      "then": {"commit": false, "writes": []}
+    },
+    {
+      "id": "reject-unposted-withdrawal",
+      "given": {"withdrawalInitialized": true, "postedForWithdrawal": false},
+      "when": "proceedWithdraw",
+      "then": {"commit": false, "writes": []}
+    },
+    {
+      "id": "reject-mismatched-withdrawal",
+      "given": {"withdrawalInitialized": true, "postedForWithdrawal": true, "matchesWithdrawal": false},
+      "when": "proceedWithdraw",
+      "then": {"commit": false, "writes": []}
+    },
+    {
+      "id": "require-posted-kickoff",
+      "given": {"matchesWithdrawal": true, "kickoffMatches": false},
+      "when": "proceedWithdraw",
+      "then": {"commit": false, "writes": []}
+    },
+    {
+      "id": "require-kickoff-inclusion",
+      "given": {"kickoffMatches": true, "inclusionAccepted": false},
+      "when": "proceedWithdraw",
+      "then": {"commit": false, "writes": []}
+    },
+    {
+      "id": "proceed-and-burn",
+      "given": {"withdrawalInitialized": true, "matchesWithdrawal": true, "kickoffMatches": true, "inclusionAccepted": true},
+      "when": "proceedWithdraw",
+      "then": {"commit": true, "writes": ["process", "burn"]}
+    },
+    {
+      "id": "unlock-has-no-projected-effect",
+      "given": {},
+      "when": "unlockOperatorStake",
+      "then": {"commit": true, "writes": []}
+    }
+  ]
+}
