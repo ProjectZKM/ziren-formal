@@ -1,5 +1,6 @@
 import Projects.Ziren.ZkmCoreMachine.Lookup.Interactions
 import Projects.Ziren.ZkmCoreMachine.Balance.Proofs
+import Mathlib.Data.ZMod.Basic
 
 /-! The balance premises of the local Byte and Memory buses, from the lookup check of a shard. -/
 namespace Ziren.Lookup
@@ -128,5 +129,35 @@ theorem register_words_checked (c : CheckedBus E) (rows : List Register)
   register_words c.bus ⟨rows, externalSends, externalReceives,
     registers_checked rows externalSends externalReceives d fit shape small others apart many,
     initial, gaps, writes⟩ r member
+
+/-- The balance premise for messages of field elements, such as the Program tuples of the
+step theorems. The values of a message are the canonical representatives of its elements. -/
+theorem fields_checked (d k n : Nat) (kind : k < 2130706433) (fit : n + 1 ≤ 2 ^ d)
+    (sent received : List (List (ZMod 2130706433)))
+    (shape : ∀ l ∈ sent ++ received, l.length = n) (small : Small sent received)
+    (others : List (E × Lib.LogUp.Message E))
+    (apart : ∀ x ∈ others, x.2.kind < 2130706433 ∧ x.2.kind ≠ k)
+    (many : Checked d k (List.map ZMod.val) sent received others) : Balanced sent received :=
+  haveI : NeZero 2130706433 := ⟨by norm_num⟩
+  balanced_checked d k n kind fit (List.map ZMod.val)
+    (List.map_injective_iff.mpr (ZMod.val_injective _)) sent received
+    (fun l hl => ⟨by simp [shape l hl], fun v hv => by
+      obtain ⟨x, -, rfl⟩ := List.mem_map.mp hv
+      exact ZMod.val_lt x⟩) small others apart many
+
+/-- Program is the local kind 2 with fourteen values in the extracted table. -/
+theorem program_kind : (false, 2, 14) ∈ Ziren.Balance.uniform := by decide
+
+/-- A Program tuple that a row sends is a row of the table, with the lookup check on the
+local Program lookups of the shard in place of balance. -/
+theorem program_checked {T : List (List (ZMod 2130706433))} (d : Nat) (fit : 15 ≤ 2 ^ d)
+    (sent received : List (List (ZMod 2130706433)))
+    (rows : ∀ m ∈ received, m ∈ T) (shape : ∀ l ∈ sent ++ received, l.length = 14)
+    (small : Small sent received) (others : List (E × Lib.LogUp.Message E))
+    (apart : ∀ x ∈ others, x.2.kind < 2130706433 ∧ x.2.kind ≠ 2)
+    (many : Checked d 2 (List.map ZMod.val) sent received others)
+    {m : List (ZMod 2130706433)} (h : m ∈ sent) : m ∈ T :=
+  rows m ((exact_budget (fields_checked d 2 14 (by norm_num) fit sent received shape small
+    others apart many)).mem_iff.mp h)
 
 end Ziren.Lookup

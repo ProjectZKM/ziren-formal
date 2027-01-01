@@ -34,3 +34,6 @@ import Projects.Ziren.ZkmCoreMachine.Lookup.Checked
 #print axioms Ziren.Lookup.registers_checked
 #print axioms Ziren.Lookup.predecessor_checked
 #print axioms Ziren.Lookup.register_words_checked
+#print axioms Ziren.Lookup.fields_checked
+#print axioms Ziren.Lookup.program_kind
+#print axioms Ziren.Lookup.program_checked
