@@ -92,3 +92,22 @@ Replace `then 40 else 20` by `then 41 else 20` in
 commit with distinct output directories and the original BTC warm receipt.
 Both must reject the altered tier theorem at the build step. Check the
 diagnostic in `build.log` and the failed status in each receipt.
+
+## Inspect compiled changes before running the targets
+
+The optional audit compiles trusted code in the target worktree. It records
+the graph and axiom sets without executing any of the seven Make targets.
+
+```sh
+./zf --root "$work/bridges" audit --commit 4a7489a --output "$work/audit"
+./zf impact --commit 4a7489a --receipt "$receipt" --receipt-sha256 "$digest" \
+  --audit "$work/audit/audit.json" --json
+```
+
+Use `--audit-sha256` to bind the preview to an independently supplied audit
+digest. The preview reads the two snapshots offline and reports added,
+removed and modified declarations, their affected roots and the corresponding
+property tasks. A change outside the imported claim graph can still require a
+test. A recorded comparison can add work and cannot override the source plan.
+An incompatible audit prevents reuse. The audit alone is never a successful
+verification receipt. Every `verify` invocation repeats the live check.

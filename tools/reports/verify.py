@@ -73,6 +73,42 @@ def write(path, obj):
         staged.replace(path)
 
 
+def live_audit(root, catalog, out):
+    context = _env(root)
+    proofs = _audit(root, catalog, out)
+    c.require(plan.valid_environment(context) and proofs.keys() == catalog.keys()
+              and all(plan.valid_proofs(proofs[k], p["claims"]) for k,p in catalog.items()),
+              "invalid live audit or toolchain")
+    graph = (out/"graph.json").read_bytes()
+    live = dict(environment=context, proofs=proofs, graph=json.loads(graph))
+    return live, sha256(graph).hexdigest()
+
+
+def audit(root, args):
+    """Build only the claim graph. This output cannot serve as a successful task receipt."""
+    commit = impact._git(root, "rev-parse", "HEAD").decode().strip()
+    if args.commit:
+        c.require(commit == impact._resolve(root, args.commit), "check out the audit target first")
+    _clean(root, commit)
+    out = (args.output or root/".work/property-audits"/commit).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    c.require(not (out/"receipt.json").exists(), "separate audit and verification directories")
+    dest = out/"audit.json"
+    write(dest, {"status":"pending"})
+    try:
+        live, graph_hash = live_audit(root, properties.load(root), out)
+        _clean(root, commit)
+        result = dict(scope=plan.AUDIT, status="audited", commit=commit,
+                      controller=plan.controller(), graph=graph_hash,
+                      environment=live["environment"], proofs=live["proofs"])
+        result["checksum"] = plan.digest(result)
+        write(dest, result)
+        return dict(result, audit=str(dest), audit_sha256=sha256(dest.read_bytes()).hexdigest())
+    except BaseException:
+        write(dest, {"status":"failed", "commit":commit})
+        raise
+
+
 def run(root, args):
     start = monotonic()
     commit = impact._git(root, "rev-parse", "HEAD").decode().strip()
@@ -86,6 +122,7 @@ def run(root, args):
     baseline = args.receipt or root/".work/property-checks"/base/"receipt.json"
     c.require(out != baseline.resolve().parent, "separate output from the baseline receipt")
     out.mkdir(parents=True, exist_ok=True)
+    c.require(not (out/"audit.json").exists(), "separate audit and verification directories")
     dest = out/"receipt.json"
     write(dest, {"status":"pending"})
     try:
@@ -93,13 +130,8 @@ def run(root, args):
         c.require(catalog.keys() == plan.COMMANDS.keys() and all(
             p["command"] == "make "+plan.COMMANDS[k] for k,p in catalog.items()),
             "unsupported check inventory")
-        context = _env(root)
-        proofs = _audit(root, catalog, out)
-        c.require(plan.valid_environment(context) and proofs.keys() == catalog.keys()
-                  and all(plan.valid_proofs(proofs[k], p["claims"]) for k,p in catalog.items()),
-                  "invalid live audit or toolchain")
-        graph = (out/"graph.json").read_bytes()
-        live = dict(environment=context, proofs=proofs, graph=json.loads(graph))
+        live, graph_hash = live_audit(root, catalog, out)
+        context, proofs = live["environment"], live["proofs"]
         schedule = plan.plan(root, info, force=args.full, receipt=baseline, expected=args.receipt_sha256, live=live)
         keys = plan.inputs(root, commit, catalog)
         c.require({row["id"] for row in schedule["tasks"][1:]} == catalog.keys(), "plan mismatch")
@@ -130,7 +162,7 @@ def run(root, args):
                                seconds=round(monotonic()-then, 4))
         _clean(root, commit)
         report = dict(scope=plan.SCOPE, status="passed", environment=context, checks=checks,
-                      commit=commit, base=info["base"], graph=sha256(graph).hexdigest(), controller=plan.controller(), plan=schedule,
+                      commit=commit, base=info["base"], graph=graph_hash, controller=plan.controller(), plan=schedule,
                       impact=info["status"], analysis_seconds=round(analysis, 4), seconds=round(monotonic()-start, 4))
         report["checksum"] = plan.digest(report)
         write(dest, report)

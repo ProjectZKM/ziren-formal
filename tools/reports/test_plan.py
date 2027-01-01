@@ -220,6 +220,51 @@ class VerificationPlan(unittest.TestCase):
                 self.save(data)
                 self.check(info, live=self.live)
 
+    def recorded(self):
+        info = self.change(BRIDGES)
+        out = self.receipt.parent/"recorded"
+        out.mkdir()
+        base = json.loads(self.graph)
+        base["targets"] = {n: {"fingerprint":t["closure"]} for proofs in self.live["proofs"].values()
+                           for n,t in proofs.items()}
+        base["symbols"] = {"Shared": {"fingerprint":"before"}}
+        raw = json.dumps(base).encode()
+        self.receipt.with_name("graph.json").write_bytes(raw)
+        self.save(dict(self.data, graph=sha256(raw).hexdigest()))
+        current = deepcopy(self.live)
+        name = self.catalog[GOAT]["claims"][0]
+        current["proofs"][GOAT][name]["closure"] = plan.digest("new dependency")
+        base["targets"][name]["fingerprint"] = current["proofs"][GOAT][name]["closure"]
+        base["symbols"]["Shared"]["fingerprint"] = "after"
+        (out/"graph.json").write_text(json.dumps(base))
+        args = SimpleNamespace(output=out, commit=info["commit"])
+        with patch.object(verify, "_env", return_value=current["environment"]), \
+             patch.object(verify, "_audit", return_value=current["proofs"]):
+            result = verify.audit(self.root, args)
+        self.assertFalse((out/"receipt.json").exists())
+        return info, name, Path(result["audit"]), result["audit_sha256"]
+
+    def test_recorded_graph_can_add_but_not_discharge_a_check(self):
+        info, name, audit, checksum = self.recorded()
+        p = self.check(info, {"goat-settlement", "metis-settlement", GOAT},
+                       audit=audit, audit_expected=checksum)
+        self.assertTrue(p["provisional"])
+        self.assertEqual(p["comparison"], "recorded")
+        self.assertEqual(p["declarations"]["modified"], ["Shared"])
+        self.assertEqual(p["declarations"]["affected"], [name])
+        with self.assertRaises(ValueError):
+            plan.read_receipt(audit, info["commit"])
+
+    def test_bad_target_graph_triggers_full_plan(self):
+        info, name, audit, checksum = self.recorded()
+        self.check(info, audit=audit, audit_expected="0"*64)
+        self.check(info, audit_expected=checksum)
+        self.check(dict(info, commit=self.base), audit=audit)
+        audit.with_name("graph.json").write_bytes(b"{}")
+        self.check(info, audit=audit, audit_expected=checksum)
+        audit.write_text('{"status":"pending"}')
+        self.check(info, audit=audit)
+
     def test_broken_graph_invalidates_receipt(self):
         info = self.change(BRIDGES)
         (self.receipt.parent/"graph.json").write_bytes(b"{}")

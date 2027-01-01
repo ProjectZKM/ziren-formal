@@ -7,6 +7,7 @@ import subprocess
 
 from . import contract as c, evidence, impact, paths, properties
 
+AUDIT = "compiled-property-audit/v1"
 SCOPE = "registered-property-checks/v1"
 COMMANDS = {
     "goat-settlement": "check-goat-transitions",
@@ -89,7 +90,7 @@ def read_receipt(filename, base, expected=None):
 def decide(info, catalog, keys, baseline, *, force=False, problem=None, checked=None):
     affected = {p["id"]: p for p in info["properties"]}
     tasks = [dict(id="audit", needs=[], action="run", evidence="required",
-                  command="lake build and inspect claim terms and axioms",
+                  command="./zf audit",
                   reason="Rebuild the target and compare compiled dependencies")]
     for key, p in sorted(catalog.items()):
         old = baseline["checks"].get(key) if baseline else None
@@ -116,12 +117,36 @@ def decide(info, catalog, keys, baseline, *, force=False, problem=None, checked=
                 separate=["make check-generated-evidence", "make check-all"])
 
 
-def plan(root, info, *, receipt=None, expected=None, force=False, live=None):
+def read_audit(path, commit, expected):
+    raw = path.read_bytes()
+    if expected is not None:
+        c.require(sha256(raw).hexdigest() == expected, "target audit digest mismatch")
+    obj = json.loads(raw, object_pairs_hook=c.unique)
+    c.require(obj["scope"] == AUDIT and obj["status"] == "audited" and obj["commit"] == commit
+              and obj["controller"] == controller(), "wrong audit revision, status or controller")
+    c.require(obj["checksum"] == digest({k:v for k,v in obj.items() if k != "checksum"}),
+              "audit checksum mismatch")
+    graph = path.parent/"graph.json"
+    c.require(not graph.is_symlink() and graph.is_file(), "missing target graph")
+    raw_graph = graph.read_bytes()
+    c.require(sha256(raw_graph).hexdigest() == obj["graph"], "target graph digest mismatch")
+    snapshot = json.loads(raw_graph, object_pairs_hook=c.unique)
+    claims = {n:t["closure"] for proofs in obj["proofs"].values() for n,t in proofs.items()}
+    c.require({n:t["fingerprint"] for n,t in snapshot["targets"].items()} == claims,
+              "audit closure inventory disagrees with compiled graph")
+    return dict(proofs=obj["proofs"], environment=obj["environment"], graph=snapshot)
+
+
+def plan(root, info, *, receipt=None, expected=None, force=False, live=None,
+         audit=None, audit_expected=None, checkout=None):
     """Offline previews are provisional. Only verify can authorize reuse on the target."""
     base, commit = info["base"], info["commit"]
+    provisional = live is None
+    delta = None
     baseline, problem, keys = None, None, {}
     catalog = properties.load(root)
     if info["repository"] == paths.LOCAL:
+        root = checkout or root
         try:
             catalog, _, _ = impact._snapshot(root, impact._resolve(root, commit))
             keys = inputs(root, commit, catalog)
@@ -132,22 +157,31 @@ def plan(root, info, *, receipt=None, expected=None, force=False, live=None):
                 for key,p in catalog.items():
                     c.require(valid_proofs(baseline["checks"][key]["proofs"],p["claims"]),
                               "incomplete claim audit")
+                if audit is not None or audit_expected is not None:
+                    c.require(provisional and audit, "specify a target audit for the offline preview")
+                    live = read_audit(audit, commit, audit_expected)
                 if live is not None:
                     c.require(valid_environment(live["environment"]) and live["proofs"].keys()==catalog.keys()
                               and all(valid_proofs(live["proofs"][key],p["claims"]) for key,p in catalog.items()),
                               "invalid live audit")
                 if live is not None and baseline["environment"] != live["environment"]:
                     baseline, problem = None, "toolchain changed"
+                elif live and "graph" in live:
+                    from .lean_dependencies import compare
+                    raw = (filename.parent/"graph.json").read_bytes()
+                    c.require(sha256(raw).hexdigest() == baseline["graph"], "baseline graph changed")
+                    delta = compare(json.loads(raw), live["graph"])
         except FileNotFoundError:
-            baseline, problem = None, "missing baseline or task log"
+            baseline, problem = None, "missing baseline, audit or task log"
         except (KeyError, TypeError, AttributeError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
             baseline, problem = None, "unusable baseline or checkout: "+str(exc)
     checked = None if live is None else (live["proofs"] if baseline else {})
     result = decide(info, catalog, keys, baseline, force=force, problem=problem, checked=checked)
-    if baseline and live and "graph" in live:
-        from .lean_dependencies import compare
-        before = json.loads((filename.parent/"graph.json").read_bytes())
-        delta = compare(before, live["graph"])
+    result["provisional"] = provisional
+    if problem:
+        result["fallback"] = problem
+    if delta is not None:
+        result["comparison"] = "recorded" if provisional else "live"
         result["declarations"] = delta
         for row in result["tasks"][1:]:
             row["changed_claims"] = sorted(set(delta["affected"]).intersection(row["claims"]))
