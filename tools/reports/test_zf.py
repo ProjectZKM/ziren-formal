@@ -1,6 +1,7 @@
 """Run the project CLI as a user would against a temporary, offline evidence archive."""
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -29,6 +30,54 @@ class ProjectCLI(unittest.TestCase):
                                 env={"PATH": str(Path(sys.executable).parent), "SHA": REV})
         self.assertEqual(result.returncode, code, f"{args} {result.stderr} {result.stdout[:300]}")
         return json.loads(result.stdout) if as_json and code == 0 else result.stdout
+
+    def test_pending_to_complete(self):
+        # Run the actual producer in a disposable tree with old CPC files present.
+        solvers = self.root/"tools/solvers"
+        shutil.copytree(ROOT/"tools/solvers", solvers, ignore=shutil.ignore_patterns("__pycache__"))
+        producer = solvers/"kernel/generated.py"
+        subprocess.run([sys.executable, producer, "--start"], cwd=self.root, check=True)
+        self.assertEqual(json.loads(self.path.read_text()), {"status": "pending"})
+        text = self.call("properties", as_json=False)
+        self.assertNotIn("schema_version", text)
+        self.assertNotIn("failed", text)
+        self.assertIn("goat-principal pending", text)
+        for name in ("properties", "evidence"):
+            result = self.call(name, "--status", "pending")
+            self.assertEqual(result["report_status"], "pending")
+            self.assertIsNone(result["revision"])
+            self.assertTrue(result[name])
+            self.assertTrue(all(row["status"] == "pending" for row in result[name]))
+            if name == "properties":
+                self.assertEqual(len(result[name]), 7)
+            else:
+                for row in result[name]:
+                    self.assertFalse({"input_sha256", "proof_sha256", "witnesses", "version"} & row.keys())
+            for state in ("failed", "stale", "unverified", "passed"):
+                self.assertEqual(self.call(name, "--status", state)[name], [])
+        proof = self.entries["Goat/equivalence"]["certificate"]["proof_sha256"]
+        self.call("trace", "--certificate", proof, code=2)
+        gate = subprocess.run([sys.executable, ROOT/"tools/reports/evidence.py", "--root", self.root,
+                               "--property", "goat-settlement", "--json"], text=True, capture_output=True)
+        self.assertEqual(gate.returncode, 1)
+        self.assertEqual(json.loads(gate.stdout)["status"], "pending")
+        write(self.path, self.report)
+        self.assertEqual(len(self.call("properties", "--status", "passed")["properties"]), 7)
+        self.assertEqual(self.call("evidence", "--status", "pending")["evidence"], [])
+        trace = self.call("trace", "--certificate", proof)
+        self.assertEqual(trace["report_status"], "passed")
+        self.assertEqual(trace["revision"], REV)
+
+    def test_failed_stage_replaces_pending(self):
+        shutil.copytree(ROOT/"tools/solvers", self.root/"tools/solvers",
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copyfile(ROOT/"Makefile", self.root/"Makefile")
+        proc = subprocess.run(["make", "check-generated-evidence", "MAKE=false"], cwd=self.root,
+                              capture_output=True)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(json.loads(self.path.read_text()), {"status": "failed"})
+        self.assertEqual(len(self.call("properties", "--status", "failed")["properties"]), 7)
+        self.assertFalse(self.call("evidence", "--status", "pending")["evidence"])
 
     def test_projects_and_selection(self):
         projects = {item["id"] for item in self.call("projects")["projects"]}
