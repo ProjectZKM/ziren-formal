@@ -1,4 +1,4 @@
-import Projects.BitVMNode.Circuits.Sha256
+import Lib.Sha256
 
 /-! Bitcoin header consensus rules, written from Bitcoin Core (`pow.cpp`,
 `arith_uint256.cpp`, `chain.cpp`, `validation.cpp`) and independent of the
