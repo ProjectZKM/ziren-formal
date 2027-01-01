@@ -50,6 +50,10 @@ def main():
         expected = inventory(stage)
         if not all(Path("rows", name) in expected for name in ("summary", "lookup_bus", "byte_table")):
             raise ValueError("incomplete native capture")
+        # Frozen before lazy preprocessing, including opaque Byte and Range receivers.
+        if expected[Path("rows/lookup_bus")] != (
+                "fcbffc5d7b0beed47f0effd3f70bcb58a940b92cbc73db4a026c5dbb45b295e6"):
+            raise ValueError("lookup capture changed from the eager baseline")
         cmd = [stage / "collect", stage, rev, WORK / "vm-target", "192", "256", "20261231"]
         result = subprocess.run(cmd, capture_output=True, text=True)
         if result.returncode == 0 or "already staged" not in result.stderr or inventory(stage) != expected:
@@ -70,6 +74,23 @@ def main():
             count = sum(path.parts[0] == item for path in observed)
             print(f"PASS {item} {count} files byte-identical")
         print("PASS invalid revision rejected, existing capture preserved")
+        # Reuse only the compiled exporter. Exercise the default path without bus capture.
+        plain = stage / "plain"
+        env = os.environ.copy()
+        del env["ZF_TRACE_LOOKUP"]
+        env["PICUS_SNIPPET_DIR"] = str(stage / "empty")
+        env.update(CARGO_TARGET_DIR=str(WORK / "vm-target"), CARGO_PROFILE_DEV_DEBUG="0")
+        subprocess.run(["cargo", "run", "--locked", "--quiet", "-p", "zkm-picus", "--",
+                        "--all", "--rows", plain,
+                        "--rows-cap", str(params[0]), "--mutations", str(params[1]),
+                        "--seed", str(params[2])], cwd=stage / f"Ziren-{rev}",
+                       check=True, env=env, stdout=subprocess.DEVNULL)
+        actual = {Path("rows") / p.relative_to(plain): sha256(p.read_bytes()).hexdigest()
+                  for p in plain.rglob("*") if p.is_file()}
+        if actual != {p: v for p, v in expected.items()
+                      if p.parts[0] == "rows" and p.name != "lookup_bus"}:
+            raise ValueError("enabling bus capture changed the native rows")
+        print(f"PASS {len(actual)} row files identical with and without bus capture")
 
 
 if __name__ == "__main__":
