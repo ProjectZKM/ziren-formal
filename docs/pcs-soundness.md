@@ -165,7 +165,7 @@ functions. They say nothing about Fiat–Shamir with Poseidon2, Merkle binding, 
 | Stacked layer (`Stacked`, `Spec/Stack.lean:22-30`) | **partly proved**. The randomized step is proved. The identity `multilinear padded batch = V·Π(1-e)` for a correct batch opening and a zero-padded stack is the hypothesis `truth` and is not derived. The batch opening is the WHIR opening | `Formal.stacked_sound`, `Formal.stacked_deterministic` (`Composition/Ziren/Soundness/Stack.lean`) | `#accepting extra vectors ≤ k·|F|^(k-1)` for `k` extra coordinates. With `k = 0` the check is deterministic |
 | Multilinear OOD sampling (section 1) | **proved**: the collision bound ArkLib's `OutOfDomainSample.CollisionBound` would need for Ziren's sampling. The list size `L` is an input, and building the ArkLib instance needs the ArkLib build | `Formal.multilinear_agree`, `Formal.ood_collision`, `Formal.ood_collision_quintic_sound` (`Composition/Ziren/Soundness/Ood.lean`) | `≤ m·|F|^(m-1)` per pair, `≤ C(L,2)·(m·|F|^(m-1))^s` over `s` samples. Over `p^5` with `m ≤ 32`: `C(L,2)·2^(-149 s)` |
 | Lambda batching of stripes (section 1, first round) | **partly proved**: the algebraic step. The proximity-gap (correlated-agreement) step for committed words is **open** | `Formal.lambda_batching` (`Composition/Ziren/Soundness/Lambda.lean`) | `≤ #stripes - 1` values of `lambda` |
-| Jagged reduction (section 12) | **proved** above the stacked opening: indicator, batching, both sum-checks and their composition. The stacked opening, the column layout and Fiat–Shamir are premises | `Formal.jagged_indicator`, `Formal.jagged_batching`, `Formal.jagged_reduction_sound`, `Formal.jagged_verifier_sound` (`Composition/Ziren/Soundness/{Branching,Cube,Jagged,Reduction}.lean`) | `#accepting·|F| ≤ (κ + 2m + 4n)·|F|^(κ+m+2n)` for `κ` column variables, `m` stacked variables and `n`-bit prefix sums |
+| Jagged reduction (section 12) | **proved** above the stacked opening: indicator, batching, both sum-checks and their composition, and the column layout from the height and area checks for prefix sums of at most 30 bits. The stacked opening, the shape of the proof and Fiat–Shamir are premises | `Formal.jagged_indicator`, `Formal.jagged_batching`, `Formal.jagged_reduction_sound`, `Formal.jagged_verifier_sound`, `Formal.jagged_layout`, `Formal.jagged_verifier_checked`, and with one more premise for wider prefix sums `Formal.jagged_layout_wide`, `Formal.jagged_verifier_wide` (`Composition/Ziren/Soundness/{Branching,Cube,Jagged,Reduction,Layout}.lean`) | `#accepting·|F| ≤ (κ + 2m + 4n)·|F|^(κ+m+2n)` for `κ` column variables, `m` stacked variables and `n`-bit prefix sums |
 | Event order, weights, domains | **no new proof**. Sections 1-3 and 9 are unchanged | | |
 | Sponge, Merkle, grinding | **open**. See section 11 | | |
 
@@ -253,6 +253,12 @@ arbitrary field. They use Mathlib only.
    extension by index, the prefix polynomial with the prefix-sum weight, and the two point
    orders.
 
+6. **The layout from the checks** (`Layout.lean`, `Formal.jagged_layout`,
+   `Formal.jagged_verifier_checked`). The premise `geo` of item 5 follows from the checks of
+   the recursive verifier on the layout, and the bound of item 5 holds for `ChecksOpening`
+   with `geo` replaced by numeric premises on the shape of the proof. See "The layout from the
+   checks" below.
+
 ### Premises of item 5
 
 * `opened`: the predicate `stacked point value` implies `value = Q̃(point)` for one fixed table
@@ -261,11 +267,9 @@ arbitrary field. They use Mathlib only.
 * `geo` (`Geometry`): the prefix sums are Boolean lists of length `n ≤ max(|z_row|, m) + 1`,
   increasing, with heights at most the row cube and the last prefix sum at most `2^m`. The
   theorem takes the bits as Boolean lists. `Inner` states that they are Boolean only for the
-  chip path. The recursive verifier checks field-level facts about heights and areas
-  (`Spec/Opening.lean` `ChecksOpening`, `Proofs/Heights.lean`, `Proofs/Area.lean`). The
-  passage from those checks to `geo`, which needs no-overflow arguments in KoalaBear, is not
-  proved. That the heights are the ones fixed by the statement being verified is also a
-  premise.
+  chip path. Item 6 derives `geo` from the checks of `ChecksOpening` for prefix sums of at
+  most 30 bits. That the heights are the ones fixed by the statement being verified is a
+  premise of both items.
 * `Transcript` and `Prover.Fair`: the proof is a function of uniform challenges, each
   sum-check message has at most three coefficients and does not depend on the challenge of its
   own round. This is the interactive protocol. Fiat–Shamir is not covered. The coefficient
@@ -274,9 +278,83 @@ arbitrary field. They use Mathlib only.
   columns are zero in `entries`, so the statement covers a `Q` that is not zero on a padding
   column.
 
+### The layout from the checks
+
+Sources at the pin: `recursive_jagged_pcs.rs` lines 290-383 (row counts, padding split, prefix
+scan, round ends, final area) and `shard_level_witness.rs` lines 1075-1156
+(`lift_jagged_bundle_generic`, the bit rows of the prefix sums).
+
+What the circuit checks, all in the base field `F_p` with `p = 2^31 - 2^24 + 1`:
+
+* **Heights.** Every chip height and every padding height `h` has a decomposition into
+  `ρ + 1` Boolean digits with `(h - low) · low = 0`, where `2^ρ` is the row cube. This gives
+  `h ≤ 2^ρ` as a number (`Proofs/Heights.lean`, `Heights`).
+* **Prefix scan.** The running total starts at zero. Before column `k` it equals the value of
+  bit row `k`, then the height of column `k` is added. At the end of each round it equals the
+  committed area of the rounds so far, a constant of the program. At the end it equals the
+  value of the last bit row (`Proofs/Area.lean`, `Aligned`).
+* **Bit rows.** Each row is produced by `num2bits_be` from the running total. Up to 30 bits
+  the row is hinted. On the Shrink and Wrap path every bit is asserted Boolean. On the Core,
+  Deferred and Compress path the rows of the column starts are asserted Boolean by the
+  prefix-sum chip, and the lift asserts only the row of the total. At 31 bits the row is the
+  canonical decomposition `num2bits_v2_f`, and longer rows are zero above bit 30
+  (`Spec/Opening.lean` `PrefixRows`, `Model/Opening.lean` `bitChecks`, `Digits` for the chip).
+  `ChecksOpening` now contains `PrefixRows`. Before this change the specification stated
+  Booleanity only for the chip path.
+
+What is proved (`Layout.lean`). Let the rows have `n` bits and let `2^n + 2^ρ ≤ p`. A Boolean
+row has a value below `2^n`. If row `k` has the value `t_k` as a number, then
+`t_k + h_k < 2^n + 2^ρ ≤ p`, and row `k + 1` has a value below `2^n < p` that equals
+`t_k + h_k` in the field, so it equals `t_k + h_k` as a number (`val_step`, `walk_exact`). By
+induction row `k` is the sum of the first `k` heights, and the heights sum to the committed
+area when that area is below `p` (`prefix_exact`). `layout_geometry` concludes `Geometry` for
+the Boolean lists of the rows, and `checked_count` the bound of item 5 for `ChecksOpening`,
+with the false claim stated against the column evaluations for the heights the opening
+carries (`columnEval`).
+
+Numeric premises of `Formal.jagged_verifier_checked`. They concern the shape of the proof,
+which is fixed when the recursion program is built, and not the values in it:
+
+| Premise | Meaning | Discharged for |
+|---|---|---|
+| `dim` | every bit row has `n` bits, and the second sum-check has `2n` rounds | premise; the circuit builds all rows with `bits_per_entry` bits |
+| `hbits` | `n ≤ max(ρ, m) + 1`, so the branching program reads every bit | premise; `area_recursion` gives `29 ≤ max(20, 28) + 1` |
+| `nowrap` | `2^n + 2^ρ ≤ p` | `nowrap_core` (`ρ = 22`, any `n ≤ 30`), `nowrap_recursion` (`ρ = 20`, any `n ≤ 30`) |
+| `area`, `areaP` | the committed area of all rounds is at most `2^m` and below `p` | `area_recursion`: two rounds of `2^27` cells are `2^28` cells, with `m = 28` |
+
+The sizes `22`, `20`, `21` (stacking height) and `27` are constants of `Model/Opening.lean`,
+and the source check of that model reads them from the pinned `CORE_MAX_LOG_ROW_COUNT`,
+`RECURSION_MAX_LOG_ROW_COUNT`, `DEFAULT_LOG_STACKING_HEIGHT` and `RECURSION_PINS`. The
+programs that verify recursion proofs (Compress above the leaves, Shrink and Wrap) see at
+most two rounds of `2^27` cells, so their prefix sums need at most 29 bits and `nowrap` holds.
+A Core shard has a row cube of `2^22`. `nowrap` holds for it when the prefix sums have at most
+30 bits, which is the case when the committed area is at most `2^29` cells. The values of
+`n`, `m` and the stripe counts of a given program are not extracted. They remain premises.
+
+Limits:
+
+* `nowrap` forces `n ≤ 30`. A Core shard whose committed area exceeds `2^29` cells has prefix
+  sums of 31 or 32 bits. For such rows `Formal.jagged_layout_wide` and
+  `Formal.jagged_verifier_wide` replace `nowrap` by the premise `hsum`: the heights carried
+  by the opening sum to less than `p` as natural numbers. The proof uses that a row that
+  passes the 31-bit decomposition has a value below `p` (`row_canonical`), and then follows
+  the scan as above (`walk_wide`). The premise `hsum` is not derived from `ChecksOpening`
+  in this repository. It holds for every honestly generated proof, where the sum is the
+  committed area. It is the only place where the two pairs of theorems differ.
+* The heights are those carried by the opening (`o.rounds`). That they are the heights of the
+  statement, through the geometry hash of the commitment, is not part of the theorem.
+* Three coefficients per round message remains a premise (`Prover.Fair`). The circuit has no
+  assertion on it. The number of coefficients is the length of the vectors the program reads,
+  fixed when the program is built from the shape of a host proof.
+* `Formal.jagged_layout_example` shows that the layout checks, the shape premises and the
+  prover premises hold together for one round with columns of heights 3 and 1. It does not
+  exhibit a challenge on which all of `ChecksOpening` holds.
+* The outer circuit (`lift_jagged_bundle_outer`) takes its prefix sums and heights as
+  constants of the circuit and is outside this model.
+
 ### Not covered
 
-The masked (zero-knowledge) variant with the extra challenge `rho`, the row-count and padding
-checks themselves, and the number of rounds as a function of the configuration. The bound is
+The masked (zero-knowledge) variant with the extra challenge `rho`, the premise `hsum` for
+prefix sums of more than 30 bits, and the number of rounds as a function of the configuration. The bound is
 stated for `m` and `n` as they occur in the transcript.
 

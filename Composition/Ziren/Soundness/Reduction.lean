@@ -20,8 +20,8 @@ Premises that the theorem states and does not derive:
   with the binding of the commitment, idealised as a deterministic statement.
 * `geo`: the column layout. The prefix sums are Boolean bit lists of one length, increasing,
   with column heights at most the row cube and the last prefix sum inside the stacked cube.
-  The recursive verifier checks field-level versions of these facts (`ChecksOpening`); the
-  passage from those checks to this premise is not proved here.
+  The recursive verifier checks field-level versions of these facts (`ChecksOpening`);
+  `Layout.lean` derives this premise from them for prefix sums of at most 30 bits.
 * the challenges are uniform and independent of the prover's earlier messages (`Prover`,
   `Prover.Fair`, `Transcript`): the interactive protocol, not its Fiat–Shamir transform.
 * round messages have at most three coefficients. The extracted equations do not constrain
