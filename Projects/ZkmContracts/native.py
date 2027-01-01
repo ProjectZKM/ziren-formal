@@ -36,7 +36,7 @@ def wrapper_tests(name):
     }
 
 
-def unpack(stage, repo, rev, archive_sha256, files=None):
+def unpack(stage, repo, rev, archive_sha256, files=None, submodule=None):
     archive = SOURCES / f"{rev}.tgz"
     download(f"https://codeload.github.com/{repo}/tar.gz/{rev}", archive, archive_sha256)
     with tarfile.open(archive) as tar:
@@ -52,7 +52,7 @@ def gitlink(root, repo, rev, path, target, link, online):
     cfg = configparser.ConfigParser()
     cfg.read(root / ".gitmodules")
     module = cfg[f'submodule "{path}"']
-    require(module["path"] == path and module["url"] == "https://github.com/" + target["repo"]
+    require(module["path"] == path and module["url"] == "https://github.com/" + target.get("submodule", target["repo"])
             and (root / path).is_dir() and not any((root / path).iterdir()),
             f"Unexpected submodule at {repo}@{rev}/{path}")
     require(link == {"type": "commit", "mode": "160000", "path": path, "sha": target["rev"]},

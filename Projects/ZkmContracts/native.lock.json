@@ -11,9 +11,10 @@
     }
   },
   "zkm": {
-    "repo": "ProjectZKM/zkm-contracts",
+    "repo": "ProjectZKM/ziren-contracts",
+    "submodule": "ProjectZKM/zkm-contracts",
     "rev": "a939b965ea4da3251685307c734cae123d19ccf7",
-    "archive_sha256": "38fa727e4bf6d87ace50d7a0c6bd536f7687d0650e9e4f5713af5d57d05bef6e",
+    "archive_sha256": "1f608679168f42c3f8f0744b49db46f9af7de3011a43bbfe642017e0e14dd519",
     "files": {
       "contracts/src/IZKMVerifier.sol": "681b135bc7b76f6fb3922ca4e64416ca79fed884d7d7d6f34a31bd005a37a75c",
       "contracts/src/v2.1.0/Groth16Verifier.sol": "109219172e624a757a3a7671827bb1b84730152ef8e6741c7441e55b32a6b118",

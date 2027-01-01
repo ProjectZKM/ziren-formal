@@ -10,6 +10,8 @@ python3 Projects/ZkmContracts/native.py
 [The lock](native.lock.json) pins two revisions of `ProjectZKM/ziren-metis`,
 their common `ProjectZKM/zkm-contracts` gitlink at
 `a939b965ea4da3251685307c734cae123d19ccf7`, and its `forge-std` dependency.
+The contracts repository is now `ProjectZKM/ziren-contracts`. The lock downloads
+from `repo` and compares the Metis submodule URL with the earlier name in `submodule`.
 Source archives and solc binaries are cached by revision or release name in
 `.work/sources`. Each run checks SHA-256 digests and builds in a temporary
 directory. The two Metis revisions share byte-identical adapter sources,
