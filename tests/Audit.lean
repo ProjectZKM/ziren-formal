@@ -355,3 +355,8 @@ import Claims
 #print axioms Formal.decoder_exact
 #print axioms Formal.program_rows
 #print axioms Formal.program_table
+#print axioms Formal.folded_air
+#print axioms Formal.folded_padding
+#print axioms Formal.native_zerocheck
+#print axioms Formal.native_transcript
+#print axioms Formal.native_order

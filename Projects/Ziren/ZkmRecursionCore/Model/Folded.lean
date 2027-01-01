@@ -13,7 +13,7 @@ native verifier evaluates the constraints of a chip on its opened row with
 [`eval_constraints_shard_host`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/shard_level/constraint_folder.rs#L155-L183)
 and on the zero row with
 [`compute_padded_row_adjustment_shard_host`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/shard_level/constraint_folder.rs#L188-L215).
-Its [folder](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/shard_level/constraint_folder.rs#L66-L69)
+Its [folder](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/shard_level/constraint_folder.rs#L83-L86)
 starts at zero and replaces the accumulator by its product with the folding
 challenge plus the next constraint. The definitions below select the generated
 constraints and the generated results of the recursive folder for each chip.
