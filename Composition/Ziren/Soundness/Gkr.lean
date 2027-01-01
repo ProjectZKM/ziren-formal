@@ -478,4 +478,41 @@ theorem all_leafNZ (L : Table F) : ∀ (d m n : ℕ), n = m + d →
     · exact this.1
     · exact this.2
 
+/-- What the verifier uses from the root layer: each root fraction is the sum of the leaf fractions
+    below it, their total is the sum of all leaf fractions, and no leaf denominator vanishes. -/
+def RootFractions (k R : ℕ) (T L : Table F) : Prop :=
+  (∀ y : Fin k → Bool, (T (ext y)).1 / (T (ext y)).2 = leafSum L R (ext y)) ∧
+  ∑ y : Fin k → Bool, (T (ext y)).1 / (T (ext y)).2 =
+    ∑ x : Fin (k + R) → Bool, (L (ext x)).1 / (L (ext x)).2 ∧
+  ∀ x : Fin (k + R) → Bool, (L (ext x)).2 ≠ 0
+
+theorem root_fractions (k R : ℕ) (T L : Table F) (nz : ∀ y : Fin k → Bool, (T (ext y)).2 ≠ 0)
+    (root : ∀ y : Fin k → Bool, T (ext y) = layer L R 0 (ext y)) : RootFractions k R T L := by
+  have each : ∀ y : Fin k → Bool, (T (ext y)).1 / (T (ext y)).2 = leafSum L R (ext y) ∧
+      leafNZ L R (ext y) := fun y => by
+    have h := nz y
+    rw [root y, layer, Nat.sub_zero] at h ⊢
+    exact tree_frac L R _ h
+  refine ⟨fun y => (each y).1, ?_, all_leafNZ L R k (k + R) rfl fun y => (each y).2⟩
+  rw [← sum_leafSum L R k (k + R) rfl]
+  exact sum_congr rfl fun y _ => (each y).1
+
+variable [Fintype F] [DecidableEq F]
+
+open scoped Classical in
+/-- **The accepted root layer gives the sums of the leaf fractions.** If the root denominators are
+    nonzero, which the verifier checks, then the verifier accepts while `RootFractions` fails on at
+    most `3 * K * |F| ^ (K - 1)` of the challenge vectors. -/
+theorem gkr_fractions (k R : ℕ) (hk : 0 < k) (T L : Table F) (prover : List F → Msg F) (K : ℕ)
+    (nz : ∀ y : Fin k → Bool, (T (ext y)).2 ≠ 0) :
+    #{r : Fin K → F | (∃ st, (gkr k R T L).run prover (.init 0 fun _ => 0) (seq r) K = some st ∧
+      gkrAccept k R L st) ∧ ¬ RootFractions k R T L} ≤ 3 * K * Fintype.card F ^ (K - 1) := by
+  by_cases root : ∀ y : Fin k → Bool, T (ext y) = layer L R 0 (ext y)
+  · have := root_fractions k R T L nz root
+    simp [this]
+  · push Not at root
+    exact (card_le_card fun r hr => by
+      simp only [mem_filter, mem_univ, true_and] at hr ⊢; exact hr.1).trans
+      (gkr_count k R hk T L prover K root)
+
 end Composition.Ziren.Soundness
