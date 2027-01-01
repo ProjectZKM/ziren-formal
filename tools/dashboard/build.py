@@ -1,4 +1,4 @@
-"""Render an offline BitVM snapshot from repository reports and optional run artifacts."""
+"""Render an offline project dashboard from repository reports and optional run artifacts."""
 import argparse
 import csv
 from hashlib import sha256
@@ -185,6 +185,60 @@ def properties():
     return results
 
 
+# These are explicit slices of the registered claims. Only GOAT has execution reports here.
+PORTFOLIO = {
+    "metis": ("Metis Bridge", "ProjectZKM/ziren-metis", ("Encoding",),
+              "Range encoding and verification key serialization.",
+              "The selected proofs cover byte encodings. Accepted ranges, Applied origins, message delivery and reserves require separate evidence.",
+              "make proof"),
+    "ziren": ("Ziren zkVM", "ProjectZKM/Ziren",
+              ("Memory", "CoreBalance", "Normalize", "Programs", "Recursion", "Lowering", "Composition", "WrapOuter"),
+              "Selected memory, lookup, recursive program and wrapper claims.",
+              "These statements have local hypotheses. They do not establish full VM correctness or the soundness of the proof system.",
+              "make proof check-vm check-recursion-programs"),
+    "fleet": ("ZKM Fleet", "ProjectZKM/zkm-fleet", ("Fleet", "Placement"),
+              "GPU allocation, lease confirmation, placement, preemption and retry.",
+              "The model assumes serialized ledger updates and valid snapshots. Resource safety alone does not guarantee progress or physical availability.",
+              "make proof check-fleet"),
+}
+
+
+def registered_projects(revision):
+    claims = tomllib.loads((ROOT / "claims.toml").read_text())["claims"]
+    status = (ROOT / "STATUS.md").read_text().splitlines()
+    audit = (ROOT / "tests/Audit.lean").read_text().splitlines()
+    pins = replay.load(ROOT / "sources.json")
+    seen = set()
+    for key, (label, source, modules, scope, limits, command) in PORTFOLIO.items():
+        pin = pins[source]["rev"]
+        require(re.fullmatch("[a-f0-9]{40}", pin), f"Invalid source pin for {source}")
+        properties = []
+        files = ["claims.toml", "STATUS.md", "tests/Audit.lean", "sources.json"]
+        for group in modules:
+            path = f"Claims/{group}.lean"
+            files.append(path)
+            start = len(properties)
+            for line, text in enumerate((ROOT / path).read_text().splitlines(), 1):
+                match = re.match(r"^(?:public )?(?:theorem|alias) (\w+)\b", text)
+                if not match:
+                    continue
+                name = match[1]
+                full = f"Formal.{name}"
+                require(full not in seen, f"Duplicate assignment for {full}")
+                seen.add(full)
+                check = f"#print axioms {full}"
+                require(audit.count(check) == 1, f"Missing or duplicate audit for {full}")
+                prefix = f"|`{full}`|{claims[full]}|"
+                row, = [s for s in status if s.startswith(prefix)]
+                properties.append(dict(group=group, name=name, description=claims[full], path=path,
+                                       line=line, audit_line=audit.index(check) + 1,
+                                       status_line=status.index(row) + 1, axioms=row[len(prefix):].rstrip("|")))
+            require(len(properties) > start, f"No registered statements in {path}")
+        yield key, dict(label=label, revision=revision, scope=scope, limits=limits, command=command,
+                        repository=source, pin=pin, properties=properties, runs=None,
+                        hashes={path: digest(ROOT / path) for path in files})
+
+
 def snapshot(revision, scenarios=None, diff=None, trace=None, regions=REGIONS):
     require(re.fullmatch("[0-9a-f]{40}", revision), "Expected a full source revision")
     data = replay.load(regions)
@@ -193,12 +247,13 @@ def snapshot(revision, scenarios=None, diff=None, trace=None, regions=REGIONS):
     list(sections(data))
     files = {"regions": regions, "coverage": COVERAGE, "claims": ROOT / "STATUS.md",
              "scenarios": scenarios, "comparison": diff, "history": trace}
-    return {"schema_version": 1, "revision": revision, "regions": data,
+    goat = {"label": "GOAT BitVM Bridge", "revision": revision, "regions": data,
             "coverage": coverage(data), "properties": properties(), "models": list(models()),
             "scenarios": scenario_rows(replay.load(scenarios), data, regions) if scenarios else None,
             "comparison": differences(replay.load(diff)) if diff else None,
             "history": history(replay.load(trace)) if trace else None,
             "hashes": {k: digest(v) for k, v in files.items() if v}}
+    return {"schema_version": 2, "projects": {"goat": goat, **dict(registered_projects(revision))}}
 
 
 def render(data):
@@ -225,7 +280,7 @@ def main():
     html = render(data)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(html)
-    print(f"Wrote {args.output} from {', '.join(data['hashes'])}")
+    print(f"Wrote {args.output} for {', '.join(data['projects'])}")
 
 
 if __name__ == "__main__":
