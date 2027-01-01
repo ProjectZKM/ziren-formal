@@ -619,6 +619,7 @@ check-reports:
 	python3 tools/reports/test_evidence.py
 	python3 tools/reports/test_zf.py
 	python3 tools/reports/test_paths.py
+	python3 tools/reports/test_impact.py
 	python3 tools/reports/test_contract.py
 	python3 tools/reports/test_channels.py
 	python3 tools/reports/test_export.py

@@ -126,16 +126,25 @@ def _bindings(catalog, imports):
             for name in ("Lib/SmtEval.lean", "Lib/SmtCodec.lean"):
                 index[name][key] = "query kernel"
                 pending.append(name)
-        if prop["profile"] in ("Goat", "Metis"):
+        profile = prop["profile"]
+        if profile in ("Margin", "Liquidation", "Funding"):
+            folder = "Semantics" if profile == "Funding" else "Rules"
+            directory = "Projects/Hyperliquid/"+folder+"/"
+            for name in ("Model.lean", "Emit.lean", "Meaning.lean", "Meaning.lean.in",
+                         profile+".lean.in", profile+"Samples.lean.in"):
+                index[directory+name][key] = "generated query proof"
+        if profile in ("Goat", "Metis"):
             index["Lib/TransitionSMT.lean"][key] = "transition generator"
             pending.append("Lib/TransitionSMT.lean")
+        routes = [(name,) for name in pending]
         seen = set()
-        while pending:
-            name = pending.pop()
+        while routes:
+            chain = routes.pop()
+            name = chain[-1]
             if name not in seen:
                 seen.add(name)
-                index[name].setdefault(key, "Lean import")
-                pending.extend(imports.get(name, ()))
+                index[name].setdefault(key, "Lean import via "+" -> ".join(chain[:-1]))
+                routes.extend(chain+(dep,) for dep in sorted(imports.get(name, ())))
     return index
 
 
@@ -200,7 +209,7 @@ def _upstream(root, checkout, result, record):
                 raise ValueError("Checkout origin does not match requested repository")
             confirmed = bool(match)
     if not confirmed:
-        result["warnings"].append("No GitHub origin identified. Check the supplied repository name.")
+        result["unknown"].append("No GitHub origin identified. Check the supplied repository name.")
     catalog = properties.load(root)
     pins = sorted({p["sources"][repo] for p in catalog.values() if repo in p["sources"]})
     result["pins"] = pins
@@ -265,6 +274,22 @@ def analyze(root, commit, *, repository=None, checkout=None, base=None):
     for _, row in sorted(affected.items()):
         result["properties"].append(dict(row, reasons=sorted(row["reasons"]),
                                          invalidated=sorted(row["invalidated"])))
+    for prop in result["properties"]:
+        # These are logical evidence slots, never proof digests copied from
+        # an unrelated HEAD. Include controlled failures as replay obligations.
+        queries = [x for x in prop["invalidated"] if "/" in x]
+        prop["obligations"] = dict(
+            public_theorems=[x for x in prop["invalidated"] if "/" not in x],
+            solver=[q+"/"+b for q in queries for b in sorted(evidence.BACKENDS)],
+            certificates=[q for q in queries if q.split("/")[1] in evidence.NORMAL],
+            witness_replay=[q for q in queries if q.split("/")[1] not in evidence.NORMAL])
     result["unknown"] = sorted(set(result["unknown"]))
     result["status"] = "unknown" if result["unknown"] else "affected" if affected else "unaffected"
+    # Select checks by registered identity, without trusting a report from HEAD
+    # as evidence for the comparison base or executing historical commands.
+    result["commands"] = sorted({p["command"] for p in result["properties"]})
+    if affected:
+        result["commands"].append("make check-generated-evidence")
+    if result["status"] == "unknown":
+        result["warnings"].append("Incomplete mapping. Do not limit validation to the suggested checks.")
     return result

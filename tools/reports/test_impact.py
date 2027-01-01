@@ -72,6 +72,49 @@ class Impact(unittest.TestCase):
         self.assertEqual(result["status"], "unknown", result)
         self.assertTrue(result["unknown"])
 
+    def cli(self, *args, code=0):
+        result = subprocess.run([sys.executable, ROOT/"zf", "--root", self.root, "impact", *args],
+                                text=True, capture_output=True)
+        self.assertEqual(result.returncode, code, result.stderr+result.stdout[:240])
+        return result.stdout
+
+    def test_cli_recheck_scope(self):
+        current = self.change("Projects/Hyperliquid/Rules/Model.lean")
+        data = json.loads(self.cli("--commit", current[:10], "--base", self.initial, "--json"))
+        self.affected(data, "hyperliquid-liquidation", "hyperliquid-margin")
+        self.assertIn("make check-generated-evidence", data["commands"])
+        for p in data["properties"]:
+            profile = self.catalog[p["id"]]["profile"]
+            tasks = p["obligations"]
+            self.assertEqual(tasks["certificates"], [profile+"/samples", profile+"/symbolic"])
+            self.assertEqual(len(tasks["solver"]), 8)
+            self.assertEqual(len(tasks["witness_replay"]), 2)
+        text = self.cli("--commit", current)
+        for token in ("make check-hyperliquid-margin", "Margin/symbolic", "Liquidation/samples",
+                      self.initial, "Projects/Hyperliquid/Rules/Model.lean"):
+            self.assertIn(token, text)
+        missing = json.loads(self.cli("--commit", "e"*40, "--json", code=1))
+        self.unknown(missing)
+
+    def test_cli_upstream_and_unbound_origin(self):
+        source, _ = self.upstream(GATEWAY, "src/Gateway.sol")
+        source.write_text("updated\n")
+        args = ("--checkout", self.checkout, "--repository", GATEWAY,
+                "--commit", commit(self.checkout), "--json")
+        self.affected(json.loads(self.cli(*args)), "goat-principal", "goat-settlement")
+        git(self.checkout, "remote", "remove", "origin")
+        self.unknown(json.loads(self.cli(*args, code=1)))
+
+    def test_missing_parent_is_not_a_root(self):
+        current = self.change("Claims/MetisPrincipal.lean")
+        # A shallow boundary retains the parent header but has no parent object.
+        clone = self.checkout
+        subprocess.run(["git", "clone", "--depth=1", "--no-local", "--quiet", self.root, clone],
+                       env=dict(os.environ, GIT_ALLOW_PROTOCOL="file"), check=True)
+        data = impact.analyze(clone, current)
+        self.unknown(data)
+        self.assertEqual(data["base"], self.initial)
+
     def test_initial_commit(self):
         result = impact.analyze(self.root, self.initial)
         self.affected(result, *self.catalog)
