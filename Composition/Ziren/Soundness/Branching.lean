@@ -538,4 +538,143 @@ theorem evaluation_table (ω : E) (row zs : List E) (cur nxt : List Bool)
   have := mem_range.mp hr
   simp [show bitsVal cur + r < bitsVal nxt by omega]
 
+/-! ## Degree in the boundary coordinates
+
+Each layer reads one coordinate of the column start and one of the column end, so the computed
+value is affine in each of them. -/
+
+/-- A family of layers that is affine in its parameter. -/
+def AffLayer (mk : E → E × E × E × E) : Prop :=
+  ∀ x s m, quadLayer (mk x).1 (mk x).2.1 (mk x).2.2.1 (mk x).2.2.2 s m =
+    (1 - x) * quadLayer (mk 0).1 (mk 0).2.1 (mk 0).2.2.1 (mk 0).2.2.2 s m +
+      x * quadLayer (mk 1).1 (mk 1).2.1 (mk 1).2.2.1 (mk 1).2.2.2 s m
+
+theorem quadLayer_expand (x t c d : E) (s : Scores E) (m : Memory) :
+    quadLayer x t c d s m = ∑ a : Bool, ∑ b : Bool, ∑ c' : Bool, ∑ d' : Bool,
+      lit x a * lit t b * lit c c' * lit d d' * pick s (transition m (enc a b c' d')) := by
+  unfold quadLayer
+  rw [sum_enc]
+  simp only [vertex_enc, basis_quad]
+
+theorem lit_affine (x : E) (b : Bool) : lit x b = (1 - x) * lit 0 b + x * lit 1 b := by
+  cases b <;> simp [lit]
+
+theorem affLayer_c (a b d : E) : AffLayer (fun x => (a, b, x, d)) := by
+  intro x s m
+  dsimp only
+  simp only [quadLayer_expand, mul_sum, ← sum_add_distrib]
+  refine Fintype.sum_congr _ _ fun a' => Fintype.sum_congr _ _ fun b' =>
+    Fintype.sum_congr _ _ fun c' => Fintype.sum_congr _ _ fun d' => ?_
+  rw [lit_affine x c']
+  ring
+
+theorem affLayer_d (a b c : E) : AffLayer (fun x => (a, b, c, x)) := by
+  intro x s m
+  dsimp only
+  simp only [quadLayer_expand, mul_sum, ← sum_add_distrib]
+  refine Fintype.sum_congr _ _ fun a' => Fintype.sum_congr _ _ fun b' =>
+    Fintype.sum_congr _ _ fun c' => Fintype.sum_congr _ _ fun d' => ?_
+  rw [lit_affine x d']
+  ring
+
+theorem pick_lin (α β : E) (s0 s1 : Scores E) (o : Option Memory) :
+    pick (fun j => α * s0 j + β * s1 j) o = α * pick s0 o + β * pick s1 o := by
+  cases o <;> simp [pick]
+
+theorem quadLayer_lin (x t c d α β : E) (s0 s1 : Scores E) (m : Memory) :
+    quadLayer x t c d (fun j => α * s0 j + β * s1 j) m =
+      α * quadLayer x t c d s0 m + β * quadLayer x t c d s1 m := by
+  unfold quadLayer
+  simp only [pick_lin, mul_sum, ← sum_add_distrib]
+  exact Fintype.sum_congr _ _ fun b => by ring
+
+theorem run_set_affine (mk : E → E × E × E × E) (hmk : AffLayer mk) (s0 : Scores E) :
+    ∀ (l : List (E × E × E × E)) (i : ℕ) (x : E) (m : Memory),
+      run s0 (l.set i (mk x)) m =
+        (1 - x) * run s0 (l.set i (mk 0)) m + x * run s0 (l.set i (mk 1)) m
+  | [], i, x, m => by simp only [List.set_nil, run]; ring
+  | q :: l, 0, x, m => by simp only [List.set_cons_zero, run]; exact hmk x _ m
+  | q :: l, i + 1, x, m => by
+    simp only [List.set_cons_succ, run]
+    have : run s0 (l.set i (mk x)) = fun j =>
+        (1 - x) * run s0 (l.set i (mk 0)) j + x * run s0 (l.set i (mk 1)) j :=
+      funext fun j => run_set_affine mk hmk s0 l i x j
+    rw [this, quadLayer_lin]
+
+/-- The coordinates of layer `i` on the path with low row bits `j`. -/
+def layerOf (p : Inputs E) (j i : ℕ) : E × E × E × E :=
+  ((if i < 4 then (if j.testBit i then 1 else 0) else p.row[i]?.getD 0), p.trace[i]?.getD 0,
+    p.current[i]?.getD 0, p.next[i]?.getD 0)
+
+theorem path_layers (p : Inputs E) (j : ℕ) (h4 : 4 ≤ max p.row.length p.trace.length + 1) :
+    path p j = run terminal
+      ((List.range (max p.row.length p.trace.length + 1)).map (layerOf p j)) 0 := by
+  rw [path_run, ← range_split _ h4, List.map_append]
+  congr 2
+  refine List.map_congr_left fun i hi => ?_
+  have : ¬ i < 4 := by have := (List.mem_range'_1.mp hi).1; omega
+  simp only [layerOf, this, ↓reduceIte]
+
+theorem layers_set_next (row zs cur nxt : List E) (j k L : ℕ) (x : E) (hk : k < nxt.length) :
+    (List.range L).map (layerOf ⟨row, zs, cur, nxt.set k x⟩ j) =
+      ((List.range L).map (layerOf ⟨row, zs, cur, nxt⟩ j)).set k
+        ((if k < 4 then (if j.testBit k then 1 else 0) else row[k]?.getD 0), zs[k]?.getD 0,
+          cur[k]?.getD 0, x) := by
+  apply List.ext_getElem
+  · simp
+  · intro i h1 h2
+    simp only [List.getElem_map, List.getElem_range, List.getElem_set, layerOf]
+    by_cases e : k = i
+    · subst e; simp [hk]
+    · simp [e, List.getElem?_set_ne e]
+
+theorem layers_set_cur (row zs cur nxt : List E) (j k L : ℕ) (x : E) (hk : k < cur.length) :
+    (List.range L).map (layerOf ⟨row, zs, cur.set k x, nxt⟩ j) =
+      ((List.range L).map (layerOf ⟨row, zs, cur, nxt⟩ j)).set k
+        ((if k < 4 then (if j.testBit k then 1 else 0) else row[k]?.getD 0), zs[k]?.getD 0,
+          x, nxt[k]?.getD 0) := by
+  apply List.ext_getElem
+  · simp
+  · intro i h1 h2
+    simp only [List.getElem_map, List.getElem_range, List.getElem_set, layerOf]
+    by_cases e : k = i
+    · subst e; simp [hk]
+    · simp [e, List.getElem?_set_ne e]
+
+/-- The computed value is affine in each coordinate of the column end. -/
+theorem evaluation_set_next (ω : E) (row zs cur nxt : List E)
+    (h4 : 4 ≤ max row.length zs.length + 1) (k : ℕ) (x : E) (hk : k < nxt.length) :
+    evaluation ω ⟨row, zs, cur, nxt.set k x⟩ =
+      (1 - x) * evaluation ω ⟨row, zs, cur, nxt.set k 0⟩ +
+        x * evaluation ω ⟨row, zs, cur, nxt.set k 1⟩ := by
+  have hp : ∀ j, path ⟨row, zs, cur, nxt.set k x⟩ j =
+      (1 - x) * path ⟨row, zs, cur, nxt.set k 0⟩ j + x * path ⟨row, zs, cur, nxt.set k 1⟩ j := by
+    intro j
+    rw [path_layers _ _ h4, path_layers _ _ h4, path_layers _ _ h4]
+    dsimp only
+    rw [layers_set_next _ _ _ _ _ _ _ x hk, layers_set_next _ _ _ _ _ _ _ 0 hk,
+      layers_set_next _ _ _ _ _ _ _ 1 hk]
+    exact run_set_affine _ (affLayer_d _ _ _) _ _ _ _ _
+  unfold evaluation
+  simp only [list_sum_range, hp, mul_sum, ← sum_add_distrib]
+  exact sum_congr rfl fun j _ => by ring
+
+/-- The computed value is affine in each coordinate of the column start. -/
+theorem evaluation_set_cur (ω : E) (row zs cur nxt : List E)
+    (h4 : 4 ≤ max row.length zs.length + 1) (k : ℕ) (x : E) (hk : k < cur.length) :
+    evaluation ω ⟨row, zs, cur.set k x, nxt⟩ =
+      (1 - x) * evaluation ω ⟨row, zs, cur.set k 0, nxt⟩ +
+        x * evaluation ω ⟨row, zs, cur.set k 1, nxt⟩ := by
+  have hp : ∀ j, path ⟨row, zs, cur.set k x, nxt⟩ j =
+      (1 - x) * path ⟨row, zs, cur.set k 0, nxt⟩ j + x * path ⟨row, zs, cur.set k 1, nxt⟩ j := by
+    intro j
+    rw [path_layers _ _ h4, path_layers _ _ h4, path_layers _ _ h4]
+    dsimp only
+    rw [layers_set_cur _ _ _ _ _ _ _ x hk, layers_set_cur _ _ _ _ _ _ _ 0 hk,
+      layers_set_cur _ _ _ _ _ _ _ 1 hk]
+    exact run_set_affine _ (affLayer_c _ _ _) _ _ _ _ _
+  unfold evaluation
+  simp only [list_sum_range, hp, mul_sum, ← sum_add_distrib]
+  exact sum_congr rfl fun j _ => by ring
+
 end Composition.Ziren.Soundness
