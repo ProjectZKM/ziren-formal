@@ -16,6 +16,8 @@ The target is [`verify_core_jagged` at 72bd054](https://github.com/ProjectZKM/Zi
 
 The projection assumes correspondence between an accepted fragment and the supplied 200 Core words, flags, key digest and chain endpoints. It relies on the AST slice, Builder register freshness, scalar trace decoder and field layout. It describes output data flow for successful calls. It does not establish Core execution validity, satisfiability of the emitted assertions, hash correctness, correctness of the final eight digest registers, or compiler and backend refinement.
 
+[Chain.lean](Chain.lean) reads the walk as one run of an abstract machine from the program entry to PC zero, follows the committed digest and the global sum through the fold, and orders finalized addresses across shards. Its premises and the status of each public value are on the [shard chaining](../../../docs/shard-chaining.md) page.
+
 [The linked root](Root.lean) instantiates the program composition theorem with this frontend. It preserves the public words and completion checks, and establishes that the final compressed shard coordinate equals one plus the number of contributing fragments in natural arithmetic.
 
 ## Reproduction
