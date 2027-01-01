@@ -276,6 +276,21 @@ check-metis-principal:
 check-metis-principal-native: check-metis-principal
 	lake env python3 Composition/Metis/Principal/native.py
 
+.PHONY: check-metis-transitions check-metis-transitions-native
+check: check-metis-transitions
+check-all: check-metis-transitions-native
+ifneq ($(filter check check-all,$(MAKECMDGOALS)),)
+check-metis-transitions: build
+endif
+check-metis-transitions:
+	lake build +Composition.Metis.Settlement.Model
+	lake env python3 Composition/Metis/Transitions/adapter.py export .work/transition-metis/rules.json
+	cmp Composition/Metis/Transitions/rules.json .work/transition-metis/rules.json
+	lake env python3 Composition/Metis/Transitions/test_adapter.py
+
+check-metis-transitions-native: check-metis-transitions
+	lake env python3 tools/transitions/run.py .work/transition-metis --adapter Composition/Metis/Transitions/adapter.py --native
+
 .PHONY: check-metis-settlement check-metis-settlement-native
 check: check-metis-settlement
 check-all: check-metis-settlement-native

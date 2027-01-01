@@ -1,0 +1,166 @@
+{
+  "id": "Metis",
+  "initial": 0,
+  "states": [
+    {
+      "name": "Pending",
+      "values": {
+        "amount": 30,
+        "cancelled": 0,
+        "delivered": 0,
+        "outstanding": 30,
+        "refunded": 0
+      }
+    },
+    {
+      "name": "Delivered",
+      "values": {
+        "amount": 30,
+        "cancelled": 0,
+        "delivered": 30,
+        "outstanding": 0,
+        "refunded": 0
+      }
+    },
+    {
+      "name": "Cancelled",
+      "values": {
+        "amount": 30,
+        "cancelled": 1,
+        "delivered": 0,
+        "outstanding": 30,
+        "refunded": 0
+      }
+    },
+    {
+      "name": "Refunded",
+      "values": {
+        "amount": 30,
+        "cancelled": 1,
+        "delivered": 0,
+        "outstanding": 0,
+        "refunded": 30
+      }
+    }
+  ],
+  "rows": [
+    [
+      0,
+      0,
+      true,
+      1
+    ],
+    [
+      0,
+      1,
+      true,
+      1
+    ],
+    [
+      0,
+      2,
+      true,
+      2
+    ],
+    [
+      0,
+      3,
+      false,
+      0
+    ],
+    [
+      1,
+      0,
+      false,
+      1
+    ],
+    [
+      1,
+      1,
+      true,
+      1
+    ],
+    [
+      1,
+      2,
+      false,
+      1
+    ],
+    [
+      1,
+      3,
+      false,
+      1
+    ],
+    [
+      2,
+      0,
+      false,
+      2
+    ],
+    [
+      2,
+      1,
+      true,
+      2
+    ],
+    [
+      2,
+      2,
+      false,
+      2
+    ],
+    [
+      2,
+      3,
+      true,
+      3
+    ],
+    [
+      3,
+      0,
+      false,
+      3
+    ],
+    [
+      3,
+      1,
+      true,
+      3
+    ],
+    [
+      3,
+      2,
+      false,
+      3
+    ],
+    [
+      3,
+      3,
+      false,
+      3
+    ]
+  ],
+  "mutate": [
+    2,
+    3
+  ],
+  "actions": [
+    {
+      "name": "Strict",
+      "args": {}
+    },
+    {
+      "name": "NonStrict",
+      "args": {}
+    },
+    {
+      "name": "Cancel",
+      "args": {}
+    },
+    {
+      "name": "Refund",
+      "args": {}
+    }
+  ]
+}
