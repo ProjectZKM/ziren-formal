@@ -50,4 +50,7 @@ def assemble(rows):
   cases checks with""",
         *branches, "#print axioms ZirenDet.Step.row_successor", "end ZirenDet.Step", body,
     ]
-    return "\n".join(lines)
+    imp, calls = (HERE / "Calls.lean").read_text().split("\n", 1)
+    linux = "\n".join(line for line in (HERE / "Linux.lean").read_text().splitlines()
+                      if not line.startswith(("import ", "#print ")))
+    return "\n".join([imp, *lines, linux, calls])
