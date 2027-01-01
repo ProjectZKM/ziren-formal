@@ -508,6 +508,8 @@ check: check-goat-mainnet
 check-goat-mainnet:
 	lake build +Composition.BitVM.NativeBridge.Receipt
 	lake env python3 Composition/BitVM/NativeBridge/check.py
+	python3 Composition/BitVM/Mainnet/review.py
+	python3 Composition/BitVM/Mainnet/test_mainnet.py
 
 .PHONY: check-operator-settlement
 check: check-operator-settlement
