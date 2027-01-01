@@ -52,10 +52,10 @@ def rotate(clients, requests, rounds):
     """Pair modes by input and round. Exclude one warm-up for each input."""
     modes = list(clients)
     samples = {m: {} for m in modes}
-    for chip, group, factor in requests:
-        for trial in range(rounds + 1):
-            modes.append(modes.pop(0))
-            for m in modes:
+    for trial in range(rounds + 1):
+        for index, (chip, group, factor) in enumerate(requests):
+            offset = (index + trial + 1) % len(modes)
+            for m in modes[offset:] + modes[:offset]:
                 [r], ipc = clients[m].send(chip, group, factor)
                 require(r["selected"] in (("cpu", "cuda") if m == "auto" else (m,)),
                         "unexpected device")

@@ -5,6 +5,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rotating import profile, rotate
+from resident import queue
 
 
 class FakeWorker:
@@ -31,6 +32,15 @@ class Rotation(unittest.TestCase):
         data["cuda"][key][0]["split"] = "test"
         with self.assertRaisesRegex(ValueError, "training"):
             profile(data, 1, 5)
+
+    def test_cold_queue(self):
+        # A capped queue may still be too small to pay for setup.
+        costs = {("MemoryBump", 88): 0, ("MemoryBump", 176): 5}
+        self.assertEqual(queue(costs, {"MemoryBump": 95}, 1, 40), ("MemoryBump", 1, 2, "cpu"))
+        self.assertEqual(queue(costs, {"MemoryBump": 183}, 1, 40), ("MemoryBump", 1, 10, "cuda"))
+        self.assertEqual(queue(costs, {"MemoryBump": 183}, 1, 5120), ("MemoryBump", 1, 1024, "cpu"))
+        with self.assertRaisesRegex(ValueError, "uncovered"):
+            queue(costs, {"MemoryBump": 352}, 1, 40)
 
     def test_wrong_route_and_mutated_profile(self):
         with self.assertRaisesRegex(ValueError, "device"):

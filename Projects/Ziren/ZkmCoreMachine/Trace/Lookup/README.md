@@ -74,7 +74,7 @@ mutations. Each batch contributes one selection decision. A miss means
 automatic selection differs from the lower CPU or CUDA median, with exact
 ties assigned to CPU.
 
-The benchmark alternates resident calibration requests, then rotates the
+The benchmark rotates CPU, CUDA and dual checks during calibration, then the
 four modes per held-out or all-data request. It uses a version 2 setup cost.
 The first automatic request and any explicit device warm-up are recorded
 separately. Per-batch medians exclude the first round. The raw JSON lines

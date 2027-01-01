@@ -27,9 +27,25 @@ class Worker(Client):
             require(all(x["gpu_checked"] for x in guards), "missing CUDA comparison")
 
 
+def queue(calibration, sizes, max_factor, setup):
+    """Select a legal queue using only the measured costs and the known row counts."""
+    choices = []
+    for chip, base in sizes.items():
+        for i in range(max_factor.bit_length()):
+            factor = 2**i
+            rows = base * factor
+            eligible = [n for c, n in calibration if c == chip and n <= rows < 2*n]
+            require(eligible, f"uncovered queue size {chip} {rows}")
+            gain = calibration[chip, max(eligible)]
+            choices.append((gain, factor, chip))
+    gain, factor, chip = max(choices)
+    count = min(1024, setup // gain + 2) if gain > 0 else 2
+    return chip, factor, count, "cuda" if gain * count > setup else "cpu"
+
+
 def interleave(args, split, chips, train):
     with ExitStack() as stack:
-        order = ["cpu", "cuda"] if split == "train" else ["cpu", "cuda", "auto", "both"]
+        order = ["cpu", "cuda", "both"] if split == "train" else ["cpu", "cuda", "auto", "both"]
         workers = {mode: Worker(args, stack, split, mode) for mode in order}
         inputs = [{p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in w.directory.glob("*.bin")}
                   for w in workers.values()]
@@ -45,18 +61,12 @@ def interleave(args, split, chips, train):
         # No fabricated future work is supplied to the scheduler.
         one, small_ms = workers["auto"].send(chips[0], "real", 1)
         require(one[0]["selected"] == "cpu", "unexpected cold setup on a small request")
-        best = max(train, key=lambda row: train[row])
-        chip, train_size = best
-        base = next(n for c, n in sorted(train) if c == chip)
-        factor = train_size // base
-        if split == "all":
-            factor = max(1, factor // 2)
-        count = min(1024, args.setup // train[best] + 2) if train[best] > 0 else 2
+        sizes = {c: pair[1] if split == "test" else sum(pair) for c, pair in corpus(args).items()}
+        chip, factor, count, expected = queue(train, sizes, args.factor, args.setup)
         planned, stream_ms = workers["auto"].send(chip, "real", factor, count)
         require(all(x["reason"] in {"measured_cuda", "cpu_or_tie", "cold_start"} for x in planned),
                 "missing amortized cost or device")
-        if not args.machine:
-            require(all(x["selected"] == "cuda" for x in planned), "no amortized device reuse")
+        require(all(x["selected"] == expected for x in planned), "wrong amortized decision")
         warmup = dict(single=one[0], single_ms=small_ms, count=count, first=planned[0],
                       total_ms=stream_ms, rest_ms=statistics.median(x["total_ms"] for x in planned[1:]))
         # If no queued job justified setup, measure a separate warm context explicitly.
@@ -82,9 +92,7 @@ def run(args):
              for c, n, x, y in (line.split() for line in costs)}
     result = {}
     for split in ("test", "all"):
-        available = {k:v for k,v in gains.items() if split == "all" or
-                     k[1] < max(n for c,n in gains if c == k[0])}
-        result[split] = interleave(args, split, list(corpus(args)), available)
+        result[split] = interleave(args, split, list(corpus(args)), gains)
     (args.out / "resident.json").write_text(json.dumps(result, indent=2)+"\n")
 
 
