@@ -11,6 +11,7 @@ from sources import PINS, ROOT, SOURCES, WORK, download, require  # noqa: E402,F
 REPOSITORY = "ProjectZKM/Ziren"
 EXECUTOR = "crates/core/executor/src"
 MACHINE = "crates/core/machine/src"
+PCS = "crates/pcs/src"
 # Line ranges of the pinned files, their first line and the digest of the lines.
 SLICE = [
     ("opcode", EXECUTOR + "/opcode.rs", 25, 90, "#[repr(u8)]",
@@ -31,6 +32,31 @@ USES = [
     (EXECUTOR + "/opcode.rs", 160, "        F::from_u32(self as u32)",),
     (EXECUTOR + "/register.rs", 7, "    ZERO = 0,"),
 ]
+# Rust lines that `Table.lean` transcribes by hand. A change needs a new review of that file.
+MODELS = [
+    ("InstructionCols::populate", MACHINE + "/instruction.rs", 36, 45,
+     "    pub fn populate(&mut self, instruction: &Instruction) {",
+     "bacb2cdd78bac0255d1b12997ab4fef2e9d2239b92d1f92fa70a1183d2fbf942"),
+    ("generate_preprocessed_trace", MACHINE + "/program/mod.rs", 63, 88,
+     "    fn generate_preprocessed_trace(",
+     "16931a90aa9f97066c1279950ad1f509d4a65cb362933b184e929f3889778d1b"),
+    ("Word::from", PCS + "/word.rs", 75, 79,
+     "impl<F: PrimeCharacteristicRing> From<u32> for Word<F> {",
+     "31bf35f62d6e5f3798aaeaa17eda71ba475ab6710df98a5db78c8a0b14d464f3"),
+    ("Program::from", EXECUTOR + "/program.rs", 246, 255,
+     "        let instructions: Vec<_> = words",
+     "d2b4316807ff33570282e15bd5ef4b3b4ca05c9e1545a19b425e78056a77e56a"),
+]
+# The stored Hax output. `upstream.py` regenerates it. This registry detects an edit without Hax.
+GENERATED = {
+    "Generated.lean": "fd007c0b5d8ed29c394e72405ec8fffb4af119a230faefa5c25f55972eb92c1d",
+    "Generated/Types.lean": "b854f5d3e5e3e64a4ca86b834fe1e9b1cd2d946cf12754dad377aceca2a7ccbf",
+    "Generated/Funs.lean": "f62a2ba5f51ed8f7b6087e8e39d19e303160538b45759e6ba1817665464ecb55",
+    "Generated/FunsExternal.lean":
+        "6bf37e8bd0b01e42afbf834238f0ab9e518a0791439a1f2d5a5fbd276bcdd145",
+    "Generated/Assumptions/FunsExternal.lean":
+        "820bc469e0791a41035879a86254076cf11e3b8fd41fd930ae4e01c634f55345",
+}
 # Glue of the slice. Everything else is the pinned text. `anyhow::Result` and the two logging
 # macros are replaced by local items of the same names, so that the function body is unchanged.
 HEAD = """#![no_std]
@@ -61,8 +87,8 @@ edition = "2021"
 """
 
 
-def unpack(stage, prefixes=(EXECUTOR, MACHINE)):
-    """Extract the two source directories of the pinned archive."""
+def unpack(stage, prefixes=(EXECUTOR, MACHINE, PCS)):
+    """Extract the three source directories of the pinned archive."""
     pin = PINS[REPOSITORY]
     rev = pin["rev"]
     archive = SOURCES / f"{rev}.tgz"
@@ -80,18 +106,34 @@ def lines(repo, file, first, last):
     return "\n".join(data[first - 1:last]) + "\n"
 
 
-def parts(repo):
-    """The pinned line ranges of the slice, each with its registered digest."""
+def pinned_lines(repo, registry):
+    """The registered line ranges, each with its first line and its digest."""
     found = {}
-    for name, file, first, last, starts, digest in SLICE:
+    for name, file, first, last, starts, digest in registry:
         text = lines(repo, file, first, last)
         actual = sha256(text.encode()).hexdigest()
         require(text.startswith(starts), f"Unexpected first line of {name} at {file}:{first}")
         require(actual == digest, f"Review the new {name} at {file}:{first}, SHA256 {actual}")
         found[name] = text
+    return found
+
+
+def parts(repo):
+    """The pinned line ranges of the slice."""
     for file, line, text in USES:
         require(lines(repo, file, line, line) == text + "\n", f"Unexpected {file}:{line}")
-    return found
+    return pinned_lines(repo, SLICE)
+
+
+def check_models(repo):
+    return len(pinned_lines(repo, MODELS))
+
+
+def check_generated(root=HERE):
+    for name, digest in GENERATED.items():
+        actual = sha256((root / name).read_bytes()).hexdigest()
+        require(actual == digest, f"Review the new {name}, SHA256 {actual}")
+    return len(GENERATED)
 
 
 def slice_source(repo):
