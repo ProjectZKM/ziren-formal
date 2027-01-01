@@ -372,7 +372,13 @@ check-dashboard:
 	python3 tools/dashboard/test_build.py
 
 .PHONY: check-coverage check-vm-gate check-all
-check-coverage: check-dashboard
+# The offline inventory remains independent of the proof-only Lake build.
+.PHONY: check-generated
+check-generated:
+	python3 tools/generated/manifest.py
+	python3 tools/generated/test_manifest.py
+
+check-coverage: check-dashboard check-generated
 	python3 tools/check_targets.py
 	python3 tools/test_sources.py
 	python3 Projects/BitcoinStarkVerifier/WhirGc/extractor/test_tape_models.py

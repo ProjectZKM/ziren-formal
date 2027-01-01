@@ -212,6 +212,7 @@ make check
 make negative
 ```
 
+- `make check-generated` checks the producers and review pins of the [generated files](tools/generated/README.md). Core Lean models remain in Git. The proof build needs no extraction toolchain.
 - `make proof` builds the Lean libraries and checks the [claim registry](claims.toml), [axioms](tests/Audit.lean) and [status report](STATUS.md).
 - `make check-composition` builds the [composition theorems](Claims/Composition.lean) and checks changes to child order and the final digest mode.
 - `make check-ir` reproduces completion, Compose, the caller projections and the Shrink tail from [Builder traces](docs/recursion-ir.md). It also checks WHIR loop translation, challenger event order and the sizes and proof entries of each round, and the order of the shard transcript. It compares the order in which WHIR proofs are written and read. It exercises 62 mutations of the pinned Rust source, including changes to witness indexing.
