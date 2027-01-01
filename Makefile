@@ -36,6 +36,15 @@ check-bridge-core: build
 	lake build +Lib.Bridge
 	lake env python3 tools/bridge_audit.py
 
+.PHONY: check-bridge-progress
+check: check-bridge-progress
+ifneq ($(MAKECMDGOALS),check-bridge-progress)
+check-bridge-progress: build
+endif
+check-bridge-progress:
+	lake build +Claims.BridgeProgress +Composition.Metis.ERC20.Examples +Composition.BitVM.Execution.Fixture
+	lake env python3 tools/bridge_progress_audit.py
+
 .PHONY: check-conformance-core check-conformance-history
 check: check-conformance-core
 check-conformance-core: build
