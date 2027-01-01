@@ -191,7 +191,7 @@ pub(super) fn run(args: &[String]) -> Res<()> {
     }
     if let Some(i) = expected
         .iter()
-        .zip(&outcome.values)
+        .zip(outcome.values)
         .position(|(a, b)| a != b)
     {
         let row = i / layout.output_width;

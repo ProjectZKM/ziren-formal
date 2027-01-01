@@ -129,13 +129,16 @@ pub struct Backend {
     unavailable: bool,
     pub repeats: u32,
     initialized: bool,
+    host_cpu: Vec<u32>,
+    #[cfg(feature = "cuda")]
+    host_gpu: Vec<u32>,
     #[cfg(feature = "cuda")]
     gpu: Option<zf_trace::cuda::Device>,
 }
 
-pub struct Outcome {
-    pub values: Vec<u32>,
-    pub cpu: Option<Vec<u32>>,
+pub struct Outcome<'a> {
+    pub values: &'a [u32],
+    pub cpu: Option<&'a [u32]>,
     pub time: Timing,
     pub selected: &'static str,
     pub reason: &'static str,
@@ -153,6 +156,9 @@ impl Backend {
             unavailable: false,
             repeats: 1,
             initialized: false,
+            host_cpu: Vec::new(),
+            #[cfg(feature = "cuda")]
+            host_gpu: Vec::new(),
             #[cfg(feature = "cuda")]
             gpu: None,
         };
@@ -180,7 +186,7 @@ impl Backend {
             self.mode.name().to_string()
         }
     }
-    pub fn evaluate(&mut self, chip: Chip, rows: &[u32], dir: &Path) -> Res<Outcome> {
+    pub fn evaluate(&mut self, chip: Chip, rows: &[u32], dir: &Path) -> Res<Outcome<'_>> {
         let t = Instant::now();
         let (mut use_gpu, mut reason) = match self.mode {
             Mode::Cpu => (false, "explicit"),
@@ -205,9 +211,9 @@ impl Backend {
             }
         }
         if !use_gpu {
-            let values = air::evaluate(chip, rows, self.workers)?;
+            air::evaluate_reusing(chip, rows, self.workers, &mut self.host_cpu)?;
             return Ok(Outcome {
-                values,
+                values: &self.host_cpu,
                 cpu: None,
                 selected: "cpu",
                 reason,
@@ -223,11 +229,11 @@ impl Backend {
                 .gpu
                 .as_mut()
                 .ok_or("CUDA device missing")?
-                .evaluate(chip, rows)?;
+                .evaluate_reusing(chip, rows, &mut self.host_gpu)?;
             let cpu = if self.mode == Mode::Both {
-                let cpu = air::evaluate(chip, rows, self.workers)?;
-                compare(chip, rows, &cpu, &values, dir)?;
-                Some(cpu)
+                air::evaluate_reusing(chip, rows, self.workers, &mut self.host_cpu)?;
+                compare(chip, rows, &self.host_cpu, values, dir)?;
+                Some(self.host_cpu.as_slice())
             } else {
                 None
             };
@@ -283,6 +289,25 @@ fn compare(chip: Chip, input: &[u32], cpu: &[u32], gpu: &[u32], dir: &Path) -> R
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn alternating_batches_keep_only_current_values() {
+        let mut b = Backend::open(Mode::Cpu, 2, Profile::default()).unwrap();
+        for (chip, n) in [
+            (Chip::Jump, 128),
+            (Chip::MemoryBump, 3),
+            (Chip::ShaExtend, 0),
+            (Chip::Lookup, 2),
+            (Chip::Jump, 127),
+        ] {
+            let rows = vec![n; chip.layout().width * n as usize];
+            b.host_cpu.fill(u32::MAX);
+            let result = b.evaluate(chip, &rows, Path::new(".")).unwrap();
+            assert_eq!(result.values, air::evaluate(chip, &rows, 1).unwrap());
+            assert!(result.cpu.is_none());
+        }
+        assert!(b.evaluate(Chip::Jump, &[0], Path::new(".")).is_err());
+    }
+
     #[test]
     fn paired_savings_respect_setup_and_the_measured_band() {
         let old = Profile::parse("zf-row-cost-v2 1 10\nShaExtend 768 100 97", 1).unwrap();

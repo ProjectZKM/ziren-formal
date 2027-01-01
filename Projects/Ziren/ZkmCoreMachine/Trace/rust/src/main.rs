@@ -134,19 +134,19 @@ impl Job<'_> {
             let input = batch.inputs();
             let result = backend.evaluate(self.chip, &input, self.dir)?;
             if group == "audit" {
-                if let Some(cpu) = &result.cpu {
-                    self.emit(&batch, cpu, Some(&result.values))?;
+                if let Some(cpu) = result.cpu {
+                    self.emit(&batch, cpu, Some(result.values))?;
                 } else if result.selected == "cuda" {
                     self.emit(
                         &batch,
                         &air::evaluate(self.chip, &input, self.workers)?,
-                        Some(&result.values),
+                        Some(result.values),
                     )?;
                 } else {
-                    self.emit(&batch, &result.values, None)?;
+                    self.emit(&batch, result.values, None)?;
                 }
             } else {
-                batch.check(&result.values)?;
+                batch.check(result.values)?;
             }
             (
                 batch.rows.len(),

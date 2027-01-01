@@ -104,10 +104,23 @@ impl Device {
     /// All host transfers are blocking. Only owned device buffers enter the stream.
     /// Cap each launch at 8192 rows and wait for completion before reading any outputs.
     pub fn evaluate(&mut self, chip: Chip, rows: &[u32]) -> Result<(Vec<u32>, Times), String> {
+        let mut output = Vec::new();
+        let (_, times) = self.evaluate_reusing(chip, rows, &mut output)?;
+        Ok((output, times))
+    }
+
+    /// Retain host pages at the high-water mark. Only the checked prefix
+    /// returned here belongs to this request, even after switching chips.
+    pub fn evaluate_reusing<'a>(
+        &mut self,
+        chip: Chip,
+        rows: &[u32],
+        storage: &'a mut Vec<u32>,
+    ) -> Result<(&'a [u32], Times), String> {
         let size = air::validate(chip, rows)?;
         let mut times = Times::default();
         if size == 0 {
-            return Ok((Vec::new(), times));
+            return Ok((&[], times));
         }
         check(unsafe { cudaSetDevice(self.ordinal) })?;
         let layout = chip.layout();
@@ -117,7 +130,10 @@ impl Device {
             self.buffers = Some((Resource::buffer(w)?, Resource::buffer(z)?, w, z));
         }
         let (src, dst, _, _) = self.buffers.as_ref().unwrap();
-        let mut values = vec![0u32; size];
+        if storage.len() < size {
+            storage.resize(size, 0);
+        }
+        let values = &mut storage[..size];
         for (input, output) in rows.chunks(w).zip(values.chunks_mut(z)) {
             let n = input.len() / layout.width;
             let t = Instant::now();
