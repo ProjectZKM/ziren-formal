@@ -176,33 +176,38 @@ def verify(stage, directory):
     return gaps
 
 
+def check(rows, tmp, env):
+    script = tmp / "MachineRun.lean"
+    calls = [f'  run "{chip}.{module}" {air_reference.SHAPES[chip][0]} {chip}.row'
+             for chip, modules in MODULES.items() for module in modules]
+    script.write_text(model() + RUN + "\n".join(calls) + "\n")
+    subprocess.run(["lean", "--run", script, rows, tmp], check=True, cwd=tmp, env=env)
+    gaps = verify(rows.parent, tmp)
+    proofs = [model(), "set_option maxHeartbeats 1000000"]
+    names = {f"{chip}.words_iff" for chip in MODULES}
+    for i, send, xs in gaps:
+        name = f"rejectJump{i}"
+        names.add(name)
+        proofs.append(f"def j{i} := Jump.row #[{','.join(map(str, xs))}]")
+        proofs.append(f"theorem {name} : j{i}.algebraic = true ∧ j{i}.accept = false := "
+                      f"⟨by decide +kernel, rejects _ {send} (by decide +kernel)⟩")
+    proofs.extend("#print axioms " + name for name in sorted(names))
+    script.write_text("\n".join(proofs) + "\n")
+    audit(tmp, env, script, names)
+    for chip, modules in MODULES.items():
+        for module in modules:
+            path = tmp / f"{chip}.{module}.full"
+            path.replace(rows / path.name)
+    print(f"PASS {len(names)} audited declarations, including {len(gaps)} concrete rejections")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage", type=Path, required=True)
     rows = parser.parse_args().stage.resolve() / "rows"
     with TemporaryDirectory(dir=rows) as tmp:
         tmp = Path(tmp)
-        env = build(tmp)
-        script = tmp / "MachineRun.lean"
-        calls = [f'  run "{chip}.{module}" {air_reference.SHAPES[chip][0]} {chip}.row'
-                 for chip, modules in MODULES.items() for module in modules]
-        script.write_text(model() + RUN + "\n".join(calls) + "\n")
-        subprocess.run(["lean", "--run", script, rows, tmp], check=True, cwd=tmp, env=env)
-        gaps = verify(rows.parent, tmp)
-        proofs = [model(), "set_option maxHeartbeats 1000000"]
-        names = {f"{chip}.words_iff" for chip in MODULES}
-        for i, send, xs in gaps:
-            name = f"rejectJump{i}"
-            names.add(name)
-            proofs.append(f"def j{i} := Jump.row #[{','.join(map(str, xs))}]")
-            proofs.append(f"theorem {name} : j{i}.algebraic = true ∧ j{i}.accept = false := "
-                          f"⟨by decide +kernel, rejects _ {send} (by decide +kernel)⟩")
-        proofs.extend("#print axioms " + name for name in sorted(names))
-        script.write_text("\n".join(proofs) + "\n")
-        audit(tmp, env, script, names)
-        for path in tmp.glob("*.full"):
-            path.replace(rows / path.name)
-        print(f"PASS {len(names)} audited declarations, including {len(gaps)} concrete rejections")
+        check(rows, tmp, build(tmp))
 
 
 if __name__ == "__main__":

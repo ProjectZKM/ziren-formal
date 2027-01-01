@@ -60,3 +60,9 @@ Use `--any-corpus` for a different seed or sample count. This skips only the
 fixed corpus pins and counts, retaining per-row comparison and kernel proofs
 for every projection discrepancy found. Local validity omits cross-row
 message balance, memory history and the complete precompile specification.
+
+When both audits are selected, `native.py` builds the six shared support
+modules once in a fresh temporary directory. ShaCompress and the Jump and
+MemoryBump checks still evaluate their own raw inputs, compare every output
+and audit their own declarations. The directory is discarded on success or
+failure. Standalone commands build the same dependency graph from scratch.
