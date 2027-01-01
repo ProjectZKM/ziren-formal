@@ -118,6 +118,42 @@ def check_leaves(repo):
     print("PASS both verifiers evaluate each lookup of a chip with the shared function", flush=True)
 
 
+def check_heights(repo):
+    """The source of the height model: both verifiers tie the observed height to the degree bits
+    that the masks read."""
+    def packed(path):
+        return "".join((repo / path).read_text().split())
+
+    lift = packed(CIRCUIT.directory + "/src/shard_proof_variable_lift.rs")
+    start = lift.index("pubfnchip_height_bits_from_opened_degrees<")
+    lift = lift[start:lift.index("pubfnchip_height_felts_from_opened_degrees<", start)]
+    shard = packed(CIRCUIT.directory + "/src/shard.rs")
+    zero = packed(CIRCUIT.directory + "/src/zerocheck.rs")
+    builder = packed("crates/recursion/compiler/src/circuit/builder.rs")
+    native = packed("crates/pcs/src/shard_level/verifier.rs")
+    for text, markers in [
+        (lift, ["letdegree:&[Ext<C::F,C::EF>]=opened_values.chips.get(idx).map(|c|c.degree.as_slice()).unwrap_or(&[]);",
+                "fordindegree.iter(){acc_ext=builder.eval(acc_ext*two+*d);}",
+                "C::ext2felt(builder,acc_ext)[0]",
+                "letmutbits:Vec<Felt<C::F>>=builder.num2bits_v2_f(height_felt,bit_len);bits.reverse();"]),
+        (shard, ["forbitinheight_bits.iter(){letnext:Felt<C::F>=builder.eval(*bit+acc*two);acc=next;}"
+                 "challenger.observe(builder,acc);"]),
+        (zero, ["letdegree=&opening.degree;",
+                "builder.assert_ext_eq(*x*(*x-SymbolicExt::ONE),SymbolicExt::ZERO);",
+                "ifi>=1{builder.assert_ext_eq(*x**degree_symbolic.first().unwrap(),SymbolicExt::ZERO,);}"]),
+        (builder, ["self.assert_felt_eq(bit*(bit-C::F::ONE),C::F::ZERO);bit*C::F::from_u32(1<<i)}).sum();",
+                   "self.assert_felt_eq(x,num);output}"]),
+        (native, ["letexpected=height_bits::<Challenge<SC>>(h,self.max_log_row_count+1);"
+                  "ifopening.quotient.first().map(|v|v.as_slice())!=Some(expected.as_slice()){returnErr(",
+                  "ifh>1usize<<self.max_log_row_count{returnErr(",
+                  "leth=proof.chip_heights.get(name.as_str()).copied().unwrap_or(0);"
+                  "challenger.observe(Val::<SC>::from_u64(hasu64));"]),
+    ]:
+        for marker in markers:
+            require(text.count(marker) == 1, f"Unexpected source of the chip heights at {marker}")
+    print("PASS both verifiers observe the height whose bits the masks read", flush=True)
+
+
 def check_kinds(repo, outputs):
     """The model has one operation for each kind the pinned compiler accepts, and the sample uses every one."""
     model = (ROOT / MODULE / "Model/Compiler.lean").read_text()
@@ -142,6 +178,7 @@ def main(write):
         check_degrees(repo)
         check_folder(repo)
         check_leaves(repo)
+        check_heights(repo)
         outputs = render(probe(repo))
         check_kinds(repo, outputs)
     for path, text in outputs.items():
