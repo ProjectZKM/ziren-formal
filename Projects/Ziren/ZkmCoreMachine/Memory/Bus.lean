@@ -4,15 +4,15 @@ import Projects.Ziren.ZkmCoreMachine.Memory.Composition
 /-!
 # Memory consistency from the balance of the Memory bus
 
-`eval_memory_access_inner` (crates/core/machine/src/air/memory.rs:84-110) and
-`eval_register_access` (air/memory.rs:146-171) send the tuple
+`eval_memory_access_inner` (crates/core/machine/src/air/memory.rs:87-109) and
+`eval_register_access` (air/memory.rs:150-170) send the tuple
 `[prev_shard, prev_clk, addr] ++ prev_value` and receive `[shard, clk, addr] ++ value`
 on the local Memory bus. A register access uses `shard` for `prev_shard`.
-`MemoryLocal` (memory/local.rs:231-257) receives `[initial_shard, initial_clk, addr] ++
+`MemoryLocal` (memory/local.rs:234-256) receives `[initial_shard, initial_clk, addr] ++
 initial_value` and sends `[final_shard, final_clk, addr] ++ final_value`, each on the
 local and on the global bus. `MemoryGlobalInit` sends `[0, 0, addr] ++ value` and
 `MemoryGlobalFinalize` receives `[shard, timestamp, addr] ++ value` on the global bus
-(memory/global.rs:420-436). `MemoryImage` sends `[0, 0] ++ word` on the global bus
+(memory/global.rs:421-434). `MemoryImage` sends `[0, 0] ++ word` on the global bus
 (memory/image.rs:133-138).
 
 `Touch` and `Entry` are a hand model of these tuples, reviewed against the cited lines.
@@ -273,6 +273,43 @@ theorem sw_touch (w : W) (h : constraints w) (shard : w.v0.val ≤ 65535) :
     (InRange (swTouch w).prevShard (swTouch w).prevClk →
       Later (swTouch w).prevShard (swTouch w).prevClk (swTouch w).shard (swTouch w).clk) :=
   ⟨⟨shard, sw_time w h⟩, fun prev => sw_order w h prev.1 prev.2⟩
+
+end
+
+section
+open Chips.MemoryGlobalFinalize.MemoryGlobalFinalize
+
+/-- The tuple a `MemoryGlobalFinalize` row receives on the global bus, read from the
+extracted port. -/
+def finalEntry (w : W) : Entry := decode (in_global_recv w)
+
+/-- Rows linked by the control bus have strictly increasing addresses. -/
+theorem final_increasing : ∀ rows : List W, (∀ w ∈ rows, constraints w) →
+    rows.IsChain (fun x y => out_memoryglobalfinalizecontrol_send x =
+      in_memoryglobalfinalizecontrol_recv y ∧ y.v6 ≠ 0) →
+    rows.Pairwise fun x y => x.v290.val < y.v290.val
+  | [], _, _ => List.Pairwise.nil
+  | [_], _, _ => List.pairwise_singleton _ _
+  | x :: y :: rest, h, chain => by
+    obtain ⟨link, tail⟩ := List.isChain_cons_cons.mp chain
+    have ih := final_increasing (y :: rest) (fun w hw => h w (List.mem_cons_of_mem _ hw)) tail
+    have step := final_step x y (h x (by simp)) (h y (by simp)) link.1 link.2
+    refine List.pairwise_cons.mpr ⟨fun z hz => ?_, ih⟩
+    rcases List.mem_cons.mp hz with rfl | hz
+    · exact step
+    · exact lt_trans step ((List.pairwise_cons.mp ih).1 z hz)
+
+/-- The final tuples of a linked `MemoryGlobalFinalize` table have distinct addresses.
+This is the distinctness premise of a checked bus. -/
+theorem final_distinct (rows : List W) (h : ∀ w ∈ rows, constraints w)
+    (chain : rows.IsChain (fun x y => out_memoryglobalfinalizecontrol_send x =
+      in_memoryglobalfinalizecontrol_recv y ∧ y.v6 ≠ 0)) :
+    ((rows.map finalEntry).map Entry.addr).Nodup := by
+  rw [List.map_map]
+  show List.Pairwise (· ≠ ·) _
+  rw [List.pairwise_map]
+  exact (final_increasing rows h chain).imp fun lt e =>
+    Nat.ne_of_lt lt (congrArg ZMod.val (e : _ = _))
 
 end
 

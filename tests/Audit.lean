@@ -255,3 +255,9 @@ import Claims
 #print axioms Formal.machine_logup_quintic
 #print axioms Formal.machine_checked
 #print axioms Formal.lowering_checked
+#print axioms Formal.memory_consistent
+#print axioms Formal.memory_final
+#print axioms Formal.memory_read
+#print axioms Formal.memory_initial
+#print axioms Formal.memory_boundary
+#print axioms Formal.memory_distinct

@@ -8,7 +8,7 @@ The default `make check` requires `make check-vm`. Each target below also runs i
 | `check-vm-alu` | [SLT, SLTU, AND, OR, XOR, NOR and SLL](Alu/README.md) results, opcodes, table lookups and local witnesses | 41 |
 | `check-vm-integer` | [Immediate forms, right shifts, counting, conditional moves, branches, products, division and the remaining integer instructions](Integer/README.md) with results, fetches, table lookups and local witnesses | 275 |
 | `check-vm-cpu` | [Jump](CPU/README.md) selection, delayed PC and state transitions | 5 |
-| `check-vm-memory` | [Memory](Memory/README.md) initialization, ordering and matched local accesses | 31 |
+| `check-vm-memory` | [Memory](Memory/README.md) initialization, ordering, matched local accesses and consistency of reads under a balanced Memory bus | 46 |
 | `check-vm-lookup` | [Lookup](Lookup/README.md) byte and range tables, registers and selected interactions | 24 |
 | `check-vm-forms` | [Readable constraints](Forms/README.md) of all extracted chips, their links to the raw extraction and the AddSub and ALU theorems on named columns | 22 |
 

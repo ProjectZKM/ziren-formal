@@ -259,6 +259,22 @@ theorem consistent_of_final [LinearOrder T] (xs : List (Access A V T))
   consistent xs init final ((addresses xs init final balanced).nodup_iff.mp distinct)
     balanced ordered
 
+/-- The distinctness condition cannot be dropped. Two initial cells at one address
+admit a balanced and ordered list of accesses that is not a history of one memory. -/
+theorem distinct_needed :
+    ∃ (xs : List (Access Unit ℕ ℕ)) (init final : List (Cell Unit ℕ ℕ)),
+      Balanced xs init final ∧ Ordered xs init ∧ ¬Consistent xs init final := by
+  refine ⟨[⟨(), 0, 0, 0, 1⟩, ⟨(), 1, 0, 1, 2⟩], [⟨(), 0, 0⟩, ⟨(), 1, 0⟩],
+    [⟨(), 0, 1⟩, ⟨(), 1, 2⟩], List.perm_append_comm, ?_, ?_⟩
+  · intro x hx _
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl <;> decide
+  · intro h
+    rcases h.read ⟨(), 1, 0, 1, 2⟩ (by simp) with ⟨_, first⟩ | ⟨y, hy, eq, _⟩
+    · exact absurd (first ⟨(), 0, 0, 0, 1⟩ (by simp) rfl) (by decide)
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
+      rcases hy with rfl | rfl <;> simp [Access.produced, Access.consumed] at eq
+
 section Reads
 variable [LinearOrder T] {xs : List (Access A V T)} {init final : List (Cell A V T)}
 

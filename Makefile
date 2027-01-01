@@ -59,7 +59,8 @@ check-vm-forms-all:
 check-vm-cpu:
 	lake env python3 Projects/Ziren/ZkmCoreMachine/CPU/check.py
 
-check-vm-memory:
+check-vm-memory: build
+	python3 Projects/Ziren/ZkmCoreMachine/Memory/test_reviewed.py
 	lake env python3 Projects/Ziren/ZkmCoreMachine/Memory/check.py
 
 check-vm-lookup:

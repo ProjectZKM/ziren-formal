@@ -25,6 +25,24 @@ CHIPS = {
     "StoreWord": "c1bd72b79160dc63685f93aba7c5f8d7226624d2572c81180a3f440dfa2a7685",
 }
 
+# The lines that build the Memory tuples modelled by hand in Bus.lean, below
+# crates/core/machine/src, with the SHA-256 digest of each range.
+REVIEWED = {
+    ("air/memory.rs", 87, 109): "859582b10d54de332a79e51276959d055aba0df86a44aff204cd7929307acb28",
+    ("air/memory.rs", 150, 170): "615c1ad6ddad5fbd1444004296815c73035944c18096b52645e2ba06f2d6e2c8",
+    ("memory/local.rs", 234, 256): "68557622b0b5f8890ef3a2c326b8c2769bc2008b3d0187f52fb87694546764c4",
+    ("memory/global.rs", 421, 434): "acc6c78331a5aa8e6b6b1f8bffcff756673af72016432deae6d740ca167e9296",
+    ("memory/image.rs", 133, 138): "1668ccda9688bb4d29c31661ec2e9432cdb862b4310320ef31c6dfb1211aa3cc",
+}
+
+
+def reviewed(machine, table=REVIEWED):
+    """Require the reviewed line ranges of the pinned source."""
+    for (name, first, last), digest in table.items():
+        lines = (machine / name).read_text().splitlines()[first - 1:last]
+        require(sha256("\n".join(lines).encode()).hexdigest() == digest,
+                f"Review the Memory tuples of {name} lines {first} to {last}")
+
 
 def declarations(stage):
     """Keep the exact generated declarations. Exclude tactic proofs and their setup."""
@@ -52,7 +70,7 @@ CLAIMS = {
     "init_above", "final_above", "smallSum", "init_exists", "init_image_window", "bump_exists",
     "local_deterministic", "sw_time", "sw_lw_edge", "init_nonzero", "init_guard", "final_guard",
     "later_iff", "stamp_inj", "cell_inj", "consistent", "last_write", "first_read", "local_sum",
-    "global_checked", "bump_touch", "lw_time", "lw_touch", "sw_touch", "sw_lw_last",
+    "global_checked", "final_increasing", "final_distinct", "bump_touch", "lw_time", "lw_touch", "sw_touch", "sw_lw_last",
 }
 
 
@@ -65,6 +83,7 @@ def extract(stage):
     with tarfile.open(archive) as tar:
         tar.extractall(stage, filter="data")
     repo = detach(stage / f"Ziren-{rev}")
+    reviewed(repo / "crates/core/machine/src")
     snippets = stage / "empty"
     snippets.mkdir()
     env = dict(os.environ, CARGO_TARGET_DIR=str(WORK / "vm-target"),

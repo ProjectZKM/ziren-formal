@@ -26,3 +26,4 @@ import Claims.Machine
 import Claims.Circuits
 import Claims.Lowering
 import Claims.Balance
+import Claims.Memory
