@@ -56,6 +56,8 @@ generated modules and five reviewed models, and also fixes the Rust ranges of ea
 
 ### BitVM execution roadmap
 
+Run `make dashboard` to build the [offline verification dashboard](tools/dashboard/README.md). It links observed transitions and guard outcomes to their models, proofs and tests. Optional reports add scenario gaps, revision comparisons and replay evidence.
+
 The [executable model](Composition/BitVM/Execution/README.md) combines Gateway and StakeManagement calls with atomic rollback. Independent workstreams use the same projected semantics.
 
 | Workstream | Milestone |
