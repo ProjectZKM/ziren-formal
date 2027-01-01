@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE))
 from vm import ROOT, audit
 
 PROOFS = {
@@ -38,6 +39,18 @@ def main():
             stage = Path(directory)
             runner["check"](stage, *([] if component == "Memory" else [False]))
             adapter(component, stage)
+            if component == "Step":
+                successors(stage, runner["ROWS"])
+
+
+def successors(stage, rows):
+    from wrappers import render
+    path = stage / "Successors.lean"
+    path.write_text(render(rows))
+    names = {"successor", "unique_step", *(op + "_exists" for op in rows)}
+    expected = {"ZirenDet.Step." + name for name in names}
+    env = dict(os.environ, LEAN_PATH=os.pathsep.join((str(stage), os.environ["LEAN_PATH"])))
+    audit(stage, env, path, expected)
 
 
 if __name__ == "__main__":
