@@ -101,6 +101,51 @@ of all rows, with a seed of three coordinates. It is written by hand from the so
 the fingerprint weights, the signs, the slots of a message, the seed dimension and the bounds. Each must break the
 named theorem.
 
+### Core machine
+
+The core machine uses ten kinds of lookups in two scopes. Its 72 chips declare 23,460 lookups, and the public
+values of a shard add six. A [probe](../Projects/Ziren/ZkmCoreMachine/Balance/src/probe.rs) in the pinned tree
+prints the kind, scope and number of values of each. The committed
+[table](../Projects/Ziren/ZkmCoreMachine/Balance/Shape.lean) lists the pairs of a scope and a kind in which every
+lookup has one number of values. These are eleven of the thirteen pairs in use, and all three global ones.
+
+The machine [defers](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/chip.rs#L64-L73)
+every global lookup. A shard proof then holds local lookups only, and its check is the local one above with the
+six [public lookups](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/air/public_values_air.rs#L27-L37):
+the two ends of the State chain and of the two global memory control chains. The seed is sized for the widest
+lookup that the chips of the shard declare. A global proof opens the committed columns of the chips with global
+lookups again and exposes the sum of their fractions at the cross-shard challenge, whose seed has three
+coordinates for a kind and seven values. The recursion adds these sums over the
+[proofs of a program](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/global_jagged.rs#L253-L255)
+and over the children of Compress, and the completion check requires zero.
+
+The [model](../Projects/Ziren/ZkmCoreMachine/Balance/Model.lean) states both checks on the lookups of the rows. A
+message is a kind and a list of values, and its fingerprint reads a missing value as zero.
+
+- [`balance_padded`](../Claims/Balance.lean), [`core_local_padded`](../Claims/CoreBalance.lean) and
+  [`core_global_padded`](../Claims/CoreBalance.lean) need no premise on the messages. The check enforces the
+  balance of the messages padded with zeros to the `2^d` slots of the table, up to the bound of `balance_sound`.
+- [`balance_kind`](../Claims/Balance.lean): two messages of one kind and one number of values that fits the table
+  have different slots, for kinds below the characteristic. A message is therefore balanced if every entry of its
+  kind in the check has its number of values.
+- [`core_local`](../Claims/CoreBalance.lean): a shard whose lookups have the extracted shapes and that passes on
+  more pairs of a challenge and a seed than the bound is balanced on every message of a kind in the table.
+- [`core_union`](../Claims/CoreBalance.lean) and [`core_global`](../Claims/CoreBalance.lean): the sums of the
+  global proofs add up to zero with nonzero denominators exactly when the global lookups of all proofs together
+  pass the check. If they do so on more pairs than the bound, every global message is balanced over all shards.
+- [`core_bound`](../Claims/CoreBalance.lean): for `|E| = p^5`, at most `2^40` lookups and at most seven seed
+  coordinates, which covers lookups of up to 127 values, the bound is below a `2^-110` fraction of the pairs.
+- [`balance_checked`](../Claims/Balance.lean) turns this into counts. Messages of one kind with canonical values,
+  sent and received with multiplicity one next to entries of other kinds, are sent and received equally often
+  modulo the characteristic. [`byte_checked` and `registers_checked`](../Projects/Ziren/ZkmCoreMachine/Lookup/Checked.lean)
+  are the balance premises of the Byte bus and of the register history of the
+  [Lookup component](../Projects/Ziren/ZkmCoreMachine/Lookup/README.md), and `supported_checked`,
+  `predecessor_checked` and `register_words_checked` are its theorems with the check in place of balance.
+  [`balance_order`](../Claims/Balance.lean) lets the entries of the shard be listed in any order.
+
+`make check-core-balance` runs the probe, compares the table and the digests of eleven source texts of the model,
+and requires [seventeen changes](../Projects/Ziren/ZkmCoreMachine/Balance/negative.py) to be rejected.
+
 ## What remains assumed
 
 - **The sum.** The theorems concern the sum of the fractions of all rows. That the outputs accepted by the verifier
@@ -115,6 +160,14 @@ named theorem.
 - **The characteristic.** Balance is an equality in the field. The recursion theorems keep their premise that the
   program reads fewer times than the characteristic. For buses of unit multiplicities the premise is the bound on
   each count in `balance_exact`.
-- **Other buses.** The composition is proved for the memory bus of the recursion machine. The buses of the core
-  machine, the public-values lookups and the global sum across shards are instances of the same check and have no
-  theorem here. Their row theorems still take balance as a premise.
+- **Shapes.** The core theorems take as a premise that the lookups of the rows have the kinds and numbers of
+  values that the chips declare. The probe reads the declarations. That the fractions of a proof belong to declared
+  lookups is part of the assumption on the sum. For the local kinds with several numbers of values only the padded
+  messages are shown to balance.
+- **The cross-shard challenge.** The global theorems use one challenge for all global proofs. That every proof uses
+  the challenge derived from the hash chain over all global rounds is checked by the recursion and is not modelled.
+  The count of global lookups against the characteristic is not modelled either.
+- **Other buses.** The composition is proved for the memory bus of the recursion machine and for the Byte and
+  register theorems of the core machine. The other row theorems of the core machine, among them the Program, State,
+  Syscall and cross-shard Memory relations, still take balance or a matched edge as a premise. The core theorems
+  state balance for their messages but no row theorem uses it yet.

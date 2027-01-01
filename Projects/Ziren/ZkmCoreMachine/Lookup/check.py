@@ -3,6 +3,7 @@ import argparse
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -12,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[3] / "tools"))
 from sources import PINS, ROOT, SOURCES, WORK, download, require
 
-MODULES = ["Domain", "Extraction", "Proofs", "Bytes", "Interactions"]
+MODULES = ["Domain", "Extraction", "Proofs", "Bytes", "Interactions", "Checked"]
 ALLOWED = {"propext", "Quot.sound", "Classical.choice"}
 
 
@@ -38,6 +39,12 @@ def audit(tmp):
     build = tmp / "build"
     folder = build / HERE.relative_to(ROOT)
     folder.mkdir(parents=True)
+    # Checked imports the balance theorems that lake built. The staged root hides lake's
+    # copy of this directory, so their objects are staged next to the proofs.
+    balance = HERE.parent.relative_to(ROOT) / "Balance"
+    built = ROOT / ".lake/build/lib/lean" / balance
+    require((built / "Proofs.olean").is_file(), "Run lake build before the lookup check")
+    shutil.copytree(built, build / balance)
     env = dict(os.environ, LEAN_PATH=os.pathsep.join([str(build), os.environ["LEAN_PATH"]]))
     expected = set()
     for name in MODULES:
