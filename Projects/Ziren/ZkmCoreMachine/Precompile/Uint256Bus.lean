@@ -118,13 +118,16 @@ theorem uint256_mulmod_bus (w : W) (hw : constraints w) :
       (limbs_lt (Uint256MulMod.bytes w hw) (columns Uint256MulMod.out) (by decide +kernel))
 
 /-- The call and the accesses of a `UINT256_MUL` row: the result at the first argument one clock
-after the call, and `y` and `m` at the second argument, which the row writes back. -/
+after the call, and `y` and `m` at the second argument, which the row writes back. Every written
+limb is a byte. -/
 theorem uint256_mulmod_slots (w : W) (hw : constraints w) : ∃ shard clk x y : F,
     Uint256MulMod_call w = (1, [shard, clk, UINT256_MUL, x, y]) ∧
       Accesses shard (Uint256MulMod_reads w) (Uint256MulMod_writes w)
         [(x, clk + 1, 8), (y, clk, 16)] ∧
-      Kept 16 8 (Uint256MulMod_reads w) (Uint256MulMod_writes w) ∧ PtrTo 32 x ∧ PtrTo 64 y :=
-  ⟨_, _, _, _, rfl, by row_slots, rfl, Uint256MulMod.x_ptr w hw, Uint256MulMod.y_ptr w hw⟩
+      Kept 16 8 (Uint256MulMod_reads w) (Uint256MulMod_writes w) ∧
+      ByteWords (wordsOf (Uint256MulMod_writes w)) ∧ PtrTo 32 x ∧ PtrTo 64 y :=
+  ⟨_, _, _, _, rfl, by row_slots, rfl, Uint256MulMod.written_bytes w hw,
+    Uint256MulMod.x_ptr w hw, Uint256MulMod.y_ptr w hw⟩
 
 end
 
@@ -167,7 +170,7 @@ theorem u256x2048_mul_bus (w : W) (hw : constraints w) :
 
 /-- The call and the accesses of a `U256XU2048_MUL` row. The two factors are at the arguments of
 the call. The pointers to the two parts of the result are the values of the registers `A2` and
-`A3`, which the row reads. -/
+`A3`, which the row reads. Every written limb is a byte. -/
 theorem u256x2048_mul_slots (w : W) (hw : constraints w) : ∃ shard clk a b lo hi : F,
     U256XU2048Mul_call w = (1, [shard, clk, U256XU2048_MUL, a, b]) ∧
       Accesses shard (U256XU2048Mul_reads w) (U256XU2048Mul_writes w)
@@ -176,9 +179,11 @@ theorem u256x2048_mul_slots (w : W) (hw : constraints w) : ∃ shard clk a b lo 
       Kept 74 0 (U256XU2048Mul_reads w) (U256XU2048Mul_writes w) ∧
       num 1 0 (U256XU2048Mul_reads w) = ((lo.val : ℕ) : ℤ) ∧
       num 1 1 (U256XU2048Mul_reads w) = ((hi.val : ℕ) : ℤ) ∧
+      ByteWords (wordsOf (U256XU2048Mul_writes w)) ∧
       PtrTo 32 a ∧ PtrTo 256 b ∧ PtrTo 256 lo ∧ PtrTo 32 hi :=
   ⟨_, _, _, _, _, _, rfl, by row_slots, rfl, U256XU2048Mul.lo_register w hw,
-    U256XU2048Mul.hi_register w hw, U256XU2048Mul.a_ptr w hw, U256XU2048Mul.b_ptr w hw,
+    U256XU2048Mul.hi_register w hw, U256XU2048Mul.written_bytes w hw,
+    U256XU2048Mul.a_ptr w hw, U256XU2048Mul.b_ptr w hw,
     U256XU2048Mul.lo_ptr w hw, U256XU2048Mul.hi_ptr w hw⟩
 
 end

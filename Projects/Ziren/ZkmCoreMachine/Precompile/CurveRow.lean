@@ -295,6 +295,15 @@ theorem carry_row {ρ : ℕ → F} {a b r m : Opd} {s : List Opd} {c : List ℕ}
     a.val ρ * b.val ρ + (s.map (Opd.val ρ)).sum = r.val ρ + limbs (c.map ρ) * m.val ρ := by
   simpa [Op.claim] using h
 
+/-- Words of marked columns are bytes. -/
+theorem words_bytes {ρ : ℕ → F} {m8 : ℕ} (h8 : Marked ρ m8 255) (cols : List (List ℕ))
+    (h : (cols.all fun l => l.all fun n => m8.testBit n) = true) :
+    ByteWords (cols.map (List.map ρ)) := by
+  intro l hl x hx
+  obtain ⟨ns, hn, rfl⟩ := List.mem_map.mp hl
+  obtain ⟨n, hm, rfl⟩ := List.mem_map.mp hx
+  exact h8 n (List.all_eq_true.mp (List.all_eq_true.mp h ns hn) n hm)
+
 /-! ### Field operations modulo their modulus -/
 
 /-- The residue of an operand. -/

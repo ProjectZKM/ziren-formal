@@ -64,13 +64,15 @@ theorem ed_add_bus (w : W) (hw : constraints w) :
   EdAdd.points w hw ed25519D_nonsquare minus_one
 
 /-- The call and the accesses of an `ED_ADD` row. The row writes `P`, at the first argument, one
-clock after the call, and writes `Q`, at the second argument, back unchanged. -/
+clock after the call, and writes `Q`, at the second argument, back unchanged. Every written
+limb is a byte. -/
 theorem ed_add_slots (w : W) (hw : constraints w) : ∃ shard clk a b : F,
     EdAddAssign_call w = (1, [shard, clk, ED_ADD, a, b]) ∧
       Accesses shard (EdAddAssign_reads w) (EdAddAssign_writes w)
         [(b, clk, 16), (a, clk + 1, 16)] ∧
-      Kept 16 0 (EdAddAssign_reads w) (EdAddAssign_writes w) ∧ PtrTo 64 a ∧ PtrTo 64 b :=
-  ⟨_, _, _, _, rfl, by row_slots, rfl, EdAdd.p_ptr w hw, EdAdd.q_ptr w hw⟩
+      Kept 16 0 (EdAddAssign_reads w) (EdAddAssign_writes w) ∧
+      ByteWords (wordsOf (EdAddAssign_writes w)) ∧ PtrTo 64 a ∧ PtrTo 64 b :=
+  ⟨_, _, _, _, rfl, by row_slots, rfl, EdAdd.written_bytes w hw, EdAdd.p_ptr w hw, EdAdd.q_ptr w hw⟩
 
 end
 
@@ -91,14 +93,15 @@ theorem ed_decompress_bus (w : W) (hw : constraints w) :
   EdDecompress.point w hw
 
 /-- The call and the accesses of an `ED_DECOMPRESS` row. The sign is a bit, `x` is at the first
-argument and `y` follows it. -/
+argument and `y` follows it. Every written limb is a byte. -/
 theorem ed_decompress_slots (w : W) (hw : constraints w) : ∃ shard clk a s : F,
     EdDecompress_call w = (1, [shard, clk, ED_DECOMPRESS, a, s]) ∧ (s = 0 ∨ s = 1) ∧
       Accesses shard (EdDecompress_reads w) (EdDecompress_writes w)
         [(a, clk, 8), (a + 32, clk, 8)] ∧
-      Kept 8 8 (EdDecompress_reads w) (EdDecompress_writes w) ∧ PtrTo 64 a :=
+      Kept 8 8 (EdDecompress_reads w) (EdDecompress_writes w) ∧
+      ByteWords (wordsOf (EdDecompress_writes w)) ∧ PtrTo 64 a :=
   ⟨_, _, _, _, rfl, by simpa using EdDecompress.sign_bit w hw, by row_slots, rfl,
-    EdDecompress.ptr w hw⟩
+    EdDecompress.written_bytes w hw, EdDecompress.ptr w hw⟩
 
 /-- At most one `x` satisfies the conclusion of `ed_decompress_bus` for given `y` and sign. -/
 theorem ed_decompress_unique {x z y : ℤ} {s : ℕ} (hx : EvenOdd ed25519Modulus s x)
