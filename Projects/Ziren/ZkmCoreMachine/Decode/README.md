@@ -119,14 +119,19 @@ of 0 and 1.
 | `preprocessed_mem` | Each row is a zero row or the encoding of `expected w` at the address of a word `w` of the program. No premise on the words. |
 | `preprocessed_table` | If no word of the program is in `Modulo` or `LinkBranch`, the trace satisfies `Table`. |
 
-`Table p T` is the premise of the same name of the single-step theorems for ALU rows, which
-are not part of this branch. Each tuple of `T` is a padding row or `encode` of some instruction
-at the address of a word of `p`, and the instruction is `Isa.toInternal` of the decoded word
-whenever `Isa.decode` accepts the word. [Table.lean](Table.lean) holds copies of the
+`Table p T` is the premise of the same name of the [step theorems](../Step/README.md) for ALU
+rows. Each tuple of `T` is a padding row or `encode` of some instruction at the address of a
+word of `p`, and the instruction is `Isa.toInternal` of the decoded word whenever `Isa.decode`
+accepts the word. The Step component is compiled by its own check with the extracted chips and
+is not part of the Lake build, so [Table.lean](Table.lean) cannot import it. It holds the
 definitions `limbs`, `flag`, `encode`, `padding` and `Table` of that component with the
-KoalaBear field replaced by a type `K`. A step theorem that fetches one word can use
-`preprocessed_mem` with `expected_decoded` and needs the two classes excluded for that word
-only.
+KoalaBear field replaced by a type `K`. [Step/Program.lean](../Step/Program.lean) is compiled
+by `make check-vm-step` together with the modules of this component. It shows by reflexivity
+that the definitions at the KoalaBear field are those of the Step component, and states
+`generated_table` and `generated_context`: the generated trace of a program without words of
+the two classes satisfies the table premise of the step theorems. A step theorem that fetches
+one word could use `generated_mem` with `expected_decoded` and would need the two classes
+excluded for that word only. The step theorems are not stated that way.
 
 ## Premises and limits
 
