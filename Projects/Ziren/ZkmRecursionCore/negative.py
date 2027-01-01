@@ -6,6 +6,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from check import ROOT, WORK, probe, render, require, toolchain, unpack_ziren
+from folders import DRIVER as CORE, check as check_chip, sections
 from render import DRIVERS, MODULE
 
 CHIPS = "crates/recursion/core/src/chips/"
@@ -100,6 +101,11 @@ CLAIMS = [
     ("Folded", "poseidon2Wide", "fold a (chips.Poseidon2Wide.constraints p m v)",
      "fold a (chips.Poseidon2Wide.constraints m p v)"),
     ("Folded", "zero_checks", "zeroRow.map Nat.cast := by", "zeroRow.reverse.map Nat.cast := by"),
+    ("Folder", "sound", "d.air α p m v = d.nativeAir α p m v", "d.air α p m v = d.nativeAir α m p v"),
+    ("Folder", "sound", "d.padding α v = d.nativePadding α v", "d.padding α v = d.nativePadding 0 v"),
+    ("Fraction", "recursive_eq", "= x.native α seeds := by", "= x.native α seeds.reverse := by"),
+    ("Fraction", "recursive_eq", "x.values.length < 2 ^ seeds.length", "x.values.length ≤ 2 ^ seeds.length"),
+    ("Fraction", "chip_accesses", "(true, a.mult,", "(false, a.mult,"),
 ]
 FOLDER = "crates/recursion/circuit/src/constraint_folder.rs"
 ZEROCHECK = "crates/recursion/circuit/src/zerocheck.rs"
@@ -111,11 +117,41 @@ FOLDERS = [
     (ZEROCHECK, "vec![SymbolicExt::ZERO; main_width]", "vec![SymbolicExt::ONE; main_width]",
      "the native padding differs"),
 ]
+# The same for the probe of the core and the wrap machine.
+CHIP_FOLDERS = [
+    (FOLDER, "            self.accumulator *= self.alpha;\n", "", "the native folder differs"),
+]
+LOOKUP = "crates/pcs/src/lookup/lookup.rs"
+LOGUP = "crates/recursion/circuit/src/logup_gkr.rs"
+# Changes of the evaluation of a lookup and the theorem that must fail.
+LOOKUPS = [
+    (LOOKUP, "in self.values.iter().zip(betas_iter)", "in self.values.iter().skip(1).zip(betas_iter)", "shapes_eq"),
+    (LOGUP, "        let mut next: Vec<SymbolicExt<C::F, C::EF>> = vec![SymbolicExt::ZERO; old_len * 2];\n"
+     "        for j in 0..old_len {\n            let prod = weights[j] * r;\n            next[j] = weights[j] - prod;",
+     "        let mut next: Vec<SymbolicExt<C::F, C::EF>> = vec![SymbolicExt::ZERO; old_len * 2];\n"
+     "        for j in 0..old_len {\n            let prod = weights[j] * r;\n            next[j] = prod - weights[j];",
+     "tables_eq"),
+]
 # Changes of the generated folder and the theorem that must fail.
 GENERATED = [
     ("let t22 := ((t5 + t21) + 2110014213)", "let t22 := ((t5 + t21) + 2110014214)", "poseidon2Wide"),
     ("(p 5 * (m 0 - (m 1 * m 2)))) * a)", "(p 5 * (m 0 - (m 1 * m 2)))) * 1)", "baseAlu"),
 ]
+# The same for a table of the wrap machine and for a chip of the core machine.
+TABLES = ("  opened := ", "select", "AddSub")
+
+
+def altered(table):
+    """A packed table with one operation changed: the last hexadecimal digit holds its code."""
+    start = table.index(TABLES[0])
+    end = table.index(")", start)
+    swap = {"2": "3", "3": "2", "4": "2", "1": "0"}
+    require(table[end - 1] in swap, "Unexpected first operation of a folder")
+    return table[:end - 1] + swap[table[end - 1]] + table[end:]
+
+
+FOLDED = [d for d in DRIVERS if d[0] == "folded.rs"]
+EVALUATED = [d for d in DRIVERS if d[0] == "lookups.rs"]
 
 
 def replace(path, before, after):
@@ -187,12 +223,27 @@ def main():
         for file, before, after, message in FOLDERS:
             original = (repo / file).read_text()
             replace(repo / file, before, after)
-            probe(repo, DRIVERS[-1:], rejection=message)
+            probe(repo, FOLDED, rejection=message)
             (repo / file).write_text(original)
             print(f"PASS {Path(file).name} mutation rejected by the comparison with the native folder", flush=True)
+        for file, before, after, message in CHIP_FOLDERS:
+            original = (repo / file).read_text()
+            replace(repo / file, before, after)
+            probe(repo, CORE, rejection=message)
+            (repo / file).write_text(original)
+            print(f"PASS {Path(file).name} mutation rejected on the chips of the core machine", flush=True)
+        for file, before, after, theorem in LOOKUPS:
+            original = (repo / file).read_text()
+            replace(repo / file, before, after)
+            for path, text in render(probe(repo, EVALUATED), ["Lookups"]).items():
+                (root / path).write_text(text)
+            reject(root, "Fraction", [theorem])
+            (repo / file).write_text(original)
+            print(f"PASS {Path(file).name} mutation rejected by {theorem}", flush=True)
         # Cargo reuses the shared target directory for a later checkout whose files are older
         # than the objects, so the last build must be one of the pinned sources.
         probe(repo)
+        core, _ = sections(probe(repo, CORE))
         for path in (ROOT / MODULE / "Generated").glob("*.lean"):
             shutil.copy(path, root / MODULE / "Generated")
         for before, after, theorem in GENERATED:
@@ -202,6 +253,22 @@ def main():
             reject(root, "Folded", [theorem])
             path.write_text(original)
             print(f"PASS altered folder rejected by {theorem}", flush=True)
+        path = root / MODULE / "Generated/Folders.lean"
+        original = path.read_text()
+        head, tail = original.split("def Select : Folder where\n")
+        path.write_text(head + "def Select : Folder where\n" + altered(tail))
+        reject(root, "Folders", [TABLES[1]], only=True)
+        path.write_text(original)
+        print("PASS altered table of the wrap machine rejected by the check of its chip", flush=True)
+        name = TABLES[2]
+        check_chip(Path(directory), name, core[name])
+        try:
+            check_chip(Path(directory), name, altered(core[name]))
+        except SystemExit as error:
+            require("folder_checked" in str(error) or "error" in str(error), f"Unexpected failure {error}")
+        else:
+            require(False, f"The altered folder of {name} passes")
+        print(f"PASS altered table of {name} rejected by the kernel", flush=True)
         for module, theorem, before, after in CLAIMS:
             path = root / MODULE / f"Proofs/{module}.lean"
             original = path.read_text()
