@@ -1,0 +1,178 @@
+"""Reconstruct the release constants, check their source and audit the wrapper proofs."""
+import argparse
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tarfile
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT))
+
+from Projects.ZirenMetis.Bridge.layout import Group, following, function, parse, split  # noqa: E402
+from Projects.ZirenMetis.Bridge.pins import ARCHIVES  # noqa: E402
+from tools.sources import SOURCES, download, require  # noqa: E402
+
+LOCK = json.loads((HERE / "native.lock.json").read_text())
+NAMES = ("Groth16", "Plonk")
+KEYS = "crates/verifier/bn254-vk/"
+
+
+def files(repo, rev, archive_sha256, paths):
+    path = SOURCES / f"{rev}.tgz"
+    download(f"https://codeload.github.com/{repo}/tar.gz/{rev}", path, archive_sha256)
+    with tarfile.open(path) as tar:
+        top = f"{repo.split('/')[1]}-{rev}/"
+        return {name: tar.extractfile(top + name).read() for name in paths}
+
+
+def load():
+    zkm = LOCK["zkm"]
+    contracts = files(zkm["repo"], zkm["rev"], zkm["archive_sha256"], zkm["files"])
+    for path, digest in zkm["files"].items():
+        require(sha256(contracts[path]).hexdigest() == digest, f"Different source at {path}")
+    for name in ("aggregation", "aggregation_main"):
+        _, rev, digest = ARCHIVES[name]
+        pin = LOCK["metis"]["revisions"][rev]
+        require(pin["archive_sha256"] == digest and pin["gitlink"]["sha"] == zkm["rev"],
+                "Review the Metis dependency")
+    sdk = files(*ARCHIVES["prover"], [KEYS + x for x in ("vk_root.bin", "plonk_vk.bin", "groth16_vk.bin")])
+    return contracts, sdk
+
+
+def constant(body, name):
+    keyword, value, end = function(body, "function", name)
+    if (keyword, end) != ("return", ";") or not re.fullmatch("0x[0-9a-f]{64}", value):
+        raise ValueError(f"Expected a bytes32 constant in {name}")
+    return value
+
+
+def wrapper(name, text):
+    tree = parse(text)
+    body = following(tree, "{", "contract", "ZKMVerifier", "is", name + "Verifier", ",", "IZKMVerifierWithHash")
+    verify = function(body, "function", "verifyProof")
+    statements = split(verify, ";")
+    received, expected, guard = statements[:3]
+    if (following(received, "(", "bytes4") != ["proofBytes", Group("[", [":", "4"])]
+            or following(expected, "(", "bytes4") != ["VERIFIER_HASH", Group("(", [])]
+            or following(guard, "(", "if") != ["receivedSelector", "!", "=", "expectedSelector"]
+            or guard[2].body[:2] != ["revert", "WrongVerifierSelector"]):
+        raise ValueError("Unexpected selector or comparison")
+    backend = following(verify, "(", "this", ".", "Verify")
+    if name == "Groth16":
+        decode = following(verify, "(", "abi", ".", "decode")
+        if decode != parse("proofBytes[4:], (uint256[8])") or backend != ["proof", ",", "inputs"]:
+            raise ValueError("Unexpected Groth16 argument")
+    else:
+        check = statements[-1]
+        if (backend != parse("proofBytes[4:], inputs")
+                or following(check, "(", "if") != ["!", "success"]
+                or check[2].body[:2] != ["revert", "InvalidProof"]):
+            raise ValueError("Unexpected Plonk argument or result")
+    assignments = [stmt for stmt in statements if stmt[:1] == ["inputs"]]
+    expected = ["programVKey", "publicValuesDigest", "VK_ROOT()"]
+    for i, (stmt, arg) in enumerate(zip(assignments, expected, strict=True)):
+        if stmt != ["inputs", Group("[", [str(i)]), "=", "uint256", Group("(", parse(arg))]:
+            raise ValueError("Unexpected public input")
+    if following(verify, "(", "hashPublicValues") != ["publicValues"]:
+        raise ValueError("Unexpected digest argument")
+    digest = function(body, "function", "hashPublicValues")
+    if digest != parse("return sha256(publicValues) & bytes32(uint256((1 << 253) - 1));"):
+        raise ValueError("Unexpected hash or mask")
+    return {"verifier_hash": constant(body, "VERIFIER_HASH"), "vk_root": constant(body, "VK_ROOT")}
+
+
+def generate(contracts, sdk):
+    def lean_bytes(data):
+        row = [f"{byte}#u8" for byte in data]
+        return "[" + ",\n      ".join(", ".join(row[i:i+8]) for i in range(0, len(row), 8)) + "]"
+
+    hashes, sdk_hashes, roots = [], [], []
+    for name in NAMES:
+        f = name.lower()
+        path = f"contracts/src/{LOCK['version']}/ZKMVerifier{name}.sol"
+        data = wrapper(name, contracts[path].decode())
+        require(data == LOCK["verifiers"][f], f"Different {name} release constants")
+        hashes.append(lean_bytes(bytes.fromhex(data["verifier_hash"][2:])))
+        sdk_hashes.append(lean_bytes(sha256(sdk[KEYS + f + "_vk.bin"]).digest()))
+        roots.append(data["vk_root"])
+    require(hashes == sdk_hashes, "Review the SDK verifier hash bindings")
+    bundled = sdk[KEYS + "vk_root.bin"]
+    require(len(bundled) == 32, "Invalid SDK root")
+    lines = ["-- Generated by Projects/ZkmContracts/check.py from the two pinned releases.",
+             "import Lib.Encoding", "", "open Aeneas Aeneas.Std", "namespace ZkmContracts",
+             "", "inductive Family | groth16 | plonk", ""]
+    for key, ty, values in (("verifierHash", "List Std.U8", hashes),
+                              ("sdkHash", "List Std.U8", sdk_hashes), ("vkRoot", "Nat", roots)):
+        lines.append(f"def {key} : Family → {ty}")
+        lines.extend(f"  | .{name.lower()} => {v}" for name, v in zip(NAMES, values, strict=True))
+        lines.append("")
+    lines += [f"def sdkRoot : Nat := 0x{bundled.hex()}", "", "end ZkmContracts", ""]
+    return "\n".join(lines)
+
+
+def controls(contracts):
+    count = 0
+    for family in NAMES:
+        source = contracts[f"contracts/src/{LOCK['version']}/ZKMVerifier{family}.sol"].decode()
+        cases = [
+            ("proofBytes[:4]", "proofBytes[:3]"),
+            ("proofBytes[4:]", "proofBytes[3:]"),
+            ("1 << 253", "1 << 252"),
+            ("inputs[0] = uint256(programVKey)", "inputs[0] = uint256(publicValuesDigest)"),
+            ("inputs[2] = uint256(VK_ROOT())", "inputs[2] = uint256(programVKey)"),
+            (("if (!success)", "if (success)") if family == "Plonk"
+             else ("(uint256[8])", "(uint256[7])")),
+        ]
+        for old, new in cases:
+            require(source.count(old) == 1, f"Ambiguous control {old}")
+            try:
+                wrapper(family, source.replace(old, new))
+            except ValueError:
+                count += 1
+            else:
+                raise SystemExit(f"Undetected {family} change at {old}")
+    print(f"PASS {count} independent wrapper controls")
+
+
+def audit():
+    names = []
+    for path, namespace in ((HERE / "Release.lean", "ZkmContracts"),
+                            (HERE / "Model.lean", "ZkmContracts"),
+                            (ROOT / "Composition/Metis/Verifier.lean", "Metis.Wrapper"),
+                            (ROOT / "Claims/MetisVerifier.lean", "Formal")):
+        text = re.sub(r"/-.*?-/|--[^\n]*", "", path.read_text(), flags=re.S)
+        require(not re.search(r"\b(sorry|admit|axiom|unsafe|native_decide|opaque)\b", text),
+                f"Unexpected construct in {path}")
+        names.extend(namespace + "." + n for n in re.findall(r"^theorem (\w+)", text, re.M))
+    require(len(names) == len(set(names)) == 19, "Review the wrapper proof inventory")
+    script = "import Claims.MetisVerifier\n" + "".join(f"#print axioms {n}\n" for n in names)
+    report = subprocess.check_output(["lean", "-DwarningAsError=true", "--stdin"], text=True,
+                                     input=script, cwd=ROOT)
+    print(report, end="")
+    rows = re.findall(r"^'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)$",
+                      report, re.M)
+    require([name for name, _ in rows] == names, "Incomplete wrapper axiom report")
+    for name, used in rows:
+        extra = {a.strip() for a in used.split(",") if a.strip()} - {"propext", "Classical.choice", "Quot.sound"}
+        require(not extra, f"Unexpected axioms for {name}: {extra}")
+    print(f"PASS {len(rows)} wrapper and composition theorems including five public claims")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--write", action="store_true", help="regenerate the pinned constants")
+    args = parser.parse_args()
+    source, artifacts = load()
+    lean = generate(source, artifacts)
+    release = HERE / "Release.lean"
+    if args.write:
+        release.write_text(lean)
+    require(release.read_text() == lean, "Review and regenerate Release.lean")
+    print("PASS verifier hashes, Solidity roots and bundled Rust root reproduced")
+    if not args.write:
+        controls(source)
+        audit()

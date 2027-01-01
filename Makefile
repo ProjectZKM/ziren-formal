@@ -303,6 +303,16 @@ check-metis-bridge: build
 	lake build +Claims.MetisBridge
 	lake env python3 Composition/Metis/check.py
 
+.PHONY: check-zkm-contracts check-zkm-contracts-native
+check: check-zkm-contracts
+check-zkm-contracts: build
+	lake build +Claims.MetisVerifier
+	lake env python3 Projects/ZkmContracts/check.py
+
+check-all: check-zkm-contracts-native
+check-zkm-contracts-native:
+	python3 Projects/ZkmContracts/native.py
+
 check-all: check-circuits-hax
 check-circuits-hax:
 	python3 Projects/BitVMNode/Circuits/upstream.py

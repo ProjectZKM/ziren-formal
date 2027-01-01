@@ -29,11 +29,12 @@ Run `make check-bitvm check-settlement check-operator-settlement check-contract-
 
 **Path.** An Ethereum transfer is authenticated on Metis against an Applied origin. A Metis transfer reaches Ethereum through an Accepted range and its Outbox checkpoint. A transfer may terminate by delivery or by a source refund after authenticated cancellation.
 
-**Established.** The [encoding proofs](../Claims/Encoding.lean) check the range word and common verification-key byte representation. These results alone do not verify a Solidity call, the accepted state root or ERC20 balances.
+**Established.** The [settlement claims](../Claims/MetisBridge.lean) connect the typed 28 + 4 words to the Accepted checkpoint. The [verifier claims](../Claims/MetisVerifier.lean) cover the direct Groth16 and Plonk wrappers, their three public inputs and rollback at the last verification guard. The [release comparison](../Projects/ZkmContracts/README.md) shows matching verifier hashes but distinct recursion roots in the two pinned releases. An issued journal remains conditional on backend verification under the selected contract root.
 
 | Stage | Acceptance criterion |
 |---|---|
 | Range and checkpoint | Pin the Rust dependencies and both Solidity consumers. Check all 28 public words and four appended program words, the configuration and selected Outbox commitment. Reject drift in field order or width. |
+| Release and deployment | Establish one recursion root across the active circuit artifacts, application configuration and deployed verifier. Replay an actual aggregation proof against that deployment. |
 | Delivery and cancellation | Bind each direction to the correct origin or settlement proof. Cover standard ERC20 debit, delivery, replay rejection, retirement and refund. Exclude simultaneous delivery and refund for a message. |
 | Accounting | Connect message amounts to actual balance changes, custody and pending claims per asset. State unit conversion, fee, token, initialization and upgrade assumptions. Check the upstream ERC20 fixtures. |
 
@@ -42,3 +43,5 @@ Use `make proof` for the two encoding claims. Inspect the [upstream protocol](ht
 ### Metis component checks
 
 Run `make check-metis-bridge` for the [settlement layout and checkpoints](../Composition/Metis/README.md) and `make check-metis-erc20` for the [standard token model](../Composition/Metis/ERC20/README.md). The latter checks delivery and refund exclusivity and a conditional reserve bound. A proof that the concrete authenticated storage slots encode the same transfer identity remains open.
+
+Run `make check-zkm-contracts check-zkm-contracts-native` for the [release comparison](../Projects/ZkmContracts/README.md) and [native contract tests](../Projects/ZkmContracts/NATIVE.md).
