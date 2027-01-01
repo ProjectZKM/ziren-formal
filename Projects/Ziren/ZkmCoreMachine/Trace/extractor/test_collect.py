@@ -47,6 +47,10 @@ def main():
         stage = Path(tmp)
         unpack(stage)
         extract(stage, *params)
+        log = (stage / "extract.log").read_text().splitlines()
+        if log.count("Using 72 extracted column maps for rows") != 1 or sum(
+                line.startswith("Extracting ") for line in log) != 72:
+            raise ValueError("expected one extraction of the complete chip inventory")
         expected = inventory(stage)
         if not all(Path("rows", name) in expected for name in ("summary", "lookup_bus", "byte_table")):
             raise ValueError("incomplete native capture")
