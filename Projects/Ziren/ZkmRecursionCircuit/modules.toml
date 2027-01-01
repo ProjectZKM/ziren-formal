@@ -25,7 +25,7 @@ Duplex = { check = "check_duplex", sha256 = "a5c6ea20163349915a676010df82f3942eb
 Heights = { check = "check_heights", sha256 = "1121846f96f687cb722164c00c2755b4a3479e27838374c1d145e44f9788dfa6" }
 Leaves = { check = "check_leaves", sha256 = "cd765d9663164216d52c44f886aff51a0a3372b623fe26d177e8cdf1d733f3f7" }
 Logup = { check = "check_logup", sha256 = "a215e46286b4e5b9208198fbb70a44436f34b4a811c5f2e4ee3626aac2da6247" }
-Opening = { check = "check_opening", sha256 = "3311a33fd07d28cf352bd2f65ca7793081ddffe20c185801fcd7614a0434ec60" }
+Opening = { check = "check_opening", sha256 = "e57f1ffaf5fb5cfd55582b4fb50f0cd11a4a2b171ab8d9553d8fb211c42511de" }
 Prefix = { check = "check_prefix", sha256 = "f964f190c99f77f01af9b9e0ca70600868bac5a2561c5b2c0f560077cde46603" }
 Query = { check = "check_query", sha256 = "c411c3f4963ab8db98d4bef981b43668bf2d76312c52396ea7f49fd52766e2ae" }
 Reduction = { check = "check_reduction", sha256 = "d799e87800712621d6d7e0bfc1081c6745e33f66af40fa9244ca3fdb74a5616b" }

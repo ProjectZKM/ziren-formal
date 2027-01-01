@@ -29,6 +29,25 @@ def Heights (n : Nat) (r : Layout) : Prop :=
   (∀ x ∈ r.groups, x.1.val ≤ 2^n) ∧ (∀ x ∈ r.padding, x.val ≤ 2^n) ∧
     r.padding.Pairwise (fun a b => b.val ≤ a.val ∧ a.val ≤ b.val + 1)
 
+/-- The low 31 bits of a prefix-sum row, lowest first. Rows have the most significant bit at
+    the head. -/
+def lowBits (b : List Base) : List Base := (b.drop (b.length - 31)).reverse
+
+/-- One prefix-sum row as the witness lift constrains it. Bits above the low 31 are zero. A
+    row of at most 30 bits has Boolean entries when `checked`. A longer row has Boolean low
+    bits, and its low 24 bits are zero or one of the next seven is zero, which keeps the value
+    of the low 31 bits below the modulus. -/
+def PrefixRow (checked : Bool) (b : List Base) : Prop :=
+  (∀ x ∈ b.take (b.length - 31), x = 0) ∧
+  if b.length ≤ 30 then checked = true → ∀ x ∈ lowBits b, x = 0 ∨ x = 1
+  else (∀ x ∈ lowBits b, x = 0 ∨ x = 1) ∧
+    ((∀ x ∈ (lowBits b).take 24, x = 0) ∨ ∃ y ∈ (lowBits b).drop 24, y = 0)
+
+/-- The rows of the column starts are checked by the lift unless the prefix-sum chip checks
+    them (`chip`). The row of the total is always checked. -/
+def PrefixRows (chip : Bool) (bs : List (List Base)) : Prop :=
+  (∀ b ∈ bs.dropLast, PrefixRow (!chip) b) ∧ ∀ b ∈ bs.getLast?, PrefixRow true b
+
 variable {E : Type} [Field E]
 
 def InputsMatch (points : List Nat) (claims : List (List E))
@@ -61,6 +80,7 @@ def ChecksOpening (cfg : Config E) (ω : E) (o : Opening E) (row : List E) : Pro
     (msb (o.bits.getLastD []) - msb ((o.bits.dropLast).getLastD [])).val ≤ 2^row.length) ∧
   o.rounds.flatMap Layout.offsets = o.bits.dropLast.map msb ∧
   Aligned o.stack.height 0 o.rounds (msb (o.bits.getLastD [])) ∧
+  PrefixRows cfg.chip o.bits ∧
   Inner cfg.cast cfg.chip ω o.bits (Stacked cfg.openBatches o.raw o.stack) row o.columns o.sumcheck
 
 abbrev OrdinaryChild (E : Type) := Child Base (Shard.Witness E (Opening E))
