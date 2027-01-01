@@ -37,7 +37,7 @@ SECTIONS = {
     "Compiled": ("compiled", " zkm_recursion_core.compiler"),
     "Folded": ("folded", FIELD),
 }
-# Modules that import the compiler model in place of the machine.
+# Modules that import a model in place of the machine.
 SOURCES = {"Compiled": "Model.Compiler"}
 # Rust driver, package and binary.
 DRIVERS = [
@@ -48,10 +48,9 @@ DRIVERS = [
 ]
 PACKAGES = {"zkm-recursion-core": "core", "zkm-recursion-compiler": "compiler",
             "zkm-recursion-circuit": "circuit"}
-# Drivers that print operations and instructions with the shared module.
-PRINTED = {"compiled.rs"}
-# Drivers that print symbolic constraints with the shared module.
-SYMBOLIC = {"chips.rs"}
+# Modules that a driver shares with another one.
+SHARED = {"chips.rs": "symbolic.rs", "compiled.rs": "print.rs", "folded.rs": "stream.rs",
+          "folders.rs": "stream.rs"}
 
 
 def probe(repo, drivers=DRIVERS, *, rejection=None, observed=None):
@@ -61,18 +60,16 @@ def probe(repo, drivers=DRIVERS, *, rejection=None, observed=None):
         folder = repo / "crates/recursion" / PACKAGES[package] / "src/bin" / name
         folder.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(HERE / source, folder / "main.rs")
-        if source in PRINTED:
-            shutil.copyfile(HERE / "print.rs", folder / "print.rs")
-        if source in SYMBOLIC:
-            shutil.copyfile(HERE / "symbolic.rs", folder / "symbolic.rs")
+        if source in SHARED:
+            shutil.copyfile(HERE / SHARED[source], folder / SHARED[source])
         output.append(run(repo, package, name, rejection=rejection, observed=observed))
     return None if rejection else "".join(output)
 
 
-def render(output):
+def render(output, names=SECTIONS):
     start, *sections = output.split("-- @")
-    require(not start and [s.split("\n", 1)[0] for s in sections] == list(SECTIONS),
+    require(not start and [s.split("\n", 1)[0] for s in sections] == list(names),
             "Unexpected sections in the chip probe")
     return {MODULE / f"Generated/{name}.lean": HEADER.format(
                 name=space, extra=extra, source=SOURCES.get(name, "Spec.Machine"), body=section.split("\n", 1)[1].rstrip() + "\n")
-            for section, (name, (space, extra)) in zip(sections, SECTIONS.items())}
+            for section, name in zip(sections, names) for space, extra in [SECTIONS[name]]}
