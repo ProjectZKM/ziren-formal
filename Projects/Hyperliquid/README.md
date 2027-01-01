@@ -12,3 +12,9 @@ The subject is the isolated BTC perpetual on HyperCore mainnet. The [registry](.
 | Replay | Compute expectations from ordered inputs and identify the first disagreement. | Network, event and transaction identities, independent observations and explicit gaps. |
 
 Use `make check-reports check-imports` to verify registration. Missing reports remain unverified. A matched field provides evidence only for that observation. In particular, an execution price cannot replace an oracle or mark price. A local rule proof establishes a property of its definitions and premises. It does not certify the exchange implementation.
+
+## Checked models
+
+Run `make check-hyperliquid-margin`, `make check-hyperliquid-funding`,
+`make check-hyperliquid-liquidation` and `make check-hyperliquid-replay` separately.
+The [mainnet replay](../../Composition/Hyperliquid) combines the three rule models with independent account observations. The CLI reports the scope of each comparison and the observed differences.

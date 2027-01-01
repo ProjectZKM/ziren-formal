@@ -626,6 +626,12 @@ check-hyperliquid-margin:
 	lake build +Claims.HyperliquidMargin
 	lake env python3 Projects/Hyperliquid/Margin/check.py
 
+.PHONY: check-hyperliquid-replay
+check: check-hyperliquid-replay
+check-hyperliquid-replay:
+	lake build +Claims.HyperliquidReplay
+	lake env python3 Composition/Hyperliquid/check.py
+
 .PHONY: check-transition-generator
 check: check-transition-generator
 check-transition-generator:
