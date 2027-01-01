@@ -426,6 +426,21 @@ check-operator-settlement: build
 	lake env python3 Projects/BitVMNode/Assert/check.py
 	lake env python3 Projects/BitVML2Contracts/Spv/check.py
 
+.PHONY: check-goat-transitions check-goat-transitions-native
+check: check-goat-transitions
+check-all: check-goat-transitions-native
+ifneq ($(filter-out check-goat-transitions check-goat-transitions-native,$(MAKECMDGOALS)),)
+check-goat-transitions: build
+endif
+check-goat-transitions:
+	lake build +Composition.BitVM.Settlement.Schedules
+	mkdir -p .work/transition-goat
+	lake env python3 Composition/BitVM/Transitions/adapter.py export .work/transition-goat/rules.json
+	cmp Composition/BitVM/Transitions/rules.json .work/transition-goat/rules.json
+	lake env python3 Composition/BitVM/Transitions/tests.py
+check-goat-transitions-native: check-goat-transitions
+	lake env python3 tools/transitions/run.py .work/transition-goat --adapter Composition/BitVM/Transitions/adapter.py --native
+
 .PHONY: check-goat-settlement
 check: check-goat-settlement
 # Join the shared build barrier during parallel suites. A standalone invocation
