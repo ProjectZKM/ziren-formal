@@ -13,11 +13,18 @@ import Projects.Ziren.ZkmCoreMachine.Integer.DivRem
 import Projects.Ziren.ZkmCoreMachine.Integer.Misc
 import Projects.Ziren.ZkmCoreMachine.Integer.BitField
 import Projects.Ziren.ZkmCoreMachine.Integer.BitFieldExistence
+import Projects.Ziren.ZkmCoreMachine.Integer.Address
+import Projects.Ziren.ZkmCoreMachine.Integer.Load
+import Projects.Ziren.ZkmCoreMachine.Integer.Store
+import Projects.Ziren.ZkmCoreMachine.Integer.Unaligned
+import Projects.Ziren.ZkmCoreMachine.Integer.JumpLink
 import Projects.Ziren.ZkmCoreMachine.Integer.Semantics
+import Projects.Ziren.ZkmCoreMachine.Integer.MemorySemantics
 import Projects.Ziren.ZkmCoreMachine.Integer.Extraction
 import Projects.Ziren.ZkmCoreMachine.Integer.Table
 import Projects.Ziren.ZkmCoreMachine.Integer.Lookups
 import Projects.Ziren.ZkmCoreMachine.Integer.Source
+import Projects.Ziren.ZkmCoreMachine.Integer.MemorySource
 
 #print axioms ZirenDet.Bridge.Integer.exact
 #print axioms ZirenDet.Bridge.Integer.rep
@@ -294,3 +301,98 @@ import Projects.Ziren.ZkmCoreMachine.Integer.Source
 #print axioms ZirenDet.Bridge.Integer.div_rem_selectors
 #print axioms ZirenDet.Bridge.Integer.misc_instrs_fetch
 #print axioms ZirenDet.Bridge.Integer.misc_instrs_selectors
+#print axioms ZirenDet.Bridge.Integer.aligned_toNat
+#print axioms ZirenDet.Bridge.Integer.aligned_self
+#print axioms ZirenDet.Bridge.Integer.aligned_add
+#print axioms ZirenDet.Bridge.Integer.byteAt_word
+#print axioms ZirenDet.Bridge.Integer.halfAt_word
+#print axioms ZirenDet.Bridge.Integer.encodes_nat
+#print axioms ZirenDet.Bridge.Integer.nat_encodes
+#print axioms ZirenDet.Bridge.Integer.sext8_nat
+#print axioms ZirenDet.Bridge.Integer.sext16_nat
+#print axioms ZirenDet.Bridge.Integer.zext_nat
+#print axioms ZirenDet.Bridge.Integer.sign_split
+#print axioms ZirenDet.Bridge.Integer.address
+#print axioms ZirenDet.Bridge.Integer.offset_flags
+#print axioms ZirenDet.Bridge.Integer.chosen_byte
+#print axioms ZirenDet.Bridge.Integer.chosen_half
+#print axioms ZirenDet.Bridge.Integer.loaded
+#print axioms ZirenDet.Bridge.Integer.lw_computes
+#print axioms ZirenDet.Bridge.Integer.ll_computes
+#print axioms ZirenDet.Bridge.Integer.lb_computes
+#print axioms ZirenDet.Bridge.Integer.lbu_computes
+#print axioms ZirenDet.Bridge.Integer.lh_computes
+#print axioms ZirenDet.Bridge.Integer.lhu_computes
+#print axioms ZirenDet.Bridge.Integer.storeByte_nat
+#print axioms ZirenDet.Bridge.Integer.byteAt_storeByte
+#print axioms ZirenDet.Bridge.Integer.stored_byte
+#print axioms ZirenDet.Bridge.Integer.stored_half
+#print axioms ZirenDet.Bridge.Integer.sw_computes
+#print axioms ZirenDet.Bridge.Integer.sc_computes
+#print axioms ZirenDet.Bridge.Integer.sb_computes
+#print axioms ZirenDet.Bridge.Integer.sh_computes
+#print axioms ZirenDet.Bridge.Integer.Links.next
+#print axioms ZirenDet.Bridge.Integer.jump_computes
+#print axioms ZirenDet.Bridge.Integer.jumpi_computes
+#print axioms ZirenDet.Bridge.Integer.jumpdirect_computes
+#print axioms ZirenDet.Bridge.Integer.byteAt_append
+#print axioms ZirenDet.Bridge.Integer.halfAt_append
+#print axioms ZirenDet.Bridge.Integer.read_byte
+#print axioms ZirenDet.Bridge.Integer.read_half
+#print axioms ZirenDet.Bridge.Integer.readByte_writeByte
+#print axioms ZirenDet.Bridge.Integer.readByte_writeWord
+#print axioms ZirenDet.Bridge.Integer.write_byte
+#print axioms ZirenDet.Bridge.Integer.write_half
+#print axioms ZirenDet.Bridge.Integer.load_exec
+#print axioms ZirenDet.Bridge.Integer.store_exec
+#print axioms ZirenDet.Bridge.Integer.jump_exec
+#print axioms ZirenDet.Bridge.Integer.link_sequential
+#print axioms ZirenDet.Bridge.Integer.region_zero
+#print axioms ZirenDet.Bridge.Integer.LoadWord_is_ll_lookups
+#print axioms ZirenDet.Bridge.Integer.LoadWord_is_lw_lookups
+#print axioms ZirenDet.Bridge.Integer.LoadNarrow_is_lb_lookups
+#print axioms ZirenDet.Bridge.Integer.LoadNarrow_is_lbu_lookups
+#print axioms ZirenDet.Bridge.Integer.LoadNarrow_is_lh_lookups
+#print axioms ZirenDet.Bridge.Integer.LoadNarrow_is_lhu_lookups
+#print axioms ZirenDet.Bridge.Integer.StoreWord_is_sc_lookups
+#print axioms ZirenDet.Bridge.Integer.StoreWord_is_sw_lookups
+#print axioms ZirenDet.Bridge.Integer.StoreNarrow_is_sb_lookups
+#print axioms ZirenDet.Bridge.Integer.StoreNarrow_is_sh_lookups
+#print axioms ZirenDet.Bridge.Integer.Jump_is_jump_lookups
+#print axioms ZirenDet.Bridge.Integer.Jump_is_jumpdirect_lookups
+#print axioms ZirenDet.Bridge.Integer.Jump_is_jumpi_lookups
+#print axioms ZirenDet.Bridge.Integer.load_word_fetch
+#print axioms ZirenDet.Bridge.Integer.load_word_selectors
+#print axioms ZirenDet.Bridge.Integer.load_narrow_fetch
+#print axioms ZirenDet.Bridge.Integer.load_narrow_selectors
+#print axioms ZirenDet.Bridge.Integer.store_word_fetch
+#print axioms ZirenDet.Bridge.Integer.store_word_selectors
+#print axioms ZirenDet.Bridge.Integer.store_narrow_fetch
+#print axioms ZirenDet.Bridge.Integer.store_narrow_selectors
+#print axioms ZirenDet.Bridge.Integer.jump_fetch
+#print axioms ZirenDet.Bridge.Integer.left_loaded
+#print axioms ZirenDet.Bridge.Integer.right_loaded
+#print axioms ZirenDet.Bridge.Integer.left_stored
+#print axioms ZirenDet.Bridge.Integer.right_stored
+#print axioms ZirenDet.Bridge.Integer.lwl_computes
+#print axioms ZirenDet.Bridge.Integer.lwr_computes
+#print axioms ZirenDet.Bridge.Integer.swl_computes
+#print axioms ZirenDet.Bridge.Integer.swr_computes
+#print axioms ZirenDet.Bridge.Integer.aligned_mask
+#print axioms ZirenDet.Bridge.Integer.low_two
+#print axioms ZirenDet.Bridge.Integer.bytes_bit
+#print axioms ZirenDet.Bridge.Integer.lwl_word
+#print axioms ZirenDet.Bridge.Integer.lwr_word
+#print axioms ZirenDet.Bridge.Integer.swl_word
+#print axioms ZirenDet.Bridge.Integer.swr_word
+#print axioms ZirenDet.Bridge.Integer.lwl_bytes
+#print axioms ZirenDet.Bridge.Integer.lwr_bytes
+#print axioms ZirenDet.Bridge.Integer.swl_bytes
+#print axioms ZirenDet.Bridge.Integer.swr_bytes
+#print axioms ZirenDet.Bridge.Integer.unaligned_exec
+#print axioms ZirenDet.Bridge.Integer.MemoryUnaligned_is_lwl_lookups
+#print axioms ZirenDet.Bridge.Integer.MemoryUnaligned_is_lwr_lookups
+#print axioms ZirenDet.Bridge.Integer.MemoryUnaligned_is_swl_lookups
+#print axioms ZirenDet.Bridge.Integer.MemoryUnaligned_is_swr_lookups
+#print axioms ZirenDet.Bridge.Integer.memory_unaligned_fetch
+#print axioms ZirenDet.Bridge.Integer.memory_unaligned_selectors

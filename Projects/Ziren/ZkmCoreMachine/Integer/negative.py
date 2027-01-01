@@ -48,7 +48,32 @@ SOURCE = [
      "shift_word(ins_cols.lsb - ins_cols.msb)", "BitField", "ins_computes"),
     ("Mul", "alu/mul/mod.rs", "local.is_multu * Opcode::MULTU.as_field",
      "local.is_multu * Opcode::MULT.as_field", "Source", "mul_fetch"),
+    ("LoadWord", "memory/instructions/common.rs", "AB::Expr::from_u8(0b11),",
+     "AB::Expr::from_u8(0b01),", "Load", "lw_computes"),
+    ("LoadNarrow", "memory/instructions/load_narrow.rs", "+ mem_val[1] * local.ls_bits_is_one",
+     "+ mem_val[1] * local.ls_bits_is_two", "Load", "lb_computes"),
+    ("LoadNarrow", "memory/instructions/load_narrow.rs",
+     "let neg_byte = local.is_lb * local.most_sig_bit;",
+     "let neg_byte = local.is_lh * local.most_sig_bit;", "Load", "lh_computes"),
+    ("StoreWord", "memory/instructions/store_word.rs",
+     "builder.when(sc_flag_gate.clone()).assert_one(a_val[0]);",
+     "builder.when(sc_flag_gate.clone()).assert_zero(a_val[0]);", "Store", "sc_computes"),
+    ("StoreNarrow", "memory/instructions/store_narrow.rs", "a_val[0] * local.ls_bits_is_three",
+     "a_val[1] * local.ls_bits_is_three", "Store", "sb_computes"),
+    ("Jump", "control_flow/jump/air.rs", "local.next_pc.reduce::<AB>() + AB::F::from_u32(4)",
+     "local.next_pc.reduce::<AB>() + AB::F::from_u32(8)", "JumpLink", "jump_computes"),
+    ("MemoryUnaligned", "memory/instructions/unaligned.rs",
+     "prev_mem_val[2] * (offset_is_zero.clone() + local.ls_bits_is_one)",
+     "prev_mem_val[2] * (offset_is_zero.clone() + local.ls_bits_is_two)",
+     "Unaligned", "swl_computes"),
+    ("MemoryUnaligned", "memory/instructions/unaligned.rs",
+     "+ prev_a_val[3] * (one.clone() - offset_is_zero.clone()),",
+     "+ prev_a_val[2] * (one.clone() - offset_is_zero.clone()),", "Unaligned", "lwr_computes"),
+    ("LoadWord", "memory/instructions/load_word.rs", "local.is_ll * Opcode::LL.as_field",
+     "local.is_ll * Opcode::LW.as_field", "MemorySource", "load_word_fetch"),
 ]
+# Modules whose theorems read the generated fetches.
+FETCHES = ("Source", "MemorySource")
 PROOF = [
     ("Immediate", "add_imm_computes_alu", "else 0) := by", "else 1) := by"),
     ("ShiftRight", "srl_computes_alu", "Isa.Opc.SRL", "Isa.Opc.SRA"),
@@ -62,6 +87,17 @@ PROOF = [
     ("DivRem", "divu_exists", "(hc : c ≠ 0) ", ""),
     ("Misc", "teq_computes", "≠ toWord (in_mem_read_0_val w)", "= toWord (in_mem_read_0_val w)"),
     ("BitField", "insert_shifts", "(hl : l ≤ m)", "(hl : l ≤ m + 1)"),
+    ("Address", "address", "(hm : m = 0) ", ""),
+    ("Load", "lb_computes", ".signExtend 32", ".zeroExtend 32"),
+    ("Load", "lhu_computes", "% 4 % 2 = 0 ∧", "% 4 % 2 = 1 ∧"),
+    ("Store", "sc_computes", "then 1 else 0", "then 0 else 0"),
+    ("Store", "sh_computes", "out_mem_write_2_val w = in_mem_read_2_val w ∧",
+     "out_mem_write_2_val w = in_mem_read_1_val w ∧"),
+    ("Unaligned", "left_loaded", "(3 - k) else 0", "k else 0"),
+    ("Unaligned", "right_stored", "(shiftIn (toWord [m0,m1,m2,m3])",
+     "(shiftOut (toWord [m0,m1,m2,m3])"),
+    ("JumpLink", "jumpdirect_computes", "Jumps (delay + toWord (in_program_op_b w))",
+     "Jumps (delay - toWord (in_program_op_b w))"),
 ]
 
 
@@ -103,7 +139,7 @@ def mutants(repo, number, mutation, scratch):
     _, sources, sends = generate(stage, repo)
     path.write_text(original)
     require(sha256(sources[chip].encode()).hexdigest() != CHIPS[chip][0] or
-            mutation[4] == "Source", f"Lost mutation of {chip}")
+            mutation[4] in FETCHES, f"Lost mutation of {chip}")
     return sources, sends
 
 
@@ -112,7 +148,7 @@ def main(stage):
     registers, sources, sends = generate(stage, repo)
     env = prepare(stage, repo, registers, sources)
     alu.compile(stage, env, [*BASE, *(PROOFS / name for name in MODULES if name not in (
-        "Semantics", "Table", "Lookups", "Source"))])
+        "Semantics", "MemorySemantics", "Table", "Lookups", "MemorySource"))])
     for number, mutation in enumerate(SOURCE):
         chip, *_, module, theorem = mutation
         changed, messages = mutants(repo, number, mutation, stage)
@@ -121,7 +157,7 @@ def main(stage):
                  for mod in (CHIPS_DIR / chip, PROOFS / "Extraction")
                  for path in (mod.with_suffix(".lean"), mod.with_suffix(".olean"))}
         (stage / CHIPS_DIR / f"{chip}.lean").write_text(relation(chip, changed[chip]))
-        if module == "Source":
+        if module in FETCHES:
             (stage / PROOFS / "Extraction.lean").write_text(render(messages, rows(changed))[0])
             touched.append(PROOFS / "Extraction")
         alu.compile(stage, env, touched)

@@ -1931,4 +1931,441 @@ theorem MiscInstrs_is_teq_lookups (w : W) (hw : constraints w) :
   refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
   exact nofun
 
+open Chips.LoadWord.LoadWord_is_ll in
+/-- Every active byte send of a satisfying `LoadWord_is_ll` row is in the table. -/
+theorem LoadWord_is_ll_lookups (w : W) (hw : constraints w) :
+    ∀ m ∈ LoadWord_is_ll_sends w, m.1 = 1 → Member m.2 := by
+  simp only [constraints, constraints_0, constraints_1, Chips.LoadWord.byte_and.rel] at hw
+  casesm* _ ∧ _
+  unfold LoadWord_is_ll_sends
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 - w.v31 : F) = 1) => less_member fact! (by decide) (below (n := 127)
+    rfl (pull_lt (x := w.v29 * (1 - w.v31)) (link! (w.v29) h) fact!))) ?_
+  refine next (fun (h : (w.v33 : F) = 1) => less_member (by decide) fact! (pull_less (x := w.v33 *
+    35) (y := (w.v26 * w.v33) + (1 - w.v33)) (link! (35) h) (link! (w.v26 - 1) h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => bitwise_member (x0 := w.v26) (x1 := 3) (x2 := w.v30)
+    (link! 0 h) (link! 0 h) (link! 0 h) fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 2) -
+    w.v23) - 1) (link! 0 h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 3) -
+    w.v18) - 1) (link! 0 h) fact!)) ?_
+  exact nofun
+
+open Chips.LoadWord.LoadWord_is_lw in
+/-- Every active byte send of a satisfying `LoadWord_is_lw` row is in the table. -/
+theorem LoadWord_is_lw_lookups (w : W) (hw : constraints w) :
+    ∀ m ∈ LoadWord_is_lw_sends w, m.1 = 1 → Member m.2 := by
+  simp only [constraints, constraints_0, constraints_1, Chips.LoadWord.byte_and.rel] at hw
+  casesm* _ ∧ _
+  unfold LoadWord_is_lw_sends
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 - w.v31 : F) = 1) => less_member fact! (by decide) (below (n := 127)
+    rfl (pull_lt (x := w.v29 * (1 - w.v31)) (link! (w.v29) h) fact!))) ?_
+  refine next (fun (h : (w.v33 : F) = 1) => less_member (by decide) fact! (pull_less (x := w.v33 *
+    35) (y := (w.v26 * w.v33) + (1 - w.v33)) (link! (35) h) (link! (w.v26 - 1) h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => bitwise_member (x0 := w.v26) (x1 := 3) (x2 := w.v30)
+    (link! 0 h) (link! 0 h) (link! 0 h) fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 2) -
+    w.v23) - 1) (link! 0 h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 3) -
+    w.v18) - 1) (link! 0 h) fact!)) ?_
+  exact nofun
+
+open Chips.LoadNarrow.LoadNarrow_is_lb in
+/-- Every active byte send of a satisfying `LoadNarrow_is_lb` row is in the table. -/
+theorem LoadNarrow_is_lb_lookups (w : W) (hw : constraints w) :
+    ∀ m ∈ LoadNarrow_is_lb_sends w, m.1 = 1 → Member m.2 := by
+  simp only [constraints, constraints_0, constraints_1, Chips.LoadNarrow.byte_and.rel] at hw
+  casesm* _ ∧ _
+  unfold LoadNarrow_is_lb_sends
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 - w.v31 : F) = 1) => less_member fact! (by decide) (below (n := 127)
+    rfl (pull_lt (x := w.v29 * (1 - w.v31)) (link! (w.v29) h) fact!))) ?_
+  refine next (fun (h : (w.v33 : F) = 1) => less_member (by decide) fact! (pull_less (x := w.v33 *
+    35) (y := (w.v26 * w.v33) + (1 - w.v33)) (link! (35) h) (link! (w.v26 - 1) h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => bitwise_member (x0 := w.v26) (x1 := 3) (x2 := w.v30)
+    (link! 0 h) (link! 0 h) (link! 0 h) fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => sign_member (r := w.v364) fact! fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 2) -
+    w.v23) - 1) (link! 0 h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 3) -
+    w.v18) - 1) (link! 0 h) fact!)) ?_
+  exact nofun
+
+open Chips.LoadNarrow.LoadNarrow_is_lbu in
+/-- Every active byte send of a satisfying `LoadNarrow_is_lbu` row is in the table. -/
+theorem LoadNarrow_is_lbu_lookups (w : W) (hw : constraints w) :
+    ∀ m ∈ LoadNarrow_is_lbu_sends w, m.1 = 1 → Member m.2 := by
+  simp only [constraints, constraints_0, constraints_1, Chips.LoadNarrow.byte_and.rel] at hw
+  casesm* _ ∧ _
+  unfold LoadNarrow_is_lbu_sends
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 - w.v31 : F) = 1) => less_member fact! (by decide) (below (n := 127)
+    rfl (pull_lt (x := w.v29 * (1 - w.v31)) (link! (w.v29) h) fact!))) ?_
+  refine next (fun (h : (w.v33 : F) = 1) => less_member (by decide) fact! (pull_less (x := w.v33 *
+    35) (y := (w.v26 * w.v33) + (1 - w.v33)) (link! (35) h) (link! (w.v26 - 1) h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => bitwise_member (x0 := w.v26) (x1 := 3) (x2 := w.v30)
+    (link! 0 h) (link! 0 h) (link! 0 h) fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 2) -
+    w.v23) - 1) (link! 0 h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 3) -
+    w.v18) - 1) (link! 0 h) fact!)) ?_
+  exact nofun
+
+open Chips.LoadNarrow.LoadNarrow_is_lh in
+/-- Every active byte send of a satisfying `LoadNarrow_is_lh` row is in the table. -/
+theorem LoadNarrow_is_lh_lookups (w : W) (hw : constraints w) :
+    ∀ m ∈ LoadNarrow_is_lh_sends w, m.1 = 1 → Member m.2 := by
+  simp only [constraints, constraints_0, constraints_1, Chips.LoadNarrow.byte_and.rel] at hw
+  casesm* _ ∧ _
+  unfold LoadNarrow_is_lh_sends
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 - w.v31 : F) = 1) => less_member fact! (by decide) (below (n := 127)
+    rfl (pull_lt (x := w.v29 * (1 - w.v31)) (link! (w.v29) h) fact!))) ?_
+  refine next (fun (h : (w.v33 : F) = 1) => less_member (by decide) fact! (pull_less (x := w.v33 *
+    35) (y := (w.v26 * w.v33) + (1 - w.v33)) (link! (35) h) (link! (w.v26 - 1) h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => bitwise_member (x0 := w.v26) (x1 := 3) (x2 := w.v30)
+    (link! 0 h) (link! 0 h) (link! 0 h) fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => sign_member (r := w.v375) fact! fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 2) -
+    w.v23) - 1) (link! 0 h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 3) -
+    w.v18) - 1) (link! 0 h) fact!)) ?_
+  exact nofun
+
+open Chips.LoadNarrow.LoadNarrow_is_lhu in
+/-- Every active byte send of a satisfying `LoadNarrow_is_lhu` row is in the table. -/
+theorem LoadNarrow_is_lhu_lookups (w : W) (hw : constraints w) :
+    ∀ m ∈ LoadNarrow_is_lhu_sends w, m.1 = 1 → Member m.2 := by
+  simp only [constraints, constraints_0, constraints_1, Chips.LoadNarrow.byte_and.rel] at hw
+  casesm* _ ∧ _
+  unfold LoadNarrow_is_lhu_sends
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 - w.v31 : F) = 1) => less_member fact! (by decide) (below (n := 127)
+    rfl (pull_lt (x := w.v29 * (1 - w.v31)) (link! (w.v29) h) fact!))) ?_
+  refine next (fun (h : (w.v33 : F) = 1) => less_member (by decide) fact! (pull_less (x := w.v33 *
+    35) (y := (w.v26 * w.v33) + (1 - w.v33)) (link! (35) h) (link! (w.v26 - 1) h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => bitwise_member (x0 := w.v26) (x1 := 3) (x2 := w.v30)
+    (link! 0 h) (link! 0 h) (link! 0 h) fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 2) -
+    w.v23) - 1) (link! 0 h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 3) -
+    w.v18) - 1) (link! 0 h) fact!)) ?_
+  exact nofun
+
+open Chips.StoreWord.StoreWord_is_sc in
+/-- Every active byte send of a satisfying `StoreWord_is_sc` row is in the table. -/
+theorem StoreWord_is_sc_lookups (w : W) (hw : constraints w) :
+    ∀ m ∈ StoreWord_is_sc_sends w, m.1 = 1 → Member m.2 := by
+  simp only [constraints, constraints_0, constraints_1, Chips.StoreWord.byte_and.rel] at hw
+  casesm* _ ∧ _
+  unfold StoreWord_is_sc_sends
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 - w.v31 : F) = 1) => less_member fact! (by decide) (below (n := 127)
+    rfl (pull_lt (x := w.v29 * (1 - w.v31)) (link! (w.v29) h) fact!))) ?_
+  refine next (fun (h : (w.v33 : F) = 1) => less_member (by decide) fact! (pull_less (x := w.v33 *
+    35) (y := (w.v26 * w.v33) + (1 - w.v33)) (link! (35) h) (link! (w.v26 - 1) h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => bitwise_member (x0 := w.v26) (x1 := 3) (x2 := w.v30)
+    (link! 0 h) (link! 0 h) (link! 0 h) fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 2) -
+    w.v23) - 1) (link! 0 h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 3) -
+    w.v18) - 1) (link! 0 h) fact!)) ?_
+  exact nofun
+
+open Chips.StoreWord.StoreWord_is_sw in
+/-- Every active byte send of a satisfying `StoreWord_is_sw` row is in the table. -/
+theorem StoreWord_is_sw_lookups (w : W) (hw : constraints w) :
+    ∀ m ∈ StoreWord_is_sw_sends w, m.1 = 1 → Member m.2 := by
+  simp only [constraints, constraints_0, constraints_1, Chips.StoreWord.byte_and.rel] at hw
+  casesm* _ ∧ _
+  unfold StoreWord_is_sw_sends
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 - w.v31 : F) = 1) => less_member fact! (by decide) (below (n := 127)
+    rfl (pull_lt (x := w.v29 * (1 - w.v31)) (link! (w.v29) h) fact!))) ?_
+  refine next (fun (h : (w.v33 : F) = 1) => less_member (by decide) fact! (pull_less (x := w.v33 *
+    35) (y := (w.v26 * w.v33) + (1 - w.v33)) (link! (35) h) (link! (w.v26 - 1) h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => bitwise_member (x0 := w.v26) (x1 := 3) (x2 := w.v30)
+    (link! 0 h) (link! 0 h) (link! 0 h) fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 2) -
+    w.v23) - 1) (link! 0 h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 3) -
+    w.v18) - 1) (link! 0 h) fact!)) ?_
+  exact nofun
+
+open Chips.StoreNarrow.StoreNarrow_is_sb in
+/-- Every active byte send of a satisfying `StoreNarrow_is_sb` row is in the table. -/
+theorem StoreNarrow_is_sb_lookups (w : W) (hw : constraints w) :
+    ∀ m ∈ StoreNarrow_is_sb_sends w, m.1 = 1 → Member m.2 := by
+  simp only [constraints, constraints_0, constraints_1, Chips.StoreNarrow.byte_and.rel] at hw
+  casesm* _ ∧ _
+  unfold StoreNarrow_is_sb_sends
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 - w.v31 : F) = 1) => less_member fact! (by decide) (below (n := 127)
+    rfl (pull_lt (x := w.v29 * (1 - w.v31)) (link! (w.v29) h) fact!))) ?_
+  refine next (fun (h : (w.v33 : F) = 1) => less_member (by decide) fact! (pull_less (x := w.v33 *
+    35) (y := (w.v26 * w.v33) + (1 - w.v33)) (link! (35) h) (link! (w.v26 - 1) h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => bitwise_member (x0 := w.v26) (x1 := 3) (x2 := w.v30)
+    (link! 0 h) (link! 0 h) (link! 0 h) fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 2) -
+    w.v23) - 1) (link! 0 h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 3) -
+    w.v18) - 1) (link! 0 h) fact!)) ?_
+  exact nofun
+
+open Chips.StoreNarrow.StoreNarrow_is_sh in
+/-- Every active byte send of a satisfying `StoreNarrow_is_sh` row is in the table. -/
+theorem StoreNarrow_is_sh_lookups (w : W) (hw : constraints w) :
+    ∀ m ∈ StoreNarrow_is_sh_sends w, m.1 = 1 → Member m.2 := by
+  simp only [constraints, constraints_0, constraints_1, Chips.StoreNarrow.byte_and.rel] at hw
+  casesm* _ ∧ _
+  unfold StoreNarrow_is_sh_sends
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 - w.v31 : F) = 1) => less_member fact! (by decide) (below (n := 127)
+    rfl (pull_lt (x := w.v29 * (1 - w.v31)) (link! (w.v29) h) fact!))) ?_
+  refine next (fun (h : (w.v33 : F) = 1) => less_member (by decide) fact! (pull_less (x := w.v33 *
+    35) (y := (w.v26 * w.v33) + (1 - w.v33)) (link! (35) h) (link! (w.v26 - 1) h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => bitwise_member (x0 := w.v26) (x1 := 3) (x2 := w.v30)
+    (link! 0 h) (link! 0 h) (link! 0 h) fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 2) -
+    w.v23) - 1) (link! 0 h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 3) -
+    w.v18) - 1) (link! 0 h) fact!)) ?_
+  exact nofun
+
+open Chips.Jump.Jump_is_jump in
+/-- Every active byte send of a satisfying `Jump_is_jump` row is in the table. -/
+theorem Jump_is_jump_lookups (w : W) (hw : constraints w) :
+    ∀ m ∈ Jump_is_jump_sends w, m.1 = 1 → Member m.2 := by
+  simp only [constraints, constraints_0, constraints_1] at hw
+  casesm* _ ∧ _
+  unfold Jump_is_jump_sends
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 - w.v13 : F) = 1) => u16_member (pull_le (x := (((((w.v2 * 65536) +
+    w.v1) + 2) - w.v28) - 1) * (1 - w.v13)) (link! (1 + w.v1 + w.v2 * 65536 - w.v28) h) fact!)) ?_
+  refine next (fun (h : (1 - w.v14 : F) = 1) => u16_member (pull_le (x := (((((w.v2 * 65536) +
+    w.v1) + 1) - w.v33) - 1) * (1 - w.v14)) (link! (w.v1 + w.v2 * 65536 - w.v33) h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 3) -
+    w.v23) - 1) (link! 0 h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 - w.v49 : F) = 1) => less_member fact! (by decide) (below (n := 127)
+    rfl (pull_lt (x := w.v22 * (1 - w.v49)) (link! (w.v22) h) fact!))) ?_
+  refine next (fun (h : (1 - w.v39 : F) = 1) => less_member (pull_le (x := w.v38 * (1 - w.v39))
+    (link! (w.v38) h) fact!) (by decide) (below (n := 127) rfl (pull_lt (x := w.v38 * (1 - w.v39))
+    (link! (w.v38) h) fact!))) ?_
+  refine next (fun (h : (1 - w.v44 : F) = 1) => less_member (pull_le (x := w.v43 * (1 - w.v44))
+    (link! (w.v43) h) fact!) (by decide) (below (n := 127) rfl (pull_lt (x := w.v43 * (1 - w.v44))
+    (link! (w.v43) h) fact!))) ?_
+  exact nofun
+
+open Chips.Jump.Jump_is_jumpdirect in
+/-- Every active byte send of a satisfying `Jump_is_jumpdirect` row is in the table. -/
+theorem Jump_is_jumpdirect_lookups (w : W) (hw : constraints w) :
+    ∀ m ∈ Jump_is_jumpdirect_sends w, m.1 = 1 → Member m.2 := by
+  simp only [constraints, constraints_0, constraints_1] at hw
+  casesm* _ ∧ _
+  unfold Jump_is_jumpdirect_sends
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 - w.v13 : F) = 1) => u16_member (pull_le (x := (((((w.v2 * 65536) +
+    w.v1) + 2) - w.v28) - 1) * (1 - w.v13)) (link! (1 + w.v1 + w.v2 * 65536 - w.v28) h) fact!)) ?_
+  refine next (fun (h : (1 - w.v14 : F) = 1) => u16_member (pull_le (x := (((((w.v2 * 65536) +
+    w.v1) + 1) - w.v33) - 1) * (1 - w.v14)) (link! (w.v1 + w.v2 * 65536 - w.v33) h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 3) -
+    w.v23) - 1) (link! 0 h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 - w.v49 : F) = 1) => less_member fact! (by decide) (below (n := 127)
+    rfl (pull_lt (x := w.v22 * (1 - w.v49)) (link! (w.v22) h) fact!))) ?_
+  refine next (fun (h : (1 - w.v39 : F) = 1) => less_member (pull_le (x := w.v38 * (1 - w.v39))
+    (link! (w.v38) h) fact!) (by decide) (below (n := 127) rfl (pull_lt (x := w.v38 * (1 - w.v39))
+    (link! (w.v38) h) fact!))) ?_
+  refine next (fun (h : (1 - w.v44 : F) = 1) => less_member (pull_le (x := w.v43 * (1 - w.v44))
+    (link! (w.v43) h) fact!) (by decide) (below (n := 127) rfl (pull_lt (x := w.v43 * (1 - w.v44))
+    (link! (w.v43) h) fact!))) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  exact nofun
+
+open Chips.Jump.Jump_is_jumpi in
+/-- Every active byte send of a satisfying `Jump_is_jumpi` row is in the table. -/
+theorem Jump_is_jumpi_lookups (w : W) (hw : constraints w) :
+    ∀ m ∈ Jump_is_jumpi_sends w, m.1 = 1 → Member m.2 := by
+  simp only [constraints, constraints_0, constraints_1] at hw
+  casesm* _ ∧ _
+  unfold Jump_is_jumpi_sends
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 - w.v13 : F) = 1) => u16_member (pull_le (x := (((((w.v2 * 65536) +
+    w.v1) + 2) - w.v28) - 1) * (1 - w.v13)) (link! (1 + w.v1 + w.v2 * 65536 - w.v28) h) fact!)) ?_
+  refine next (fun (h : (1 - w.v14 : F) = 1) => u16_member (pull_le (x := (((((w.v2 * 65536) +
+    w.v1) + 1) - w.v33) - 1) * (1 - w.v14)) (link! (w.v1 + w.v2 * 65536 - w.v33) h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 3) -
+    w.v23) - 1) (link! 0 h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 - w.v49 : F) = 1) => less_member fact! (by decide) (below (n := 127)
+    rfl (pull_lt (x := w.v22 * (1 - w.v49)) (link! (w.v22) h) fact!))) ?_
+  refine next (fun (h : (1 - w.v39 : F) = 1) => less_member (pull_le (x := w.v38 * (1 - w.v39))
+    (link! (w.v38) h) fact!) (by decide) (below (n := 127) rfl (pull_lt (x := w.v38 * (1 - w.v39))
+    (link! (w.v38) h) fact!))) ?_
+  refine next (fun (h : (1 - w.v44 : F) = 1) => less_member (pull_le (x := w.v43 * (1 - w.v44))
+    (link! (w.v43) h) fact!) (by decide) (below (n := 127) rfl (pull_lt (x := w.v43 * (1 - w.v44))
+    (link! (w.v43) h) fact!))) ?_
+  exact nofun
+
+open Chips.MemoryUnaligned.MemoryUnaligned_is_lwl in
+/-- Every active byte send of a satisfying `MemoryUnaligned_is_lwl` row is in the table. -/
+theorem MemoryUnaligned_is_lwl_lookups (w : W) (hw : constraints w) :
+    ∀ m ∈ MemoryUnaligned_is_lwl_sends w, m.1 = 1 → Member m.2 := by
+  simp only [constraints, constraints_0, constraints_1, Chips.MemoryUnaligned.byte_and.rel] at hw
+  casesm* _ ∧ _
+  unfold MemoryUnaligned_is_lwl_sends
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 - w.v31 : F) = 1) => less_member fact! (by decide) (below (n := 127)
+    rfl (pull_lt (x := w.v29 * (1 - w.v31)) (link! (w.v29) h) fact!))) ?_
+  refine next (fun (h : (w.v33 : F) = 1) => less_member (by decide) fact! (pull_less (x := w.v33 *
+    35) (y := (w.v26 * w.v33) + (1 - w.v33)) (link! (35) h) (link! (w.v26 - 1) h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => bitwise_member (x0 := w.v26) (x1 := 3) (x2 := w.v30)
+    (link! 0 h) (link! 0 h) (link! 0 h) fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 2) -
+    w.v23) - 1) (link! 0 h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 3) -
+    w.v18) - 1) (link! 0 h) fact!)) ?_
+  exact nofun
+
+open Chips.MemoryUnaligned.MemoryUnaligned_is_lwr in
+/-- Every active byte send of a satisfying `MemoryUnaligned_is_lwr` row is in the table. -/
+theorem MemoryUnaligned_is_lwr_lookups (w : W) (hw : constraints w) :
+    ∀ m ∈ MemoryUnaligned_is_lwr_sends w, m.1 = 1 → Member m.2 := by
+  simp only [constraints, constraints_0, constraints_1, Chips.MemoryUnaligned.byte_and.rel] at hw
+  casesm* _ ∧ _
+  unfold MemoryUnaligned_is_lwr_sends
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 - w.v31 : F) = 1) => less_member fact! (by decide) (below (n := 127)
+    rfl (pull_lt (x := w.v29 * (1 - w.v31)) (link! (w.v29) h) fact!))) ?_
+  refine next (fun (h : (w.v33 : F) = 1) => less_member (by decide) fact! (pull_less (x := w.v33 *
+    35) (y := (w.v26 * w.v33) + (1 - w.v33)) (link! (35) h) (link! (w.v26 - 1) h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => bitwise_member (x0 := w.v26) (x1 := 3) (x2 := w.v30)
+    (link! 0 h) (link! 0 h) (link! 0 h) fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 2) -
+    w.v23) - 1) (link! 0 h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 3) -
+    w.v18) - 1) (link! 0 h) fact!)) ?_
+  exact nofun
+
+open Chips.MemoryUnaligned.MemoryUnaligned_is_swl in
+/-- Every active byte send of a satisfying `MemoryUnaligned_is_swl` row is in the table. -/
+theorem MemoryUnaligned_is_swl_lookups (w : W) (hw : constraints w) :
+    ∀ m ∈ MemoryUnaligned_is_swl_sends w, m.1 = 1 → Member m.2 := by
+  simp only [constraints, constraints_0, constraints_1, Chips.MemoryUnaligned.byte_and.rel] at hw
+  casesm* _ ∧ _
+  unfold MemoryUnaligned_is_swl_sends
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 - w.v31 : F) = 1) => less_member fact! (by decide) (below (n := 127)
+    rfl (pull_lt (x := w.v29 * (1 - w.v31)) (link! (w.v29) h) fact!))) ?_
+  refine next (fun (h : (w.v33 : F) = 1) => less_member (by decide) fact! (pull_less (x := w.v33 *
+    35) (y := (w.v26 * w.v33) + (1 - w.v33)) (link! (35) h) (link! (w.v26 - 1) h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => bitwise_member (x0 := w.v26) (x1 := 3) (x2 := w.v30)
+    (link! 0 h) (link! 0 h) (link! 0 h) fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 2) -
+    w.v23) - 1) (link! 0 h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 3) -
+    w.v18) - 1) (link! 0 h) fact!)) ?_
+  exact nofun
+
+open Chips.MemoryUnaligned.MemoryUnaligned_is_swr in
+/-- Every active byte send of a satisfying `MemoryUnaligned_is_swr` row is in the table. -/
+theorem MemoryUnaligned_is_swr_lookups (w : W) (hw : constraints w) :
+    ∀ m ∈ MemoryUnaligned_is_swr_sends w, m.1 = 1 → Member m.2 := by
+  simp only [constraints, constraints_0, constraints_1, Chips.MemoryUnaligned.byte_and.rel] at hw
+  casesm* _ ∧ _
+  unfold MemoryUnaligned_is_swr_sends
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u8_member fact! fact!) ?_
+  refine next (fun (h : (1 - w.v31 : F) = 1) => less_member fact! (by decide) (below (n := 127)
+    rfl (pull_lt (x := w.v29 * (1 - w.v31)) (link! (w.v29) h) fact!))) ?_
+  refine next (fun (h : (w.v33 : F) = 1) => less_member (by decide) fact! (pull_less (x := w.v33 *
+    35) (y := (w.v26 * w.v33) + (1 - w.v33)) (link! (35) h) (link! (w.v26 - 1) h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => bitwise_member (x0 := w.v26) (x1 := 3) (x2 := w.v30)
+    (link! 0 h) (link! 0 h) (link! 0 h) fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => clock_member fact!) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 2) -
+    w.v23) - 1) (link! 0 h) fact!)) ?_
+  refine next (fun (h : (1 : F) = 1) => u16_member (pull_le (x := ((((w.v2 * 65536) + w.v1) + 3) -
+    w.v18) - 1) (link! 0 h) fact!)) ?_
+  exact nofun
+
 end ZirenDet.Bridge.Integer
