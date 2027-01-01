@@ -46,20 +46,34 @@ fn patch(repo: &Path) -> Result<()> {
     Ok(())
 }
 
+fn picus_command(profile: &str) -> Result<Command> {
+    let mut cmd = Command::new("cargo");
+    cmd.args(["run", "--locked", "--quiet", "-p", "zkm-picus"]);
+    let prefix = match profile {
+        "dev" | "trace" => {
+            cmd.env("CARGO_PROFILE_DEV_DEBUG", "0").env(
+                "CARGO_PROFILE_DEV_OPT_LEVEL",
+                if profile == "trace" { "2" } else { "0" },
+            );
+            "CARGO_PROFILE_DEV"
+        }
+        "fast" => {
+            cmd.args(["--profile", "fast"]);
+            "CARGO_PROFILE_FAST"
+        }
+        _ => return Err("invalid Trace profile".into()),
+    };
+    cmd.env(format!("{prefix}_DEBUG_ASSERTIONS"), "true")
+        .env(format!("{prefix}_OVERFLOW_CHECKS"), "true");
+    Ok(cmd)
+}
+
 fn invoke(repo: &Path, target: &Path, stage: &Path, log: &File, args: &[&str]) -> Result<()> {
-    let status = Command::new("cargo")
-        .args([
-            "run",
-            "--locked",
-            "--quiet",
-            "-p",
-            "zkm-picus",
-            "--",
-            "--all",
-        ])
+    let profile = env::var("ZF_PICUS_PROFILE").unwrap_or_else(|_| "dev".into());
+    let status = picus_command(&profile)?
+        .args(["--", "--all"])
         .args(args)
         .env("CARGO_TARGET_DIR", target)
-        .env("CARGO_PROFILE_DEV_DEBUG", "0")
         .env("PICUS_SNIPPET_DIR", stage.join("empty"))
         .current_dir(repo)
         .stderr(log.try_clone()?)
@@ -156,4 +170,30 @@ fn main() -> Result<()> {
         seed.parse()?,
         chips,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn checked_profiles() {
+        for profile in ["dev", "trace", "fast"] {
+            let cmd = picus_command(profile).unwrap();
+            let env = |name: &str| cmd.get_envs().find(|(k, _)| k == &name).unwrap().1.unwrap();
+            let key = if profile == "fast" { "FAST" } else { "DEV" };
+            for check in ["DEBUG_ASSERTIONS", "OVERFLOW_CHECKS"] {
+                assert_eq!(env(&format!("CARGO_PROFILE_{key}_{check}")), "true");
+            }
+            if profile == "fast" {
+                assert!(cmd.get_args().any(|arg| arg == "fast"));
+            } else {
+                assert_eq!(
+                    env("CARGO_PROFILE_DEV_OPT_LEVEL"),
+                    if profile == "trace" { "2" } else { "0" }
+                );
+            }
+        }
+        assert!(picus_command("release").is_err());
+    }
 }
