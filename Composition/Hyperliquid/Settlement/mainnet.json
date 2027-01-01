@@ -1,0 +1,1322 @@
+{
+  "network": "HyperCore mainnet",
+  "market": "BTC",
+  "actions": [
+    {
+      "type": "order",
+      "height": 1270772945,
+      "time": 1798206663922,
+      "hash": "0x78da9f132191cf889e7318ff01d82e059baed2fd1ad3e3194cee94e909329d39",
+      "count": 1972,
+      "index": 1963,
+      "tx": "0x3335b0582fc7235434af044bbe74d102045f003dcaca4226d6fe5baaeecafd3e",
+      "order": {
+        "s": "2.41327",
+        "p": "49974"
+      }
+    },
+    {
+      "type": "SetGlobalAction",
+      "height": 1271479149,
+      "time": 1798257361064,
+      "hash": "0x8383a12980d1e2e5bd2b1c4f05380e762ab1b907a1333dcbade711f7ba24befb",
+      "count": 1,
+      "index": 0,
+      "tx": "0x5099f310c6137b375213044bc93b6d0000d50af661169a09f4629e6385175521",
+      "pxs": [
+        "48933",
+        "48900"
+      ]
+    },
+    {
+      "type": "liquidate",
+      "height": 1271479188,
+      "time": 1798257363899,
+      "hash": "0x66e5dc1c014b50d0afd1b2825e0335346b8b43048ebfee1ee9fb7ebd4b65cbf0",
+      "count": 3466,
+      "index": 0,
+      "tx": "0xd7b87ee362c858ccd932044bc93b940000f396c8fdcb779e7b812a3621cc32b7",
+      "request": {
+        "Isolated": {
+          "asset": 0
+        }
+      }
+    }
+  ],
+  "fills": [
+    {
+      "time": 1798206663922,
+      "hash": "0x3335b0582fc7235434af044bbe74d102045f003dcaca4226d6fe5baaeecafd3e",
+      "tid": 509252742005082,
+      "oid": 642946754302,
+      "side": "B",
+      "px": "49691.0",
+      "sz": "0.002",
+      "startPosition": "0.0",
+      "dir": "Open Long",
+      "fee": "0.094412",
+      "closedPnl": "0.0"
+    },
+    {
+      "time": 1798206663922,
+      "hash": "0x3335b0582fc7235434af044bbe74d102045f003dcaca4226d6fe5baaeecafd3e",
+      "tid": 175132769452366,
+      "oid": 642946754302,
+      "side": "B",
+      "px": "49691.0",
+      "sz": "0.15662",
+      "startPosition": "0.002",
+      "dir": "Open Long",
+      "fee": "7.393473",
+      "closedPnl": "0.0"
+    },
+    {
+      "time": 1798206663922,
+      "hash": "0x3335b0582fc7235434af044bbe74d102045f003dcaca4226d6fe5baaeecafd3e",
+      "tid": 835776571633520,
+      "oid": 642946754302,
+      "side": "B",
+      "px": "49691.0",
+      "sz": "0.09793",
+      "startPosition": "0.15862",
+      "dir": "Open Long",
+      "fee": "4.622926",
+      "closedPnl": "0.0"
+    },
+    {
+      "time": 1798206663922,
+      "hash": "0x3335b0582fc7235434af044bbe74d102045f003dcaca4226d6fe5baaeecafd3e",
+      "tid": 796159323563544,
+      "oid": 642946754302,
+      "side": "B",
+      "px": "49691.0",
+      "sz": "0.0936",
+      "startPosition": "0.25655",
+      "dir": "Open Long",
+      "fee": "4.418523",
+      "closedPnl": "0.0"
+    },
+    {
+      "time": 1798206663922,
+      "hash": "0x3335b0582fc7235434af044bbe74d102045f003dcaca4226d6fe5baaeecafd3e",
+      "tid": 297355077754458,
+      "oid": 642946754302,
+      "side": "B",
+      "px": "49691.0",
+      "sz": "0.42",
+      "startPosition": "0.35015",
+      "dir": "Open Long",
+      "fee": "19.826709",
+      "closedPnl": "0.0"
+    },
+    {
+      "time": 1798206663922,
+      "hash": "0x3335b0582fc7235434af044bbe74d102045f003dcaca4226d6fe5baaeecafd3e",
+      "tid": 371409178681131,
+      "oid": 642946754302,
+      "side": "B",
+      "px": "49691.0",
+      "sz": "0.0003",
+      "startPosition": "0.77015",
+      "dir": "Open Long",
+      "fee": "0.014161",
+      "closedPnl": "0.0"
+    },
+    {
+      "time": 1798206663922,
+      "hash": "0x3335b0582fc7235434af044bbe74d102045f003dcaca4226d6fe5baaeecafd3e",
+      "tid": 142101481986942,
+      "oid": 642946754302,
+      "side": "B",
+      "px": "49691.0",
+      "sz": "0.29584",
+      "startPosition": "0.77045",
+      "dir": "Open Long",
+      "fee": "13.965555",
+      "closedPnl": "0.0"
+    },
+    {
+      "time": 1798206663922,
+      "hash": "0x3335b0582fc7235434af044bbe74d102045f003dcaca4226d6fe5baaeecafd3e",
+      "tid": 73285694751538,
+      "oid": 642946754302,
+      "side": "B",
+      "px": "49691.0",
+      "sz": "1.28904",
+      "startPosition": "1.06629",
+      "dir": "Open Long",
+      "fee": "60.851001",
+      "closedPnl": "0.0"
+    },
+    {
+      "time": 1798206663922,
+      "hash": "0x3335b0582fc7235434af044bbe74d102045f003dcaca4226d6fe5baaeecafd3e",
+      "tid": 883302958598028,
+      "oid": 642946754302,
+      "side": "B",
+      "px": "49692.0",
+      "sz": "0.002",
+      "startPosition": "2.35533",
+      "dir": "Open Long",
+      "fee": "0.094414",
+      "closedPnl": "0.0"
+    },
+    {
+      "time": 1798206663922,
+      "hash": "0x3335b0582fc7235434af044bbe74d102045f003dcaca4226d6fe5baaeecafd3e",
+      "tid": 614889308088758,
+      "oid": 642946754302,
+      "side": "B",
+      "px": "49692.0",
+      "sz": "0.00025",
+      "startPosition": "2.35733",
+      "dir": "Open Long",
+      "fee": "0.011801",
+      "closedPnl": "0.0"
+    },
+    {
+      "time": 1798206663922,
+      "hash": "0x3335b0582fc7235434af044bbe74d102045f003dcaca4226d6fe5baaeecafd3e",
+      "tid": 972192950488270,
+      "oid": 642946754302,
+      "side": "B",
+      "px": "49693.0",
+      "sz": "0.05569",
+      "startPosition": "2.35758",
+      "dir": "Open Long",
+      "fee": "2.629032",
+      "closedPnl": "0.0"
+    },
+    {
+      "time": 1798257361064,
+      "hash": "0x5099f310c6137b375213044bc93b6d0000d50af661169a09f4629e6385175521",
+      "tid": 972751410748819,
+      "oid": 643231481307,
+      "side": "A",
+      "px": "48865.0",
+      "sz": "0.23297",
+      "startPosition": "2.41327",
+      "dir": "Close Long",
+      "fee": "4.553631",
+      "closedPnl": "-192.43322",
+      "liquidation": {
+        "markPx": "48900.0",
+        "method": "market"
+      }
+    },
+    {
+      "time": 1798257361064,
+      "hash": "0x5099f310c6137b375213044bc93b6d0000d50af661169a09f4629e6385175521",
+      "tid": 129633957274826,
+      "oid": 643231481307,
+      "side": "A",
+      "px": "48865.0",
+      "sz": "0.0125",
+      "startPosition": "2.1803",
+      "dir": "Close Long",
+      "fee": "0.244325",
+      "closedPnl": "-10.325",
+      "liquidation": {
+        "markPx": "48900.0",
+        "method": "market"
+      }
+    },
+    {
+      "time": 1798257361064,
+      "hash": "0x5099f310c6137b375213044bc93b6d0000d50af661169a09f4629e6385175521",
+      "tid": 1050286212636811,
+      "oid": 643231481307,
+      "side": "A",
+      "px": "48864.0",
+      "sz": "0.04866",
+      "startPosition": "2.1678",
+      "dir": "Close Long",
+      "fee": "0.951088",
+      "closedPnl": "-40.24182",
+      "liquidation": {
+        "markPx": "48900.0",
+        "method": "market"
+      }
+    },
+    {
+      "time": 1798257361064,
+      "hash": "0x5099f310c6137b375213044bc93b6d0000d50af661169a09f4629e6385175521",
+      "tid": 647357928461742,
+      "oid": 643231481307,
+      "side": "A",
+      "px": "48864.0",
+      "sz": "0.18852",
+      "startPosition": "2.11914",
+      "dir": "Close Long",
+      "fee": "3.684736",
+      "closedPnl": "-155.90604",
+      "liquidation": {
+        "markPx": "48900.0",
+        "method": "market"
+      }
+    },
+    {
+      "time": 1798257363899,
+      "hash": "0xd7b87ee362c858ccd932044bc93b940000f396c8fdcb779e7b812a3621cc32b7",
+      "tid": 854500958885570,
+      "oid": 643231588920,
+      "side": "A",
+      "px": "48507.2",
+      "sz": "1.93062",
+      "startPosition": "1.93062",
+      "dir": "Liquidated Isolated Long",
+      "fee": "0.0",
+      "closedPnl": "-2285.467956",
+      "liquidation": {
+        "markPx": "48900.0",
+        "method": "backstop"
+      }
+    }
+  ],
+  "counterparty": {
+    "time": 1798257363899,
+    "hash": "0xd7b87ee362c858ccd932044bc93b940000f396c8fdcb779e7b812a3621cc32b7",
+    "tid": 854500958885570,
+    "oid": 643231588920,
+    "side": "B",
+    "px": "48507.2",
+    "sz": "1.93062",
+    "startPosition": "0.0",
+    "dir": "Liquidated Isolated Long",
+    "fee": "0.0",
+    "closedPnl": "0.0",
+    "liquidation": {
+      "markPx": "48900.0",
+      "method": "backstop"
+    }
+  },
+  "ledger": {
+    "time": 1798257363899,
+    "hash": "0xd7b87ee362c858ccd932044bc93b940000f396c8fdcb779e7b812a3621cc32b7",
+    "delta": {
+      "type": "liquidation",
+      "liquidatedNtlPos": "94407.318",
+      "accountValue": "758.283833",
+      "leverageType": "Isolated",
+      "liquidatedPositions": [
+        {
+          "coin": "BTC",
+          "szi": "1.93062"
+        }
+      ]
+    }
+  },
+  "funding": [
+    {
+      "time": 1798207200024,
+      "rate": "0.0000074364",
+      "observed": {
+        "szi": "2.41327",
+        "fundingRate": "0.0000074364",
+        "usdc": "-0.892298"
+      },
+      "blocks": [
+        {
+          "height": 1270780439,
+          "time": 1798207199821,
+          "hash": "0xca24b087f9578bcbc2f292d3f7800ea12c1104f214b1866fd2d02e6a3448c70d",
+          "count": 593,
+          "quotes": [
+            [
+              351,
+              "0x637d9bd2559e338a64f7044bbe921701e600b3b7f091525c0746472514920d75",
+              "0x000000000056f99d36b6f2e0c51fd41496bbacb8",
+              "49769.3"
+            ]
+          ],
+          "globalActions": []
+        },
+        {
+          "height": 1270780440,
+          "time": 1798207199876,
+          "hash": "0xc64941f3e56b92abae200ac4fe0d9029eb476f5e7cc3f34ed9e2f9cd5454b3f8",
+          "count": 1,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1270780441,
+          "time": 1798207199937,
+          "hash": "0x20845a627c8b0159789e02846266d725aab7a1bfdeaf9f3134c758e4dcddd96b",
+          "count": 369,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1270780442,
+          "time": 1798207200024,
+          "hash": "0x1a5e4051a6a9d4b1bcb0abde71f0fb1f78441b50809e43c0486638218bf30a41",
+          "count": 668,
+          "quotes": [
+            [
+              360,
+              "0xb7de2f113c5acbe7b957044bbe921a01e30046f6d75deab95ba6da63fb5ea5d2",
+              "0xabcdeff4b3727b83a23697500eef089020df2cd2",
+              "49769.3"
+            ]
+          ],
+          "globalActions": [
+            [
+              375,
+              "0x32422227bbcdb12733bb044bbe921a01f2003a0d56c0cff9d60acd7a7ac18b11",
+              [
+                "49769",
+                "49746"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "time": 1798210800035,
+      "rate": "0.0000125",
+      "observed": {
+        "szi": "2.41327",
+        "fundingRate": "0.0000125",
+        "usdc": "-1.492486"
+      },
+      "blocks": [
+        {
+          "height": 1270830812,
+          "time": 1798210799969,
+          "hash": "0x80cad6259b86db0e38ba299050eb65f0ced7fef0f2162823c593dfa77abb1de2",
+          "count": 545,
+          "quotes": [
+            [
+              277,
+              "0xb8afae1f532bc898ba29044bbf56dc018e00c604ee2ee76a5c785972122fa283",
+              "0xb00c116f72eb55f52ca80196b63014a42cc72de1",
+              "49478.4"
+            ],
+            [
+              533,
+              "0xe9fb7827810ea935eb75044bbf56dc02011c000d1c01c8078dc4237a40028320",
+              "0x000000000056f99d36b6f2e0c51fd41496bbacb8",
+              "49478.4"
+            ]
+          ],
+          "globalActions": []
+        },
+        {
+          "height": 1270830813,
+          "time": 1798210800035,
+          "hash": "0x6ffd0c3fd465059e5f9df7d339fedc03cc45c9050fc96c725f6b2376a10193c0",
+          "count": 313,
+          "quotes": [],
+          "globalActions": []
+        }
+      ]
+    },
+    {
+      "time": 1798214400011,
+      "rate": "0.0000125",
+      "observed": {
+        "szi": "2.41327",
+        "fundingRate": "0.0000125",
+        "usdc": "-1.492185"
+      },
+      "blocks": [
+        {
+          "height": 1270881193,
+          "time": 1798214399202,
+          "hash": "0x640ec3718b7f7fa4dffbad1cd519959a94f910882aae96bfedbd989272c32298",
+          "count": 792,
+          "quotes": [
+            [
+              779,
+              "0xce971074a12d6b05d010044bc01ba90201ad005a3c2089d7725fbbc7602144f0",
+              "0xa23b4556090260828ff3f939d2dbdd4f318b5f1f",
+              "49465.8"
+            ],
+            [
+              780,
+              "0x816a870fbabead8182e4044bc01ba90201ae00f555b1cc532533326279b2876c",
+              "0x3e5b2598a32ebf003ad5a7254faa3d04ff41d9fe",
+              "49465.8"
+            ],
+            [
+              781,
+              "0x343dfdaad44feffd35b7044bc01ba90201af00906f430ecfd806a8fd9343c9e7",
+              "0x497beec89958848126c2ea65934ce430e1410ad2",
+              "49465.8"
+            ]
+          ],
+          "globalActions": []
+        },
+        {
+          "height": 1270881194,
+          "time": 1798214399290,
+          "hash": "0x5f8efae511929655c6dc216981e62ba330bf9311304ad213918c95cf29f9d8fa",
+          "count": 1156,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1270881195,
+          "time": 1798214399363,
+          "hash": "0x7c4b05d309bd282f126ee437c369f6c96ef50a36b65fd30602b913576cd86d50",
+          "count": 1480,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1270881196,
+          "time": 1798214399491,
+          "hash": "0xd92d729671a71b14716de22e2189c387d745d982649e926fe2cf7c8ab11f4318",
+          "count": 1185,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1270881197,
+          "time": 1798214399563,
+          "hash": "0xa6c666634b2551b1d0d8f38250c79aceeb85e71212145dbfb7b34b8fae01d3c6",
+          "count": 1338,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1270881198,
+          "time": 1798214399698,
+          "hash": "0xd14ed4f2b02bed2bd2520a2f8062a38e9e6408b79c1904ad60a2865b848d4ea7",
+          "count": 3946,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1270881199,
+          "time": 1798214399762,
+          "hash": "0x8fa940852cfe55eb589fb56d40f66dd68cdd5e6406cdb903700daab3c090ca18",
+          "count": 904,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1270881200,
+          "time": 1798214399900,
+          "hash": "0xcbbaa45ba23e7cae86ddda4d4df6910f8b16ed06308f6d1cccda463d7c19a646",
+          "count": 3158,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1270881201,
+          "time": 1798214399949,
+          "hash": "0xc0ded51f5d5890c6b40736af5bf49b5b1c62b286b7f66615214a1ff6ba54afcc",
+          "count": 8,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1270881202,
+          "time": 1798214400011,
+          "hash": "0xaf7a73161089cb4833813ee583458473900f459dbf1d1c6ae66b774525311211",
+          "count": 1796,
+          "quotes": [],
+          "globalActions": []
+        }
+      ]
+    },
+    {
+      "time": 1798218000020,
+      "rate": "0.0000125",
+      "observed": {
+        "szi": "2.41327",
+        "fundingRate": "0.0000125",
+        "usdc": "-1.494326"
+      },
+      "blocks": [
+        {
+          "height": 1270931224,
+          "time": 1798217999544,
+          "hash": "0xbd1b252ab77bcf735948d5c538c81d978660783538becd648419475fe2349d91",
+          "count": 1263,
+          "quotes": [
+            [
+              1249,
+              "0xbc4bccaac04f4385bdc5044bc0df1802030400905b426257601477fd7f431d70",
+              "0x15458aed3c7a49b215fbfa863c6ff550c31e1a31",
+              "49538.3"
+            ]
+          ],
+          "globalActions": []
+        },
+        {
+          "height": 1270931225,
+          "time": 1798217999607,
+          "hash": "0x4cf0362de25c3866c86a696a6ee23ea361d80362d66d58268b7334ab21f14864",
+          "count": 930,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1270931226,
+          "time": 1798217999676,
+          "hash": "0x695e0b53fa6c721375b2092cef507dd77955b14f605a8cf0d480e21d792136f2",
+          "count": 872,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1270931227,
+          "time": 1798217999747,
+          "hash": "0xeea34b3a5ce16528449f244abb6c52ba88dff86a9467651a7c307e5f55953a00",
+          "count": 419,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1270931228,
+          "time": 1798217999811,
+          "hash": "0xf78a505dfa65c102f842cdb7a6635f004efe8c42ba4b2315d0baef62cc82c43d",
+          "count": 740,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1270931229,
+          "time": 1798217999879,
+          "hash": "0xa4071906ae3fad3877ddfaebbf45e441b75f9b7225572443668c4ef30a683670",
+          "count": 396,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1270931230,
+          "time": 1798217999949,
+          "hash": "0x49f0e97601d7a43f726e61b80ade6052db39245e8a1d14fb9c7e71b9ede742f1",
+          "count": 488,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1270931231,
+          "time": 1798218000020,
+          "hash": "0xe4725f0a6cff7dd583a95f388b58476bed5eb57397159344f75ecc68384b2a92",
+          "count": 1056,
+          "quotes": [],
+          "globalActions": []
+        }
+      ]
+    },
+    {
+      "time": 1798221600055,
+      "rate": "0.0000125",
+      "observed": {
+        "szi": "2.41327",
+        "fundingRate": "0.0000125",
+        "usdc": "-1.49013"
+      },
+      "blocks": [
+        {
+          "height": 1270981377,
+          "time": 1798221599693,
+          "hash": "0xddb78810c89eac679acc59d2a590a120deb7fe6af8af555dde2a6862aa7aa142",
+          "count": 551,
+          "quotes": [
+            [
+              256,
+              "0x42a3e3f41f0373aa441d044bc1a301018300fbd9ba06927ce66c8f46de074d94",
+              "0x65baa675fa9e5f6c7ae4541ebdb16c526de06f1f",
+              "49397.9"
+            ],
+            [
+              535,
+              "0x3f3d8868b32b5e3640b7044bc1a301020115004e4e2e7d08e30633bb722f3820",
+              "0x30c66ebc7f5ef4f340b424a26e4d944f60129815",
+              "49397.9"
+            ],
+            [
+              536,
+              "0xf210ff03ccbca0b1f38a044bc1a30102011600e967bfbf8495d9aa568bb07a9c",
+              "0x48f1da3e3ec2814fbb3dcf57125001089b067402",
+              "49397.9"
+            ]
+          ],
+          "globalActions": []
+        },
+        {
+          "height": 1270981378,
+          "time": 1798221599760,
+          "hash": "0xfd5abaabeb93067c6d714dfcacd9378ef125d241f25e233675b6f3dbf906731d",
+          "count": 173,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1270981379,
+          "time": 1798221599809,
+          "hash": "0xd9eef0ccbce185786f98e18ff8b26cd20cdc4438737eb0042e696a2f867d0cd3",
+          "count": 3,
+          "quotes": [],
+          "globalActions": [
+            [
+              0,
+              "0xb3aad74b81f958e8b524044bc1a3030000e5ef311cfc77ba5773829e40fd32d3",
+              [
+                "49398",
+                "49381"
+              ]
+            ]
+          ]
+        },
+        {
+          "height": 1270981380,
+          "time": 1798221599895,
+          "hash": "0x4fcaeb7a4bdb9d03857064488374f764b4ad9550fae4fe6e6ad29e761fe4a347",
+          "count": 434,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1270981381,
+          "time": 1798221599988,
+          "hash": "0x37d06810773197dc1e22191295ea584fa3966dd600a09f03378e920f63ead352",
+          "count": 94,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1270981382,
+          "time": 1798221600055,
+          "hash": "0x65a499643b330cc88ede593c47ac7eaafd79f0e494176f9537056f619581dee5",
+          "count": 594,
+          "quotes": [],
+          "globalActions": []
+        }
+      ]
+    },
+    {
+      "time": 1798225200011,
+      "rate": "0.0000125",
+      "observed": {
+        "szi": "2.41327",
+        "fundingRate": "0.0000125",
+        "usdc": "-1.492878"
+      },
+      "blocks": [
+        {
+          "height": 1271031389,
+          "time": 1798225199745,
+          "hash": "0xeb1ee2ed80c5375c828bfd58bd1f763b25b263552214d9c574760b20b3a27b48",
+          "count": 364,
+          "quotes": [
+            [
+              337,
+              "0x981657e6a30fa4529990044bc2665d01f7006fcc3e02c3243bdf033962037e3d",
+              "0xb00c116f72eb55f52ca80196b63014a42cc72de1",
+              "49487.6"
+            ],
+            [
+              338,
+              "0x4ae9ce81bc90e6ce4c63044bc2665d01f800e667579405a0eeb279d47b94c0b8",
+              "0x8b8c3966870321866e7b7091c382308a6a97e9b1",
+              "49487.6"
+            ],
+            [
+              339,
+              "0xfdbd451cd6222949ff37044bc2665d01f9005d027125481ca185f06f95260334",
+              "0x15458aed3c7a49b215fbfa863c6ff550c31e1a31",
+              "49487.6"
+            ],
+            [
+              340,
+              "0xb090bbb7efb36bc5b20a044bc2665d01fa00d39d8ab68a975459670aaeb745b0",
+              "0xabcdeff4b3727b83a23697500eef089020df2cd2",
+              "49487.6"
+            ],
+            [
+              341,
+              "0x636432530944ae4164dd044bc2665d01fb004a38a447cd13072cdda5c848882c",
+              "0xeb544ceea5f9d387742d4ccec40131f82258985b",
+              "49487.6"
+            ],
+            [
+              342,
+              "0x1637a8ee22d5f0bd17b1044bc2665d01fc00c0d3bdd90f8fba005440e1d9caa7",
+              "0x30c66ebc7f5ef4f340b424a26e4d944f60129815",
+              "49487.6"
+            ],
+            [
+              343,
+              "0xc90b1f893c673338ca84044bc2665d01fd00376ed76a520a6cd3cadbfb6b0d23",
+              "0xeeee86f718f9da3e7250624a460f6ea710e9c006",
+              "49487.6"
+            ],
+            [
+              344,
+              "0x7bde962455f875b47d58044bc2665d01fe00ae09f0fb94861fa7417714fc4f9f",
+              "0x8f02ade62c1c1cf34daa855ccf1245aaf90d3056",
+              "49487.6"
+            ]
+          ],
+          "globalActions": []
+        },
+        {
+          "height": 1271031390,
+          "time": 1798225199808,
+          "hash": "0xa3057012a591d831a3a924a883ed8fd87c89e8f0d53e731274ffd72dac06948e",
+          "count": 328,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271031391,
+          "time": 1798225199878,
+          "hash": "0x8a3edc8a1dd7f38d708ca4ea56238df514a62ece85b536b3b1f8a94294d2211c",
+          "count": 672,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271031392,
+          "time": 1798225199945,
+          "hash": "0x0eeced97e33bd97c66d2deff98bcfffbf974224e804ca69d5b511030f27de0b8",
+          "count": 357,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271031393,
+          "time": 1798225200011,
+          "hash": "0xdf202b1420d5630f63e115d531548baf6060152800b611e827d6f21d608e0750",
+          "count": 285,
+          "quotes": [],
+          "globalActions": []
+        }
+      ]
+    },
+    {
+      "time": 1798228800040,
+      "rate": "0.0000125",
+      "observed": {
+        "szi": "2.41327",
+        "fundingRate": "0.0000125",
+        "usdc": "-1.492055"
+      },
+      "blocks": [
+        {
+          "height": 1271080869,
+          "time": 1798228799436,
+          "hash": "0x902f2d233bbabbdd1ae0f1fb560d7854d3aff4f67962d58a3413b62a9959b9fc",
+          "count": 1086,
+          "quotes": [
+            [
+              1077,
+              "0xe3b0204b88d0b4cce529044bc327a50201f4003123d3d39e8778cb9e47d48eb7",
+              "0x8a5dbdf69b282bf2e8fb9f29fd34891f79c5dfd4",
+              "49459.3"
+            ]
+          ],
+          "globalActions": []
+        },
+        {
+          "height": 1271080870,
+          "time": 1798228799503,
+          "hash": "0x6cb29e3b2b5d568c2c1f15a5a5d38e1d464c8f9cf30ba31cc3c24efa02fa2bba",
+          "count": 526,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271080871,
+          "time": 1798228799569,
+          "hash": "0x712a23192dd629dcef9a5d718c6e7131f107c0b56a42a9a3b3485aac195a06a0",
+          "count": 308,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271080872,
+          "time": 1798228799637,
+          "hash": "0x36ffd2f545fe19f645aaf00a42571480fcbaab9664fcdfed36819267a880c34f",
+          "count": 472,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271080873,
+          "time": 1798228799704,
+          "hash": "0x9b0f78b57fff8f439b7de14a1399b11f3a2f79557a8c9103652e800b0205dac5",
+          "count": 346,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271080874,
+          "time": 1798228799771,
+          "hash": "0xdad7d34c2ccc00c340ae8501185dcbcd51c64445c2a5c19b1797e12599c6fbe2",
+          "count": 416,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271080875,
+          "time": 1798228799839,
+          "hash": "0x14401a780df811b41064ea51ae2b85b07f39904ac2e3fd737f9d9524d4ec51a4",
+          "count": 431,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271080876,
+          "time": 1798228799905,
+          "hash": "0x8f578b7376aafd5d4c9a022eb9a8c72671b893c0c7dcb912f767a2c8810f5b36",
+          "count": 454,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271080877,
+          "time": 1798228799973,
+          "hash": "0x2519a610d0734f3f708332d82ad53eab4ba1203013c648a57b4974493ee2243d",
+          "count": 525,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271080878,
+          "time": 1798228800040,
+          "hash": "0xe8dd3480cb2410aa634c33fd339964d67909515167e2b8720bb8a5ed7dc07686",
+          "count": 460,
+          "quotes": [
+            [
+              431,
+              "0x2d505ea1fa8e97fb2eca044bc327ae01da0076879581b6cdd11909f4b98271e5",
+              "0x4e256d24da830290d10f425b44f3e9439394385a",
+              "49459.3"
+            ],
+            [
+              432,
+              "0xe023d53d141fda76e19d044bc327ae01db00ed22af12f94883ec808fd313b461",
+              "0x65baa675fa9e5f6c7ae4541ebdb16c526de06f1f",
+              "49459.3"
+            ],
+            [
+              433,
+              "0x92f74bd82da11cf29471044bc327ae01dc0063bdc8a43bc436bff72aeca4f6dd",
+              "0x914d7f841b5ee14d1cd3852c7b2601b6ff6a8c52",
+              "49459.3"
+            ],
+            [
+              434,
+              "0x45cac27347325f6e4744044bc327ae01dd00da58e2357e40e9936dc606363958",
+              "0xabcdeff4b3727b83a23697500eef089020df2cd2",
+              "49459.3"
+            ],
+            [
+              435,
+              "0xf89e390e60c3a1e9fa17044bc327ae01de0050f3fbc6c0bc9c66e4611fc77bd4",
+              "0xeb544ceea5f9d387742d4ccec40131f82258985b",
+              "49459.3"
+            ]
+          ],
+          "globalActions": []
+        }
+      ]
+    },
+    {
+      "time": 1798232400007,
+      "rate": "0.0000118079",
+      "observed": {
+        "szi": "2.41327",
+        "fundingRate": "0.0000118079",
+        "usdc": "-1.407683"
+      },
+      "blocks": [
+        {
+          "height": 1271130477,
+          "time": 1798232399807,
+          "hash": "0x5fde5811ab0f47aca1dd689555525d9c471a549e96d2276ec8d09a0fd7194d54",
+          "count": 654,
+          "quotes": [
+            [
+              643,
+              "0x904c65c565411f9191c6044bc3e96d02016b00ab00443e63341511182444f97c",
+              "0xa23b4556090260828ff3f939d2dbdd4f318b5f1f",
+              "49400.1"
+            ],
+            [
+              644,
+              "0x431fdc607ed2620d4499044bc3e96d02016c004619d580dfe6e887b33dd63bf7",
+              "0x8f02ade62c1c1cf34daa855ccf1245aaf90d3056",
+              "49400.1"
+            ]
+          ],
+          "globalActions": []
+        },
+        {
+          "height": 1271130478,
+          "time": 1798232399875,
+          "hash": "0xe37f9202e2f0b98ced044626113318bb71963614342a40b351b2334d9e45deaf",
+          "count": 420,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271130479,
+          "time": 1798232399944,
+          "hash": "0x05f7d0678b7b21d07d6a02e43d65e261c0d27d6ed2559d1c69996f911101c87f",
+          "count": 1214,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271130480,
+          "time": 1798232400007,
+          "hash": "0x0af37ad9981598d2f66d5c267b6984e139a176df047b2fb20b9f0c3f14e5f096",
+          "count": 547,
+          "quotes": [],
+          "globalActions": []
+        }
+      ]
+    },
+    {
+      "time": 1798236000026,
+      "rate": "0.0000125",
+      "observed": {
+        "szi": "2.41327",
+        "fundingRate": "0.0000125",
+        "usdc": "-1.502833"
+      },
+      "blocks": [
+        {
+          "height": 1271181038,
+          "time": 1798235999977,
+          "hash": "0x333024a3901bb922faa33c617ac304acfd53dd4493a3b890c55b8d5fa943ddde",
+          "count": 1101,
+          "quotes": [
+            [
+              377,
+              "0xa2e49bcc837a26f2a45e044bc4aeee02010100b21e7d45c446ad471f427e00dd",
+              "0x30c66ebc7f5ef4f340b424a26e4d944f60129815",
+              "49822.3"
+            ],
+            [
+              1008,
+              "0x0786600829af449e0900044bc4aeee02025c00edc4a26370ab4f0b5ae8a31e88",
+              "0x3e5b2598a32ebf003ad5a7254faa3d04ff41d9fe",
+              "49822.3"
+            ],
+            [
+              1009,
+              "0xba59d6a343308719bbd3044bc4aeee02025d0088de33a5eb5e2281f602346104",
+              "0x000000000056f99d36b6f2e0c51fd41496bbacb8",
+              "49822.3"
+            ],
+            [
+              1010,
+              "0x6d2d4d3e5cc1c9956ea7044bc4aeee02025e0023f7c4e86710f5f8911bc5a380",
+              "0xd6a72f04b9868d5d6050376d5d7b729f47305cec",
+              "49822.3"
+            ],
+            [
+              1011,
+              "0x2000c3d976530c11217a044bc4aeee02025f00bf11562ae3c3c96f2c3556e5fb",
+              "0xeb544ceea5f9d387742d4ccec40131f82258985b",
+              "49822.3"
+            ],
+            [
+              1012,
+              "0xd2d43a748fe44e8cd44d044bc4aeee020260005a2ae76d5e769ce5c74ee82877",
+              "0xeeee86f718f9da3e7250624a460f6ea710e9c006",
+              "49822.3"
+            ],
+            [
+              1013,
+              "0x85a7b10fa97591088721044bc4aeee02026100f54478afda29705c6268796af3",
+              "0x65baa675fa9e5f6c7ae4541ebdb16c526de06f1f",
+              "49822.3"
+            ]
+          ],
+          "globalActions": []
+        },
+        {
+          "height": 1271181039,
+          "time": 1798236000026,
+          "hash": "0x912b9e29523e6a39b08fb0480225ada6eea05a5a92c07ebe7b9be7691365cef3",
+          "count": 3,
+          "quotes": [],
+          "globalActions": []
+        }
+      ]
+    },
+    {
+      "time": 1798239600037,
+      "rate": "0.0000125",
+      "observed": {
+        "szi": "2.41327",
+        "fundingRate": "0.0000125",
+        "usdc": "-1.50667"
+      },
+      "blocks": [
+        {
+          "height": 1271231466,
+          "time": 1798239599773,
+          "hash": "0x47d57f57b9cc0ebeb398a8a8969ceb9d0c04c51dfb6c34668a39c434405d4b1c",
+          "count": 2255,
+          "quotes": [
+            [
+              1396,
+              "0x01fc055ce00d6d570375044bc573ea0202c600427b008c29a5c4b0af9f014741",
+              "0x15458aed3c7a49b215fbfa863c6ff550c31e1a31",
+              "49943.3"
+            ]
+          ],
+          "globalActions": []
+        },
+        {
+          "height": 1271231467,
+          "time": 1798239599836,
+          "hash": "0x9a3c468da6d69629ef6284b699a1a4495550b1bd217ef155ec0e433ad414b551",
+          "count": 51,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271231468,
+          "time": 1798239599905,
+          "hash": "0x50a4735a5141dd56e181e65deb77bf80577621742f9c9063d960660bfa8fda4b",
+          "count": 1347,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271231469,
+          "time": 1798239599976,
+          "hash": "0xe23c93730512b40e70e18cb9fca22e3ed68abb3a0b1872b6988a1d87cbfcc993",
+          "count": 2218,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271231470,
+          "time": 1798239600037,
+          "hash": "0xb520d425d55ef7f4a466cd985c5f09356e0f7fddde2e6c32f2d1aa1c8af56d43",
+          "count": 7,
+          "quotes": [],
+          "globalActions": [
+            [
+              0,
+              "0xf1fa5c9ee9e4df5af374044bc573ee000035748484e7fe2d95c307f1a8e8b945",
+              [
+                "49942",
+                "49929"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "time": 1798243200002,
+      "rate": "0.0000125",
+      "observed": {
+        "szi": "2.41327",
+        "fundingRate": "0.0000125",
+        "usdc": "-1.505183"
+      },
+      "blocks": [
+        {
+          "height": 1271281423,
+          "time": 1798243199802,
+          "hash": "0xb14386f57086725efa6764933a241939a82a0c073a6a7549ce64eb4d7a8ffaa7",
+          "count": 1051,
+          "quotes": [
+            [
+              1040,
+              "0x2f47301e6d8d619a30c0044bc6370f01e50048040880806cd30fdb712c813b84",
+              "0xb8f45222a3246a2b0104696a1df26842007c5bc5",
+              "49907.1"
+            ]
+          ],
+          "globalActions": []
+        },
+        {
+          "height": 1271281424,
+          "time": 1798243199867,
+          "hash": "0x885d67ae91ba26c6e38d07e3430a9e47a5ef896e5503aed64c60c44ab3b98de0",
+          "count": 469,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271281425,
+          "time": 1798243199924,
+          "hash": "0xcc9ae5569dbe67cbcd6d35d2388902376ef76fcad80e6d44ece7db8ccfa33e7a",
+          "count": 0,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271281426,
+          "time": 1798243200002,
+          "hash": "0xdca6302fd29187b6e4e30e08829bd1a146199e76d109b38558b7b20e89ad85e8",
+          "count": 1099,
+          "quotes": [],
+          "globalActions": []
+        }
+      ]
+    },
+    {
+      "time": 1798246800089,
+      "rate": "0.0000084922",
+      "observed": {
+        "szi": "2.41327",
+        "fundingRate": "0.0000084922",
+        "usdc": "-1.022942"
+      },
+      "blocks": [
+        {
+          "height": 1271331852,
+          "time": 1798246799958,
+          "hash": "0x3ea248e9e77bc9987946538f4907605a23e886bc79ac10607f6e494bbfd1538b",
+          "count": 538,
+          "quotes": [
+            [
+              530,
+              "0x5da95a4afa09106a5f23044bc6fc0c02013c0030950c2f3c0172059db90cea55",
+              "0x48f1da3e3ec2814fbb3dcf57125001089b067402",
+              "49910.8"
+            ]
+          ],
+          "globalActions": []
+        },
+        {
+          "height": 1271331853,
+          "time": 1798246800089,
+          "hash": "0x5c37d4c5104c813e4cc630eb2a3ef1a482797593844bb5572bfd8bcaba395120",
+          "count": 1242,
+          "quotes": [],
+          "globalActions": []
+        }
+      ]
+    },
+    {
+      "time": 1798250400063,
+      "rate": "0.000001003",
+      "observed": {
+        "szi": "2.41327",
+        "fundingRate": "0.000001003",
+        "usdc": "-0.121059"
+      },
+      "blocks": [
+        {
+          "height": 1271382337,
+          "time": 1798250399862,
+          "hash": "0x504b135cd79b7eec6f247bc0fcf659ce8206581533daa8455e8888a2eae8ced8",
+          "count": 553,
+          "quotes": [
+            [
+              536,
+              "0xdb342cb16b8bb3a2dcad044bc7c14102014b0097068ed2747efcd8042a8f8d8d",
+              "0x000000000056f99d36b6f2e0c51fd41496bbacb8",
+              "50015.6"
+            ],
+            [
+              537,
+              "0x8e07a34c851cf61e8f81044bc7c14102014c0032201014f031d04e9f4410d009",
+              "0xb8f45222a3246a2b0104696a1df26842007c5bc5",
+              "50015.6"
+            ],
+            [
+              538,
+              "0x40db19e79eae389a4254044bc7c14102014d00cd39a1576ce4a3c53a5da21284",
+              "0xe45c96a6a32318e5df7347477963bf0de38ff7ff",
+              "50015.6"
+            ]
+          ],
+          "globalActions": []
+        },
+        {
+          "height": 1271382338,
+          "time": 1798250399928,
+          "hash": "0x70fb8308d8ff5d0c8c11143e94ed0d77f2b8e4b3510ffbc462d78e680b02b577",
+          "count": 291,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271382339,
+          "time": 1798250399981,
+          "hash": "0x4689e764544faf763a6a400bf9362f3df8cde196367729694cd899b7d3cb23be",
+          "count": 18,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271382340,
+          "time": 1798250400063,
+          "hash": "0x75be9d77a7e7e1172ac6fe1a34a2eff043c3568d6e5d415f57e3b21b07ad1d14",
+          "count": 413,
+          "quotes": [],
+          "globalActions": []
+        }
+      ]
+    },
+    {
+      "time": 1798254000028,
+      "rate": "0.0000014308",
+      "observed": {
+        "szi": "2.41327",
+        "fundingRate": "0.0000014308",
+        "usdc": "-0.171051"
+      },
+      "blocks": [
+        {
+          "height": 1271432435,
+          "time": 1798253999772,
+          "hash": "0x29f74a72f4f64250f8b9531c7241302ba1a9866bf0be7e1fbf0878a48acc3b45",
+          "count": 958,
+          "quotes": [
+            [
+              940,
+              "0x9af74415d3208f299c71044bc884f30201db00fb6e23adfb3ebfef6892246914",
+              "0xf8efb4cb844a8458114994203d7b0bfe2422a288",
+              "49532.4"
+            ]
+          ],
+          "globalActions": []
+        },
+        {
+          "height": 1271432436,
+          "time": 1798253999823,
+          "hash": "0x66b0a0437afcc57c392725a93abb9a39cb13c0d697c72c61d0b1ede7a5b5a252",
+          "count": 4,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271432437,
+          "time": 1798253999909,
+          "hash": "0x8ac44384d4de2af1fb0d095b6d33eede67011c6fbb4f4fc9665c24d8ae84a8f3",
+          "count": 2698,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271432438,
+          "time": 1798253999972,
+          "hash": "0x2abae61afd2c099f61141927a7a4e75f84bcbe32bb81b2cb1ccd5af0adbeab0c",
+          "count": 1092,
+          "quotes": [],
+          "globalActions": []
+        },
+        {
+          "height": 1271432439,
+          "time": 1798254000028,
+          "hash": "0xee26a3d0460295f545bb06fd7c79a649f0192fcb3f9441971fbd57265e131324",
+          "count": 90,
+          "quotes": [],
+          "globalActions": []
+        }
+      ]
+    }
+  ]
+}
