@@ -1,0 +1,29 @@
+# Solver evidence
+
+Use a separate Python environment on Linux. Install `tools/solvers/requirements.txt`
+with pip and run `make check-solvers SOLVER_PYTHON=/path/to/venv/bin/python`.
+This optional acceptance target requires both pinned solvers. No solver
+output is imported as a Lean axiom.
+
+The runner discovers project `queries.py` files. Each task supplies an ID,
+integer variables, a common SMT-LIB body, an expected result and an independent
+Python replay function. The worker parses the same QF_LIA bytes with Z3 and
+cvc5. Each process has a 15 second deadline and a 1 GiB address space limit.
+Set `--timeout` in seconds and `--memory` in MiB on `tools/solvers/run.py`
+to change the limits. Each pair runs concurrently. The elapsed time includes
+process startup. Per-backend JSON records the input digest, version, result,
+witness, replay status, elapsed milliseconds, command and limits. Feed the
+adjacent `query.smt2` to the recorded command on standard input. The summary
+is `.work/solvers/linear.json`.
+
+SAT requires an independently reproduced witness. UNSAT describes the encoded
+disagreement query only. Unsupported results, errors and timeouts fail the
+acceptance target. They provide no evidence for the obligation. The default
+suite includes intentional rule changes to test the witness path.
+
+[Hyperliquid](../../Projects/Hyperliquid/queries.py) compares the BTC tier
+threshold, leverage and continuous deduction, signed funding truncation and
+strict liquidation thresholds with independent arithmetic relations. It uses
+a precomputed funding numerator and equally scaled equity and maintenance.
+It does not determine the historical price, validate the engine or prove that
+a satisfying arithmetic input is reachable by a trader.
