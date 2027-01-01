@@ -25,6 +25,8 @@ use zkm_recursion_core::{
 
 type F = KoalaBear;
 type Air = RecursionAir<F, 3>;
+/// The wrap machine is the only one built with another degree parameter.
+type Wrap = RecursionAir<F, 9>;
 type Expr = SymbolicExpression<F>;
 
 fn number(x: F) -> String {
@@ -162,7 +164,7 @@ fn accesses(out: &mut String, name: &str, lookups: &[zkm_pcs::Lookup<F>]) {
     writeln!(out, "{}]\n", rows.join(",\n")).unwrap();
 }
 
-fn chip(air: Air, name: &str, share: bool) -> String {
+fn chip<const D: usize>(air: RecursionAir<F, D>, name: &str, share: bool) -> String {
     let captured = capture_machine_constraints(&air);
     assert!(captured.extension_constraints().is_empty());
     let mut printer = Printer::new(share);
@@ -235,7 +237,10 @@ impl Symbols {
     }
 }
 
-fn table(air: &Air, instructions: Vec<Instruction<F>>) -> Vec<Vec<F>> {
+fn table<const D: usize>(
+    air: &RecursionAir<F, D>,
+    instructions: Vec<Instruction<F>>,
+) -> Vec<Vec<F>> {
     let width = p3_air::BaseAir::<F>::preprocessed_width(air);
     let program = RecursionProgram::new(RawProgram::from_linear(instructions), 0, vec![], None);
     let trace = air.generate_preprocessed_trace(&program).unwrap();
@@ -244,8 +249,8 @@ fn table(air: &Air, instructions: Vec<Instruction<F>>) -> Vec<Vec<F>> {
 
 /// The slots of one instruction, for operands chosen by `build`. Every later
 /// slot of the table is zero. Further instructions fill the slots in order.
-fn encode(
-    air: &Air,
+fn encode<const D: usize>(
+    air: &RecursionAir<F, D>,
     slots: usize,
     build: impl Fn(&mut Symbols) -> Instruction<F>,
 ) -> Vec<Vec<String>> {
@@ -299,10 +304,10 @@ fn by_mult(f: impl Fn(bool) -> String) -> String {
     }
 }
 
-fn encoders() -> String {
+fn encoders<const D: usize>() -> String {
     let mut out = String::new();
-    let base = Air::BaseAlu(Default::default());
-    let ext = Air::ExtAlu(Default::default());
+    let base = RecursionAir::<F, D>::BaseAlu(Default::default());
+    let ext = RecursionAir::<F, D>::ExtAlu(Default::default());
     use BaseAluOpcode::*;
     use ExtAluOpcode::*;
     let base_ops = [
@@ -361,7 +366,7 @@ fn encoders() -> String {
         writeln!(out, "  | .{name} => {row}").unwrap();
     }
 
-    let constant = Air::MemoryConst(Default::default());
+    let constant = RecursionAir::<F, D>::MemoryConst(Default::default());
     writeln!(
         out,
         "\ndef constRow (write : Bool) (addr : K) (val : Block K) (mult : K) : List K :=\n  match write with"
@@ -384,7 +389,7 @@ fn encoders() -> String {
     }
 
     // Three instructions place their hinted outputs in the same table.
-    let variable = Air::MemoryVar(Default::default());
+    let variable = RecursionAir::<F, D>::MemoryVar(Default::default());
     let outputs = |s: &mut Symbols| -> [(Address<F>, F); 5] {
         core::array::from_fn(|i| (s.addr(format!("addr{i}")), s.get(format!("mult{i}"))))
     };
@@ -419,7 +424,7 @@ fn encoders() -> String {
     )
     .unwrap();
 
-    let select = Air::Select(Default::default());
+    let select = RecursionAir::<F, D>::Select(Default::default());
     let row = single(encode(&select, 1, |s| {
         let Instruction::Select(mut i) = instr::select(0, 0, 0, 0, 0, 0, 0) else {
             unreachable!()
@@ -439,7 +444,7 @@ fn encoders() -> String {
     )
     .unwrap();
 
-    let limbs = Air::Ext2Felt(Default::default());
+    let limbs = RecursionAir::<F, D>::Ext2Felt(Default::default());
     let row = single(encode(&limbs, 1, |s| {
         let input_addr = s.addr("input");
         let output_addrs_mults = core::array::from_fn(|i| {
@@ -459,7 +464,7 @@ fn encoders() -> String {
     )
     .unwrap();
 
-    let prefix = Air::PrefixSumChecks(Default::default());
+    let prefix = RecursionAir::<F, D>::PrefixSumChecks(Default::default());
     let rows = encode(&prefix, 1, |s| {
         let mut list = |name: &str| {
             (0..3)
@@ -534,7 +539,7 @@ fn encoders() -> String {
     )
     .unwrap();
 
-    let public = Air::PublicValues(Default::default());
+    let public = RecursionAir::<F, D>::PublicValues(Default::default());
     let rows = encode(&public, 1, |s| {
         let addrs: [Address<F>; RECURSIVE_PROOF_NUM_PV_ELTS] =
             core::array::from_fn(|i| s.addr(format!("pv{i}")));
@@ -563,7 +568,7 @@ fn encoders() -> String {
     )
     .unwrap();
 
-    let hash = Air::Poseidon2Wide(Default::default());
+    let hash = RecursionAir::<F, D>::Poseidon2Wide(Default::default());
     let row = single(encode(&hash, 1, |s| {
         let mut i = instr::poseidon2::<F>([0; 16], [0; 16], [0; 16]);
         let Instruction::Poseidon2(data) = &mut i else {
@@ -583,7 +588,7 @@ fn encoders() -> String {
 }
 
 /// The match has no wildcard, so a further chip fails to compile.
-fn variant(air: &Air) -> &'static str {
+fn variant<const D: usize>(air: &RecursionAir<F, D>) -> &'static str {
     match air {
         RecursionAir::MemoryConst(_) => "memoryConst",
         RecursionAir::MemoryVar(_) => "memoryVar",
@@ -597,7 +602,11 @@ fn variant(air: &Air) -> &'static str {
     }
 }
 
-fn machine(out: &mut String, name: &str, machine: &StarkMachine<KoalaBearPoseidon2, Air>) {
+fn machine<const D: usize>(
+    out: &mut String,
+    name: &str,
+    machine: &StarkMachine<KoalaBearPoseidon2, RecursionAir<F, D>>,
+) {
     let chips = machine.chips();
     for chip in chips {
         assert!(!is_layered_chip(&chip.name()), "unexpected Keccak chip");
@@ -621,38 +630,44 @@ fn list(xs: impl IntoIterator<Item = F>) -> String {
     )
 }
 
+/// The chips other than the hash chip, which do not depend on the degree parameter.
+fn plain<const D: usize>() -> String {
+    type A<const D: usize> = RecursionAir<F, D>;
+    [
+        chip(A::<D>::Ext2Felt(Default::default()), "Ext2Felt", false),
+        chip(A::<D>::BaseAlu(Default::default()), "BaseAlu", false),
+        chip(A::<D>::ExtAlu(Default::default()), "ExtAlu", false),
+        chip(A::<D>::Select(Default::default()), "Select", false),
+        chip(A::<D>::MemoryConst(Default::default()), "MemoryConst", false),
+        chip(A::<D>::MemoryVar(Default::default()), "MemoryVar", false),
+        chip(A::<D>::PublicValues(Default::default()), "PublicValues", false),
+        chip(
+            A::<D>::PrefixSumChecks(Default::default()),
+            "PrefixSumChecks",
+            false,
+        ),
+    ]
+    .concat()
+}
+
+/// Inputs of the further evaluations of the host permutation.
+fn inputs() -> Vec<[F; 16]> {
+    let unit = |k: usize| core::array::from_fn(|i| if i == k { F::ONE } else { F::ZERO });
+    vec![
+        [F::ZERO; 16],
+        [F::NEG_ONE; 16],
+        unit(0),
+        unit(15),
+        core::array::from_fn(|i| F::from_u32(i as u32)),
+        core::array::from_fn(|i| F::from_u32(2_024_033_171u32.wrapping_mul(i as u32 + 3) >> 1)),
+    ]
+}
+
 fn main() {
     println!("-- @Chips");
-    print!(
-        "{}",
-        chip(Air::Ext2Felt(Default::default()), "Ext2Felt", false)
-    );
-    print!(
-        "{}",
-        chip(Air::BaseAlu(Default::default()), "BaseAlu", false)
-    );
-    print!("{}", chip(Air::ExtAlu(Default::default()), "ExtAlu", false));
-    print!("{}", chip(Air::Select(Default::default()), "Select", false));
-    print!(
-        "{}",
-        chip(Air::MemoryConst(Default::default()), "MemoryConst", false)
-    );
-    print!(
-        "{}",
-        chip(Air::MemoryVar(Default::default()), "MemoryVar", false)
-    );
-    print!(
-        "{}",
-        chip(Air::PublicValues(Default::default()), "PublicValues", false)
-    );
-    print!(
-        "{}",
-        chip(
-            Air::PrefixSumChecks(Default::default()),
-            "PrefixSumChecks",
-            false
-        )
-    );
+    let chips = plain::<3>();
+    assert_eq!(chips, plain::<9>(), "a chip depends on the degree");
+    print!("{chips}");
     println!("-- @Hash");
     print!(
         "{}",
@@ -663,6 +678,10 @@ fn main() {
         )
     );
     let rounds: &[[u32; 16]; 30] = &zkm_primitives::RC_16_30_U32;
+    // The host permutation is built from a second table.
+    for (host, chip) in zkm_primitives::RC_16_30.iter().zip(rounds) {
+        assert_eq!(*host, chip.map(F::from_u32), "the two constant tables differ");
+    }
     let rows: Vec<_> = rounds
         .iter()
         .map(|r| format!("  {}", list(r.map(F::from_u32))))
@@ -679,8 +698,19 @@ fn main() {
         list(input),
         list(inner_perm().permute(input))
     );
+    let samples: Vec<_> = inputs()
+        .into_iter()
+        .map(|x| format!("  ({}, {})", list(x), list(inner_perm().permute(x))))
+        .collect();
+    println!(
+        "/-- Further inputs with the outputs of the same host permutation. -/\n\
+         def samples : List (List Nat × List Nat) := [\n{}]\n",
+        samples.join(",\n")
+    );
     println!("-- @Encoding");
-    print!("{}", encoders());
+    let rows = encoders::<3>();
+    assert_eq!(rows, encoders::<9>(), "an encoding depends on the degree");
+    print!("{rows}");
     let mut out = String::new();
     machine(
         &mut out,
@@ -693,7 +723,24 @@ fn main() {
         &Air::shrink_machine(KoalaBearPoseidon2::default()),
     );
     print!("{out}");
+    println!("-- @Wrap");
+    print!(
+        "{}",
+        chip(
+            Wrap::Poseidon2Wide(Default::default()),
+            "Poseidon2Wide9",
+            true
+        )
+    );
+    let mut out = String::new();
+    machine(
+        &mut out,
+        "wrap",
+        &Wrap::wrap_machine(KoalaBearPoseidon2::default()),
+    );
+    print!("{out}");
     eprintln!(
-        "PASS recursion chips use memory lookups only, and no machine contains a Keccak chip"
+        "PASS recursion chips use memory lookups only, no machine contains a Keccak chip, \
+         and only the hash chip depends on the degree"
     );
 }

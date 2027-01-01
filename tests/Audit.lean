@@ -215,6 +215,10 @@ import Claims
 #print axioms Formal.machine_prefix
 #print axioms Formal.machine_hash
 #print axioms Formal.machine_hash_sample
+#print axioms Formal.machine_hash_samples
+#print axioms Formal.machine_permute
+#print axioms Formal.machine_wrap
+#print axioms Formal.machine_hash_form
 #print axioms Formal.circuit_pow
 #print axioms Formal.circuit_retarget
 #print axioms Formal.circuit_work

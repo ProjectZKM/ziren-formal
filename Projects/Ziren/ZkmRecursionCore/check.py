@@ -26,6 +26,20 @@ def check_layers(repo):
     print("PASS the Keccak layers are entered only for a layered chip", flush=True)
 
 
+def check_degrees(repo):
+    """The prover builds Compress and Shrink with degree 3 and Wrap with degree 9, the extracted variants."""
+    code = (repo / "crates/prover/src/lib.rs").read_text()
+    for name, degree in (("Compress", 3), ("Shrink", 3), ("Wrap", 9)):
+        constant = f"{name.upper()}_DEGREE"
+        require(len(re.findall(rf"\bconst {constant}\b", code)) == 1
+                and f"const {constant}: usize = {degree};" in code, f"Unexpected degree of {name}")
+        require(code.count(f"pub type {name}Air<F> = RecursionAir<F, {constant}>;") == 1
+                and len(re.findall(rf"\btype {name}Air\b", code)) == 1, f"Unexpected type of the {name} machine")
+    for name in ("compress", "shrink", "wrap"):
+        require(f"{name.capitalize()}Air::{name}_machine(" in code, f"The prover does not build the {name} machine")
+    print("PASS the prover builds Compress and Shrink with degree 3 and Wrap with degree 9", flush=True)
+
+
 def check_kinds(repo, outputs):
     """The model has one operation for each kind the pinned compiler accepts, and the sample uses every one."""
     model = (ROOT / MODULE / "Model/Compiler.lean").read_text()
@@ -47,6 +61,7 @@ def main(write):
     with TemporaryDirectory(dir=WORK) as directory:
         repo = unpack_ziren(Path(directory))
         check_layers(repo)
+        check_degrees(repo)
         outputs = render(probe(repo))
         check_kinds(repo, outputs)
     for path, text in outputs.items():
