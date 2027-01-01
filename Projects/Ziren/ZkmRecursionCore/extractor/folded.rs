@@ -398,6 +398,14 @@ fn chip(air: Air, name: &str, share: bool) -> String {
     let mut out = format!("namespace {name}\n\n");
     writeln!(
         out,
+        "/-- Widths that the shape check of the recursive verifier requires of the opening. -/\n\
+         def prepWidth : Nat := {}\n\ndef mainWidth : Nat := {}\n",
+        chip.preprocessed_width(),
+        chip.width()
+    )
+    .unwrap();
+    writeln!(
+        out,
         "/-- Result of `eval_constraints_jagged`, from {} operations on {} preprocessed and {} \
          main openings. -/",
         folded.ops.len(),
