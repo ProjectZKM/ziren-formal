@@ -112,12 +112,19 @@ def audit(root, args):
 def run(root, args):
     start = monotonic()
     commit = impact._git(root, "rev-parse", "HEAD").decode().strip()
-    if args.commit:
-        c.require(commit == impact._resolve(root, args.commit), "check out the requested target first")
     _clean(root, commit)
-    info = impact.analyze(root, commit, base=args.base)
-    info["syntax"] = local_symbols.enrich(root, info)
-    out = (args.output or root/".work/property-checks"/commit).resolve()
+    if getattr(args, "repository", None):
+        from . import upstream_run
+        info = upstream_run.prepare(root, args.checkout, args.commit, args.base, args.repository, commit)
+        destdir = root/".work/upstream-checks"/commit/info["source"]["base"]/info["source"]["target"]
+    else:
+        c.require(not getattr(args, "checkout", None), "specify an upstream repository")
+        if args.commit:
+            c.require(commit == impact._resolve(root, args.commit), "check out the requested target first")
+        info = impact.analyze(root, commit, base=args.base)
+        info["syntax"] = local_symbols.enrich(root, info)
+        destdir = root/".work/property-checks"/commit
+    out = (args.output or destdir).resolve()
     base = info["base"] if re.fullmatch(c.SHA, info["base"] or "") else "unknown"
     baseline = args.receipt or root/".work/property-checks"/base/"receipt.json"
     c.require(out != baseline.resolve().parent, "separate output from the baseline receipt")
@@ -164,6 +171,8 @@ def run(root, args):
         report = dict(scope=plan.SCOPE, status="passed", environment=context, checks=checks,
                       commit=commit, base=info["base"], graph=graph_hash, controller=plan.controller(), plan=schedule,
                       impact=info["status"], analysis_seconds=round(analysis, 4), seconds=round(monotonic()-start, 4))
+        if "source" in info:
+            report["source"] = info["source"]
         report["checksum"] = plan.digest(report)
         write(dest, report)
         return dict(report, receipt=str(dest), receipt_sha256=sha256(dest.read_bytes()).hexdigest())
