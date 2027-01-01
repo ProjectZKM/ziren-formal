@@ -256,6 +256,38 @@ def FirstShard (entryOf : Digest F → F) (x : Input) : Prop :=
   x.core 43 = 1 → x.core 40 = entryOf x.key ∧
     ∀ i : Fin 32, x.core ⟨45 + i.val, by omega⟩ = 0 ∧ x.core ⟨109 + i.val, by omega⟩ = 0
 
+/-- The parts of a complete certified tree of Normalize leaves that need no assertion
+of the Normalize program. The fragments are valid and joined, they form one run, the
+first has shard number one and the entry point of the row, and the last stops at PC
+zero. -/
+theorem chained_parts (M : Machine S) (start stop : A → S) (Glue : A → A → Prop)
+    {d : Nat} {p : Row F} {xs : List A}
+    (tree : Tree (frontend valid observe) H C V n k d p xs)
+    (done : Complete (zkm_recursion_circuit.machine.boundary p))
+    (runs : ∀ x, valid x → M.run (start x) (stop x))
+    (glued : xs.IsChain Glue)
+    (seam : ∀ x y, exit (observe x) = entry (observe y) → Glue x y → stop x = start y) :
+    ∃ x y, xs.head? = some x ∧ xs.getLast? = some y ∧ x ∈ xs ∧ (∀ z ∈ xs, valid z) ∧
+      M.run (start x) (stop y) ∧ entry (observe x) = first (summary p) ∧
+      (observe x).core 43 = 1 ∧ (observe y).core 41 = 0 ∧
+      xs.IsChain (fun x y => exit (observe x) = entry (observe y)) := by
+  have walk := tree_walk _ H C V n k (refines valid observe) d p xs tree
+  obtain ⟨ok, path⟩ := walk_path (E := fun x => entry (observe x))
+    (X := fun x => exit (observe x)) walk
+  cases xs with
+  | nil => exact path.elim
+  | cons x rest =>
+  have chain := path_chain path
+  obtain ⟨y, last, stopAt⟩ := path_last path
+  have startAt : entry (observe x) = first (summary p) :=
+    path_start (E := fun x => entry (observe x)) (X := fun x => exit (observe x)) path
+  obtain ⟨z, lastZ, run⟩ := chain_run M start stop x rest
+    (fun w hw => runs w (ok w hw))
+    (chain_both (fun a b e g => seam a b e g) chain glued)
+  obtain rfl : y = z := Option.some.inj (last.symm.trans lastZ)
+  exact ⟨x, y, rfl, last, by simp, ok, run, startAt,
+    (congrArg Point.shard startAt).trans done.2.1, (congrArg Point.pc stopAt).trans done.1, chain⟩
+
 /-- A complete certified tree of Normalize leaves is one run from the program entry
 to PC zero. The committed digest of every fragment that is nonzero equals the final
 digest, which is the digest of the last fragment. The global sums of the fragments
@@ -276,25 +308,12 @@ theorem chained_tree (M : Machine S) (start stop : A → S) (Glue : A → A → 
     xs.IsChain (fun x y => exit (observe x) = entry (observe y)) ∧
     Pinned observe (summary p) xs ∧
     (∀ i, (xs.map fun x => globalSum observe x i).sum = 0) := by
-  have walk := tree_walk _ H C V n k (refines valid observe) d p xs tree
-  obtain ⟨ok, path⟩ := walk_path (E := fun x => entry (observe x))
-    (X := fun x => exit (observe x)) walk
-  cases xs with
-  | nil => exact path.elim
-  | cons x rest =>
-  have chain := path_chain path
-  obtain ⟨y, last, stopAt⟩ := path_last path
-  have startAt : entry (observe x) = first (summary p) :=
-    path_start (E := fun x => entry (observe x)) (X := fun x => exit (observe x)) path
-  have shard : (observe x).core 43 = 1 := (congrArg Point.shard startAt).trans done.2.1
-  obtain ⟨pc, zero⟩ := firstShard x (ok x (by simp)) shard
+  obtain ⟨x, y, head, last, mem, ok, run, startAt, shard, halt, chain⟩ :=
+    chained_parts M start stop Glue tree done runs glued seam
+  obtain ⟨pc, zero⟩ := firstShard x (ok x mem) shard
   have key : (observe x).key = (summary p).programKey := congrArg Point.programKey startAt
   have pcEq : (observe x).core 40 = (summary p).startPC := congrArg Point.pc startAt
-  obtain ⟨z, lastZ, run⟩ := chain_run M start stop x rest
-    (fun w hw => runs w (ok w hw))
-    (chain_both (fun a b e g => seam a b e g) chain glued)
-  obtain rfl : y = z := Option.some.inj (last.symm.trans lastZ)
-  refine ⟨⟨x, y, rfl, last, run, by rw [← key]; exact pc, (congrArg Point.pc stopAt).trans done.1⟩,
+  refine ⟨⟨x, y, head, last, run, by rw [← key]; exact pc, halt⟩,
     by rw [← pcEq, ← key]; exact pc, fun i => ⟨?_, ?_⟩, chain, tree_pinned tree, fun i => ?_⟩
   · rw [← (zero i).1]
     exact (congrFun (congrArg Point.init startAt) i).symm

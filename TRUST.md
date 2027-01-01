@@ -287,6 +287,8 @@ The statements concern the partial verifier's equalities at supplied sample valu
 
 ## Composition
 
+The [Normalize checker](Composition/Ziren/Normalize/check.py) runs the pinned single-shard suffix of Normalize on fresh registers and generates both the committed row and the assertions. The syntax pass that selects the suffix, the register decoder, the replay of the range gadget and the mapping of the 200 Core slots are trusted. The inputs of the suffix (public values, global sum, chain digests and chain heads) are free in the model. That they come from an accepted shard proof is not part of the statement. The program key digest is an arbitrary function of the recorded words, so the results name the entry PC as a preimage and assume no binding.
+
 The [tree theorem](Composition/README.md) assumes the Core and Normalize rows refine an execution step and takes a certificate for each child in the given order. It connects the unconditional coordinates of adjacent summaries. The root result needs the equality of stored digests and a binding implication for the particular pair of rows. The proof checks root words, digest mode and the completion guard. Deriving certificates from verifier acceptance requires the trusted key policy, backend refinement and protocol soundness.
 
 ## Hax extraction

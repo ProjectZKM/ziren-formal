@@ -118,6 +118,13 @@ import Claims
 #print axioms Formal.chained_tree
 #print axioms Formal.chained_finalize
 #print axioms Formal.chained_root
+#print axioms Formal.normalize_assertions
+#print axioms Formal.normalize_first_shard
+#print axioms Formal.normalize_cpu_chain
+#print axioms Formal.normalize_exit
+#print axioms Formal.normalized_tree
+#print axioms Formal.normalized_finalize
+#print axioms Formal.normalized_chain_root
 #print axioms Formal.bitvm_competitors
 #print axioms Formal.bitvm_delays
 #print axioms Formal.bitvm_take2
