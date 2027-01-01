@@ -11,6 +11,7 @@ Mixing = []
 Programs = ["@MODES@"]
 Shrink = []
 Tape = []
+NativeTape = []
 Stream = []
 Transcript = []
 

@@ -100,4 +100,14 @@ structure Order where
   zeroSide : List SideOp
   opening : List OpeningOp
 
+/- Statement alphabets of the native caller of the shard verifier. -/
+inductive KeyOp where
+  | commitment | pc | zero
+inductive CallerOp where
+  | key | publics | shard
+
+structure Caller where
+  key : List KeyOp
+  steps : List CallerOp
+
 end Spec.Ziren.Tape
