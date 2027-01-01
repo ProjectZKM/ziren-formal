@@ -377,6 +377,8 @@ check-dashboard:
 check-generated:
 	python3 tools/generated/manifest.py
 	python3 tools/generated/test_manifest.py
+	python3 tools/generated/changes.py
+	python3 tools/generated/test_changes.py
 
 .PHONY: check-generated-rebuild
 check-generated: test-generated-rebuild
