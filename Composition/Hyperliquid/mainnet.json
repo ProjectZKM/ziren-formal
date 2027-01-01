@@ -1,0 +1,415 @@
+{
+  "start": 1798696800000,
+  "orders": {
+    "0x84906c308a460d4e860a044c3002b10202e7001625492c20285917834949e739": {
+      "block": 1278214833,
+      "time": 1798739117833,
+      "buy": true,
+      "size": "0.00024"
+    },
+    "0xf88ebd69b4d988cafa08044c3013be020277004f4fdca79d9c5768bc73dd62b5": {
+      "block": 1278219198,
+      "time": 1798739431147,
+      "buy": false,
+      "size": "0.00024"
+    },
+    "0xe22fb16d5b31468ae3a9044c354aab02026c0052f634655c85f85cc01a352075": {
+      "block": 1278560939,
+      "time": 1798763881034,
+      "buy": false,
+      "size": "0.00045"
+    },
+    "0x9adadea48c10e9269c54044c396b6e02019b008a271407f83ea389f74b14c311": {
+      "block": 1278831470,
+      "time": 1798783360114,
+      "buy": true,
+      "size": "0.00045"
+    },
+    "0xa1cd950d72c1d9f0a347044c3990b8014c00acf30dc4f8c24596406031c5b3db": {
+      "block": 1278841016,
+      "time": 1798784039398,
+      "buy": false,
+      "size": "0.00053"
+    }
+  },
+  "fills": [
+    {
+      "tid": 777221652892512,
+      "time": 1798739117833,
+      "hash": "0x84906c308a460d4e860a044c3002b10202e7001625492c20285917834949e739",
+      "sz": "0.00024",
+      "side": "B",
+      "px": "49228.0",
+      "startPosition": "0.0",
+      "closedPnl": "0.0",
+      "fee": "0.009238",
+      "feeToken": "USDC"
+    },
+    {
+      "tid": 294249307380954,
+      "time": 1798739431147,
+      "hash": "0xf88ebd69b4d988cafa08044c3013be020277004f4fdca79d9c5768bc73dd62b5",
+      "sz": "0.00024",
+      "side": "A",
+      "px": "49121.0",
+      "startPosition": "0.00024",
+      "closedPnl": "-0.02568",
+      "fee": "0.009218",
+      "feeToken": "USDC"
+    },
+    {
+      "tid": 831917983469951,
+      "time": 1798763881034,
+      "hash": "0xe22fb16d5b31468ae3a9044c354aab02026c0052f634655c85f85cc01a352075",
+      "sz": "0.00036",
+      "side": "A",
+      "px": "49386.0",
+      "startPosition": "0.0",
+      "closedPnl": "0.0",
+      "fee": "0.013902",
+      "feeToken": "USDC"
+    },
+    {
+      "tid": 552728435557935,
+      "time": 1798763881034,
+      "hash": "0xe22fb16d5b31468ae3a9044c354aab02026c0052f634655c85f85cc01a352075",
+      "sz": "0.00009",
+      "side": "A",
+      "px": "49384.0",
+      "startPosition": "-0.00036",
+      "closedPnl": "0.0",
+      "fee": "0.003475",
+      "feeToken": "USDC"
+    },
+    {
+      "tid": 696429458933014,
+      "time": 1798783360114,
+      "hash": "0x9adadea48c10e9269c54044c396b6e02019b008a271407f83ea389f74b14c311",
+      "sz": "0.00045",
+      "side": "B",
+      "px": "49221.0",
+      "startPosition": "-0.00045",
+      "closedPnl": "0.07407",
+      "fee": "0.01732",
+      "feeToken": "USDC"
+    },
+    {
+      "tid": 686205611729236,
+      "time": 1798784039398,
+      "hash": "0xa1cd950d72c1d9f0a347044c3990b8014c00acf30dc4f8c24596406031c5b3db",
+      "sz": "0.00053",
+      "side": "A",
+      "px": "49178.0",
+      "startPosition": "0.0",
+      "closedPnl": "0.0",
+      "fee": "0.020381",
+      "feeToken": "USDC"
+    }
+  ],
+  "hours": [
+    {
+      "block": 1278579364,
+      "blockHash": "0xc0fbe48d66840d1837b1996d81c4c5b04503ea69d3d85da5d232c3c95537392e",
+      "time": 1798765200046,
+      "updates": [
+        {
+          "block": 1278579355,
+          "time": 1798765199302,
+          "hash": "0x0bf78f11dee03c110d71044c35929b020baf00f779e35ae3afc03a649de415fb",
+          "price": "49256"
+        },
+        {
+          "block": 1278579357,
+          "time": 1798765199441,
+          "hash": "0x75842be4af61a96e76fd044c35929d02026d00ca4a64c840194cd7376e658359",
+          "price": "49256"
+        },
+        {
+          "block": 1278579359,
+          "time": 1798765199642,
+          "hash": "0xe99a13047b61fbf4eb13044c35929f0209a300ea16651ac68d62be573a65d5df",
+          "price": "49272.9"
+        },
+        {
+          "block": 1278579360,
+          "time": 1798765199763,
+          "hash": "0xf3b5ab7ff3dee1ebf52f044c3592a00205fd00658ed200be977e56d2b2d2bbd6",
+          "price": "49272.9"
+        },
+        {
+          "block": 1278579360,
+          "time": 1798765199763,
+          "hash": "0xa689221b0d602467a802044c3592a00205fe0000a86343394a51cd6dcc63fe52",
+          "price": "49272.9"
+        },
+        {
+          "block": 1278579362,
+          "time": 1798765199910,
+          "hash": "0x50adbf8c02e67c775227044c3592a202038c00719de99b49f4766adec1ea5661",
+          "price": "49274.3"
+        }
+      ],
+      "observed": {
+        "szi": "-0.00045",
+        "fundingRate": "0.0000125",
+        "usdc": "0.000277"
+      }
+    },
+    {
+      "block": 1278629505,
+      "blockHash": "0xf1ac06246b666a9009d87cd5d12d3c8eca24026f792a258bb1af89bb56f2e1dd",
+      "time": 1798768800062,
+      "updates": [
+        {
+          "block": 1278629496,
+          "time": 1798768799457,
+          "hash": "0x15f7879c56eae7a21771044c36567802011e0081f1ee0674b9c032ef15eec18c",
+          "price": "49182.4"
+        },
+        {
+          "block": 1278629497,
+          "time": 1798768799524,
+          "hash": "0xc0339f34179c9a16c1ad044c365679019c00b719b29fb8e863fc4a86d6907401",
+          "price": "49182.4"
+        },
+        {
+          "block": 1278629499,
+          "time": 1798768799656,
+          "hash": "0x5186b4a45c7866d55300044c36567b019000cc89f77b85a7f54f5ff71b7c40bf",
+          "price": "49182.4"
+        }
+      ],
+      "observed": {
+        "szi": "-0.00045",
+        "fundingRate": "0.0000084603",
+        "usdc": "0.000187"
+      }
+    },
+    {
+      "block": 1278679448,
+      "blockHash": "0x0b8c2fbb1ebbca601fc2a9434ab08996e25073a28672551bfa6b656c65d56917",
+      "time": 1798772400017,
+      "updates": [
+        {
+          "block": 1278679441,
+          "time": 1798772399550,
+          "hash": "0x964c69048a72c3ad97c6044c37199101820080ea2575e27f3a15145749769d98",
+          "price": "49336.7"
+        },
+        {
+          "block": 1278679443,
+          "time": 1798772399687,
+          "hash": "0x45e1706266d51b7b475b044c37199301ae00884801d83a4de9aa1bb525d8f565",
+          "price": "49336.7"
+        },
+        {
+          "block": 1278679443,
+          "time": 1798772399687,
+          "hash": "0xf8b4e6fd80665df6fa2e044c37199301af00fee31b697cc99c7d92503f6a37e1",
+          "price": "49336.7"
+        },
+        {
+          "block": 1278679443,
+          "time": 1798772399687,
+          "hash": "0xab885d9899f7a072ad02044c37199301b000757e34fabf444f5108eb58fb7a5d",
+          "price": "49336.7"
+        },
+        {
+          "block": 1278679444,
+          "time": 1798772399755,
+          "hash": "0x3da113c4a270dd2b3f1a044c37199401b3002baa3d73fbfde169bf176174b715",
+          "price": "49336.7"
+        }
+      ],
+      "observed": {
+        "szi": "-0.00045",
+        "fundingRate": "0.0000125",
+        "usdc": "0.000277"
+      }
+    },
+    {
+      "block": 1278729366,
+      "blockHash": "0xfa9cbe8f0b95640d09bccf5a3ec01b78928960c62263e86a059d1d3d68b04a55",
+      "time": 1798776000017,
+      "updates": [
+        {
+          "block": 1278729353,
+          "time": 1798775999141,
+          "hash": "0x18a5c7ca35efaecc1a1f044c37dc89017900dfafd0e2cd9ebc6e731cf4e388b6",
+          "price": "49224.6"
+        },
+        {
+          "block": 1278729353,
+          "time": 1798775999141,
+          "hash": "0xcb793e654f70f147ccf2044c37dc89017a00564aea7410196f41e9b80e74cb32",
+          "price": "49224.6"
+        },
+        {
+          "block": 1278729353,
+          "time": 1798775999141,
+          "hash": "0x7e4cb500690233c37fc6044c37dc89017b00cce6040552952215605328060dae",
+          "price": "49224.6"
+        },
+        {
+          "block": 1278729353,
+          "time": 1798775999141,
+          "hash": "0x5cfb69ecfa2ee4f75e75044c37dc8902015d00d2952203c900c4153fb922bee2",
+          "price": "49224.6"
+        }
+      ],
+      "observed": {
+        "szi": "-0.00045",
+        "fundingRate": "0.0000125",
+        "usdc": "0.000276"
+      }
+    },
+    {
+      "block": 1278779149,
+      "blockHash": "0x28ddf1ca6e625b81b07fe996a2312ae97e289af5a88253a94aa33b6fc69bb0f7",
+      "time": 1798779600049,
+      "updates": [
+        {
+          "block": 1278779140,
+          "time": 1798779599440,
+          "hash": "0x38b0f0422cc256fe3a2a044c389f040170000827c7c575d0dc799b94ebc630e8",
+          "price": "49142.4"
+        },
+        {
+          "block": 1278779140,
+          "time": 1798779599440,
+          "hash": "0xeb8466dd46539979ecfe044c389f040171007ec2e156b84b8f4d123005577364",
+          "price": "49142.4"
+        },
+        {
+          "block": 1278779140,
+          "time": 1798779599440,
+          "hash": "0x9e57dd785fe4dbf59fd1044c389f04017200f55dfae7fac7422088cb1ee8b5e0",
+          "price": "49142.4"
+        },
+        {
+          "block": 1278779140,
+          "time": 1798779599440,
+          "hash": "0x512b541379761e7152a5044c389f040173006bf914793d43f4f3ff663879f85b",
+          "price": "49142.4"
+        },
+        {
+          "block": 1278779148,
+          "time": 1798779599982,
+          "hash": "0x8d49c02cd64a785b8ec3044c389f0c01a000d812714d972d31126b7f954e5246",
+          "price": "49142.4"
+        }
+      ],
+      "observed": {
+        "szi": "-0.00045",
+        "fundingRate": "0.0000125",
+        "usdc": "0.000276"
+      }
+    },
+    {
+      "block": 1278829268,
+      "blockHash": "0x9e2366cc7c4189dc11755818f394e4767b67ca7c07dc7b8ba8e924c3fa7e50f8",
+      "time": 1798783200031,
+      "updates": [
+        {
+          "block": 1278829259,
+          "time": 1798783199425,
+          "hash": "0x6b218e68c5f8abbd6c9b044c3962cb020158004e60fbca8f0eea39bb84fc85a8",
+          "price": "49163.1"
+        },
+        {
+          "block": 1278829259,
+          "time": 1798783199425,
+          "hash": "0x1df50503df89ee391f6e044c3962cb02015900e97a8d0d0bc1bdb0569e8dc823",
+          "price": "49163.1"
+        }
+      ],
+      "observed": {
+        "szi": "-0.00045",
+        "fundingRate": "0.0000125",
+        "usdc": "0.000276"
+      }
+    }
+  ],
+  "snapshots": [
+    {
+      "time": 1798784449207,
+      "mark": "49231.0",
+      "secondMark": "49231.0",
+      "leverage": 40,
+      "mode": "isolated",
+      "observed": {
+        "rawUsd": "26.695567",
+        "szi": "-0.00053",
+        "entryPx": "49178.0",
+        "positionValue": "26.090681",
+        "unrealizedPnl": "-0.026341",
+        "liquidationPx": "49747.154903331",
+        "marginUsed": "0.604886"
+      }
+    },
+    {
+      "time": 1798784804907,
+      "mark": "49315.0",
+      "secondMark": "49315.0",
+      "leverage": 40,
+      "mode": "isolated",
+      "observed": {
+        "rawUsd": "26.695567",
+        "szi": "-0.00053",
+        "entryPx": "49178.0",
+        "positionValue": "26.13377",
+        "unrealizedPnl": "-0.06943",
+        "liquidationPx": "49747.154903331",
+        "marginUsed": "0.561797"
+      }
+    },
+    {
+      "time": 1798784808842,
+      "mark": "49309.0",
+      "secondMark": "49309.0",
+      "leverage": 40,
+      "mode": "isolated",
+      "observed": {
+        "rawUsd": "26.695567",
+        "szi": "-0.00053",
+        "entryPx": "49178.0",
+        "positionValue": "26.13377",
+        "unrealizedPnl": "-0.06943",
+        "liquidationPx": "49747.154903331",
+        "marginUsed": "0.561797"
+      }
+    },
+    {
+      "time": 1798784814388,
+      "mark": "49309.0",
+      "secondMark": "49308.5",
+      "leverage": 40,
+      "mode": "isolated",
+      "observed": {
+        "rawUsd": "26.695567",
+        "szi": "-0.00053",
+        "entryPx": "49178.0",
+        "positionValue": "26.133505",
+        "unrealizedPnl": "-0.069165",
+        "liquidationPx": "49747.154903331",
+        "marginUsed": "0.562062"
+      }
+    },
+    {
+      "time": 1798784817270,
+      "mark": "49308.5",
+      "secondMark": "49308.5",
+      "leverage": 40,
+      "mode": "isolated",
+      "observed": {
+        "rawUsd": "26.695567",
+        "szi": "-0.00053",
+        "entryPx": "49178.0",
+        "positionValue": "26.133505",
+        "unrealizedPnl": "-0.069165",
+        "liquidationPx": "49747.154903331",
+        "marginUsed": "0.562062"
+      }
+    }
+  ]
+}
