@@ -84,3 +84,41 @@ The separate process audit measures three fresh invocations per mode,
 including raw input aggregation, replay and output writing. Setup time
 includes Python reference generation and Lean verification. Operating system
 caches are left intact.
+
+### Native capture and paired count controls
+
+After capturing the stage above, build the CPU binary and use a new output
+directory. Preparation runs without Python, CUDA or Lean. Keep the raw summary,
+bus and preprocessed table alongside the output for independent checks.
+
+```sh
+r=Projects/Ziren/ZkmCoreMachine/Trace
+cargo build --manifest-path "$r/rust/Cargo.toml" --release --locked --offline
+bin="$r/rust/target/release/zf-trace"
+"$bin" lookup prepare "$stage" .work/prepared
+python3 "$r/Lookup/test_capture.py" "$stage" "$bin"
+python3 "$r/Lookup/verify.py" "$stage" .work/reference --binary "$bin" --devices cpu
+cmp .work/reference/lookup.rows .work/prepared/lookup.rows
+cmp .work/reference/sources.jsonl .work/prepared/sources.jsonl
+cp .work/reference/lookup.expected .work/prepared/
+"$bin" lookup --device cpu .work/prepared 1
+```
+
+Rust checks the program and shard inventory, chip heights, trailers, unique
+coordinates, active local weights and receiver slots. It aggregates all senders
+for each program, shard and five-word message. The original Python adapter
+independently reconstructs the same rows and checks the raw table. The source
+labels retain the prior `unknown` value so archived inputs remain comparable.
+
+For the pinned seven programs, 39,272 sends form 10,704 groups. The 10,957
+evaluation rows also include 186 local rejections, four alternative MSB
+locations, 62 paired count controls and a separate SLL fixture. Each paired
+control adds one to both counts. It still satisfies local equality. The
+independent capture fixes both original counts, so the difference from that
+capture is detectable. This check assumes the captured columns are fixed.
+It makes no claim about changing the whole execution consistently.
+
+`capture.tsv` links each paired control to the executor group (zero-based
+ordinals), the first contributing sender and the unique receiver (one-based
+bus lines). It records the original counts and the increment on each side.
+The differential test checks all entries and rejects a substituted sender.
