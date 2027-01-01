@@ -544,6 +544,15 @@ check-solvers:
 	$(SOLVER_PYTHON) tools/solvers/test_runner.py
 	$(SOLVER_PYTHON) tools/solvers/run.py
 
+.PHONY: check-query-kernel check-query-witnesses
+check: check-query-kernel
+check-query-kernel:
+	python3 tools/solvers/kernel/test_kernel.py
+	lake env python3 tools/solvers/kernel/audit.py
+
+check-query-witnesses: check-bridge-solvers
+	lake env python3 tools/solvers/kernel/audit.py --evidence .work/solvers/linear.json
+
 .PHONY: check-reports
 check-dashboard: check-reports
 check-reports:

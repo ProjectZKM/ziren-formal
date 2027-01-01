@@ -28,6 +28,11 @@ a precomputed funding numerator and equally scaled equity and maintenance.
 It does not determine the historical price, validate the engine or prove that
 a satisfying arithmetic input is reachable by a trader.
 
+## Kernel reconstruction
+
+[Lean reconstruction](kernel/README.md) checks the five original obligations
+without an installed solver and can replay both backends’ SAT assignments.
+
 ## Bridge projections
 
 `make check-bridge-solvers SOLVER_PYTHON=/path/to/venv/bin/python` also
