@@ -82,6 +82,42 @@ def check_folder(repo):
     print("PASS both verifiers fold each chip's constraints with the first zerocheck sample", flush=True)
 
 
+def check_leaves(repo):
+    """Both verifiers evaluate every lookup of a chip, on the opened row and on the zero row,
+    with the shared function, and use the first samples of the LogUp phase."""
+    def packed(path):
+        return "".join((repo / path).read_text().split())
+
+    loop = ("chip.sends().iter().map(|s|(s,true)).chain(chip.receives().iter().map(|r|(r,false)))")
+    circuit = packed(CIRCUIT.directory + "/src/logup_gkr.rs").split("#[cfg(test)]")[0]
+    call = "interaction.eval::<SymbolicExt<C::F,C::EF>,Ext<C::F,C::EF>>("
+    for marker in [
+        "letbetas:Vec<SymbolicExt<C::F,C::EF>>=partial_lagrange_symbolic::<C>(&beta_seed_sym);",
+        "letbeta_seed_sym:Vec<SymbolicExt<C::F,C::EF>>=beta_seed.iter().map(",
+        f"for(interaction,is_send)in{loop}{{",
+        "(false,_)=>(alpha_sym,betas.as_slice()),",
+        f"let(real_numerator,real_denominator)={call}prep,main,lookup_alpha,lookup_betas,);",
+        "letpadding_main:Vec<Ext<C::F,C::EF>>=vec![zero_ext;main.len()];",
+        f"let(padding_numerator,padding_denominator)={call}padding_prep.as_deref(),&padding_main,"
+        "lookup_alpha,lookup_betas,);",
+        "letalpha=challenger.sample_ext(builder);letbeta_seed:Vec<Ext<C::F,C::EF>>=",
+    ]:
+        require(circuit.count(marker) == 1, f"Unexpected recursive lookup evaluation at {marker}")
+    native = packed("crates/pcs/src/shard_level/verifier.rs").split("#[cfg(test)]")[0]
+    call = "lookup.eval::<Challenge<SC>,Challenge<SC>>("
+    for marker in [
+        "crate::zerocheck_prover::eq_mle_table::<Challenge<SC>>(&beta_seed)",
+        f"for(lookup,is_send)in{loop}{{",
+        "crate::logup_gkr::GlobalChallenge::select(global,lookup.scope,(alpha,beta_powers),)",
+        f"let(real_numerator,real_denominator)={call}prep.as_deref(),&main,a,betas);",
+        "letpadding_main:Vec<Challenge<SC>>=vec![Challenge::<SC>::ZERO;main.len()];",
+        f"let(padding_numerator,padding_denominator)={call}padding_prep.as_deref(),&padding_main,a,betas,);",
+        "letalpha:Challenge<SC>=challenger.sample_algebra_element::<Challenge<SC>>();letbeta_seed:Vec<Challenge<SC>>=",
+    ]:
+        require(native.count(marker) == 1, f"Unexpected native lookup evaluation at {marker}")
+    print("PASS both verifiers evaluate each lookup of a chip with the shared function", flush=True)
+
+
 def check_kinds(repo, outputs):
     """The model has one operation for each kind the pinned compiler accepts, and the sample uses every one."""
     model = (ROOT / MODULE / "Model/Compiler.lean").read_text()
@@ -105,6 +141,7 @@ def main(write):
         check_layers(repo)
         check_degrees(repo)
         check_folder(repo)
+        check_leaves(repo)
         outputs = render(probe(repo))
         check_kinds(repo, outputs)
     for path, text in outputs.items():
