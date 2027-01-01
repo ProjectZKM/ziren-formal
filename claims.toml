@@ -247,3 +247,10 @@ allowed_axioms = ["propext", "Classical.choice", "Quot.sound"]
 "Formal.lowering_scalar" = "Register values that satisfy the compiled form of every scalar builder instruction are a fixed point of the scalar run, and every check of the run holds."
 "Formal.lowering_completion_shape" = "The compiled completion program is a hint for the public values and the flag, the 122 scalar instructions of the extracted trace, and the commitment of the digest."
 "Formal.lowering_completion" = "Satisfying rows with a balanced memory argument that carry the completion instructions of the pinned compiler fix public values with the digest of the proof that pass the completion checks, so the flag is zero or the boundary values are complete."
+
+"Formal.lowering_fast" = "What the implementation of the compiler model with tables returns for a program, the model returns: the same instructions after the same number of counted reads."
+"Formal.lowering_reads" = "A compiled program counts at most sixteen reads for each instruction, so a program of fewer than 2^26 instructions has fewer counted reads than the characteristic."
+"Formal.lowering_program" = "Satisfying rows with a balanced memory argument that carry the instructions which the model returns for a program, fewer than 2^26, execute every builder operation of the program on the register values."
+"Formal.lowering_program_exact" = "For the instructions which the model returns for a program, fewer than 2^26 and in fitting rows, satisfying balanced rows exist if and only if the instructions hold on some memory."
+"Formal.lowering_tail" = "Rows that carry a compiled program which ends in the completion checks and the commitment at renamed registers, after any operations, execute those operations and fix public values with the digest of the proof that pass the completion checks."
+"Formal.lowering_compose_tails" = "The last 123 operations of the extracted Compose programs of arity one, two and three are the completion checks and the commitment of the completion sample at the registers of those programs."

@@ -236,3 +236,10 @@ import Claims
 #print axioms Formal.lowering_scalar
 #print axioms Formal.lowering_completion_shape
 #print axioms Formal.lowering_completion
+
+#print axioms Formal.lowering_fast
+#print axioms Formal.lowering_reads
+#print axioms Formal.lowering_program
+#print axioms Formal.lowering_program_exact
+#print axioms Formal.lowering_tail
+#print axioms Formal.lowering_compose_tails

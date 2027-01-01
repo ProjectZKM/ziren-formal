@@ -70,6 +70,11 @@ CLAIMS = [
     ("Lowering", "compile_sound", "(out.values mem) out.live", "(out.values mem) fun _ => True"),
     ("Scalar", "scalar_sat", "Sat bits (fun j => ρ j 0) i", "Sat bits (fun j => ρ j 1) i"),
     ("Linked", "completion_lowered", "p ⟨240 + i.val", "p ⟨232 + i.val"),
+    ("Fast", "get_set", "k + 1 < 2 ^ f", "k < 2 ^ f"),
+    ("Fast", "fast_sound", "out.state.log.length = n", "out.state.log.length = n + 1"),
+    ("Whole", "read_bound", "≤ 16 * out.ops.length", "≤ 15 * out.ops.length"),
+    ("Whole", "tail_lowered", "p ⟨240 + i.val", "p ⟨232 + i.val"),
+    ("Tails", "compose1_tail", "tails.compose1 = tailOf", "tails.compose2 = tailOf"),
     ("HashSample", "sample_eq", "sampleOutput.map Nat.cast := by", "sampleOutput.reverse.map Nat.cast := by"),
 ]
 

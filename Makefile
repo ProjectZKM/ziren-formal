@@ -222,6 +222,14 @@ check-all: check-circuits-hax
 check-circuits-hax:
 	python3 Projects/BitVMNode/Circuits/upstream.py
 
+# Extracts the whole Shrink and Compose programs from the pinned source and
+# replays them through the compiler model. Takes about twenty minutes and 7 GB.
+.PHONY: check-recursion-programs
+check-all: check-recursion-programs
+check-recursion-programs: build
+	lake build +Claims.Lowering
+	python3 Projects/Ziren/ZkmRecursionCore/programs.py
+
 SECOND_WORKERS ?= 3
 SECOND_RUN := .work/second-dets/verified.path
 

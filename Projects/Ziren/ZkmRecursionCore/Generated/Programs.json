@@ -1,0 +1,46 @@
+{
+  "compose1": {
+    "operations": 752761,
+    "instructions": 802838,
+    "reads": 1715485,
+    "blocks": 9,
+    "sha256": {
+      "ir": "8e6dc03aeeb4605438c0b214fa0f6ef2f2f42684f4ae173f516a3eeb29cf60f4",
+      "ops": "8b26f5134639d64afad19a257e99cbecb968ecc39dfaef39310fff07beff8fb5",
+      "blocks": "d7d1a5ab26577587dc00ef277204a13bd95332df18a462cc359cba2ced02321b"
+    }
+  },
+  "compose2": {
+    "operations": 1505337,
+    "instructions": 1605043,
+    "reads": 3430236,
+    "blocks": 17,
+    "sha256": {
+      "ir": "e09b06150e9583ba6d95094ee9fa1da3f4c8982e35d8b891efecc24aef8bbc49",
+      "ops": "a98c5dcd4e2571869d50dfacd2af1ec70104c5ba19ab5fd3ef1d08a92ca1f8dd",
+      "blocks": "d0ba20dc06662ce113476899c7fd191a026e89460b5f7e0323627c4352bdc1fc"
+    }
+  },
+  "compose3": {
+    "operations": 2257913,
+    "instructions": 2407248,
+    "reads": 5144987,
+    "blocks": 25,
+    "sha256": {
+      "ir": "6695e86f9d63e3532b47188248486ca6b3e8dabc924b94bd1b8c0a9e946aaf35",
+      "ops": "b8c720ddaac6ddfb9eb52c5c1d3813d091bbe62b391ab25983b77997477b17e2",
+      "blocks": "d399ecd41765f7f23820984975e3ef2c149e0459c8fd54fb73e7b45ae1c795f7"
+    }
+  },
+  "shrink": {
+    "operations": 517288,
+    "instructions": 531102,
+    "reads": 1029398,
+    "blocks": 10,
+    "sha256": {
+      "ir": "c8446436717da63056abf7c61998c2ac047f6f9d9ee1bf0a78f6fcbd95cf85cd",
+      "ops": "5b645887640e4f361c49ea224f9b764ec91b1cc289b144b85426c8658ecea964",
+      "blocks": "8e1409f9552f110675263678dd9268866d87c3ed2325a48b3010f05ed43e27e4"
+    }
+  }
+}

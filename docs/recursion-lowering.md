@@ -34,22 +34,96 @@ and compares the instruction lists. The first program contains every accepted ki
 that program. The second program is the completion check: a hint for the 248 public values and the flag, the 122
 scalar instructions of the [extracted trace](recursion-ir.md), and the commitment.
 
+## Whole programs
+
+The [program probe](../Projects/Ziren/ZkmRecursionCore/extractor/programs.rs) builds four programs the way the
+pinned prover does and prints their operations and the instructions that the pinned compiler emits. It requires the
+instructions to equal those of `build_compose_program` and `build_wrap_program`.
+
+| Program | Operations | `Parallel` blocks | Instructions | Counted reads |
+| --- | ---: | ---: | ---: | ---: |
+| Shrink | 517,288 | 10 | 531,102 | 1,029,398 |
+| Compress, one proof | 752,761 | 9 | 802,838 | 1,715,485 |
+| Compress, two proofs | 1,505,337 | 17 | 1,605,043 | 3,430,236 |
+| Compress, three proofs | 2,257,913 | 25 | 2,407,248 | 5,144,987 |
+
+The Compress programs verify proofs of the first shape of `RecursionShapeConfig::default()` and a membership proof
+of height 19 for the verifying key. The Shrink program is the one that the prover calls shrink, built by
+`build_wrap_program`. Programs for other shapes are not extracted.
+
+The kernel does not evaluate the model on these programs. With a table in place of the association lists, the
+kernel needs 6.5 ms and 0.65 MB for each operation: 154 s and 13 GB for 20,000 operations. A whole program
+would exceed the memory of the machine. The link has two parts instead.
+
+- [`lowering_fast`](../Claims/Lowering.lean) is proved for all programs. The
+  [implementation](../Projects/Ziren/ZkmRecursionCore/Model/Fast.lean) keeps the registers and constants in binary
+  tries and counts the reads, and the model returns whatever it returns.
+  [`lowering_program`](../Claims/Lowering.lean) and [`lowering_program_exact`](../Claims/Lowering.lean) therefore
+  execute every operation of a program from the equation `fast.compile prog = some (ops, n)` and
+  `ops.length < 2 ^ 26`.
+- That equation is checked for the four programs by [`tools/Replay.lean`](../tools/Replay.lean), which the Lean
+  interpreter runs. It reads the two files of a program, evaluates `fast.compile` and compares the result with the
+  instructions of the pinned compiler by `sameAll`. This run is a test and not a proof: no theorem states the
+  equation for a whole program. The files take 17 to 107 MB each and are not committed.
+  [`Programs.json`](../Projects/Ziren/ZkmRecursionCore/Generated/Programs.json) pins their SHA-256 digests and
+  sizes, and `make check-recursion-programs` regenerates and compares them.
+
+[`lowering_reads`](../Claims/Lowering.lean) bounds the counted reads of any compiled program by sixteen for each
+instruction, so a program of fewer than `2 ^ 26` instructions stays below the characteristic. The program
+theorems use this bound and no longer take the number of reads as a premise.
+
+### Linked components
+
+The last 123 operations of each Compress program are the 122 scalar operations of the completion checks and the
+commitment to the public values, at the registers of that program.
+[`lowering_compose_tails`](../Claims/Lowering.lean) proves this in the kernel for the three committed
+[tails](../Projects/Ziren/ZkmRecursionCore/Generated/Tails.lean), and the check requires each tail to be the end of
+its extracted program. [`lowering_tail`](../Claims/Lowering.lean) holds for every program with such an end: rows
+that carry it execute the operations before the end, and the public values, which are the values of the 248
+registers of the commitment, pass `assert_complete` and carry the digest of the proof in their digest slots.
+
+| Component | State |
+| --- | --- |
+| Completion checks | linked inside Compress for one to three proofs |
+| Commitment to the digest of the public values | linked for the eight digest slots; the hash that produces them is executed as operations and not related to a specification |
+| Compose loop | executed as operations; its [claims](../Claims/Programs.lean) are about a model |
+| Challenger and transcript | executed as operations; model |
+| WHIR opening | executed as operations; model |
+| Zerocheck | executed as operations; model |
+| LogUp-GKR | executed as operations; model |
+| Jagged evaluation | executed as operations; model |
+| End of Shrink | executed as operations; not related to a claim |
+
+"Executed as operations" means that `Ir.holds` is true of each extracted operation on the register values. No
+theorem identifies a segment of an extracted program with the trace of one of these components.
+
+### Parallel blocks
+
+A `Parallel` operation holds blocks of operations. The pinned compiler lowers the blocks in order with the one
+compiler state ([`compile_block`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/compiler/src/circuit/compiler.rs#L739-L803), lines 773 and 782), and a program lists the instructions of its
+blocks in that order ([`RawProgram::iter`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/core/src/runtime/seq_block.rs#L66-L68) and lines 181 to 190 of the same file). The
+instructions of a program with blocks are therefore those of the flat list of its operations. This is read from the
+source and trusted. The check requires the quoted lines to be present, and the replay confirms the consequence on
+the 61 blocks of the four programs. The block structure affects only how the trace is generated. The theorems take
+the instructions of the rows up to order, so they do not depend on it.
+
 ## Limits
 
-- Agreement of the model with the compiler on programs other than the two samples is trusted.
-- The probe prints the operations of a `Parallel` block in order. The model takes a flat list and does not represent
-  the block structure of the compiled program.
+- No theorem states that the model returns the instructions of a whole program. The replay is run by the Lean
+  interpreter, and the probe, the parser of the replay and the interpreter are trusted for it.
+- Agreement of the model with the compiler on programs other than the two samples and the four replayed programs is
+  trusted. Other shapes, other heights of the allow-list and the remaining recursion programs are not extracted.
+- The model takes a flat list of operations. The treatment of `Parallel` blocks is trusted as described above.
 - The rows must carry the compiled instructions, up to order. That the verifying key commits to the preprocessed
   columns of this program is the fixed-column premise of the machine.
 - The balance of the memory argument remains a premise.
-- The number of counted reads must be below the field characteristic. This is a premise of the general theorems and
-  is proved for the two samples.
+- The number of counted reads is bounded by `lowering_reads` for programs of fewer than `2 ^ 26` instructions.
 - A hint constrains nothing. A plain quotient is constrained by its product, and only if some instruction reads it.
   `Select` does not constrain its bit. The operation semantics state exactly this, and a program must supply
   the missing facts by its own assertions.
-- The completion theorem concerns the completion program alone. The machine commits to the digest only, so the
-  theorem relates the remaining public values to the proof through the digest slots and not through a hash.
-- The Compose loop, the caller tails and the Compress and Shrink programs are not lowered. The scalar bridge
+- The machine commits to the digest only, so `lowering_tail` relates the remaining public values to the proof
+  through the digest slots and not through a hash.
+- Apart from the end of Compress, the components of the programs are not related to their claims. The scalar bridge
   `lowering_scalar` covers the instruction forms of [BuilderIR](../Lib/BuilderIR.lean) without range checks.
 
 ## Division and selection sites
@@ -91,4 +165,7 @@ of the selection chip. The statements here keep the pinned form until the pin mo
 
 `make check-recursion-machine` runs the probe, compares the generated samples byte for byte and builds the claims.
 `make check-recursion-machine-negative` changes the pinned compiler in three places and requires the sample
-theorems to fail, and requires four altered statements to fail in their own proofs.
+theorems to fail, and requires thirteen altered statements to fail in their own proofs.
+`make check-recursion-programs` extracts the four programs, compares their digests and the tails, and replays
+them. It requires the replay to reject instructions of Shrink that differ in one address. It takes about
+twenty minutes, and `make check-all` includes it.

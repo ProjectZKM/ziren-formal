@@ -1,6 +1,7 @@
 module
 
 public import Projects.Ziren.ZkmRecursionCore.Proofs.Sample
+public import Projects.Ziren.ZkmRecursionCore.Proofs.Tails
 
 /-! Claims about the compiler from builder operations to recursion instructions. -/
 open Spec.Ziren Spec.Ziren.Machine zkm_recursion_core zkm_recursion_core.compiler
@@ -96,5 +97,67 @@ public theorem lowering_completion (v : Nat → Base) (rows : List Row)
       FeltAssertion.AllHold (assert_complete (boundary p) flag) ∧
       (flag = 0 ∨ (flag = 1 ∧ Complete (boundary p))) :=
   completion_lowered v rows valid balanced same
+
+/-- What the implementation of the compiler model with tables returns, the
+model returns: the same instructions after the same number of counted reads. -/
+public theorem lowering_fast {ops : List (Op Nat)} {n : Nat} (h : fast.compile prog = some (ops, n)) :
+    ∃ out, compile prog = some out ∧ out.ops = ops ∧ out.state.log.length = n :=
+  fast_sound h
+
+/-- A compiled program counts at most sixteen reads for each instruction, so
+fewer than `2 ^ 26` instructions keep the count below the characteristic. -/
+public theorem lowering_reads (h : compile prog = some out) :
+    out.state.log.length ≤ 16 * out.ops.length ∧
+      (out.ops.length < 2 ^ 26 → out.state.log.length < KoalaBear.fieldSize) :=
+  ⟨read_bound h, few_of_size h⟩
+
+/-- Satisfying, balanced rows that carry the instructions which the model
+returns for a program, fewer than `2 ^ 26`, execute every builder operation
+of the program on the register values. -/
+public theorem lowering_program {ops : List (Op Nat)} {n : Nat}
+    (h : fast.compile prog = some (ops, n)) (small : ops.length < 2 ^ 26) (v : Nat → Base)
+    (rows : List Row) (valid : ∀ r ∈ rows, r.Valid v) (balanced : Balanced rows)
+    (same : (program rows).Perm (ops.map lift)) :
+    ∃ out, compile prog = some out ∧ out.ops = ops ∧
+      ∃ mem : Base → Block Base, (∀ op ∈ out.program, op.holds hash (digest v) mem) ∧
+        ∀ ir ∈ prog, ir.holds hash (digest v) (out.values mem) out.live := by
+  obtain ⟨out, c, rfl, -⟩ := fast_sound h
+  exact ⟨out, c, rfl, program_sound c small v rows valid balanced same⟩
+
+/-- For the instructions of a program in fitting rows, fewer than `2 ^ 26`,
+satisfying balanced rows exist if and only if the instructions hold on some memory. -/
+public theorem lowering_program_exact {ops : List (Op Nat)} {n : Nat}
+    (h : fast.compile prog = some (ops, n)) (small : ops.length < 2 ^ 26) (v : Nat → Base)
+    (frames : List Frame) (fits : ∀ f ∈ frames, f.Fits)
+    (same : (instructions frames).Perm (ops.map lift)) :
+    (∃ rows : List Row, rows.map (fun r => (r.chip, r.ops)) = frames ∧
+      (∀ r ∈ rows, r.Valid v) ∧ Balanced rows) ↔
+    ∃ mem : Base → Block Base, ∀ op ∈ ops.map lift, op.holds hash (digest v) mem := by
+  obtain ⟨out, c, rfl, -⟩ := fast_sound h
+  exact Proofs.Ziren.ZkmRecursionCore.lowering_exact c (few_of_size c small) v frames fits same
+
+/-- Rows that carry a compiled program which ends in the completion checks and
+the commitment, at the registers `f 1, …, f 249` and after any operations,
+execute those operations and fix public values with the digest of the proof
+that pass the checks. The public values are the values of `f 1, …, f 248`. -/
+public theorem lowering_tail (f : Nat → Nat) (pre : List Ir)
+    (h : compile (pre ++ tailOf f) = some out) (small : out.ops.length < 2 ^ 26) (v : Nat → Base)
+    (rows : List Row) (valid : ∀ r ∈ rows, r.Valid v) (balanced : Balanced rows)
+    (same : (program rows).Perm out.program) :
+    ∃ mem : Base → Block Base, (∀ ir ∈ pre, ir.holds hash (digest v) (out.values mem) out.live) ∧
+      ∃ (p : Row Base) (flag : Base), (∀ k : Fin 248, p k = out.values mem (f (k.val + 1)) 0) ∧
+        flag = out.values mem (f 249) 0 ∧
+        (∀ i : Fin 8, p ⟨240 + i.val, by omega⟩ = digest v i) ∧
+        FeltAssertion.AllHold (assert_complete (boundary p) flag) ∧
+        (flag = 0 ∨ (flag = 1 ∧ Complete (boundary p))) :=
+  tail_lowered f pre h small v rows valid balanced same
+
+/-- The last 123 operations of the extracted Compose programs of arity one,
+two and three are the completion checks and the commitment at their registers. -/
+public theorem lowering_compose_tails :
+    tails.compose1 = tailOf (tails.compose1Map.getD · 0) ∧
+    tails.compose2 = tailOf (tails.compose2Map.getD · 0) ∧
+    tails.compose3 = tailOf (tails.compose3Map.getD · 0) :=
+  ⟨compose1_tail, compose2_tail, compose3_tail⟩
 
 end Formal

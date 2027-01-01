@@ -44,6 +44,8 @@ DRIVERS = [
     ("compiled.rs", "zkm-recursion-compiler", "formal-compiled"),
 ]
 PACKAGES = {"zkm-recursion-core": "core", "zkm-recursion-compiler": "compiler"}
+# Drivers that print operations and instructions with the shared module.
+PRINTED = {"compiled.rs"}
 
 
 def probe(repo, drivers=DRIVERS, *, rejection=None, observed=None):
@@ -53,6 +55,8 @@ def probe(repo, drivers=DRIVERS, *, rejection=None, observed=None):
         folder = repo / "crates/recursion" / PACKAGES[package] / "src/bin" / name
         folder.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(HERE / source, folder / "main.rs")
+        if source in PRINTED:
+            shutil.copyfile(HERE / "print.rs", folder / "print.rs")
         output.append(run(repo, package, name, rejection=rejection, observed=observed))
     return None if rejection else "".join(output)
 
