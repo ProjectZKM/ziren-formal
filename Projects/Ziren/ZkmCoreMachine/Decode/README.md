@@ -122,9 +122,9 @@ of 0 and 1.
 `Table p T` is the premise of the same name of the single-step theorems for ALU rows, which
 are not part of this branch. Each tuple of `T` is a padding row or `encode` of some instruction
 at the address of a word of `p`, and the instruction is `Isa.toInternal` of the decoded word
-whenever `Isa.decode` accepts the word. [Table.lean](Table.lean) repeats the definitions
-`limbs`, `flag`, `encode`, `padding` and `Table` of that component for a type `K`. At the
-KoalaBear field they are the same terms. A step theorem that fetches one word can use
+whenever `Isa.decode` accepts the word. [Table.lean](Table.lean) holds copies of the
+definitions `limbs`, `flag`, `encode`, `padding` and `Table` of that component with the
+KoalaBear field replaced by a type `K`. A step theorem that fetches one word can use
 `preprocessed_mem` with `expected_decoded` and needs the two classes excluded for that word
 only.
 
