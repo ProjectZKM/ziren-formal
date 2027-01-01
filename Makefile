@@ -594,3 +594,7 @@ check-hyperliquid-margin:
 check: check-transition-generator
 check-transition-generator:
 	python3 tools/transitions/test_generate.py
+
+.PHONY: check-smt-certificates
+check-smt-certificates:
+	$(SOLVER_PYTHON) tools/certificates/accept.py
