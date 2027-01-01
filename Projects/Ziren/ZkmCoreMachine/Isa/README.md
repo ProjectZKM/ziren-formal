@@ -82,6 +82,7 @@ guest programs with the Ziren toolchain and stays in Ziren's CI.
   compare the program counter or other memory.
 - The model has no system calls and no `MOD` or `MODU`, which are not in the ISA table.
   The executor's syscalls and precompiles are outside this test.
+- The decoding examples cover the 2275 words of the vectors. The [decoder theorems](../Decode/README.md) relate the model's decoder to the extracted executor decoder on every word.
 - The decoding examples compare with what the executor's decoder returned. They say nothing
   about what the executor then does with an instruction. That the executor reaches the
   recorded results on the 770 programs is tested in Ziren and not here.
