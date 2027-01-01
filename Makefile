@@ -290,6 +290,8 @@ endif
 check-metis-mainnet:
 	lake build +Composition.Metis.Mainnet.Legacy
 	lake env python3 Composition/Metis/Mainnet/check.py
+	lake build +Composition.Metis.Mainnet.History.Balance
+	lake env python3 Composition/Metis/Mainnet/History/verify.py
 
 .PHONY: check-metis-erc20
 check-all: check-metis-erc20
