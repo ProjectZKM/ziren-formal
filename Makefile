@@ -526,6 +526,14 @@ check-gateway-scenarios: check-gateway-regions
 	lake env python3 Composition/BitVM/Scenarios/check.py
 
 SOLVER_PYTHON ?= python3
+.PHONY: check-symbolic check-symbolic-native
+check-symbolic check-symbolic-native:
+	$(SOLVER_PYTHON) tools/solvers/test_runner.py
+	$(SOLVER_PYTHON) tools/solvers/test_bounded.py
+	lake build +Composition.Metis.Settlement.Model +Composition.BitVM.Settlement.Schedules
+	$(SOLVER_PYTHON) tools/solvers/run.py --bounded $(if $(filter check-symbolic-native,$@),--native)
+	$(SOLVER_PYTHON) tools/solvers/test_bridges.py
+
 .PHONY: check-bridge-solvers
 check-bridge-solvers:
 	$(SOLVER_PYTHON) tools/solvers/run.py --bridges

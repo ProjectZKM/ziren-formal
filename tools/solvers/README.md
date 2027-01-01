@@ -38,3 +38,21 @@ the snapshots to the executors. Use `--bridges --rules-root DIR` on
 [Bridge obligations](BRIDGES.md) cover the complete finite tables, immediate
 retries and controlled changes. The checker perturbs each field of every
 solver witness and requires rejection.
+
+## Unified run
+
+With both [bridge](BRIDGES.md) adapters and the [bounded tools](BOUNDED.md)
+installed, `make check-symbolic SOLVER_PYTHON=/path/to/venv/bin/python` runs
+both task families. Add the contract prerequisites and use
+`make check-symbolic-native` with the same Python setting for Foundry replay.
+The runner writes `.work/solvers/results.json` and retains each specification,
+command, raw solver output and normalized trace. Elapsed time covers the
+backend invocation. Replay is a separate check. The default bounded timeout
+is 90 seconds per backend. Use `--bounded-timeout` to override it.
+
+For the finite bridges both model checkers receive identical TLA+ at depths
+one and three. Each backend checks the reference relation and one deliberately
+flipped success bit. All four counterexamples at depth three must reproduce
+at the second attempted action. A depth-one pass on a two-step mutation
+illustrates the limit of the bound. Neither bounded safety nor agreement
+between tools is a Lean proof.
