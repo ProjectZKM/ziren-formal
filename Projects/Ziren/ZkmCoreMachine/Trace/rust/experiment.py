@@ -24,7 +24,10 @@ def measure(args, split, device):
     cmd = [str(args.binary.resolve()), "--device", device, "--split", split]
     if device == "auto":
         cmd += ["--profile", str(args.out / "costs.txt")]
-    cmd += [str(args.stage), str(folder), str(args.workers), "20261231", str(args.rounds), str(args.factor)]
+    # A half-sized calibration corpus needs one extra doubling to cover
+    # the largest all-rows comparison without extrapolating.
+    factor = args.factor * (2 if split == "train" else 1)
+    cmd += [str(args.stage), str(folder), str(args.workers), "20261231", str(args.rounds), str(factor)]
     start = perf_counter()
     with (args.out / (label+".jsonl")).open("x") as f:
         subprocess.run(cmd, stdout=f, check=True)
@@ -42,6 +45,14 @@ def measure(args, split, device):
                 f"unexpected backend in {label}")
         observed[r["chip"], r["group"], r["rows"], r["factor"]].append(r)
     require(observed and all(len(trials) == args.rounds for trials in observed.values()), "missing trial")
+    require(set((k[0], k[1]) for k in observed) ==
+            {(chip, kind) for chip in ("ShaExtend", "ShaCompress") for kind in ("real", "stage", "mutated")},
+            "missing chip or group")
+    for (chip, group, n, repeat), trials in observed.items():
+        require({r["trial"] for r in trials} == set(range(1, args.rounds+1)), "duplicate trial")
+        if group == "real":
+            base = 48 if chip == "ShaExtend" else 96
+            require(n == base * repeat // (1 if split == "all" else 2), "unexpected training corpus")
     return observed, dict(mode=device, split=split, process_ms=elapsed, init_ms=rows[0]["init_ms"],
                           batches=inventory, cold=[r for r in rows if r.get("trial") == 0])
 
@@ -75,6 +86,20 @@ def compare(results):
                    relative=extra / stats[best]["median"], times_ms=stats)
 
 
+def cold(args, mode, index):
+    cmd = [str(args.binary.resolve()), "--device", mode]
+    if mode == "auto":
+        cmd += ["--profile", str(args.out / "costs.txt")]
+    cmd += [str(args.stage), str(args.out / f"cold-{index}-{mode}"), str(args.workers), "20261231", "0", "1"]
+    start = perf_counter()
+    raw = subprocess.check_output(cmd)
+    elapsed = (perf_counter() - start) * 1000
+    records = [json.loads(line) for line in raw.splitlines()]
+    audits = [r for r in records if r.get("group") == "audit"]
+    require(len(audits) == 2, "incomplete cold audit")
+    return dict(mode=mode, trial=index, init_ms=records[0]["init_ms"], process_ms=elapsed, audits=audits)
+
+
 def run(args):
     args.out.mkdir()
     records = []
@@ -95,6 +120,8 @@ def run(args):
         else:
             result[split] = list(compare(samples))
     result["runs"] = records
+    result["process_cold"] = [cold(args, mode, i) for i in range(3)
+                              for mode in ("cpu", "cuda", "both", "auto")]
     (args.out / "comparison.json").write_text(json.dumps(result, indent=2)+"\n")
 
 
@@ -106,5 +133,7 @@ if __name__ == "__main__":
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--rounds", type=int, default=7)
     parser.add_argument("--factor", type=int, default=128)
-    run(parser.parse_args())
-
+    options = parser.parse_args()
+    require(1 <= options.factor <= 256 and options.factor.bit_count() == 1 and
+            1 <= options.rounds <= 100, "expected a power of two up to 256 and 1..100 rounds")
+    run(options)
