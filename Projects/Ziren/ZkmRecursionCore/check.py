@@ -40,6 +40,48 @@ def check_degrees(repo):
     print("PASS the prover builds Compress and Shrink with degree 3 and Wrap with degree 9", flush=True)
 
 
+def check_folder(repo):
+    """Both verifiers fold the constraints of each chip with the first zerocheck sample."""
+    def packed(path):
+        return "".join((repo / path).read_text().split())
+
+    circuit = packed(CIRCUIT.directory + "/src/zerocheck.rs")
+    for marker in [
+        "shard_chips.iter().zip(opened_values.chips.iter()).enumerate().ir_par_map_collect(builder,|builder,(i,(chip,opening))|{",
+        "verify_opening_shape_jagged::<C,SC,A>(chip,opening).expect(",
+        "letpadded_row_adjustment=Self::compute_padded_row_adjustment_jagged(builder,chip,opening,alpha,public_values,);",
+        "letconstraint_eval_ext=Self::eval_constraints_jagged(builder,chip,opening,alpha,public_values);",
+        "letpra_sym:SymbolicExt<C::F,C::EF>=padded_row_adjustment.into();",
+        "letce_sym:SymbolicExt<C::F,C::EF>=constraint_eval_ext.into();",
+        "letconstraint_eval:SymbolicExt<C::F,C::EF>=ce_sym-pra_sym*geq_val;",
+        "None=>builder.eval(eq_sym*(constraint_eval+openings_batch)),",
+    ]:
+        require(circuit.count(marker) == 1, f"Unexpected recursive constraint folding at {marker}")
+    start = circuit.index("pubfnverify_zerocheck_masked<")
+    body = circuit[start:circuit.index("fnheight_bits<", start)]
+    require(body.count("letalpha=") == 1 and body.index("letalpha=challenger.sample_ext(builder);")
+            < body.index("letgkr_batch_open_ext=challenger.sample_ext(builder);"),
+            "Unexpected folding challenge in the recursive zerocheck")
+    native = packed("crates/pcs/src/shard_level/verifier.rs")
+    for marker in [
+        "let_alpha:Challenge<SC>=challenger.sample_algebra_element::<Challenge<SC>>();letgkr_batch_open:",
+        "recompute_zerocheck_rlc_eval_host::<SC,A>(chips,zerocheck_proof,gkr_evaluations,public_values,_alpha,gkr_batch_open,lambda,opened_values,zk_real_heights,);",
+        "letce=eval_constraints_shard_host::<Val<SC>,Challenge<SC>,A>(chip,opening,alpha,public_values,);",
+        "letconstraint_eval=ce-pra*geq_val;",
+        "rlc_eval=rlc_eval*lambda+zerocheck_eq_val*(constraint_eval+openings_batch);",
+    ]:
+        require(native.count(marker) == 1, f"Unexpected native constraint folding at {marker}")
+    require(native.count("letpra=compute_padded_row_adjustment_shard_host::<Val<SC>,Challenge<SC>,A>("
+                         "chip,opening,alpha,public_values,);") == 2,
+            "Unexpected native padding adjustment")
+    folder = packed("crates/pcs/src/shard_level/constraint_folder.rs").split("#[cfg(test)]")[0]
+    require(folder.count("self.accumulator=self.accumulator*self.alpha+x;") == 2
+            and folder.count("accumulator:EF::ZERO,") == 2
+            and folder.count("chip.eval(&mutfolder);folder.accumulator}") == 2,
+            "Unexpected native constraint folder")
+    print("PASS both verifiers fold each chip's constraints with the first zerocheck sample", flush=True)
+
+
 def check_kinds(repo, outputs):
     """The model has one operation for each kind the pinned compiler accepts, and the sample uses every one."""
     model = (ROOT / MODULE / "Model/Compiler.lean").read_text()
@@ -62,6 +104,7 @@ def main(write):
         repo = unpack_ziren(Path(directory))
         check_layers(repo)
         check_degrees(repo)
+        check_folder(repo)
         outputs = render(probe(repo))
         check_kinds(repo, outputs)
     for path, text in outputs.items():
