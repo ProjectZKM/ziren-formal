@@ -378,6 +378,15 @@ check-generated:
 	python3 tools/generated/manifest.py
 	python3 tools/generated/test_manifest.py
 
+.PHONY: check-generated-rebuild
+check-generated: test-generated-rebuild
+.PHONY: test-generated-rebuild
+test-generated-rebuild:
+	python3 tools/generated/test_rebuild.py
+
+check-generated-rebuild: check-generated
+	python3 tools/generated/rebuild.py
+
 check-coverage: check-dashboard check-generated
 	python3 tools/check_targets.py
 	python3 tools/test_sources.py
