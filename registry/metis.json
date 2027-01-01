@@ -4,7 +4,7 @@
   "label": "Metis Bridge",
   "scope": "Range encoding and verification key serialization.",
   "limits": "The selected proofs cover byte encodings. Accepted ranges, Applied origins, message delivery and reserves require separate evidence.",
-  "command": "make proof check-metis-bridge check-metis-erc20",
+  "command": "make proof check-metis-bridge check-metis-erc20 check-zkm-contracts check-zkm-contracts-native",
   "components": [
     {
       "id": "metis-aggregation",
@@ -46,6 +46,16 @@
       "sources": {
         "metisl2/metis": "78c17d3428dbe4d914fc4533866397822b3a49d2",
         "felicityin/metis": "3a67f1470f8d76902b03a809a5cacabb3b6d36b9"
+      }
+    },
+    {
+      "id": "zkm-contracts",
+      "label": "ZKM release verifiers",
+      "path": "Projects/ZkmContracts",
+      "sources": {
+        "ProjectZKM/zkm-contracts": "a939b965ea4da3251685307c734cae123d19ccf7",
+        "ProjectZKM/Ziren": "e19220def7bf0619e6053d8f69a4fc3f4763284c",
+        "ProjectZKM/ziren-metis": "f7505ad2109c46f8306a048e8575d0a0bb6b0260"
       }
     }
   ],
