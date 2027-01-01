@@ -78,10 +78,11 @@ def module_cases(folder, stem, draws):
 def audit(root):
     stage = root / "stage"
     rows = stage / "rows"
-    inventory = {f.stem for f in rows.glob("*.rust")}
+    chips = {"Jump": "machine", "MemoryBump": "machine", "ShaCompress": "sha", "ShaExtend": "sha"}
+    inventory = {f.stem for f in rows.glob("*.rust") if f.stem.partition(".")[0] in chips}
+    require({s.partition(".")[0] for s in inventory} == chips.keys(), "missing chip")
     results, counts = [], Counter()
-    for name, category in [("Jump", "machine"), ("MemoryBump", "machine"),
-                           ("ShaCompress", "sha"), ("ShaExtend", "sha")]:
+    for name, category in chips.items():
         folder = root / category / "worker-all-both"
         cases = json.loads((folder / f"{name}.cases.json").read_text())
         counts.update(c["class"] for c in cases)
