@@ -1,4 +1,5 @@
 """Require the intended precompile result to reject each change of the Rust AIR or of a claim."""
+import argparse
 from hashlib import sha256
 from pathlib import Path
 import re
@@ -6,8 +7,9 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
-from check import (ALU, CHIPS_DIR, HERE, INVENTORY, LINKED, MACHINE, PROOFS, WORK, compile,
-                   generate, lean, prepare, relation, render, require)
+from check import (ALU, CHIPS_DIR, FIELD_SHARED, FIELDS, HERE, INVENTORY, LINKED, MACHINE, PROOFS,
+                   WORK, compile, extract, field_proof, field_proofs, field_relation, generate,
+                   lean, prepare, relation, render, require)
 
 RUST = Path("crates/core/machine/src/u256_word")
 FORMS = MACHINE / "Forms"
@@ -46,6 +48,32 @@ PROOF = [
     ("U256AddSub", "u256_sub", "(slot (words (addSubY row)) - slot (words (addSubX row)))",
      "(slot (words (addSubX row)) - slot (words (addSubY row)))"),
     ("U256Compare", "u256_slt", ".slt (slot", ".ult (slot"),
+]
+
+
+# Changes of the Rust field row that the proof generator must refuse.
+FIELD_SOURCE = [
+    ("Bn254FpOpAssign", "syscall/precompiles/fptower/fp.rs",
+     "let q = limbs_from_prev_access(&local.y_access);",
+     "let q = limbs_from_prev_access(&local.x_access);"),
+    ("Bn254FpOpAssign", "syscall/precompiles/fptower/fp.rs",
+     "local.output_range.eval(builder, &local.output.result, &p_modulus, local.is_real);",
+     "local.output_range.eval(builder, &local.output.carry, &p_modulus, local.is_real);"),
+    ("Bn254Fp2AddSubAssign", "syscall/precompiles/fptower/fp2_addsub.rs",
+     "local.is_add * add_syscall_id + (AB::Expr::ONE - local.is_add) * sub_syscall_id;",
+     "local.is_add * sub_syscall_id + (AB::Expr::ONE - local.is_add) * add_syscall_id;"),
+    ("Bn254Fp2MulAssign", "syscall/precompiles/fptower/fp2_mul.rs",
+     "let q_y = limbs_from_prev_access(&local.y_access[num_words_field_element..]);",
+     "let q_y = limbs_from_prev_access(&local.y_access[0..num_words_field_element]);"),
+]
+# Altered statements of the generated BN254 addition proofs: theorem, original text, replacement.
+FIELD_PROOF = [
+    ("bn254_fp_add_identity", f" * {FIELDS['Bn254FpOpAssign'][3]} := by",
+     f" * {FIELDS['Bn254FpOpAssign'][3] + 2} := by"),
+    ("bn254_fp_add_range", f" < {FIELDS['Bn254FpOpAssign'][3]} := by",
+     f" < {FIELDS['Bn254FpOpAssign'][3] - 1} := by"),
+    ("bn254_fp_add_result", "_is_add.in_mem_read_15_val w) +",
+     "_is_add.in_mem_read_15_val w) *"),
 ]
 
 
@@ -127,7 +155,52 @@ def main(stage, workers):
         print(f"PASS altered claim rejected by {theorem}", flush=True)
 
 
+def fields(stage):
+    """The generator refuses a changed field row, and Lean refuses an altered statement."""
+    chip = "Bn254FpOpAssign"
+    module, _, size, prime, offset, label = FIELDS[chip]
+    repo = ALU.unpack(stage)
+    for number, (changing, name, before, after) in enumerate(FIELD_SOURCE):
+        path = repo / "crates/core/machine/src" / name
+        original = path.read_text()
+        path.write_text(once(original, before, after, path))
+        scratch = stage / str(number)
+        scratch.mkdir()
+        changed = extract(scratch, repo, [changing])[changing]
+        path.write_text(original)
+        shutil.rmtree(scratch)
+        try:
+            field_proof(changing, changed)
+        except SystemExit as refusal:
+            print(f"PASS {changing} source mutation refused: {refusal}", flush=True)
+        else:
+            raise SystemExit(f"Lost mutation of {changing}")
+    sources = extract(stage, repo, [*ALU.CHIPS, chip])
+    env = ALU.prepare(stage, ALU.relations(sources))
+    (stage / CHIPS_DIR / f"{chip}.lean").write_text(field_relation(chip, sources[chip]))
+    (stage / PROOFS).mkdir(parents=True)
+    for name in FIELD_SHARED:
+        shutil.copyfile(HERE / f"{name}.lean", stage / PROOFS / f"{name}.lean")
+    ALU.compile(stage, env, [*ALU.BASE, ALU.PROOFS / "Word",
+                             *(PROOFS / name for name in FIELD_SHARED), CHIPS_DIR / chip])
+    original = field_proofs(sources[chip], chip, ["add"], size, prime, offset, label)
+    path = stage / PROOFS / f"{module}.lean"
+    for theorem, before, after in FIELD_PROOF:
+        low, high = extent(original, theorem)
+        lines = original.splitlines(keepends=True)
+        body = once("".join(lines[low - 1:high]), before, after, theorem)
+        path.write_text("".join(lines[:low - 1]) + body + "".join(lines[high:]))
+        reject(stage, env, PROOFS / module, theorem, first=True)
+        print(f"PASS altered claim rejected by {theorem}", flush=True)
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fields", action="store_true", help="test the field rows instead")
+    args = parser.parse_args()
     WORK.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=WORK) as directory:
-        main(Path(directory), 8)
+        if args.fields:
+            fields(Path(directory))
+        else:
+            main(Path(directory), 8)

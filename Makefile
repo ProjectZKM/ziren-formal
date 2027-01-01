@@ -180,14 +180,18 @@ check-vm-syscall: build
 check-vm-syscall-negative: build
 	lake env python3 Projects/Ziren/ZkmCoreMachine/Syscall/negative.py
 
-.PHONY: check-vm-precompile check-vm-precompile-negative
+.PHONY: check-vm-precompile check-vm-precompile-fields check-vm-precompile-negative
 check-vm: check-vm-precompile
-check-all: check-vm-precompile-negative
+check-all: check-vm-precompile-fields check-vm-precompile-negative
 check-vm-precompile: build
 	lake env python3 Projects/Ziren/ZkmCoreMachine/Precompile/check.py
 
+check-vm-precompile-fields: build
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Precompile/check.py --fields
+
 check-vm-precompile-negative: build
 	lake env python3 Projects/Ziren/ZkmCoreMachine/Precompile/negative.py
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Precompile/negative.py --fields
 
 proof: build
 	lake build
