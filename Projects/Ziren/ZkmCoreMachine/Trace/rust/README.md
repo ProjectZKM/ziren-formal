@@ -105,3 +105,33 @@ target/release/zf-trace --device both "$STAGE" "$OUT/both" 1 20261231 0 1
   Signed differences include run-to-run noise. GPU initialization can
   outweigh steady-state savings for one-off work. The measured bands
   apply only to the stated inputs and machine.
+
+## Keeping a device resident
+
+```sh
+python3 resident.py "$STAGE" "$OUT/pair" --workers 1 --rounds 12 --factor 256
+printf 'ShaExtend real 1 1\nShaCompress real 256 64\n' |
+  target/release/zf-trace --resident --device auto --profile "$OUT/pair/cold-costs.txt" \
+     "$STAGE" "$OUT/live" 1 20261231 0 1
+```
+
+A process first checks the complete saved text, then writes a ready record.
+Each subsequent stdin line names a chip, group (real, mutated or stage),
+factor and number of checks. Only real batches permit expansion. Requests
+are bounded to powers of two up to 512, 65,536 rows and 1,024 repetitions.
+Each check rereads the saved inputs, recomputes and verifies every result.
+The process owns its stream and reusable device allocations until EOF.
+Any discrepancy or invalid request stops the session.
+
+Version 2 adds the measured device setup cost in ns to the profile header
+`zf-row-cost-v2 WORKERS SETUP_NS`. A cold automatic worker defers setup
+until the measured saving times the number of remaining confirmed repeats
+exceeds that cost. Warm workers use the original 5% margin. Version 1
+retains the warm-only policy. A version 2 profile is required for
+startup-aware routing. Calibrate again when the operating environment changes.
+
+The paired experiment rotates individual queries across four processes
+on one allocated GPU. It reports startup, the first amortized request,
+subsequent checks, in-process latency and pipe round trips separately.
+Compare per-mode medians for the same split, group and factor. Differences
+near the crossover can change sign across runs.
