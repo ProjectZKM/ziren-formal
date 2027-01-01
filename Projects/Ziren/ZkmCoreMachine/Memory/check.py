@@ -51,6 +51,8 @@ CLAIMS = {
     "lw_value", "lw_order", "sw_value", "sw_order", "sw_lw",
     "init_above", "final_above", "smallSum", "init_exists", "init_image_window", "bump_exists",
     "local_deterministic", "sw_time", "sw_lw_edge", "init_nonzero", "init_guard", "final_guard",
+    "later_iff", "stamp_inj", "cell_inj", "consistent", "last_write", "first_read", "local_sum",
+    "global_checked", "bump_touch", "lw_time", "lw_touch", "sw_touch", "sw_lw_last",
 }
 
 
@@ -90,7 +92,7 @@ def check(stage):
     (stage / PROOFS).mkdir(parents=True)
     modules = ["ZirenDet/Spec/Field", "ZirenDet/Tactic/Lib", "ZirenDet/Basic",
                "ZirenDet/Chips/MemoryAIR"]
-    proofs = ["Order", "Global", "Local", "Word", "Composition"]
+    proofs = ["Order", "Global", "Local", "Word", "Composition", "Bus"]
     for proof in proofs:
         shutil.copyfile(HERE / f"{proof}.lean", stage / PROOFS / f"{proof}.lean")
         modules.append(str(PROOFS / proof))
