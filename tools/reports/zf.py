@@ -212,6 +212,8 @@ def display_impact(data):
     for change in data["changes"]:
         old = change["old_path"]
         print(change["status"], (old+" -> " if old else "")+change["path"])
+    for output in data.get("generated", []):
+        print("Generated", output["path"], "from", *output["inputs"], "properties", *output["properties"])
     detail = data.get("syntax", {})
     for note in detail.get("fallback", []):
         print(note)

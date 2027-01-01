@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 
-from . import contract as c, evidence, impact, model_inputs, paths, properties
+from . import contract as c, evidence, generated_inputs as generated, impact, model_inputs, paths, properties
 
 AUDIT = "compiled-property-audit/v1"
 SCOPE = "registered-property-checks/v1"
@@ -26,6 +26,7 @@ def controller():
     here = Path(__file__).resolve().parent
     files = [p for p in here.glob("*.py") if not p.name.startswith("test_")]
     files.extend([here/"LeanDependencies.lean", model_inputs.LOCK, here.parents[1]/"zf"])
+    files.append(here.parents[1]/generated.CHECKER)
     return digest({p.name: sha256(p.read_bytes()).hexdigest() for p in files})
 
 
@@ -35,6 +36,9 @@ def inputs(root, commit, catalog, *, imports=None, excluded=None):
     if imports is None:
         _, _, imports = impact._snapshot(root, commit)
     omit = model_inputs.exclusions(tree, catalog, imports)
+    doc = generated.snapshot(root, commit)
+    owners, _ = generated.ownership(doc, catalog, imports, tree)
+    scoped = {}
     if excluded is not None:
         excluded.update({key: sorted(files) for key,files in omit.items()})
     optional = set().union(*omit.values())
@@ -42,13 +46,17 @@ def inputs(root, commit, catalog, *, imports=None, excluded=None):
     for line in tree.split(b"\0")[:-1]:
         header, path = line.split(b"\t", 1)
         name = path.decode()
-        if name in impact.FRAGMENTS and header.startswith(b"100644 blob "):
+        if name in owners and name in generated.DEDICATED and header.startswith(b"100644 blob "):
+            scoped[name] = header.decode()
+        elif name in impact.FRAGMENTS and header.startswith(b"100644 blob "):
             fragments[name] = header.decode()
         elif name in optional and header.startswith(b"100644 blob "):
             models[name] = header.decode()
         else:
             common.update(line+b"\0")
     return {key: digest([common.hexdigest(), p["fingerprint"], sorted(omit.get(key, ())),
+                         generated.fingerprint(doc, owners, key) if doc else None,
+                         {name:h for name,h in scoped.items() if key in owners[name]},
                          {name:h for name,h in models.items() if name not in omit.get(key, ())},
                          {name: h for name, h in fragments.items()
                           if p["profile"] in impact.FRAGMENTS[name]}])
@@ -190,6 +198,9 @@ def plan(root, info, *, receipt=None, expected=None, force=False, live=None,
             baseline, problem = None, "cannot reuse evidence: "+str(exc)
     checked = None if live is None else (live["proofs"] if baseline else {})
     result = decide(info, catalog, keys, baseline, force=force, problem=problem, checked=checked)
+    if info.get("generated"):
+        result["generated"] = info["generated"]
+        result["separate"].append("make check-generated-rebuild")
     result["provisional"] = provisional
     for row in result["tasks"][1:]:
         row["excluded_models"] = excluded.get(row["id"], [])

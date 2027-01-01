@@ -89,6 +89,9 @@ def query_files(root, key):
 
 
 def dependencies(root, selected):
+    from . import generated_inputs as generated
+    doc = generated.current(root)
+    downstream = generated.edges(doc)
     catalog = properties.load(root)
     compiled, bindings = {}, {}
     for key, item in selected.items():
@@ -101,6 +104,14 @@ def dependencies(root, selected):
         # closure. Hash other source anchors even when they are outside that closure.
         for pid in item["owners"]:
             files.update({k: v for k, v in catalog[pid]["hashes"].items() if k not in modules})
+        # A generator edit can invalidate a claim even with identical emitted Lean.
+        if doc:
+            roots = set(modules) | set(files)
+            declarations = {catalog[pid]["declaration"] for pid in item["owners"]}
+            roots.update(r["path"] for r in doc["files"] if declarations.intersection(r["claims"]))
+            for name, outputs in downstream.items():
+                if roots.intersection(outputs):
+                    files[name] = evidence.digest(root/name)
         files.update({k: evidence.digest(root/k) for k in ("lean-toolchain", "lake-manifest.json", "lakefile.toml")})
         compiled.update(modules)
         bindings[key] = dict(item, id=key, files=files)
