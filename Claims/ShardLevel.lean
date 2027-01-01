@@ -67,7 +67,7 @@ open scoped Classical in
 /-- A table of `m` variables with a nonzero entry has a zero multilinear extension at most at
 `m·|F|^(m-1)` points. -/
 public theorem constraint_point (m : ℕ) (f : (ℕ → Bool) → F) (y₀ : Fin m → Bool)
-    (ne : f (ext y₀) ≠ 0) : #{ζ : Fin m → F | mle m f (seq ζ) = 0} ≤ m * Fintype.card F ^ (m - 1) :=
+    (ne : f (ext y₀) ≠ 0) : #{ζ : Fin m → F | cubeExt m f (seq ζ) = 0} ≤ m * Fintype.card F ^ (m - 1) :=
   constraint_point_count m f y₀ ne
 
 open scoped Classical in
@@ -77,7 +77,7 @@ public theorem gkr_point_sound (k R : ℕ) (hk : 0 < k) (hR : 0 < R) (T L : Tabl
     (prover : List F → Msg F) (K : ℕ) (f : (ℕ → Bool) → F) (x₀ : Fin (k + R) → Bool)
     (ne : f (ext x₀) ≠ 0) :
     #{r : Fin K → F | ∃ a b z, (gkr k R T L).run prover (.init 0 fun _ => 0) (seq r) K =
-      some (.done a b z) ∧ mle (k + R) f z = 0} ≤ (k + R) * Fintype.card F ^ (K - 1) :=
+      some (.done a b z) ∧ cubeExt (k + R) f z = 0} ≤ (k + R) * Fintype.card F ^ (K - 1) :=
   point_count k R hk hR T L prover K f x₀ ne
 
 open scoped Classical in
@@ -90,8 +90,8 @@ true sum of the zerocheck summand. -/
 public theorem shard_sound (S : Shard F) (k R K : ℕ) (hk : 0 < k) (hR : 0 < R) (T L : Table F)
     (proverG : List F → Msg F) (opening : (Fin K → F) → Fin S.n → Fin S.w → F)
     (proverZ : (Fin K → F) → List F → List F)
-    (recon : ∀ z, S.recon z (S.Vz z) = (mle (k + R) (fun y => (L y).1) z,
-      mle (k + R) (fun y => (L y).2) z))
+    (recon : ∀ z, S.recon z (S.Vz z) = (cubeExt (k + R) (fun y => (L y).1) z,
+      cubeExt (k + R) (fun y => (L y).2) z))
     (deg60 : ∀ z a b l (y : Fin S.M → Bool), ∃ p : Polynomial F, p.natDegree ≤ 60 ∧
       ∀ X, S.Ψ z a b l X (emb y) = p.eval X)
     (deg4 : ∀ z a b l r0 j, j < S.M → ∀ w, ∃ p : Polynomial F, p.natDegree ≤ 4 ∧

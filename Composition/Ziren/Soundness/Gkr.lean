@@ -57,8 +57,8 @@ theorem layer_top (L : Table F) (R : ℕ) : layer L R R = L := by simp [layer, t
 
 /-- The two halves of layer `l + 1` at a point of layer `l`. -/
 def half (L : Table F) (k R l : ℕ) (b : Bool) (w : ℕ → F) : F × F :=
-  (mle (k + l) (fun y => (layer L R (l + 1) (ncons b y)).1) w,
-    mle (k + l) (fun y => (layer L R (l + 1) (ncons b y)).2) w)
+  (cubeExt (k + l) (fun y => (layer L R (l + 1) (ncons b y)).1) w,
+    cubeExt (k + l) (fun y => (layer L R (l + 1) (ncons b y)).2) w)
 
 /-- The summand of the sum-check of layer `l`. -/
 def gpoly (L : Table F) (k R l : ℕ) (ch : F) (z w : ℕ → F) : F :=
@@ -69,17 +69,17 @@ def gpoly (L : Table F) (k R l : ℕ) (ch : F) (z w : ℕ → F) : F :=
 /-- The honest sum of layer `l` is `λ·N(z) + D(z)`. -/
 theorem gpoly_sum (L : Table F) {k R l : ℕ} (h : l < R) (ch : F) (z w : ℕ → F) :
     psum (k + l) (gpoly L k R l ch z) 0 w =
-      ch * mle (k + l) (fun y => (layer L R l y).1) z + mle (k + l) (fun y => (layer L R l y).2) z := by
+      ch * cubeExt (k + l) (fun y => (layer L R l y).1) z + cubeExt (k + l) (fun y => (layer L R l y).2) z := by
   rw [psum_zero]
-  simp only [mle, mul_sum, ← sum_add_distrib]
+  simp only [cubeExt, mul_sum, ← sum_add_distrib]
   refine sum_congr rfl fun y _ => ?_
-  simp only [gpoly, half, mle_emb, layer_succ L h, comb, eqF_comm (k + l) z]
+  simp only [gpoly, half, cubeExt_emb, layer_succ L h, comb, eqF_comm (k + l) z]
   ring
 
 theorem gpoly_trunc (L : Table F) (k R l : ℕ) (ch : F) (z w : ℕ → F) :
     gpoly L k R l ch z (trunc (k + l) w) = gpoly L k R l ch z w := by
   have h : ∀ i < k + l, trunc (k + l) w i = w i := fun i hi => by simp [trunc, hi]
-  simp only [gpoly, half, eqF_congr h, mle_congr _ h]
+  simp only [gpoly, half, eqF_congr h, cubeExt_congr _ h]
 
 /-- An affine function is a polynomial of degree at most one. -/
 theorem affine_poly (f : F → F) (h : ∀ t, f t = (1 - t) * f 0 + t * f 1) :
@@ -92,8 +92,8 @@ theorem affine_poly (f : F → F) (h : ∀ t, f t = (1 - t) * f 0 + t * f 1) :
 theorem gpoly_deg (L : Table F) {k R l j : ℕ} (hj : j < k + l) (ch : F) (z w : ℕ → F) :
     ∃ p : F[X], p.natDegree ≤ 3 ∧ ∀ t, gpoly L k R l ch z (Function.update w j t) = p.eval t := by
   have hm : ∀ f : (ℕ → Bool) → F, ∃ p : F[X], p.natDegree ≤ 1 ∧
-      ∀ t, mle (k + l) f (Function.update w j t) = p.eval t := fun f =>
-    affine_poly _ fun t => by rw [mle_update hj]
+      ∀ t, cubeExt (k + l) f (Function.update w j t) = p.eval t := fun f =>
+    affine_poly _ fun t => by rw [cubeExt_update hj]
   obtain ⟨pe, de, he⟩ := affine_poly (fun t => eqF (k + l) z (Function.update w j t))
     fun t => by rw [eqF_update hj]
   obtain ⟨a1, da1, ha1⟩ := hm fun y => (layer L R (l + 1) (ncons false y)).1
@@ -136,13 +136,13 @@ open scoped Classical in
 /-- Sampling one coordinate of the root point keeps two distinct tables apart except for one
     challenge. -/
 theorem point_card {k j : ℕ} (hj : j < k) (f g : (ℕ → Bool) → F) (w : ℕ → F) (y : Fin k → Bool)
-    (ne : mle k f (mix j w y) ≠ mle k g (mix j w y)) :
-    #{x | mle k f (mix (j + 1) (Function.update w j x) y) =
-      mle k g (mix (j + 1) (Function.update w j x) y)} ≤ 1 := by
-  have e : ∀ (f' : (ℕ → Bool) → F) (x : F), mle k f' (mix (j + 1) (Function.update w j x) y) =
-      (1 - x) * mle k f' (mix (j + 1) (Function.update w j 0) y) +
-        x * mle k f' (mix (j + 1) (Function.update w j 1) y) := fun f' x => by
-    rw [mix_update, mix_update, mix_update]; exact mle_update hj _ _ _
+    (ne : cubeExt k f (mix j w y) ≠ cubeExt k g (mix j w y)) :
+    #{x | cubeExt k f (mix (j + 1) (Function.update w j x) y) =
+      cubeExt k g (mix (j + 1) (Function.update w j x) y)} ≤ 1 := by
+  have e : ∀ (f' : (ℕ → Bool) → F) (x : F), cubeExt k f' (mix (j + 1) (Function.update w j x) y) =
+      (1 - x) * cubeExt k f' (mix (j + 1) (Function.update w j 0) y) +
+        x * cubeExt k f' (mix (j + 1) (Function.update w j 1) y) := fun f' x => by
+    rw [mix_update, mix_update, mix_update]; exact cubeExt_update hj _ _ _
   have back : mix (j + 1) (Function.update w j (bit (y ⟨j, hj⟩))) y = mix j w y := by
     funext i
     simp only [mix]
@@ -151,10 +151,10 @@ theorem point_card {k j : ℕ} (hj : j < k) (f g : (ℕ → Bool) → F) (w : �
     · by_cases h2 : i = j
       · subst h2; simp [emb, hj]
       · rw [if_neg h1, if_neg (by omega)]
-  calc _ = #{x | mle k f (mix (j + 1) (Function.update w j x) y) -
-        mle k g (mix (j + 1) (Function.update w j x) y) = 0} := by simp only [sub_eq_zero]
-    _ ≤ 1 := affine_card (fun x => mle k f (mix (j + 1) (Function.update w j x) y) -
-        mle k g (mix (j + 1) (Function.update w j x) y)) (fun x => by
+  calc _ = #{x | cubeExt k f (mix (j + 1) (Function.update w j x) y) -
+        cubeExt k g (mix (j + 1) (Function.update w j x) y) = 0} := by simp only [sub_eq_zero]
+    _ ≤ 1 := affine_card (fun x => cubeExt k f (mix (j + 1) (Function.update w j x) y) -
+        cubeExt k g (mix (j + 1) (Function.update w j x) y)) (fun x => by
           rw [e f x, e g x]; ring)
       (bit (y ⟨j, hj⟩)) (by simp only [back]; exact sub_ne_zero.mpr ne)
 
@@ -184,8 +184,8 @@ open scoped Classical in
 noncomputable def gkrStep (k R : ℕ) (T : Table F) : ℕ → St F → Msg F → F → Option (St F)
   | _, .init j w, _, x =>
     if j + 1 < k then some (.init (j + 1) (Function.update w j x))
-    else some (next R 0 (mle k (fun y => (T y).1) (Function.update w j x))
-      (mle k (fun y => (T y).2) (Function.update w j x)) (Function.update w j x))
+    else some (next R 0 (cubeExt k (fun y => (T y).1) (Function.update w j x))
+      (cubeExt k (fun y => (T y).2) (Function.update w j x)) (Function.update w j x))
   | _, .lam l a b z, _, x => some (.sc l x z (x * a + b) 0 z)
   | _, .sc l ch z c j w, m, x =>
     if j < k + l then
@@ -199,12 +199,12 @@ noncomputable def gkrStep (k R : ℕ) (T : Table F) : ℕ → St F → Msg F →
 
 /-- A claim about layer `l` at `z` is false. -/
 def claimWrong (L : Table F) (k R l : ℕ) (a b : F) (z : ℕ → F) : Prop :=
-  a ≠ mle (k + l) (fun y => (layer L R l y).1) z ∨ b ≠ mle (k + l) (fun y => (layer L R l y).2) z
+  a ≠ cubeExt (k + l) (fun y => (layer L R l y).1) z ∨ b ≠ cubeExt (k + l) (fun y => (layer L R l y).2) z
 
 def gkrWrong (k R : ℕ) (T L : Table F) : St F → Prop
   | .init j w => ∃ y : Fin k → Bool,
-      mle k (fun y => (T y).1) (mix j w y) ≠ mle k (fun y => (layer L R 0 y).1) (mix j w y) ∨
-      mle k (fun y => (T y).2) (mix j w y) ≠ mle k (fun y => (layer L R 0 y).2) (mix j w y)
+      cubeExt k (fun y => (T y).1) (mix j w y) ≠ cubeExt k (fun y => (layer L R 0 y).1) (mix j w y) ∨
+      cubeExt k (fun y => (T y).2) (mix j w y) ≠ cubeExt k (fun y => (layer L R 0 y).2) (mix j w y)
   | .lam l a b z => claimWrong L k R l a b z
   | .sc l ch z c j w => c ≠ psum (k + l) (gpoly L k R l ch z) j w
   | .done a b z => claimWrong L k R R a b z
@@ -222,7 +222,7 @@ noncomputable def gkr (k R : ℕ) (T L : Table F) : Protocol F (St F) (Msg F) wh
 
 /-- The final check: the claims about the leaves are their extensions at the point. -/
 def gkrAccept (k R : ℕ) (L : Table F) : St F → Prop
-  | .done a b z => a = mle (k + R) (fun y => (L y).1) z ∧ b = mle (k + R) (fun y => (L y).2) z
+  | .done a b z => a = cubeExt (k + R) (fun y => (L y).1) z ∧ b = cubeExt (k + R) (fun y => (L y).2) z
   | _ => False
 
 theorem wrong_next {k R l : ℕ} (T L : Table F) (h : l ≤ R) (a b : F) (z : ℕ → F) :
@@ -270,10 +270,10 @@ theorem init_round {k R j : ℕ} (T L : Table F) (hj : j < k) (w : ℕ → F) (m
   -- after the step, both components agree at the Boolean point `y`
   have agree : ∀ x, (∃ st', gkrStep k R T s (.init j w) m x = some st' ∧
       ¬ gkrWrong k R T L st') →
-      mle k (fun y => (T y).1) (mix (j + 1) (Function.update w j x) y) =
-        mle k (fun y => (layer L R 0 y).1) (mix (j + 1) (Function.update w j x) y) ∧
-      mle k (fun y => (T y).2) (mix (j + 1) (Function.update w j x) y) =
-        mle k (fun y => (layer L R 0 y).2) (mix (j + 1) (Function.update w j x) y) := by
+      cubeExt k (fun y => (T y).1) (mix (j + 1) (Function.update w j x) y) =
+        cubeExt k (fun y => (layer L R 0 y).1) (mix (j + 1) (Function.update w j x) y) ∧
+      cubeExt k (fun y => (T y).2) (mix (j + 1) (Function.update w j x) y) =
+        cubeExt k (fun y => (layer L R 0 y).2) (mix (j + 1) (Function.update w j x) y) := by
     rintro x ⟨st', e, nw⟩
     simp only [gkrStep] at e
     split at e <;> simp only [Option.some.injEq] at e <;> subst e
@@ -284,7 +284,7 @@ theorem init_round {k R j : ℕ} (T L : Table F) (hj : j < k) (w : ℕ → F) (m
       simp only [claimWrong, not_or, not_not, Nat.add_zero] at nw
       have c : ∀ i < k, mix (j + 1) (Function.update w j x) y i = Function.update w j x i :=
         fun i hi => by simp [mix, show i < j + 1 by omega]
-      rw [mle_congr _ c, mle_congr _ c, mle_congr _ c, mle_congr _ c]
+      rw [cubeExt_congr _ c, cubeExt_congr _ c, cubeExt_congr _ c, cubeExt_congr _ c]
       exact ⟨nw.1, nw.2⟩
   rcases hy with hy | hy
   · exact (card_le_card fun x hx => by
@@ -298,8 +298,8 @@ open scoped Classical in
 theorem lam_round {k R l : ℕ} (T L : Table F) (hl : l < R) (a b : F) (z : ℕ → F) (m : Msg F)
     (s : ℕ) (wrong : gkrWrong k R T L (.lam l a b z)) :
     #{x | ∃ st', gkrStep k R T s (.lam l a b z) m x = some st' ∧ ¬ gkrWrong k R T L st'} ≤ 1 := by
-  set N := mle (k + l) (fun y => (layer L R l y).1) z
-  set D := mle (k + l) (fun y => (layer L R l y).2) z
+  set N := cubeExt (k + l) (fun y => (layer L R l y).1) z
+  set D := cubeExt (k + l) (fun y => (layer L R l y).2) z
   refine (card_le_card fun x hx => ?_).trans (line_card (a - N) (b - D) ?_)
   · simp only [mem_filter, mem_univ, true_and, gkrStep, Option.some.injEq, exists_eq_left',
       gkrWrong, not_not, gpoly_sum L hl] at hx ⊢
@@ -355,7 +355,7 @@ theorem line_round {k R l j : ℕ} (T L : Table F) (hl : l < R) (hj : ¬ j < k +
       simp only [gkrStep, lt_irrefl, if_false, hc, if_true, Option.some.injEq] at e; subst e
       rw [wrong_next T L (by omega)] at nw
       simp only [claimWrong, not_or, not_not] at nw
-      rw [show k + (l + 1) = k + l + 1 from rfl, mle_cons, mle_cons] at nw
+      rw [show k + (l + 1) = k + l + 1 from rfl, cubeExt_cons, cubeExt_cons] at nw
       exact nw
     have ne : m.n0 ≠ A.1 ∨ m.n1 ≠ B.1 ∨ m.d0 ≠ A.2 ∨ m.d1 ≠ B.2 := by
       by_contra h
@@ -416,7 +416,7 @@ theorem gkr_count (k R : ℕ) (hk : 0 < k) (T L : Table F) (prover : List F → 
       have hm : mix 0 (fun _ => (0 : F)) y = emb y := by funext i; simp [mix]
       show gkrWrong k R T L (.init 0 fun _ => (0 : F))
       refine ⟨y, ?_⟩
-      simp only [hm, mle_emb]
+      simp only [hm, cubeExt_emb]
       by_contra h
       simp only [not_or, not_not] at h
       exact hy (Prod.ext h.1 h.2))

@@ -130,7 +130,7 @@ open scoped Classical in
 theorem point_count (k R : ℕ) (hk : 0 < k) (hR : 0 < R) (T L : Table F) (prover : List F → Msg F)
     (K : ℕ) (f : (ℕ → Bool) → F) (x₀ : Fin (k + R) → Bool) (ne : f (ext x₀) ≠ 0) :
     #{r : Fin K → F | ∃ a b z, (gkr k R T L).run prover (.init 0 fun _ => 0) (seq r) K =
-      some (.done a b z) ∧ mle (k + R) f z = 0} ≤ (k + R) * Fintype.card F ^ (K - 1) := by
+      some (.done a b z) ∧ cubeExt (k + R) f z = 0} ≤ (k + R) * Fintype.card F ^ (K - 1) := by
   by_cases hK : k + R ≤ K
   · let π : Fin (k + R) → Fin K := fun i =>
       if (i : ℕ) = 0 then ⟨K - 1, by omega⟩ else ⟨K - (k + R) + (i - 1), by omega⟩
@@ -138,27 +138,27 @@ theorem point_count (k R : ℕ) (hk : 0 < k) (hR : 0 < R) (T L : Table F) (prove
       intro i j e
       simp only [π] at e
       split at e <;> split at e <;> simp only [Fin.mk.injEq] at e <;> apply Fin.ext <;> omega
-    calc _ ≤ #{r : Fin K → F | (fun ζ : Fin (k + R) → F => mle (k + R) f (seq ζ) = 0)
+    calc _ ≤ #{r : Fin K → F | (fun ζ : Fin (k + R) → F => cubeExt (k + R) f (seq ζ) = 0)
           fun i => r (π i)} := card_le_card fun r hr => by
             simp only [mem_filter, mem_univ, true_and] at hr ⊢
             obtain ⟨a, b, z, hrun, hz⟩ := hr
             obtain ⟨-, h0, hs⟩ := gkr_point k R hk hR T L prover (seq r) K _ hrun
             rw [← hz]
-            refine mle_congr _ fun i hi => ?_
+            refine cubeExt_congr _ fun i hi => ?_
             simp only [seq, hi, dite_true, π]
             cases i with
             | zero => simp [h0, seq, show K - 1 < K by omega]
             | succ i =>
               simp only [Nat.add_one_ne_zero, if_false, hs i hi, seq, Nat.add_sub_cancel]
               rw [dif_pos (by omega)]
-      _ ≤ #{ζ : Fin (k + R) → F | mle (k + R) f (seq ζ) = 0} * Fintype.card F ^ (K - (k + R)) :=
-          by convert card_comp_le π inj (fun ζ : Fin (k + R) → F => mle (k + R) f (seq ζ) = 0)
+      _ ≤ #{ζ : Fin (k + R) → F | cubeExt (k + R) f (seq ζ) = 0} * Fintype.card F ^ (K - (k + R)) :=
+          by convert card_comp_le π inj (fun ζ : Fin (k + R) → F => cubeExt (k + R) f (seq ζ) = 0)
       _ ≤ ((k + R) * Fintype.card F ^ (k + R - 1)) * Fintype.card F ^ (K - (k + R)) := by
           gcongr; exact constraint_point_count (k + R) f x₀ ne
       _ = (k + R) * Fintype.card F ^ (K - 1) := by
           rw [mul_assoc, ← pow_add]; congr 2; omega
   · have : ∀ r : Fin K → F, ¬ ∃ a b z, (gkr k R T L).run prover (.init 0 fun _ => 0) (seq r) K =
-        some (.done a b z) ∧ mle (k + R) f z = 0 := by
+        some (.done a b z) ∧ cubeExt (k + R) f z = 0 := by
       rintro r ⟨a, b, z, hrun, -⟩
       exact hK (gkr_point k R hk hR T L prover (seq r) K _ hrun).1
     simp [this]
@@ -188,7 +188,7 @@ structure Shard (F : Type) where
 
 /-- The zerocheck at the GKR point `z` with the claimed openings `o`. -/
 def Shard.zc (S : Shard F) (k R : ℕ) (z : ℕ → F) (o : Fin S.n → Fin S.w → F) : Zc F :=
-  ⟨S.n, S.q, S.w, S.M, S.ω, fun i c => mle (k + R) (S.Ctab i c) z, S.Vz z, o, S.Ψ z⟩
+  ⟨S.n, S.q, S.w, S.M, S.ω, fun i c => cubeExt (k + R) (S.Ctab i c) z, S.Vz z, o, S.Ψ z⟩
 
 /-- The sum of the zerocheck bounds. -/
 def Shard.bound (S : Shard F) : ℕ := S.q + (S.w + 1) + S.n + 60 + 4 * S.M
@@ -215,8 +215,8 @@ open scoped Classical in
 theorem shard_count (S : Shard F) (k R K : ℕ) (hk : 0 < k) (hR : 0 < R) (T L : Table F)
     (proverG : List F → Msg F) (opening : (Fin K → F) → Fin S.n → Fin S.w → F)
     (proverZ : (Fin K → F) → List F → List F)
-    (recon : ∀ z, S.recon z (S.Vz z) = (mle (k + R) (fun y => (L y).1) z,
-      mle (k + R) (fun y => (L y).2) z))
+    (recon : ∀ z, S.recon z (S.Vz z) = (cubeExt (k + R) (fun y => (L y).1) z,
+      cubeExt (k + R) (fun y => (L y).2) z))
     (deg60 : ∀ z a b l (y : Fin S.M → Bool), ∃ p : Polynomial F, p.natDegree ≤ 60 ∧
       ∀ X, S.Ψ z a b l X (emb y) = p.eval X)
     (deg4 : ∀ z a b l r0 j, j < S.M → ∀ w, ∃ p : Polynomial F, p.natDegree ≤ 4 ∧
@@ -279,13 +279,13 @@ theorem shard_count (S : Shard F) (k R K : ℕ) (hk : 0 < k) (hR : 0 < R) (T L :
     · push Not at sat
       obtain ⟨i₀, c₀, x₀, hx₀⟩ := sat
       set S2 := univ.filter fun r₁ : Fin K → F => ∃ a b z, run r₁ = some (.done a b z) ∧
-        mle (k + R) (S.Ctab i₀ c₀) z = 0
+        cubeExt (k + R) (S.Ctab i₀ c₀) z = 0
       have h2 : #S2 ≤ (k + R) * Fintype.card F ^ (K - 1) :=
         point_count k R hk hR T L proverG K (S.Ctab i₀ c₀) x₀ hx₀
       calc _ ≤ #((S2 ×ˢ univ) ∪ S3) := card_le_card fun p hp => by
             simp only [mem_filter, mem_univ, true_and] at hp
             obtain ⟨⟨-, a, b, z, hrun, -, hz⟩, -⟩ := hp
-            by_cases hc : mle (k + R) (S.Ctab i₀ c₀) z = 0
+            by_cases hc : cubeExt (k + R) (S.Ctab i₀ c₀) z = 0
             · exact mem_union_left _ (mem_product.mpr ⟨mem_filter.mpr ⟨mem_univ _,
                 a, b, z, hrun, hc⟩, mem_univ _⟩)
             · exact mem_union_right _ ((hS3 _).mpr ⟨a, b, z, hrun, ⟨i₀, .inl ⟨c₀, hc⟩⟩, hz⟩)
