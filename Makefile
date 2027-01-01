@@ -285,6 +285,18 @@ check-metis-principal:
 check-metis-principal-native: check-metis-principal
 	lake env python3 Composition/Metis/Principal/native.py
 
+.PHONY: check-transition-binding check-transition-semantics
+check: check-transition-binding
+ifneq ($(filter-out check-transition-binding check-transition-semantics,$(MAKECMDGOALS)),)
+check-transition-binding check-transition-semantics: build
+endif
+check-transition-binding:
+	lake build +Lib.TransitionSMT
+	lake env python3 tools/transitions/semantics.py --lean-only
+check-transition-semantics:
+	lake build +Lib.TransitionSMT
+	lake env $(SOLVER_PYTHON) tools/transitions/semantics.py
+
 .PHONY: check-metis-transitions check-metis-transitions-native
 check: check-metis-transitions
 check-all: check-metis-transitions-native
