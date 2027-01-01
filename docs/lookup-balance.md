@@ -150,10 +150,12 @@ and requires [seventeen changes](../Projects/Ziren/ZkmCoreMachine/Balance/negati
 
 ## What remains assumed
 
-- **The sum.** The theorems concern the sum of the fractions of all rows. That the outputs accepted by the verifier
-  are these sums is the soundness of the GKR reduction, of its sumchecks and of the openings of the trace columns.
-  The [shard claims](../Claims/Shard.lean) characterize the equations the recursive verifier checks and do not prove
-  this. The nonzero denominators of the rows follow from the nonzero outputs only through the same reduction.
+- **The sum.** The theorems concern the sum of the fractions of all rows.
+  [`gkr_fractions_sound`](../Claims/ShardLevel.lean) proves for a hand model of the GKR reduction that
+  an accepted output gives this sum and that no leaf denominator vanishes, except on a bounded set of
+  challenges. It assumes that the leaves are the row fractions and that the openings of the trace
+  columns are correct ([shard verifier](shard-verifier.md)). The [shard claims](../Claims/Shard.lean)
+  characterize the equations the recursive verifier checks and do not prove this.
 - **The challenges.** The bound counts challenges for fixed rows. That the sampled challenge is independent of the
   rows is the Fiat–Shamir step, with the committed traces absorbed before sampling. The proof-of-work bits are not
   modelled. The count is a statement about a uniform challenge and is not a bound on an adversary who retries.
