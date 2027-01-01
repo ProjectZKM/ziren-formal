@@ -537,6 +537,8 @@ check-goat-mainnet:
 	lake env python3 Composition/GOATNative/check.py
 	python3 Composition/GOATNative/Mainnet/review.py
 	python3 Composition/GOATNative/Mainnet/test_mainnet.py
+	lake env python3 Composition/GOATNative/Mainnet/Batch/reconcile.py
+	python3 Composition/GOATNative/Mainnet/Batch/test_batch.py
 
 .PHONY: check-operator-settlement
 check: check-operator-settlement

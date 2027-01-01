@@ -50,6 +50,24 @@ class Selection(unittest.TestCase):
         self.assertIn("check-vm-rows", doc["targets"])
         self.assertFalse(doc["fallback"])
 
+    def test_selected_targets_exercise_changed_inputs(self):
+        # A valid project ID alone does not ensure the changed job runs.
+        for base, entry, scripts in [
+            ("Composition/GOATNative/Mainnet/Batch/", "batch.json",
+             ["reconcile.py", "test_batch.py"]),
+            (tiers.VM+"Trace/", "native.py",
+             ["native.py", "test_proof_workers.py", "test_overlap.py"]),
+        ]:
+            with self.subTest(base=base):
+                doc = self.plan(delta(base+entry))
+                self.assertFalse(doc["fallback"])
+                self.assertTrue(doc["targets"])
+                out = subprocess.check_output(["make", "-nB", *doc["targets"]],
+                                              cwd=tiers.ROOT, text=True,
+                                              env=tiers.verify._make_env(""))
+                for script in scripts:
+                    self.assertEqual(out.count(base+script), 1)
+
     def test_property_only_audit(self):
         names = tiers.declarations()
         for prop in tiers.properties.load(tiers.ROOT).values():
