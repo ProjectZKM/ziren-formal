@@ -612,6 +612,10 @@ check: check-transition-generator
 check-transition-generator:
 	python3 tools/transitions/test_generate.py
 
+.PHONY: check-generated-certificates
+check-generated-certificates:
+	$(SOLVER_PYTHON) tools/certificates/generated.py $(GENERATED_CERTIFICATE_FLAGS)
+
 .PHONY: check-smt-certificates
 check-smt-certificates:
 	$(SOLVER_PYTHON) tools/certificates/accept.py
