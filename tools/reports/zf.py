@@ -64,7 +64,7 @@ def index(bundle):
 
 def source_impact(root, checkout, data):
     """Keep unregistered dependencies visible as candidates, including their rechecks."""
-    from . import upstream_symbols
+    from . import source_scope, upstream_symbols
     catalog = properties.load(root) if data["pins"] else {}
     original_status = data["status"]
     upstream_symbols.enrich(checkout, catalog, data)
@@ -100,6 +100,7 @@ def source_impact(root, checkout, data):
         data["status"] = "unknown"
         if original_status != "unknown":
             data["warnings"].append("Incomplete source mapping. Review the full validation scope.")
+    data["source_scope"] = source_scope.analyze(checkout, catalog, data, root=root)
     return data
 
 
@@ -203,6 +204,13 @@ def display_impact(data):
         print(sym["change"], sym["name"], sym["path"], "->", *sym["properties"])
         if sym["callers"]:
             print("  callers", *sym["callers"])
+    if scope := data.get("source_scope"):
+        print("Registered source scope", scope["project"], scope["status"])
+        print("  affected", *scope["affected"])
+        print("  paths", len(scope["inputs"]), "inputs,", len(scope["excluded"]), "excluded,",
+              len(scope["unresolved"]), "unresolved")
+        for reason in scope["reasons"]:
+            print("  scope gap", reason)
     if data.get("symbols"):
         print("Changed declarations")
         for item in data["symbols"]:
