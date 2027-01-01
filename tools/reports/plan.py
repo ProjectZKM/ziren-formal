@@ -3,6 +3,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
+import subprocess
 
 from . import contract as c, evidence, impact, paths, properties
 
@@ -70,6 +71,9 @@ def read_receipt(filename, base, expected=None):
               "receipt checksum mismatch")
     c.require(set(r["checks"]) == COMMANDS.keys(), "incomplete inventory")
     c.require(valid_environment(r["environment"]), "invalid environment")
+    graph = filename.parent/"graph.json"
+    c.require(not graph.is_symlink() and sha256(graph.read_bytes()).hexdigest() == r["graph"],
+              "missing or changed baseline graph")
     for key, entry in r["checks"].items():
         c.string(entry["inputs"], r"[0-9a-f]{64}")
         c.string(entry["origin"], c.SHA)
@@ -121,7 +125,8 @@ def plan(root, info, *, receipt=None, expected=None, force=False, live=None):
         try:
             catalog, _, _ = impact._snapshot(root, impact._resolve(root, commit))
             keys = inputs(root, commit, catalog)
-            if base and not force:
+            if base and not force and info["status"] != "unknown":
+                c.string(base, c.SHA)
                 filename = receipt or root/".work/property-checks"/base/"receipt.json"
                 baseline = read_receipt(filename, base, expected)
                 for key,p in catalog.items():
@@ -135,7 +140,21 @@ def plan(root, info, *, receipt=None, expected=None, force=False, live=None):
                     baseline, problem = None, "toolchain changed"
         except FileNotFoundError:
             baseline, problem = None, "missing baseline or task log"
-        except (KeyError, TypeError, AttributeError, OSError, ValueError) as exc:
+        except (KeyError, TypeError, AttributeError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
             baseline, problem = None, "unusable baseline or checkout: "+str(exc)
-    return decide(info, catalog, keys, baseline, force=force, problem=problem,
-                  checked=(live.get("proofs") or {}) if isinstance(live, dict) and baseline else ({} if live is not None else None))
+    checked = None if live is None else (live["proofs"] if baseline else {})
+    result = decide(info, catalog, keys, baseline, force=force, problem=problem, checked=checked)
+    if baseline and live and "graph" in live:
+        from .lean_dependencies import compare
+        before = json.loads((filename.parent/"graph.json").read_bytes())
+        delta = compare(before, live["graph"])
+        result["declarations"] = delta
+        for row in result["tasks"][1:]:
+            row["changed_claims"] = sorted(set(delta["affected"]).intersection(row["claims"]))
+            # Even if a closure tag is unchanged, never allow the graph to
+            # contradict a reuse decision.
+            if row["changed_claims"] and row["action"] == "reuse":
+                row.update(action="run", evidence="stale", reason="compiled claim graph changed")
+                result["recheck"] += 1
+                result["reuse"] -= 1
+    return result
