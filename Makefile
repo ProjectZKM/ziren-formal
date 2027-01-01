@@ -318,6 +318,17 @@ check-operator-settlement: build
 	lake env python3 Projects/BitVMNode/Assert/check.py
 	lake env python3 Projects/BitVML2Contracts/Spv/check.py
 
+.PHONY: check-goat-settlement
+check: check-goat-settlement
+# Join the shared build barrier during parallel suites. A standalone invocation
+# only needs the simulation, execution model and settlement lemmas.
+ifneq ($(MAKECMDGOALS),check-goat-settlement)
+check-goat-settlement: build
+endif
+check-goat-settlement:
+	lake build +Composition.BitVM.Settlement.Schedules
+	lake env python3 Composition/BitVM/Settlement/check.py
+
 .PHONY: check-metis-bridge
 check: check-metis-bridge
 check-metis-bridge: build
