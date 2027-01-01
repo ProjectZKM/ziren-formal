@@ -55,3 +55,24 @@ Step directory. Lean checks every application and the audit requires the
 exact row inventory. Source-to-statement selection remains reviewed Python.
 The memory interpretation after a write and the readiness of the next row
 remain separate obligations.
+
+## Instruction shards
+
+The Step and receiver checkers generate different subsets of the machine.
+The execution check keeps their temporary directories alive, checks the common
+sources in the required import closure for equality, then compiles the missing
+Syscall dependencies in Step. All 63 row constructors use the actual staged
+row types. Each `RowInputs` constructor carries its constraints, lookup and
+operand provenance. The proof of `row_successor` dispatches by cases on this
+evidence and projects the outgoing PC pair from that row's postcondition.
+
+`instruction_shard` applies `ZirenDet.Syscall.shard_run` to balanced, growing
+State interactions. The ordering is a permutation of the given rows. The
+intermediate witness in each `Run.cons` is a single `Isa.State`, including
+the register file, HI, LO, byte memory, trap flag and both PCs. `run_executes`
+equates the final state with iteration of the interpreter for exactly the
+length of the order, stopping on a previously trapped state.
+
+This result covers ordinary instruction shards. The initial interpretation,
+availability of row inputs at represented states and preservation of the
+interpretation after writes are explicit. No step existence premise remains.
