@@ -9,6 +9,7 @@ The default `make check` requires `make check-vm`. Each target below also runs i
 | `check-vm-integer` | [Immediate forms, right shifts, counting, conditional moves, branches, products, division and the remaining integer instructions](Integer/README.md) with results, fetches, table lookups and local witnesses, and the results of loads, stores and jumps | 370 |
 | `check-vm-step` | [Program fetch, register selection and the next program counter](Step/README.md) of the register and immediate ALU rows and the conditional branch and jump rows against one step of the ISA model | 92 |
 | `check-vm-syscall` | [The SYSCALL row](Syscall/README.md) against a reviewed model of the executor: program counters, registers, the Syscall tuple, the exit code and the two digests in the public values, and the State bus of a shard as a run between the program counters in the public values | 37 |
+| `check-vm-precompile` | [256-bit word precompiles](Precompile/README.md): addition, subtraction, bitwise operations, comparisons, copy, reversed copy, swap and set on the Memory messages of the row | 73 |
 | `check-vm-cpu` | [Jump](CPU/README.md) selection, delayed PC and state transitions | 5 |
 | `check-vm-memory` | [Memory](Memory/README.md) initialization, ordering, matched local accesses and consistency of reads under a balanced Memory bus | 46 |
 | `check-vm-lookup` | [Lookup](Lookup/README.md) byte and range tables, registers and selected interactions, and their balance premises from the lookup check | 35 |
