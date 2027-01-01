@@ -11,6 +11,7 @@ lists projects, registered properties and their declared claims.
 ./zf property goat.principal_conservation
 ./zf properties --status unverified
 ./zf evidence --status stale
+./zf properties --status pending
 ./zf evidence --type certificate
 ./zf evidence --project hyperliquid --type counterexample --json
 ./zf trace --theorem Formal.metis_principal_prefix
@@ -53,6 +54,7 @@ no signature or independent authentication of the archive.
 
 | Status | Interpretation |
 |---|---|
+| `pending` | Verification is in progress or was interrupted before publishing its final result. Previous payloads are withheld. |
 | `passed` | The report and local artifacts agree for the selected model profile or independent claim audit. |
 | `unverified` | The report, evidence or applicable audit is absent. |
 | `failed` | A run failed or evidence was inconsistent. |
@@ -70,4 +72,4 @@ whose verification status is unknown. Invalid selectors exit 2.
 For an acceptance gate, use
 `python3 tools/reports/evidence.py --property hyperliquid-funding --json`
 or `python3 tools/reports/evidence.py --evidence Metis/equivalence --json`.
-These commands exit zero only when the selected checks pass.
+These commands exit zero only when the selected checks pass. In particular, a pending run exits 1. The discovery commands expose the overall `report_status` in JSON independently of the selection.

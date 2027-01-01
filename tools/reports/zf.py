@@ -6,7 +6,7 @@ from pathlib import Path
 from . import contract as c, evidence as ev, properties
 
 TYPES = ("certificate", "query", "theorem", "solver", "counterexample")
-STATES = ("passed", "failed", "stale", "unverified")
+STATES = ("pending", "passed", "failed", "stale", "unverified")
 
 
 def state(status):
@@ -69,7 +69,7 @@ def run(args):
                               for k, p in projects.items()])
     bundle = ev.lookup(root)
     props, artifacts = index(bundle)
-    result = dict(revision=bundle["revision"], problems=bundle["problems"])
+    result = dict(report_status=state(bundle["status"]), revision=bundle["revision"], problems=bundle["problems"])
     ids = set(props)
     if args.project:
         projects, _ = c.discover(root/"registry", c.read(root/"sources.json"))

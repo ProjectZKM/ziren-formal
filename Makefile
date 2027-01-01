@@ -664,9 +664,12 @@ check-generated-certificates:
 check-smt-certificates:
 	$(SOLVER_PYTHON) tools/certificates/accept.py
 
-.PHONY: check-generated-evidence
+.PHONY: check-generated-evidence verify-generated-evidence
 check-generated-evidence:
 	python3 tools/solvers/kernel/generated.py --start
+	$(MAKE) verify-generated-evidence || { rc=$$?; python3 tools/solvers/kernel/generated.py --failed; exit $$rc; }
+
+verify-generated-evidence:
 	$(MAKE) check-bridge-query-kernel
 	$(MAKE) check-funding-semantics
 	$(MAKE) check-margin-semantics check-liquidation-semantics
