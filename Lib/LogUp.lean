@@ -518,4 +518,247 @@ theorem card_passes_le (d : ℕ) (xs : List (F × M)) (slots : M → ℕ → F)
 
 end Lists
 
+/-! ## Messages of a kind and a list of values
+
+The pinned fingerprint weights the kind and the values of a message with the first
+entries of the equality table and reads a missing value as zero. Two messages of one
+kind whose values differ only by trailing zeros therefore have equal fingerprints at
+every seed. The check enforces the balance of the padded messages. It enforces the
+balance of a message when every entry of its kind has its number of values. -/
+
+/-- A lookup message: the kind of its bus and its values. -/
+structure Message (F : Type) where
+  kind : ℕ
+  values : List F
+deriving DecidableEq
+
+section Padded
+variable {M : Type} [DecidableEq M]
+
+/-- Slot zero holds the kind and slot `k + 1` holds value `k`. Later slots are zero. -/
+def Message.slots (μ : Message F) : ℕ → F
+  | 0 => (μ.kind : F)
+  | i + 1 => μ.values.getD i 0
+
+/-- The first `2 ^ d` slots. A seed of `d` coordinates weights these and no others. -/
+def Message.pad (d : ℕ) (μ : Message F) : Fin (2 ^ d) → F := fun i => μ.slots i
+
+/-- The slots of a table of `2 ^ d` entries. -/
+def tableSlots (d : ℕ) (v : Fin (2 ^ d) → F) (i : ℕ) : F := if h : i < 2 ^ d then v ⟨i, h⟩ else 0
+
+theorem fingerprint_congr (seed : List F) (v w : ℕ → F) (h : ∀ i < 2 ^ seed.length, v i = w i) :
+    fingerprint seed v = fingerprint seed w :=
+  sum_congr rfl fun i hi => by rw [h i (mem_range.mp hi)]
+
+theorem fingerprint_pad {d : ℕ} (s : Fin d → F) (μ : Message F) :
+    fingerprint (List.ofFn s) (tableSlots d (μ.pad d)) = fingerprint (List.ofFn s) μ.slots := by
+  apply fingerprint_congr
+  intro i hi
+  rw [List.length_ofFn] at hi
+  simp [tableSlots, hi, Message.pad]
+
+theorem weight_append (xs ys : List (F × M)) (μ : M) :
+    weight (xs ++ ys) μ = weight xs μ + weight ys μ := by
+  simp [weight]
+
+theorem weight_absent (xs : List (F × M)) (μ : M) (absent : ∀ x ∈ xs, x.2 ≠ μ) :
+    weight xs μ = 0 := by
+  unfold weight
+  apply List.sum_eq_zero
+  intro y hy
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
+  simp [absent x hx]
+
+/-- A map of the messages keeps the total multiplicity of a message whose image no other
+message of the list shares. -/
+theorem weight_map {N : Type} [DecidableEq N] (g : M → N) (xs : List (F × M)) (μ : M)
+    (apart : ∀ x ∈ xs, g x.2 = g μ → x.2 = μ) :
+    weight (xs.map fun x => (x.1, g x.2)) (g μ) = weight xs μ := by
+  unfold weight
+  rw [List.map_map]
+  congr 1
+  apply List.map_congr_left
+  intro x hx
+  by_cases h : x.2 = μ
+  · simp [h]
+  · have ne : g x.2 ≠ g μ := fun e => h (apart x hx e)
+    simp [h, ne]
+
+omit [DecidableEq M] in
+theorem passes_map {N : Type} (g : M → N) (xs : List (F × M)) (den : N → F) :
+    Passes (xs.map fun x => (x.1, g x.2)) den ↔ Passes xs fun μ => den (g μ) := by
+  unfold Passes
+  rw [List.map_map]
+  constructor
+  · exact fun h => ⟨fun x hx => h.1 _ (List.mem_map_of_mem hx), h.2⟩
+  · refine fun h => ⟨fun y hy => ?_, h.2⟩
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
+    exact h.1 x hx
+
+omit [DecidableEq M] in
+/-- The check does not depend on the order of the entries. -/
+theorem passes_perm {xs ys : List (F × M)} (h : xs.Perm ys) (den : M → F) :
+    Passes xs den ↔ Passes ys den := by
+  unfold Passes
+  rw [(h.map fun x => x.1 / den x.2).sum_eq]
+  exact and_congr_left fun _ => ⟨fun g x hx => g x (h.mem_iff.mpr hx), fun g x hx => g x (h.mem_iff.mp hx)⟩
+
+/-- Two messages of one length that fits the table and with kinds below the
+characteristic are equal when their first `2 ^ d` slots are. -/
+theorem Message.pad_inj (p : ℕ) [CharP F p] (d : ℕ) (μ ν : Message F) (small : μ.kind < p)
+    (small' : ν.kind < p) (same : μ.values.length = ν.values.length)
+    (fit : μ.values.length + 1 ≤ 2 ^ d) (h : μ.pad d = ν.pad d) : μ = ν := by
+  have kind : μ.kind = ν.kind := by
+    have e : (μ.kind : F) = (ν.kind : F) := congrFun h ⟨0, Nat.pos_of_ne_zero (by positivity)⟩
+    exact Nat.ModEq.eq_of_lt_of_lt ((CharP.natCast_eq_natCast F p).mp e) small small'
+  have values : μ.values = ν.values := by
+    apply List.ext_getElem same
+    intro i h1 h2
+    have e : μ.values.getD i 0 = ν.values.getD i 0 := congrFun h ⟨i + 1, by omega⟩
+    simpa only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h1,
+      List.getElem?_eq_getElem h2, Option.getD_some] using e
+  cases μ
+  cases ν
+  simp only [Message.mk.injEq]
+  exact ⟨kind, values⟩
+
+theorem count_map_apart {α β : Type} [DecidableEq α] [DecidableEq β] (f : α → β) (xs : List α)
+    (b : α) (apart : ∀ a ∈ xs, f a = f b → a = b) : (xs.map f).count (f b) = xs.count b := by
+  induction xs with
+  | nil => simp
+  | cons a xs ih =>
+    have ih := ih fun a ha => apart a (List.mem_cons_of_mem _ ha)
+    by_cases h : a = b
+    · simp [h, ih]
+    · have ne : f a ≠ f b := fun e => h (apart a List.mem_cons_self e)
+      simp [h, ne, ih]
+
+/-- The message of kind `k` whose values are the given naturals. -/
+def encode (k : ℕ) (l : List ℕ) : Message F := ⟨k, l.map Nat.cast⟩
+
+theorem encode_inj (p : ℕ) [CharP F p] (k : ℕ) (l l' : List ℕ) (small : ∀ a ∈ l, a < p)
+    (small' : ∀ a ∈ l', a < p) (h : encode (F := F) k l = encode k l') : l = l' := by
+  have e : l.map (Nat.cast : ℕ → F) = l'.map Nat.cast := congrArg Message.values h
+  have len : l.length = l'.length := by simpa using congrArg List.length e
+  apply List.ext_getElem len
+  intro i h1 h2
+  have ei := congrArg (fun t : List F => t[i]?) e
+  simp only [List.getElem?_map, List.getElem?_eq_getElem h1, List.getElem?_eq_getElem h2,
+    Option.map_some, Option.some.injEq] at ei
+  exact Nat.ModEq.eq_of_lt_of_lt ((CharP.natCast_eq_natCast F p).mp ei)
+    (small _ (List.getElem_mem h1)) (small' _ (List.getElem_mem h2))
+
+variable [Fintype F] [DecidableEq F]
+
+/-- The check enforces the balance of the padded messages, with no premise on the
+messages. If the entries whose first `2 ^ d` slots are `v` have a nonzero total
+multiplicity for some `v`, at most `(n - 1) * (d + 1) * |F| ^ d` of the `|F| ^ (d + 1)`
+pairs of a challenge and a seed pass, where `n` is the number of entries. -/
+theorem card_passes_padded_le (d : ℕ) (xs : List (F × Message F))
+    (unbalanced : ∃ v, weight (xs.map fun x => (x.1, x.2.pad d)) v ≠ 0) :
+    #{x : F × (Fin d → F) | Passes xs fun μ => x.1 + fingerprint (List.ofFn x.2) μ.slots} ≤
+      (xs.length - 1) * ((d + 1) * Fintype.card F ^ d) := by
+  have distinct : ∀ v v' : Fin (2 ^ d) → F, v ≠ v' →
+      ∃ i < 2 ^ d, tableSlots d v i ≠ tableSlots d v' i := by
+    intro v v' ne
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp ne
+    exact ⟨i.val, i.isLt, by simpa [tableSlots] using hi⟩
+  have bound := card_passes_le d _ (tableSlots d) distinct unbalanced
+  rw [List.length_map] at bound
+  refine le_trans (card_le_card ?_) bound
+  intro x hx
+  simp only [mem_filter, mem_univ, true_and] at hx ⊢
+  rw [passes_map]
+  simpa only [fingerprint_pad] using hx
+
+/-- Let every kind be below the characteristic and let every entry of the kind of `μ`
+have as many values as `μ`, which fit the table. If the check passes on more pairs than
+the bound for unbalanced entries, the total multiplicity of `μ` is zero. -/
+theorem weight_of_many (p : ℕ) [CharP F p] (d : ℕ) (xs : List (F × Message F))
+    (kinds : ∀ x ∈ xs, x.2.kind < p) (μ : Message F) (kind : μ.kind < p)
+    (fit : μ.values.length + 1 ≤ 2 ^ d)
+    (same : ∀ x ∈ xs, x.2.kind = μ.kind → x.2.values.length = μ.values.length)
+    (many : (xs.length - 1) * ((d + 1) * Fintype.card F ^ d) <
+      #{x : F × (Fin d → F) | Passes xs fun ν => x.1 + fingerprint (List.ofFn x.2) ν.slots}) :
+    weight xs μ = 0 := by
+  by_contra nonzero
+  have apart : ∀ x ∈ xs, x.2.pad d = μ.pad d → x.2 = μ := by
+    intro x hx e
+    have k : (x.2.kind : F) = (μ.kind : F) := congrFun e ⟨0, Nat.pos_of_ne_zero (by positivity)⟩
+    have k' := Nat.ModEq.eq_of_lt_of_lt ((CharP.natCast_eq_natCast F p).mp k) (kinds x hx) kind
+    have len := same x hx k'
+    exact Message.pad_inj p d x.2 μ (kinds x hx) kind len (by rw [len]; exact fit) e
+  have padded : weight (xs.map fun x => (x.1, x.2.pad d)) (μ.pad d) ≠ 0 := by
+    rw [weight_map (fun ν : Message F => ν.pad d) xs μ apart]
+    exact nonzero
+  exact absurd (card_passes_padded_le d xs ⟨_, padded⟩) (Nat.not_le.mpr many)
+
+/-- Messages of kind `k` with `n` natural values below the characteristic, sent and
+received with multiplicity one next to entries of other kinds. If the check passes on
+more pairs than the bound for unbalanced entries, every message is sent and received
+equally often modulo the characteristic. -/
+theorem counts_of_many {α : Type} [DecidableEq α] (p : ℕ) [CharP F p] (d k n : ℕ) (kind : k < p)
+    (fit : n + 1 ≤ 2 ^ d) (values : α → List ℕ) (inj : Function.Injective values)
+    (sent received : List α)
+    (shape : ∀ a ∈ sent ++ received, (values a).length = n ∧ ∀ v ∈ values a, v < p)
+    (others : List (F × Message F)) (apart : ∀ x ∈ others, x.2.kind < p ∧ x.2.kind ≠ k)
+    (many : (sent.length + received.length + others.length - 1) *
+        ((d + 1) * Fintype.card F ^ d) <
+      #{x : F × (Fin d → F) |
+        Passes (signed (sent.map fun a => encode k (values a))
+            (received.map fun a => encode k (values a)) ++ others)
+          fun ν => x.1 + fingerprint (List.ofFn x.2) ν.slots})
+    (a : α) : sent.count a ≡ received.count a [MOD p] := by
+  by_contra ne
+  have occurs : a ∈ sent ++ received := by
+    by_contra no
+    rw [List.mem_append, not_or] at no
+    exact ne (by rw [List.count_eq_zero_of_not_mem no.1, List.count_eq_zero_of_not_mem no.2])
+  obtain ⟨len, canon⟩ := shape a occurs
+  obtain ⟨enc, henc⟩ : ∃ enc : α → Message F, enc = fun a => encode k (values a) := ⟨_, rfl⟩
+  rw [← henc] at many
+  have same : ∀ b ∈ sent ++ received, enc b = enc a → b = a := by
+    intro b hb e
+    rw [henc] at e
+    exact inj (encode_inj p k _ _ (shape b hb).2 canon e)
+  have cs : (sent.map enc).count (enc a) = sent.count a :=
+    count_map_apart enc sent a fun b hb => same b (List.mem_append_left _ hb)
+  have cr : (received.map enc).count (enc a) = received.count a :=
+    count_map_apart enc received a fun b hb => same b (List.mem_append_right _ hb)
+  have nonzero : weight (signed (F := F) (sent.map enc) (received.map enc)) (enc a) ≠ 0 := by
+    rw [Ne, weight_counts p, cs, cr]
+    exact ne
+  have ka : (enc a).kind = k := by rw [henc]; rfl
+  have la : (enc a).values.length = n := by rw [henc]; simp [encode, len]
+  have none : weight others (enc a) = 0 :=
+    weight_absent _ _ fun x hx e => (apart x hx).2 (by rw [e, ka])
+  have members : ∀ x ∈ signed (F := F) (sent.map enc) (received.map enc),
+      ∃ b ∈ sent ++ received, x.2 = enc b := by
+    intro x hx
+    simp only [signed, List.mem_append, List.mem_map] at hx
+    rcases hx with ⟨ν, ⟨b, hb, rfl⟩, rfl⟩ | ⟨ν, ⟨b, hb, rfl⟩, rfl⟩
+    · exact ⟨b, List.mem_append_left _ hb, rfl⟩
+    · exact ⟨b, List.mem_append_right _ hb, rfl⟩
+  have size : (signed (F := F) (sent.map enc) (received.map enc) ++ others).length =
+      sent.length + received.length + others.length := by
+    simp [signed, Nat.add_assoc]
+  rw [← size] at many
+  have zero := weight_of_many p d _ (fun x hx => ?_) (enc a) (by rw [ka]; exact kind)
+    (by rw [la]; exact fit) (fun x hx same => ?_) many
+  · rw [weight_append, none, add_zero] at zero
+    exact nonzero zero
+  · rcases List.mem_append.mp hx with hs | ho
+    · obtain ⟨b, _, e⟩ := members x hs
+      rw [e, henc]
+      exact kind
+    · exact (apart x ho).1
+  · rcases List.mem_append.mp hx with hs | ho
+    · obtain ⟨b, hb, e⟩ := members x hs
+      rw [e, la, henc]
+      simp [encode, (shape b hb).1]
+    · rw [ka] at same
+      exact absurd same (apart x ho).2
+
+end Padded
+
 end Lib.LogUp
