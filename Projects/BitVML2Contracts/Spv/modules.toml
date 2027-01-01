@@ -1,0 +1,21 @@
+# Digests of the pinned bitvm-L2-contracts files and of the reviewed model with the Solidity
+# lines it follows. `check.py` verifies all of them.
+
+[sources]
+"src/Gateway.sol" = "24a920c2a3e7fc1debfb44a38b9bc8e7531f582635e594e2207097b26f152163"
+"src/libraries/BitvmTxParser.sol" = "1fe69552085e652f3230ffe7dc5ad8327a236570216ac6e5b6ad15f7d6490f17"
+"src/libraries/MerkleProof.sol" = "74a1173897b84b7413ab96921d3489d565edcc9d1a3f931999e63a3f3cf538be"
+
+[models.spv]
+lean = "Projects/BitVML2Contracts/Spv/Model.lean"
+sha256 = "345b3991d6e372e00e89b87bc0e78da922c60b833544d5dca37debeebf507b45"
+source = [
+  {file = "src/libraries/MerkleProof.sol", first = 7, last = 48, sha256 = "bbe69ae0bbbc8574e1242f99f5701cb9fb612ccce3bcd998f6e221e322dfdc8f", starts = "struct BitcoinTxProof {"},
+  {file = "src/Gateway.sol", first = 199, last = 211, sha256 = "e15acd4d5de9966065b7cbe7894dfda6a9b4172e32b93532ee74cce022c6f7b2", starts = "function _verifyMerkleInclusion(MerklePr"},
+  {file = "src/libraries/BitvmTxParser.sol", first = 91, last = 95, sha256 = "f6bf065107ffc54a071fb78207ea1a034f1bc43e31ab30c7845f3530c04405ce", starts = "function _computeTxid(BitcoinTx memory b"},
+  {file = "src/libraries/BitvmTxParser.sol", first = 97, last = 141, sha256 = "6e0101196db601d2a4be0ee91a7074aeca0a33408b4712a5b48c7793d5bc5b6c", starts = "function _hasInputOutpoint(BitcoinTx mem"},
+  {file = "src/libraries/BitvmTxParser.sol", first = 166, last = 186, sha256 = "c3400e6f3a23e77fda0bedf41d44d3246bf498f114633860ce688044a20fbfa5", starts = "function _parseInputOutpointAt(bytes mem"},
+  {file = "src/libraries/BitvmTxParser.sol", first = 243, last = 270, sha256 = "b1099b2a3fb13a53740bd2e57159fc38f108ba9f31a8019cc808d2ffcc6194b1", starts = "function _parseCompactSize(bytes memory "},
+  {file = "src/libraries/BitvmTxParser.sol", first = 272, last = 290, sha256 = "c9f0fd2fe12983bb18308e480941c7919a5852eec32bca4dfc7748543d791abe", starts = "function _readUint8(bytes memory data, u"},
+  {file = "src/libraries/BitvmTxParser.sol", first = 312, last = 331, sha256 = "fdc64c8d2f23d646fe172b0103b59ab532c76867c84148a66078461bb3c7b255", starts = "function _readBytes32(bytes memory data,"},
+]
