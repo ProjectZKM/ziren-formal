@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 
 import air_reference
 import compare
-from full import build
+from full import audit_batches, build
 from vm import audit
 
 # The same symbolic fragments as the Rust and Python evaluators. Reject any
@@ -176,13 +176,8 @@ def verify(stage, directory):
     return gaps
 
 
-def check(rows, tmp, env):
-    script = tmp / "MachineRun.lean"
-    calls = [f'  run "{chip}.{module}" {air_reference.SHAPES[chip][0]} {chip}.row'
-             for chip, modules in MODULES.items() for module in modules]
-    script.write_text(model() + RUN + "\n".join(calls) + "\n")
-    subprocess.run(["lean", "--run", script, rows, tmp], check=True, cwd=tmp, env=env)
-    gaps = verify(rows.parent, tmp)
+def certify(tmp, env, gaps):
+    script = tmp / "MachineAudit.lean"
     proofs = [model(), "set_option maxHeartbeats 1000000"]
     names = {f"{chip}.words_iff" for chip in MODULES}
     for i, send, xs in gaps:
@@ -194,11 +189,21 @@ def check(rows, tmp, env):
     proofs.extend("#print axioms " + name for name in sorted(names))
     script.write_text("\n".join(proofs) + "\n")
     audit(tmp, env, script, names)
+
+
+def check(rows, tmp, env, workers=1):
+    script = tmp / "MachineRun.lean"
+    calls = [f'  run "{chip}.{module}" {air_reference.SHAPES[chip][0]} {chip}.row'
+             for chip, modules in MODULES.items() for module in modules]
+    script.write_text(model() + RUN + "\n".join(calls) + "\n")
+    subprocess.run(["lean", "--run", script, rows, tmp], check=True, cwd=tmp, env=env)
+    gaps = verify(rows.parent, tmp)
+    audit_batches(tmp, env, gaps, workers, certify)
     for chip, modules in MODULES.items():
         for module in modules:
             path = tmp / f"{chip}.{module}.full"
             path.replace(rows / path.name)
-    print(f"PASS {len(names)} audited declarations, including {len(gaps)} concrete rejections")
+    print(f"PASS {len(MODULES) + len(gaps)} audited declarations, including {len(gaps)} concrete rejections")
 
 
 def main():

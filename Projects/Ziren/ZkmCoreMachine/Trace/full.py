@@ -1,6 +1,7 @@
 """Replay all ShaCompress.top words in Lean and audit the projection regressions."""
 import argparse
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
 import os
@@ -177,15 +178,35 @@ def certify(tmp, env, gaps):
     audit(tmp, env, path, set(names))
 
 
-def check(stage, tmp, env, pinned):
+def audit_batches(tmp, env, gaps, workers, certify_batch):
+    """Keep each proof and its original audit. Only support objects are shared."""
+    if workers not in (1, 2):
+        raise ValueError("expected one or two proof workers")
+    # At most 35 concrete rows per Lean process, even for nonstandard corpora.
+    # Still audit shared theorems when there are no projection gaps.
+    width = max(1, min(35, (len(gaps) + workers - 1) // workers))
+    starts = range(0, max(1, len(gaps)), width)
+
+    def check_batch(start):
+        with tempfile.TemporaryDirectory(dir=tmp) as unit:
+            certify_batch(Path(unit), env, gaps[start:start + width])
+
+    if workers == 1:
+        for start in starts:
+            check_batch(start)
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for _ in pool.map(check_batch, starts):
+                pass
+
+
+def check(stage, tmp, env, pinned, workers=1):
     rows = stage / "rows"
     output = tmp / f"{STEM}.full"
     subprocess.run(["lean", "--run", HERE / "FullRun.lean", rows / f"{STEM}.main", output],
                    cwd=ROOT, env=env, check=True)
     gaps = verify(stage, output, pinned)
-    # Bound kernel memory when running large, non-default mutation corpora.
-    for start in range(0, max(1, len(gaps)), 35):
-        certify(tmp, env, gaps[start:start + 35])
+    audit_batches(tmp, env, gaps, workers, certify)
     output.replace(rows / output.name)
     print(f"PASS {len(THEOREMS)} shared proofs and {len(gaps)} concrete proofs, "
           f"axioms audited, wrote {rows / output.name}")

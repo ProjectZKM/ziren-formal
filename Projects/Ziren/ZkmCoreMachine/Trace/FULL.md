@@ -66,3 +66,10 @@ modules once in a fresh temporary directory. ShaCompress and the Jump and
 MemoryBump checks still evaluate their own raw inputs, compare every output
 and audit their own declarations. The directory is discarded on success or
 failure. Standalone commands build the same dependency graph from scratch.
+
+`native.py --proof-workers 2` splits each concrete audit into two disjoint
+sets after row comparison. Each Lean process reads the same freshly built
+support modules and writes only to its own temporary directory. Each audits
+the shared declarations as well as its assigned concrete theorems. A failed
+worker fails the check before publication of that chip's outputs. The default
+is one process. Reserve memory for two Lean processes when opting in.
