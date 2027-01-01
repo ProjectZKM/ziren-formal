@@ -1137,6 +1137,12 @@ pub fn run(args: &Args, selected: &[&MipsChip], dir: &Path) {
     }
     table.flush().unwrap();
 
+    // The Byte and Range modules are opaque to Picus. Capture the active
+    // committed lookup columns before either the opacity filter or row dedup.
+    let mut lookup = std::env::var_os("ZF_TRACE_LOOKUP").map(|_| {
+        BufWriter::new(fs::File::create(dir.join("lookup_bus")).expect("lookup trace"))
+    });
+
     // Real rows.
     let prover = CpuProver::new(MipsAir::machine(KoalaBearPoseidon2::new()));
     let mut rows: BTreeMap<String, Vec<Row>> = BTreeMap::new();
@@ -1179,6 +1185,37 @@ pub fn run(args: &Args, selected: &[&MipsChip], dir: &Path) {
                 let prep = chip.generate_preprocessed_trace(&program);
                 *totals.entry(chip_name.clone()).or_default() += trace.height();
                 let _ = writeln!(summary, "trace {name} {shard} {chip_name} {}", trace.height());
+                if let Some(out) = lookup.as_mut().filter(|_| matches!(
+                    name.as_str(), "alu" | "muldiv" | "memory" | "branches" | "jumps" |
+                        "sha_extend" | "sha_compress"
+                )) {
+                    let mut count = 0usize;
+                    for (send, columns) in [(1, chip.sends()), (0, chip.receives())] {
+                        for (slot, l) in columns.iter().enumerate() {
+                            if format!("{:?}", l.kind) != "Byte" {
+                                continue;
+                            }
+                            let global = u8::from(l.scope == LookupScope::Global);
+                            assert_eq!(l.values.len(), 5);
+                            for i in 0..trace.height() {
+                                let main = trace.row_slice(i).unwrap();
+                                let pre = prep.as_ref().and_then(|p| p.row_slice(i));
+                                let pre: &[Felt] = pre.as_deref().unwrap_or(&[]);
+                                let mult = l.multiplicity.apply::<Felt, Felt>(pre, &main).as_canonical_u32();
+                                if mult == 0 {
+                                    continue;
+                                }
+                                write!(out, "item {name} {shard} {chip_name} {i} {slot} {send} {global} {mult}").unwrap();
+                                for v in l.values.iter() {
+                                    write!(out, " {}", v.apply::<Felt, Felt>(pre, &main).as_canonical_u32()).unwrap();
+                                }
+                                writeln!(out).unwrap();
+                                count += 1;
+                            }
+                        }
+                    }
+                    writeln!(out, "chip {name} {shard} {chip_name} {} {count}", trace.height()).unwrap();
+                }
                 // A chip that is extracted as an opaque relation has no row to check.
                 if infos.get(&chip_name).is_none_or(|info| info.modules.iter().all(|m| m.opaque)) {
                     continue;
@@ -1205,6 +1242,9 @@ pub fn run(args: &Args, selected: &[&MipsChip], dir: &Path) {
                 }
             }
         }
+    }
+    if let Some(mut out) = lookup {
+        out.flush().unwrap();
     }
     drop(seen);
 
