@@ -1,0 +1,461 @@
+{
+  "depth": 8,
+  "inputs": 24,
+  "programs": [
+    {
+      "entry": "postPeginRequest",
+      "ops": ["Op.peginIs (Site.argument) (PeginStatus.none)", "Op.setPegin (Site.argument) (PeginStatus.pending)"],
+      "regions": [
+        {
+          "commit": false,
+          "sample": {
+            "after": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.pending", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "before": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.pending", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "history": [["postPeginRequest", [1, 1, 1, 1]]],
+            "input": [1, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[false]],
+          "writes": []
+        },
+        {
+          "commit": true,
+          "sample": {
+            "after": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.pending", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "before": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.none", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "history": [],
+            "input": [1, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[true], []],
+          "writes": ["Op.setPegin (Site.argument) (PeginStatus.pending)"]
+        }
+      ]
+    },
+    {
+      "entry": "answerPeginRequest",
+      "ops": ["Op.peginIs (Site.argument) (PeginStatus.pending)"],
+      "regions": [
+        {
+          "commit": false,
+          "sample": {
+            "after": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.none", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "before": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.none", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "history": [],
+            "input": [1, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[false]],
+          "writes": []
+        },
+        {
+          "commit": true,
+          "sample": {
+            "after": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.pending", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "before": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.pending", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "history": [["postPeginRequest", [1, 1, 1, 1]]],
+            "input": [1, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[true]],
+          "writes": []
+        }
+      ]
+    },
+    {
+      "entry": "postPeginData",
+      "ops": [
+        "Op.peginIs (Site.argument) (PeginStatus.pending)",
+        "Op.instanceParsed",
+        "Op.verified",
+        "Op.setPegin (Site.argument) (PeginStatus.withdrawable)",
+        "Op.setPeginTxid",
+        "Op.mint",
+        "Op.mint"
+      ],
+      "regions": [
+        {
+          "commit": false,
+          "sample": {
+            "after": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.none", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "before": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.none", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "history": [],
+            "input": [1, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[false]],
+          "writes": []
+        },
+        {
+          "commit": false,
+          "sample": {
+            "after": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.pending", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "before": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.pending", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "history": [["postPeginRequest", [1, 1, 1, 1]]],
+            "input": [1, 1, 1, 2],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[true], [false]],
+          "writes": []
+        },
+        {
+          "commit": false,
+          "sample": {
+            "after": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.pending", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "before": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.pending", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "history": [["postPeginRequest", [1, 1, 1, 1]]],
+            "input": [1, 1, 1, 3],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[true], [true], [false]],
+          "writes": []
+        },
+        {
+          "commit": true,
+          "sample": {
+            "after": {"events": 2, "graph": [0, 0], "pegins": [["PeginStatus.withdrawable", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "before": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.pending", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "history": [["postPeginRequest", [1, 1, 1, 1]]],
+            "input": [1, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[true], [true], [true], [], [], [], []],
+          "writes": ["Op.setPegin (Site.argument) (PeginStatus.withdrawable)", "Op.setPeginTxid", "Op.mint", "Op.mint"]
+        }
+      ]
+    },
+    {
+      "entry": "postGraphData",
+      "ops": ["Op.graphUnposted", "Op.graphOnPegin", "Op.setGraph", "Op.setInstance"],
+      "regions": [
+        {
+          "commit": false,
+          "sample": {
+            "after": {"events": 2, "graph": [1, 1], "pegins": [["PeginStatus.withdrawable", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 1]},
+            "before": {"events": 2, "graph": [1, 1], "pegins": [["PeginStatus.withdrawable", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 1]},
+            "history": [["postPeginRequest", [1, 1, 1, 1]], ["postPeginData", [1, 1, 1, 1]], ["postGraphData", [1, 1, 1, 1]]],
+            "input": [1, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[false]],
+          "writes": []
+        },
+        {
+          "commit": false,
+          "sample": {
+            "after": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.none", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "before": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.none", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "history": [],
+            "input": [1, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[true], [false]],
+          "writes": []
+        },
+        {
+          "commit": true,
+          "sample": {
+            "after": {"events": 2, "graph": [1, 1], "pegins": [["PeginStatus.withdrawable", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 1]},
+            "before": {"events": 2, "graph": [0, 0], "pegins": [["PeginStatus.withdrawable", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "history": [["postPeginRequest", [1, 1, 1, 1]], ["postPeginData", [1, 1, 1, 1]]],
+            "input": [1, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[true], [true], [], []],
+          "writes": ["Op.setGraph", "Op.setInstance"]
+        }
+      ]
+    },
+    {
+      "entry": "initWithdraw",
+      "ops": [
+        "Op.withdrawIn [WithdrawStatus.none, WithdrawStatus.canceled]",
+        "Op.peginIs (Site.argument) (PeginStatus.withdrawable)",
+        "Op.graphBound (Owner.pegin)",
+        "Op.setPegin (Site.argument) (PeginStatus.locked)",
+        "Op.escrow",
+        "Op.setWithdrawTxid",
+        "Op.setWithdraw (WithdrawStatus.initialized)",
+        "Op.setInstance"
+      ],
+      "regions": [
+        {
+          "commit": false,
+          "sample": {
+            "after": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.none", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "before": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.none", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "history": [],
+            "input": [1, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[true], [false]],
+          "writes": []
+        },
+        {
+          "commit": false,
+          "sample": {
+            "after": {"events": 2, "graph": [0, 0], "pegins": [["PeginStatus.withdrawable", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "before": {"events": 2, "graph": [0, 0], "pegins": [["PeginStatus.withdrawable", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "history": [["postPeginRequest", [1, 1, 1, 1]], ["postPeginData", [1, 1, 1, 1]]],
+            "input": [1, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[true], [true], [false]],
+          "writes": []
+        },
+        {
+          "commit": false,
+          "sample": {
+            "after": {"events": 4, "graph": [1, 1], "pegins": [["PeginStatus.withdrawable", 1], ["PeginStatus.withdrawable", 2]], "withdraw": ["WithdrawStatus.none", 0, 1]},
+            "before": {"events": 4, "graph": [1, 1], "pegins": [["PeginStatus.withdrawable", 1], ["PeginStatus.withdrawable", 2]], "withdraw": ["WithdrawStatus.none", 0, 1]},
+            "history": [
+              ["postPeginRequest", [1, 1, 1, 1]],
+              ["postPeginRequest", [2, 1, 1, 1]],
+              ["postPeginData", [1, 1, 1, 1]],
+              ["postPeginData", [2, 1, 1, 2]],
+              ["postGraphData", [1, 1, 1, 1]]
+            ],
+            "input": [2, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[true], [true], [true, false]],
+          "writes": []
+        },
+        {
+          "commit": true,
+          "sample": {
+            "after": {"events": 3, "graph": [1, 1], "pegins": [["PeginStatus.locked", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.initialized", 1, 1]},
+            "before": {"events": 2, "graph": [1, 1], "pegins": [["PeginStatus.withdrawable", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 1]},
+            "history": [["postPeginRequest", [1, 1, 1, 1]], ["postPeginData", [1, 1, 1, 1]], ["postGraphData", [1, 1, 1, 1]]],
+            "input": [1, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[true], [true], [true, true], [], [], [], [], []],
+          "writes": ["Op.setPegin (Site.argument) (PeginStatus.locked)", "Op.escrow", "Op.setWithdrawTxid", "Op.setWithdraw (WithdrawStatus.initialized)", "Op.setInstance"]
+        },
+        {
+          "commit": false,
+          "sample": {
+            "after": {"events": 4, "graph": [1, 1], "pegins": [["PeginStatus.withdrawable", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.canceled", 1, 1]},
+            "before": {"events": 4, "graph": [1, 1], "pegins": [["PeginStatus.withdrawable", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.canceled", 1, 1]},
+            "history": [
+              ["postPeginRequest", [1, 1, 1, 1]],
+              ["postPeginData", [1, 1, 1, 1]],
+              ["postGraphData", [1, 1, 1, 1]],
+              ["initWithdraw", [1, 1, 1, 1]],
+              ["committeeCancelWithdraw", [1, 1, 1, 1]]
+            ],
+            "input": [2, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[false, true], [false]],
+          "writes": []
+        },
+        {"commit": false, "status": "infeasible", "tests": [[false, true], [true], [false]], "writes": []},
+        {
+          "commit": false,
+          "sample": {
+            "after": {
+              "events": 6,
+              "graph": [1, 1],
+              "pegins": [["PeginStatus.withdrawable", 1], ["PeginStatus.withdrawable", 2]],
+              "withdraw": ["WithdrawStatus.canceled", 1, 1]
+            },
+            "before": {
+              "events": 6,
+              "graph": [1, 1],
+              "pegins": [["PeginStatus.withdrawable", 1], ["PeginStatus.withdrawable", 2]],
+              "withdraw": ["WithdrawStatus.canceled", 1, 1]
+            },
+            "history": [
+              ["postPeginRequest", [1, 1, 1, 1]],
+              ["postPeginRequest", [2, 1, 1, 1]],
+              ["postPeginData", [1, 1, 1, 1]],
+              ["postPeginData", [2, 1, 1, 2]],
+              ["postGraphData", [1, 1, 1, 1]],
+              ["initWithdraw", [1, 1, 1, 1]],
+              ["committeeCancelWithdraw", [1, 1, 1, 1]]
+            ],
+            "input": [2, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[false, true], [true], [true, false]],
+          "writes": []
+        },
+        {
+          "commit": true,
+          "sample": {
+            "after": {"events": 5, "graph": [1, 1], "pegins": [["PeginStatus.locked", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.initialized", 1, 1]},
+            "before": {"events": 4, "graph": [1, 1], "pegins": [["PeginStatus.withdrawable", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.canceled", 1, 1]},
+            "history": [
+              ["postPeginRequest", [1, 1, 1, 1]],
+              ["postPeginData", [1, 1, 1, 1]],
+              ["postGraphData", [1, 1, 1, 1]],
+              ["initWithdraw", [1, 1, 1, 1]],
+              ["committeeCancelWithdraw", [1, 1, 1, 1]]
+            ],
+            "input": [1, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[false, true], [true], [true, true], [], [], [], [], []],
+          "writes": ["Op.setPegin (Site.argument) (PeginStatus.locked)", "Op.escrow", "Op.setWithdrawTxid", "Op.setWithdraw (WithdrawStatus.initialized)", "Op.setInstance"]
+        },
+        {
+          "commit": false,
+          "sample": {
+            "after": {"events": 3, "graph": [1, 1], "pegins": [["PeginStatus.locked", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.initialized", 1, 1]},
+            "before": {"events": 3, "graph": [1, 1], "pegins": [["PeginStatus.locked", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.initialized", 1, 1]},
+            "history": [["postPeginRequest", [1, 1, 1, 1]], ["postPeginData", [1, 1, 1, 1]], ["postGraphData", [1, 1, 1, 1]], ["initWithdraw", [1, 1, 1, 1]]],
+            "input": [1, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[false, false]],
+          "writes": []
+        }
+      ]
+    },
+    {
+      "entry": "committeeCancelWithdraw",
+      "ops": [
+        "Op.withdrawIn [WithdrawStatus.initialized]",
+        "Op.setWithdraw (WithdrawStatus.canceled)",
+        "Op.refund",
+        "Op.setPegin (Site.stored) (PeginStatus.withdrawable)"
+      ],
+      "regions": [
+        {
+          "commit": true,
+          "sample": {
+            "after": {"events": 4, "graph": [1, 1], "pegins": [["PeginStatus.withdrawable", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.canceled", 1, 1]},
+            "before": {"events": 3, "graph": [1, 1], "pegins": [["PeginStatus.locked", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.initialized", 1, 1]},
+            "history": [["postPeginRequest", [1, 1, 1, 1]], ["postPeginData", [1, 1, 1, 1]], ["postGraphData", [1, 1, 1, 1]], ["initWithdraw", [1, 1, 1, 1]]],
+            "input": [1, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[true], [], [], []],
+          "writes": ["Op.setWithdraw (WithdrawStatus.canceled)", "Op.refund", "Op.setPegin (Site.stored) (PeginStatus.withdrawable)"]
+        },
+        {
+          "commit": false,
+          "sample": {
+            "after": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.none", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "before": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.none", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "history": [],
+            "input": [1, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[false]],
+          "writes": []
+        }
+      ]
+    },
+    {
+      "entry": "proceedWithdraw",
+      "ops": [
+        "Op.withdrawIn [WithdrawStatus.initialized]",
+        "Op.graphBound (Owner.withdrawal)",
+        "Op.txidIs (Field.kickoffTxid)",
+        "Op.verified",
+        "Op.setWithdraw (WithdrawStatus.processing)",
+        "Op.burn"
+      ],
+      "regions": [
+        {"commit": false, "status": "infeasible", "tests": [[true], [false]], "writes": []},
+        {"commit": false, "status": "infeasible", "tests": [[true], [true, false]], "writes": []},
+        {
+          "commit": false,
+          "sample": {
+            "after": {"events": 3, "graph": [1, 1], "pegins": [["PeginStatus.locked", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.initialized", 1, 1]},
+            "before": {"events": 3, "graph": [1, 1], "pegins": [["PeginStatus.locked", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.initialized", 1, 1]},
+            "history": [["postPeginRequest", [1, 1, 1, 1]], ["postPeginData", [1, 1, 1, 1]], ["postGraphData", [1, 1, 1, 1]], ["initWithdraw", [1, 1, 1, 1]]],
+            "input": [1, 1, 1, 2],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[true], [true, true], [false]],
+          "writes": []
+        },
+        {
+          "commit": false,
+          "sample": {
+            "after": {"events": 3, "graph": [1, 3], "pegins": [["PeginStatus.locked", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.initialized", 1, 1]},
+            "before": {"events": 3, "graph": [1, 3], "pegins": [["PeginStatus.locked", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.initialized", 1, 1]},
+            "history": [["postPeginRequest", [1, 1, 1, 1]], ["postPeginData", [1, 1, 1, 1]], ["postGraphData", [1, 1, 3, 1]], ["initWithdraw", [1, 1, 1, 1]]],
+            "input": [1, 1, 1, 3],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[true], [true, true], [true], [false]],
+          "writes": []
+        },
+        {
+          "commit": true,
+          "sample": {
+            "after": {"events": 4, "graph": [1, 1], "pegins": [["PeginStatus.locked", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.processing", 1, 1]},
+            "before": {"events": 3, "graph": [1, 1], "pegins": [["PeginStatus.locked", 1], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.initialized", 1, 1]},
+            "history": [["postPeginRequest", [1, 1, 1, 1]], ["postPeginData", [1, 1, 1, 1]], ["postGraphData", [1, 1, 1, 1]], ["initWithdraw", [1, 1, 1, 1]]],
+            "input": [1, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[true], [true, true], [true], [true], [], []],
+          "writes": ["Op.setWithdraw (WithdrawStatus.processing)", "Op.burn"]
+        },
+        {
+          "commit": false,
+          "sample": {
+            "after": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.none", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "before": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.none", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "history": [],
+            "input": [1, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [[false]],
+          "writes": []
+        }
+      ]
+    },
+    {
+      "entry": "unlockOperatorStake",
+      "ops": [],
+      "regions": [
+        {
+          "commit": true,
+          "sample": {
+            "after": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.none", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "before": {"events": 0, "graph": [0, 0], "pegins": [["PeginStatus.none", 0], ["PeginStatus.none", 0]], "withdraw": ["WithdrawStatus.none", 0, 0]},
+            "history": [],
+            "input": [1, 1, 1, 1],
+            "validated": true
+          },
+          "status": "witness",
+          "tests": [],
+          "writes": []
+        }
+      ]
+    }
+  ],
+  "states": 51
+}
