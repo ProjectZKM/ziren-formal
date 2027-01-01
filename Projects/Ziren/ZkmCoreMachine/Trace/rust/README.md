@@ -121,18 +121,43 @@ factor and number of checks. Only real batches permit expansion. Requests
 are bounded to powers of two up to 512, 65,536 rows and 1,024 repetitions.
 Each check rereads the saved inputs, recomputes and verifies every result.
 The process owns its stream and reusable device allocations until EOF.
+Separate CPU and CUDA host result buffers retain capacity up to their largest
+requests. CPU rows are cleared before use. CUDA copies back the current
+result prefix in full. Each result borrow ends before the next request.
+All modes still validate every input and compare every output word.
 Any discrepancy or invalid request stops the session.
 
 Version 2 adds the measured device setup cost in ns to the profile header
 `zf-row-cost-v2 WORKERS SETUP_NS`. A cold automatic worker defers setup
 until the measured saving times the number of remaining confirmed repeats
 exceeds that cost. Warm workers use the original 5% margin. Version 1
-retains the warm-only policy. A version 2 profile is required for
-startup-aware routing. Calibrate again when the operating environment changes.
+retains the warm-only policy. Versions 2 and 3 account for device startup. Calibrate again when the operating environment changes.
+
+Use three or five fresh calibration processes to opt into a version 3
+profile. Single calibration remains the version 2 default. Each paired
+process needs at least four timed rounds. The paired estimate is the median
+of per-round CPU minus CUDA times when a strict majority of pairs favor
+CUDA, and zero otherwise. The pooled estimate is its median across processes.
+A version 3 row stores CPU cost and effective GPU cost (CPU cost less
+estimated saving, clamped to one nanosecond). The device is eligible for
+any positive saving and still has to amortize setup on cold requests.
+Regenerate profiles when changing binaries or operating conditions.
+
+```sh
+python3 resident.py "$STAGE" "$OUT/sha" --workers 1 --rounds 20 --factor 256 --compare --calibrations 3
+python3 resident.py "$STAGE" "$OUT/machine" --machine --workers 1 --rounds 20 --factor 256 --compare --calibrations 3
+```
+
+With `--compare`, a second warm Auto worker uses a version 2 profile fit
+to the final training process alone. The benchmark records both selections
+against identical explicit timings in `resident.json` under `baseline` and
+`series`. Input hashes must agree across workers. Calibration times appear
+in `calibration-ms.json` for pooled runs. The profiles contain no reference
+answers.
 
 The paired experiment rotates CPU, GPU and dual checks on training
 rows. The dual check exercises a second device context during calibration.
-Only explicit CPU and GPU medians enter the profile. The four modes rotate
+Only explicit CPU and GPU timings enter the profile. The four modes rotate
 for each held-out request on the same allocated GPU. Each round visits all
 batch sizes to spread transient costs across the samples. The harness sends `warm` to the auto worker after measuring cold
 decisions. This explicitly prices any outstanding setup before the warm
@@ -172,3 +197,27 @@ Jump and MemoryBump). Use `--require-full` on both Python reference
 commands to check each complete Lean vector for ShaCompress.top, Jump
 and MemoryBump. See [Lookup](../Lookup/README.md) for the grouped bus
 audit. Run `python3 tests/test_rotating.py` to check pairing and exclusions.
+
+## Paired measurements
+
+On an EPYC 9355 with one worker pinned to CPU 123, CUDA 12.8, RTX 5090
+and Rust 1.100.0-nightly, the two commands above were run three times
+on the seed 20261231 capture. The first request for each shape warmed the
+process. The remaining 20 requests per shape rotated the modes. Times in
+ms sum the per-batch medians of the resident checks including read, decode,
+dispatch, transfers and verification. IPC and calibration are separate.
+
+| Input | Batches | CPU | CUDA | Both | v2 | v3 | Wrong route v2 / v3 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Held out | 12 | 0.827 | 2.345 | 2.793 | 0.855 | 0.905 | 0 / 0 |
+| Held out, repeated | 96 | 212.248 | 84.047 | 313.495 | 74.284 | 77.027 | 7 / 8 |
+| All rows | 12 | 1.634 | 3.172 | 4.163 | 1.687 | 1.705 | 0 / 0 |
+| All rows, repeated | 96 | 437.214 | 155.657 | 627.549 | 153.857 | 146.616 | 4 / 5 |
+
+Only the first two rows exclude training tags. Repeated batches use the
+same records at factors 2 through 256. Both policies selected CPU on the
+original sizes. Held-out ShaExtend had no wrong routes. The measured winner
+for MemoryBump at 24,320 rows differed from both policies in three runs.
+Pooling costs extra and did not consistently improve routing. It remains
+opt-in. Keep independent measurements when changing hardware or workload.
+No block proving or Lean elaboration is timed in these figures.
