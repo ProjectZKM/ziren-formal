@@ -154,6 +154,17 @@ def _metadata(prop, sources, name):
     return [(item["name"], item["registered"], item["description"]) for item in prop["claim_details"]]
 
 
+# The query generator compiles these fragments in separate Lean modules.
+# Other files remain shared unless their consumers have been established.
+FRAGMENTS = {
+    "tools/transitions/kernel/Meaning.lean.in": {"Goat", "Metis"},
+    "Projects/Hyperliquid/Semantics/Meaning.lean.in": {"Funding"},
+    "Projects/Hyperliquid/Rules/Meaning.lean": {"Margin", "Liquidation"},
+    **{f"Projects/Hyperliquid/Rules/{profile}{suffix}.lean.in": {profile}
+       for profile in ("Margin", "Liquidation") for suffix in ("", "Samples")},
+}
+
+
 def _local(root, result, record):
     snapshots = []
     for revision in (result["base"], result["commit"]):
@@ -181,7 +192,10 @@ def _local(root, result, record):
                         matches[key] = "claim or source metadata"
             if name in SHARED:
                 matches.update(dict.fromkeys(catalog, "shared verification dependency"))
-            if name.startswith(PIPELINE) and not _doc(name):
+            if name in FRAGMENTS:
+                matches.update({k: "query proof fragment" for k,p in catalog.items()
+                                if p["profile"] in FRAGMENTS[name]})
+            elif name.startswith(PIPELINE) and not _doc(name):
                 matches.update({k: "query pipeline" for k, p in catalog.items() if p["profile"]})
             for key, reason in matches.items():
                 record(catalog[key], f"{reason}: {name}")
