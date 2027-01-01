@@ -48,6 +48,8 @@ operand with three zero limbs, and both immediate flags as zero. The immediate f
 `op_b` and `op_a` and sends `imm_b = 0` and `imm_c = 1` with the four limbs of the immediate.
 The shift frame sends one limb of the shift amount. The opcode is the constant of the selector.
 The Program chip receives its fourteen preprocessed columns with one multiplicity column.
+The driver stops on an interaction of any other kind or scope, so the lists in
+[Extraction.lean](Extraction.lean) are all Program, State and Memory interactions of a row.
 
 ## Theorems
 
