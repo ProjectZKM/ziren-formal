@@ -128,9 +128,10 @@ Approval of a new command requires reviewing all of its source reads,
 including indirect scripts and dynamic imports.
 
 Recompute the inventory from local Git objects with
-`python3 -m tools.reports.model_inputs 60e8d5e a205968 65eb98b`.
-These revisions have identical driver and module fingerprints. The three
-Makefiles differ outside the seven commands. The signatures bind paths,
+`python3 -m tools.reports.model_inputs 60e8d5e a205968 65eb98b 714b66a`.
+All four revisions have the same module fingerprints. The Makefiles differ
+outside the seven commands. The last build also registers new Lean libraries
+for Ziren. Each reviewed Makefile is paired with its driver fingerprint. The signatures bind paths,
 file modes and Git object identities. They do not establish completeness
 of the manually reviewed test entry points. The closure follows ordinary
 Lean imports in these sources. The external toolchain, packages, checkout
