@@ -1,9 +1,11 @@
 """Check the execution adapters with freshly regenerated machine relations."""
 import os
+import shutil
 from pathlib import Path
 import runpy
 import sys
 from tempfile import TemporaryDirectory
+from contextlib import ExitStack
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -30,24 +32,44 @@ def history():
 
 def main():
     history()
-    for component in PROOFS:
-        path = HERE.parent / component / "check.py"
-        # Each staged component owns a different module named interactions.
-        sys.modules.pop("interactions", None)
-        runner = runpy.run_path(str(path))
-        with TemporaryDirectory(dir=ROOT / ".work") as directory:
-            stage = Path(directory)
+    with ExitStack() as stack:
+        stages, runners = {}, {}
+        for component in PROOFS:
+            path = HERE.parent / component / "check.py"
+            # Each staged component owns a different module named interactions.
+            sys.modules.pop("interactions", None)
+            runner = runners[component] = runpy.run_path(str(path))
+            stage = stages[component] = Path(stack.enter_context(TemporaryDirectory(dir=ROOT / ".work")))
             runner["check"](stage, *([] if component == "Memory" else [False]))
             adapter(component, stage)
-            if component == "Step":
-                successors(stage, runner["ROWS"])
+        step = stages["Step"]
+        combine(step, stages["Receivers"], runners["Receivers"]["syscall"])
+        successors(step, runners["Step"]["ROWS"])
+
+
+def combine(step, receivers, syscall):
+    """Rebuild the required receiver imports in the Step environment."""
+    target = Path("Projects/Ziren/ZkmCoreMachine/Syscall/Shard")
+    missing = []
+    for module in syscall.closure(receivers, [target]):
+        src, dest = (d / f"{module}.lean" for d in (receivers, step))
+        if dest.exists():
+            if src.read_bytes() != dest.read_bytes():
+                raise ValueError(f"Conflicting staged sources for {module}")
+        else:
+            dest.parent.mkdir(exist_ok=True, parents=True)
+            shutil.copyfile(src, dest)
+        if not dest.with_suffix(".olean").exists():
+            missing.append(module)
+    env = dict(os.environ, LEAN_PATH=os.pathsep.join((str(step), os.environ["LEAN_PATH"])))
+    syscall.alu.compile(step, env, missing)
 
 
 def successors(stage, rows):
-    from wrappers import render
+    from dispatch import assemble, NAMES
     path = stage / "Successors.lean"
-    path.write_text(render(rows))
-    names = {"successor", "unique_step", *(op + "_exists" for op in rows)}
+    path.write_text(assemble(rows))
+    names = {*NAMES, "successor", "unique_step", *(op + "_exists" for op in rows)}
     expected = {"ZirenDet.Step." + name for name in names}
     env = dict(os.environ, LEAN_PATH=os.pathsep.join((str(stage), os.environ["LEAN_PATH"])))
     audit(stage, env, path, expected)
