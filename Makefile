@@ -290,9 +290,14 @@ check-metis-principal:
 check-metis-principal-native: check-metis-principal
 	lake env python3 Composition/Metis/Principal/native.py
 
+.PHONY: check-bridge-query-kernel
+check-bridge-query-kernel: check-transition-semantics
+	lake env python3 tools/transitions/kernel/test_verify.py
+	lake env python3 tools/transitions/kernel/verify.py
+
 .PHONY: check-transition-binding check-transition-semantics
 check: check-transition-binding
-ifneq ($(filter-out check-transition-binding check-transition-semantics,$(MAKECMDGOALS)),)
+ifneq ($(filter-out check-transition-binding check-transition-semantics check-bridge-query-kernel,$(MAKECMDGOALS)),)
 check-transition-binding check-transition-semantics: build
 endif
 check-transition-binding:
