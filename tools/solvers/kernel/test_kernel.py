@@ -39,6 +39,17 @@ class Reconstruction(unittest.TestCase):
             with self.subTest(extra=extra), self.assertRaises(ValueError):
                 statement(dict(q, body=q["body"] + extra))
 
+    def test_closed_formula(self):
+        q = {"id": "Q-replay_1", "variables": [], "body":
+             "(set-logic QF_LIA)(assert (xor (and (= 1 1)) (or (= 2 2))))"}
+        prop = statement(q)
+        self.assertNotIn("∀", prop)
+        self.assertIn("def Q_replay_1 : Prop", prop)
+        self.assertIn("↔", prop)
+        for term in ["(xor 1 2)", "(and 1)", "(or)", "(xor (= 1 1))"]:
+            with self.assertRaises(ValueError):
+                statement(dict(q, body=f"(set-logic QF_LIA)(assert {term})"))
+
     def test_bad_binding(self):
         rows = fixture()
         self.assertEqual(len(check_evidence(rows)[1]), 34)

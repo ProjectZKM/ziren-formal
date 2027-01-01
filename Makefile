@@ -576,6 +576,13 @@ check-solvers:
 	$(SOLVER_PYTHON) tools/solvers/test_runner.py
 	$(SOLVER_PYTHON) tools/solvers/run.py
 
+.PHONY: check-smt-codec
+check: check-smt-codec
+check-smt-codec:
+	lake build +Lib.SmtEval
+	lake env python3 tools/solvers/kernel/codec.py
+	python3 tools/solvers/kernel/test_kernel.py
+
 .PHONY: check-query-kernel check-query-witnesses
 check: check-query-kernel
 check-query-kernel:

@@ -41,3 +41,30 @@ mutations. Lean instantiates every assertion with the reported values
 and checks each concrete witness by kernel reduction. The five original
 UNSAT propositions are independently reproved. This does not establish
 production reachability, source equivalence or a historical oracle price.
+
+## Generated query grammar
+
+`make check-smt-codec` checks the character reader, canonical printer and
+[command representation](../../../Lib/SmtCodec.lean). The grammar covers
+unquoted ASCII atoms, whitespace and nested lists. The accepted commands
+are `set-logic QF_LIA` followed by integer declarations, definitions and
+assertions. There is no support for comments, string literals, quoted
+symbols, interactive commands or multiple solver contexts.
+
+For every command list with valid atoms, `read_serialize` proves exact
+round-trip equality. For accepted input with that invariant, `syntax_preserved`
+shows that canonical printing preserves the full parsed tree, including
+all assumptions and their order. `model_iff` and `preserve_unsat` lift the
+result to the [executable interpretation](../../../Lib/SmtEval.lean).
+The driver checks the invariant for each concrete input.
+
+The evaluator assumes well-sorted, collision-free inputs from the restricted
+emitters. It supports integer and Boolean operations, positive divisors,
+integer parameters and single-binding `let`. A query without assertions,
+a missing assignment or evaluator failure cannot establish a witness.
+The depth limit is 256. The driver compares the canonical syntax with
+the independent Python reader and evaluates actual assignments. The
+universal preservation theorem concerns the Lean command language. It
+does not verify arbitrary SMT-LIB, the Python reader, translation into Lean
+propositions, or third-party parsers. A separate proof of each proposition
+is required for UNSAT.
