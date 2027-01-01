@@ -6,9 +6,9 @@ has no CPU table. Each instruction is one row of the chip of its opcode, and tha
 that fetches the instruction, accesses its registers and passes the program counters on. This
 target joins the frame with the result theorems of [AddSub](../AddSub/README.md),
 [Alu](../Alu/README.md) and [Integer](../Integer/README.md). For the register and immediate
-forms of the ALU it proves that a satisfying row agrees with one step of the
-[pinned executable ISA](../ZirenDet/lean4/ZirenDet/Spec/Isa.lean) on the program counters, the
-destination register and every other register, with the memory unchanged.
+forms of the ALU and for the conditional branches it proves that a satisfying row agrees with
+one step of the [pinned executable ISA](../ZirenDet/lean4/ZirenDet/Spec/Isa.lean) on the program
+counters, the destination register and every other register, with the memory unchanged.
 
 ## Reproduction
 
@@ -26,10 +26,10 @@ example. It prints the Program, State and Memory interactions that `Chip::sends`
 `Chip::receives` record for each row relation after the specialization of the extractor, and
 the interaction of the Program chip. [interactions.py](interactions.py) renders them in
 [Extraction.lean](Extraction.lean). The check regenerates and compares that file, compiles the
-proofs and audits all 58 public theorems. Use `--write` when reviewing an update.
+proofs and audits all 78 public theorems. Use `--write` when reviewing an update.
 
-The second target is part of `make check-all`. [negative.py](negative.py) changes fifteen
-generated interactions the way a changed frame would and twelve definitions or claims. It
+The second target is part of `make check-all`. [negative.py](negative.py) changes nineteen
+generated interactions the way a changed frame would and fifteen definitions or claims. It
 requires a proof to fail after each change.
 
 ## What a row sends and receives
@@ -46,7 +46,10 @@ requires a proof to fail after each change.
 The register frame accesses `op_b`, `op_c` and `op_a`. It sends one limb of each register
 operand with three zero limbs, and both immediate flags as zero. The immediate frame accesses
 `op_b` and `op_a` and sends `imm_b = 0` and `imm_c = 1` with the four limbs of the immediate.
-The shift frame sends one limb of the shift amount. The opcode is the constant of the selector.
+The shift frame sends one limb of the shift amount. The branch frame accesses `op_b` and `op_a`,
+returns both unchanged, sends `imm_b = 0` and `imm_c = 1` with the four limbs of the offset, and
+takes its program counters from its own columns: it receives `pc` and the delay slot `next_pc`
+and sends `next_pc` and the address after it. The opcode is the constant of the selector.
 The Program chip receives its fourteen preprocessed columns with one multiplicity column.
 The driver stops on an interaction of any other kind or scope, so the lists in
 [Extraction.lean](Extraction.lean) are all Program, State and Memory interactions of a row.
@@ -60,6 +63,7 @@ The driver stops on an interaction of any other kind or scope, so the lists in
 | `register_form`, `immediate_form` ([Register](Register.lean), [Immediate](Immediate.lean)) | An instruction with an ALU opcode and the immediate flag of the frame names the registers of the frame, and `Isa.exec` writes `Isa.alu` of the operands to the first. |
 | `register_row`, `immediate_row` | A row with the interactions of the frame and the result of its chip performs the step. |
 | `*_step` ([Rows](Rows.lean)) | The statement below for each row relation. |
+| `branch_form`, `branch_row`, `*_step` ([Branch](Branch.lean)) | A branch names two registers and an offset, and a Branch row with the transition of its chip performs the step. |
 
 Each `*_step` theorem takes a satisfying row `w` and the premises of the next section and
 concludes `RegisterStep` or `ImmediateStep`:
@@ -82,6 +86,16 @@ concludes `RegisterStep` or `ImmediateStep`:
 | BitwiseImm | ANDI, ORI, XORI | `and_imm_step`, `or_imm_step`, `xor_imm_step` |
 | LtImm | SLTI, SLTIU | `slt_imm_step`, `sltu_imm_step` |
 | ShiftLeftImm, ShiftRightImm | SLL, SRL, SRA, ROTR | `sll_imm_step`, `srl_imm_step`, `sra_imm_step`, `ror_imm_step` |
+| Branch | BEQ, BNE, BLTZ, BGEZ, BLEZ, BGTZ | `beq_step`, `bne_step`, `bltz_step`, `bgez_step`, `blez_step`, `bgtz_step` |
+
+The branch theorems conclude `BranchStep`: the State tuple that the row sends carries `pc` and
+`nextPc` of `s'`, the word at `s.pc` decodes to a branch with the opcode of the row, the row
+reads the two registers of the branch and returns them unchanged, `s'.nextPc` is
+`s.pc + 4 + offset` when `branchCond` holds for the two register values and `s.nextPc + 4`
+otherwise, and every register, the memory and the trap flag are unchanged. They take the extra
+premise `s.nextPc = s.pc + 4`. The ISA model adds the offset to `pc + 4`, while the chip adds it
+to the delay slot that it receives. The two agree when the branch is not itself in a delay slot.
+BAL is lowered to the jump opcode `JumpDirect` and is not covered here.
 
 The executor lowers LUI, the moves from and to LO and HI and the no-operation words to ADD with
 an immediate. The ISA model has no instruction that lowers to SUB with an immediate, so the
@@ -112,8 +126,12 @@ Every premise is a hypothesis of the theorem or a field of
   the shard boundary.
 - **Registers.** Every Memory tuple that the row consumes carries the value that its register
   has in `s`, as four canonical bytes. This is the conclusion of the memory argument for the
-  accesses of the row, with register zero holding zero. The theorems do not derive it. The
+  accesses of the row, with register zero holding zero. It has the form of the conclusion of
+  a last-write theorem of offline memory checking: the value that an access consumes is the
+  value that the last write to its address left, and that write left the register of `s`.
+  The theorems do not derive it. The
   row theorems of the chips use the byte bounds that Picus attaches to register reads.
+- **Delay slot.** The branch theorems assume `s.nextPc = s.pc + 4`.
 - **ISA step.** `Isa.step p s = some s'`. The theorems say nothing when the ISA model does not
   decode the word at `s.pc`.
 - Picus is trusted to specialize the AIR to one selector and to translate the constraints. The
