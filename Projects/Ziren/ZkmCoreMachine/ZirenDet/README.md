@@ -89,6 +89,7 @@ in a fresh Lean process reports nothing outside `propext`, `Classical.choice` an
 | `check-vm-legacy` | 129 and 123 | `replay` in [Reuse/check.py](../Legacy/Reuse/check.py) appends `#print axioms` for every theorem and step of both revisions. One archived selector proof must be rejected for `sorryAx`. |
 | `check-vm-selectors` | 23 | [transfer.py](../Legacy/Batch/transfer.py) audits each proof in its own `lean -j1` run. Six archived proofs must be rejected for `sorryAx`. |
 | `check-vm-determinism` | 102 | [current.py](../Legacy/Batch/current.py) and [replay.py](../Legacy/Batch/replay.py) audit each theorem separately and reject logs with `sorry`, `goal admitted` or `PICUS_OPEN`. [library.py](../Legacy/Batch/library.py) audits every theorem of the library itself. |
+| `check-vm-isa` | 3045 examples | [Isa/check.py](../Isa/check.py) names each generated example and prints its axioms. It is a test of the ISA model, not a claim. Every proof must be the line `decide +kernel`, and eight altered examples must be reported false. |
 
 A count is accepted only if the audited name set equals the expected set, so a theorem that
 is missing from the audit fails the check as well.

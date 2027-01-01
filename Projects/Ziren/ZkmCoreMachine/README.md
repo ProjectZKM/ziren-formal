@@ -14,6 +14,8 @@ The default `make check` requires `make check-vm`. Each target below also runs i
 
 `check-vm-zirendet` checks the [vendored ZirenDet sources](ZirenDet/README.md) against their manifest and the pinned Ziren tree. It proves no theorem.
 
+`check-vm-isa` is the [ISA conformance test](Isa/README.md). The kernel evaluates the vendored MIPS model on the 770 programs and 2275 instruction words of the pinned Ziren vector suite and rejects eight altered entries. It also decodes the words again with the pinned executor and compares with the committed dump. It is a test and has no declarations.
+
 `make check-all` also runs `check-vm-rows`, a [row test](Trace/README.md) that compares the extracted Lean constraints with the Rust `eval` of every chip on real and perturbed rows. It is a test and has no declarations.
 
 The [legacy check](Legacy/README.md) also compares source inventories and audits three chips at two revisions. We report those results separately to avoid double counting.

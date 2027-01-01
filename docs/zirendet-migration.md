@@ -29,7 +29,7 @@ has the Git tree ID of upstream `crates/fv/lean4`, `bea0d80adeb7501c5061363c8679
 | Upstream path | Files | Used here by |
 |---|---:|---|
 | `ZirenDet.lean`, `ZirenDet/Basic.lean` | 2 | Reference only. The extractor writes both into its output directory. |
-| `ZirenDet/Spec/{Field,Isa}.lean` | 2 | `Field` in every Picus-based check. `Isa` in AddSub and Alu. |
+| `ZirenDet/Spec/{Field,Isa}.lean` | 2 | `Field` in every Picus-based check. `Isa` in AddSub, Alu and the ISA conformance test. |
 | `ZirenDet/Tactic/{Lib,Safe,Replay}.lean` | 3 | `Lib` in AddSub, Alu, Memory and the legacy checks. `Safe` in AddSub and legacy reuse. `Replay` in the legacy checks. |
 | `ZirenDet/Proof/*.lean` | 14 | `CanonicalWord` in legacy reuse and the selector audit. `OneHot` in the selector audit. The determinism replay compiles the import closure of `GadgetProofs`. |
 | `ZirenDet/Bridge/AddSub.lean` | 1 | AddSub negative control. Both of its proofs are `sorry`. |
@@ -129,10 +129,14 @@ deleted path, so they must change in the same commit.
 
 `gen_lean.py` and `gen_decode.py` are the only programs outside `crates/fv` that write into
 the directory. Their two outputs, `IsaVectors.lean` and `IsaDecode.lean`, are ignored by
-`crates/fv/lean4/.gitignore` and are not committed. The vendored README still describes
-them. This repository does not build them yet, so the ISA conformance claim of
-`CLAIMS.md` (770 programs and 2275 instruction words) has no check here. Whoever deletes
-the directory should decide where those two generated files are built.
+`crates/fv/lean4/.gitignore` and are not committed. This repository builds them in
+`make check-vm-isa`, the [ISA conformance test](../Projects/Ziren/ZkmCoreMachine/Isa/README.md)
+for the 770 programs and 2275 instruction words that `CLAIMS.md` names. The test extracts
+only the vector directory of the pinned archive. At the pinned revision the scripts write
+below `crates/fv/lean4/ZirenDet` of their own checkout, so the test creates that directory
+in its temporary copy. It also passes the output path as an argument and accepts the file at
+either place, so it keeps working when the scripts take the path from the command line.
+Their digests are pinned and must be reviewed when the pin moves.
 
 ### Things the deletion removes that have no replacement in Ziren
 

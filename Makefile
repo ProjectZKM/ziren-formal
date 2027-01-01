@@ -33,12 +33,20 @@ check-settlement-native: build
 	lake env python3 Composition/BitVM/check.py --native
 
 .PHONY: check-vm check-vm-addsub check-vm-alu check-vm-cpu check-vm-memory check-vm-lookup check-vm-zirendet check-vm-integer
-check-vm: check-vm-addsub check-vm-alu check-vm-integer check-vm-cpu check-vm-memory check-vm-lookup check-vm-legacy check-vm-zirendet check-vm-forms
+check-vm: check-vm-addsub check-vm-alu check-vm-integer check-vm-cpu check-vm-memory check-vm-lookup check-vm-legacy check-vm-zirendet check-vm-forms check-vm-isa
 
 # The vendored ZirenDet sources still equal their manifest and the pinned Ziren tree.
 check-vm-zirendet:
 	python3 Projects/Ziren/ZkmCoreMachine/ZirenDet/test_check.py
 	python3 Projects/Ziren/ZkmCoreMachine/ZirenDet/check.py
+
+# A test: the pinned ISA vectors and decoder dump, evaluated by the kernel on the vendored model.
+# The native step decodes the vector words again with the pinned executor.
+.PHONY: check-vm-isa
+check-vm-isa: build
+	python3 Projects/Ziren/ZkmCoreMachine/Isa/test_check.py
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Isa/check.py
+	python3 Projects/Ziren/ZkmCoreMachine/Isa/native.py
 
 .PHONY: check-vm-forms check-vm-forms-all
 check-all: check-vm-forms-all
