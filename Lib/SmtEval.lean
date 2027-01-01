@@ -14,6 +14,11 @@ open Value
 abbrev Env := String → List Value → Option Value
 abbrev Valuation := String → Int
 
+def numeral (cs : List Char) : Option Nat :=
+  if cs.isEmpty then none else
+  cs.foldlM (fun n c => if '0' ≤ c && c ≤ '9' then some (10 * n + (c.toNat - 48))
+    else none) 0
+
 def builtin : Env
   | "true", [] => some (flag true)
   | "false", [] => some (flag false)
@@ -26,9 +31,12 @@ def builtin : Env
       | _, _ => none) (flag b)
   | "xor", [flag x, flag y] => some (flag (x != y))
   | "=>", [flag x, flag y] => some (flag (!x || y))
-  | "ite", [flag b, x, y] => some (if b then x else y)
-  | "=", [x, y] => some (flag (decide (x = y)))
-  | "distinct", [x, y] => some (flag (decide (x ≠ y)))
+  | "ite", [flag b, num x, num y] => some (num (if b then x else y))
+  | "ite", [flag b, flag x, flag y] => some (flag (if b then x else y))
+  | "=", [num x, num y] => some (flag (decide (x = y)))
+  | "=", [flag x, flag y] => some (flag (x == y))
+  | "distinct", [num x, num y] => some (flag (decide (x ≠ y)))
+  | "distinct", [flag x, flag y] => some (flag (x != y))
   | "<", [num x, num y] => some (flag (decide (x < y)))
   | ">", [num x, num y] => some (flag (decide (x > y)))
   | "<=", [num x, num y] => some (flag (decide (x ≤ y)))
@@ -43,7 +51,7 @@ def builtin : Env
   | "*", [num x, num y] => some (num (x*y))
   | "div", [num x, num y] => if y > 0 then some (num (x/y)) else none
   | "mod", [num x, num y] => if y > 0 then some (num (x%y)) else none
-  | n, [] => n.toNat?.map (fun k => num k)
+  | n, [] => (numeral n.toList).map (fun k => num k)
   | _, _ => none
 
 def assign (env : Env) (x : List Char) (v : Value) : Env :=

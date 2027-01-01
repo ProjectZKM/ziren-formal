@@ -1,0 +1,42 @@
+namespace Meaning.Funding
+open Hyperliquid
+
+theorem original (i : Valuation) (p : Int) (price : Nat) (rate : Int) :
+    let g := p * price * rate
+    let delta := Funding.payment .towardZero p price rate
+    q_actual i g = delta ∧ q_reference i g = delta := by
+  dsimp only
+  simp only [q_actual, q_reference, Bool.and_eq_true, decide_eq_true_eq]
+  exact (Semantics.agree_payment p price rate).2
+
+def business (i : Valuation) : Bool :=
+  decide (q_actual i (i "gross") = Funding.payment .towardZero (i "gross") 1 1)
+
+theorem correspondence (i : Valuation) : disagreement i = !business i := by
+  have ref := (original i (i "gross") 1 1).2
+  simp at ref
+  simp [disagreement, business, ref]
+
+theorem business_true (i : Valuation) : business i = true := by
+  have h := (original i (i "gross") 1 1).1
+  simpa [business] using h
+
+theorem safe (i : Valuation) : disagreement i = false := by
+  rw [correspondence, business_true]
+  rfl
+end Meaning.Funding
+
+namespace Meaning.FundingSamples
+open Hyperliquid
+
+def business (i : Valuation) : Bool :=
+  Semantics.samples.all fun (g, value) =>
+    decide (q_actual i g = value ∧ q_reference i g = value ∧
+            value = Funding.payment .towardZero g 1 1)
+
+theorem correspondence (i : Valuation) : disagreement i = !business i := by rfl
+theorem business_true (i : Valuation) : business i = true := by rfl
+theorem safe (i : Valuation) : disagreement i = false := by
+  rw [correspondence, business_true]
+  rfl
+end Meaning.FundingSamples
