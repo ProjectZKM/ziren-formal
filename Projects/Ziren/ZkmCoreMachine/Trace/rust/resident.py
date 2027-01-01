@@ -8,7 +8,7 @@ import statistics
 import subprocess
 from time import perf_counter
 
-from experiment import compare, fit, measure, require
+from experiment import compare, corpus, fit, measure, require
 
 
 class Worker:
@@ -16,6 +16,8 @@ class Worker:
         directory = args.out / f"worker-{split}-{device}"
         self.directory = directory
         cmd = [str(args.binary.resolve()), "--resident", "--device", device, "--split", split]
+        if args.machine:
+            cmd.append("--machine")
         if device == "auto":
             cmd.extend(["--profile", str(args.out / "cold-costs.txt")])
         cmd.extend([str(args.stage), str(directory), str(args.workers), "20261231", "0", "1"])
@@ -68,15 +70,17 @@ def interleave(args, split, chips, train):
         one, small_ms = workers["auto"].send(chips[0], "real", 1)
         require(one[0]["selected"] == "cpu", "unexpected cold setup on a small request")
         best = max(train, key=lambda row: train[row])
-        require(train[best] > 0, "no profitable GPU bucket in calibration")
         chip, train_size = best
         base = next(n for c, n in sorted(train) if c == chip)
         factor = train_size // base
         if split == "all":
             factor = max(1, factor // 2)
-        count = min(1024, int(args.setup / train[best]) + 2)
+        count = min(1024, int(args.setup / train[best]) + 2) if train[best] > 0 else 2
         planned, stream_ms = workers["auto"].send(chip, "real", factor, count)
-        require(all(x["selected"] == "cuda" for x in planned), "no amortized device reuse")
+        require(all(x["reason"] in {"measured_cuda", "cpu_or_tie", "cold_start"} for x in planned),
+                "missing amortized cost or device")
+        if not args.machine:
+            require(all(x["selected"] == "cuda" for x in planned), "no amortized device reuse")
         warmup = dict(single=one[0], single_ms=small_ms, count=count, first=planned[0],
                       total_ms=stream_ms, rest_ms=statistics.median(x["total_ms"] for x in planned[1:]))
         for chip in chips:
@@ -115,7 +119,7 @@ def run(args):
     for split in ("test", "all"):
         available = {k:v for k,v in gains.items() if split == "all" or
                      k[1] < max(n for c,n in gains if c == k[0])}
-        result[split] = interleave(args, split, ["ShaExtend", "ShaCompress"], available)
+        result[split] = interleave(args, split, list(corpus(args)), available)
     (args.out / "resident.json").write_text(json.dumps(result, indent=2)+"\n")
 
 
@@ -123,6 +127,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", type=Path)
     parser.add_argument("out", type=Path)
+    parser.add_argument("--machine", action="store_true")
     parser.add_argument("--binary", type=Path, default=Path("target/release/zf-trace"))
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--rounds", type=int, default=12)

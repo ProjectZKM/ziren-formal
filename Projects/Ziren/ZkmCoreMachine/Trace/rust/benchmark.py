@@ -56,8 +56,8 @@ def interpreter(directory, chip, group, factor, evaluate):
                 group=group, factor=factor)
 
 
-def series(stage, directory, rounds, limit):
-    for chip in ref.SHAPES:
+def series(stage, directory, rounds, limit, machine):
+    for chip in (("Jump", "MemoryBump") if machine else ("ShaExtend", "ShaCompress")):
         start = perf_counter()
         table = compare.byte_table(stage / "rows/byte_table")
         yield dict(backend="compare.py", chip=chip, init_ms=millis(start))
@@ -98,12 +98,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--machine", action="store_true")
     parser.add_argument("--rounds", type=int, choices=range(1, 101), default=7, metavar="1..100")
     parser.add_argument("--factor", type=int, choices=(1, 2, 4, 8, 16), default=4)
     args = parser.parse_args()
     records = [json.loads(line) for line in (args.output / "backend.jsonl").read_text().splitlines()]
     with (args.output / "python.jsonl").open("x") as f:
-        for record in series(args.stage, args.output / "rows", args.rounds, args.factor):
+        for record in series(args.stage, args.output / "rows", args.rounds, args.factor, args.machine):
             print(json.dumps(record), file=f, flush=True)
             records.append(record)
     with (args.output / "summary.json").open("x") as f:

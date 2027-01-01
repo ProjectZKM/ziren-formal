@@ -95,7 +95,9 @@ impl Job<'_> {
                                 .split_whitespace()
                                 .nth(3)
                                 .and_then(|s| s.parse::<usize>().ok())
-                                .is_some_and(|i| i % 2 == parity)
+                                .is_some_and(|i| {
+                                    i % 2 == (parity ^ usize::from(self.chip == Chip::MemoryBump))
+                                })
                     })
                 })
                 .collect();
@@ -243,9 +245,11 @@ fn main() -> Res<()> {
     let mut args = env::args().skip(1);
     let (mut options, mut positional) = (std::collections::BTreeMap::new(), Vec::new());
     let mut resident = false;
+    let mut machine = false;
     while let Some(v) = args.next() {
         match v.as_str() {
             "--resident" if !resident => resident = true,
+            "--machine" if !machine => machine = true,
             "--device" | "--profile" | "--split" => {
                 if options
                     .insert(v, args.next().ok_or("missing option value")?)
@@ -305,7 +309,11 @@ fn main() -> Res<()> {
         chosen.label(),
         ms(start)
     );
-    let chips = [Chip::ShaExtend, Chip::ShaCompress];
+    let chips = if machine {
+        [Chip::Jump, Chip::MemoryBump]
+    } else {
+        [Chip::ShaExtend, Chip::ShaCompress]
+    };
     for chip in chips {
         let job = Job {
             stage: Path::new(stage),

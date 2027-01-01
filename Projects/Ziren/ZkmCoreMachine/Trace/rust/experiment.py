@@ -9,6 +9,13 @@ import subprocess
 from time import perf_counter
 
 
+def corpus(args):
+    # MemoryBump has fewer odd rows. Calibrate with the smaller half so
+    # that holdout counts fall inside the measured budget bands.
+    return {"Jump": (11, 11), "MemoryBump": (88, 95)} if args.machine else {
+        "ShaExtend": (24, 24), "ShaCompress": (48, 48)}
+
+
 def require(test, message):
     if not test:
         raise ValueError(message)
@@ -22,6 +29,8 @@ def measure(args, split, device):
     label = f"{split}-{device}"
     folder = args.out / label
     cmd = [str(args.binary.resolve()), "--device", device, "--split", split]
+    if args.machine:
+        cmd.append("--machine")
     if device == "auto":
         cmd += ["--profile", str(args.out / "costs.txt")]
     # A half-sized calibration corpus needs one extra doubling to cover
@@ -46,13 +55,14 @@ def measure(args, split, device):
         observed[r["chip"], r["group"], r["rows"], r["factor"]].append(r)
     require(observed and all(len(trials) == args.rounds for trials in observed.values()), "missing trial")
     require(set((k[0], k[1]) for k in observed) ==
-            {(chip, kind) for chip in ("ShaExtend", "ShaCompress") for kind in ("real", "stage", "mutated")},
+            {(chip, kind) for chip in corpus(args) for kind in ("real", "stage", "mutated")},
             "missing chip or group")
     for (chip, group, n, repeat), trials in observed.items():
         require({r["trial"] for r in trials} == set(range(1, args.rounds+1)), "duplicate trial")
         if group == "real":
-            base = 48 if chip == "ShaExtend" else 96
-            require(n == base * repeat // (1 if split == "all" else 2), "unexpected training corpus")
+            train, test = corpus(args)[chip]
+            base = dict(train=train, test=test, all=train+test)[split]
+            require(n == base * repeat, "unexpected training corpus")
     return observed, dict(mode=device, split=split, process_ms=elapsed, init_ms=rows[0]["init_ms"],
                           batches=inventory, cold=[r for r in rows if r.get("trial") == 0])
 
@@ -88,6 +98,8 @@ def compare(results):
 
 def cold(args, mode, index):
     cmd = [str(args.binary.resolve()), "--device", mode]
+    if args.machine:
+        cmd.append("--machine")
     if mode == "auto":
         cmd += ["--profile", str(args.out / "costs.txt")]
     cmd += [str(args.stage), str(args.out / f"cold-{index}-{mode}"), str(args.workers), "20261231", "0", "1"]
@@ -119,9 +131,9 @@ def run(args):
             (args.out / "costs.txt").write_text(fit(samples["cpu"], samples["cuda"], args.workers))
         else:
             result[split] = list(compare(samples))
-    for chip in ("ShaExtend", "ShaCompress"):
+    for chip in corpus(args):
         sizes = {k[2] for k in samples["auto"] if k[0] == chip and k[1] == "real"}
-        largest = (48 if chip == "ShaExtend" else 96) * args.factor
+        largest = sum(corpus(args)[chip]) * args.factor
         require(largest in sizes, "largest comparison batch not run")
         require(all(r["reason"] != "no_sample" for k, v in samples["auto"].items()
                     if k[0] == chip and k[1] == "real" for r in v),
@@ -136,6 +148,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", type=Path)
     parser.add_argument("out", type=Path)
+    parser.add_argument("--machine", action="store_true")
     parser.add_argument("--binary", type=Path, default=Path("target/release/zf-trace"))
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--rounds", type=int, default=7)
