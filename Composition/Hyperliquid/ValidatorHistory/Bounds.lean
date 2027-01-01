@@ -1,3 +1,5 @@
+import Projects.Hyperliquid.Funding.Model
+
 /-! Conservative bounds for a stake-weighted median with unobserved validators.
 Prices are micro-USDT per BTC. Stake is an integer in a shared unit. -/
 namespace Hyperliquid.ValidatorHistory
@@ -84,5 +86,38 @@ theorem possible {known : Quotes} {stake : Nat} (h : 2 * total known ≤ stake) 
   have := mass_total (fun y => decide (x < y)) known
   simp [mass]
   omega
+
+/-- Price and membership may change. Only lower bounds on the two
+supporting masses and an upper bound on actual total weight are needed.
+Each unit of lost support uses two units of the strict-majority margin. -/
+theorem stable_bounds {observed actual : Quotes} {stake growth loss lo hi x : Nat}
+    (hc : certificate observed (stake + growth + 2 * loss) lo hi)
+    (cap : total actual ≤ stake + growth)
+    (lower : mass (lo ≤ ·) observed ≤ mass (lo ≤ ·) actual + loss)
+    (upper : mass (· ≤ hi) observed ≤ mass (· ≤ hi) actual + loss)
+    (hm : WeightedMedian actual x) : lo ≤ x ∧ x ≤ hi := by
+  have enough : certificate actual (total actual) lo hi := by
+    simp only [certificate, Bool.and_eq_true, decide_eq_true_eq] at hc ⊢
+    omega
+  exact median_bounds (missing := []) enough (by simp) (by simpa using hm)
+
+open Hyperliquid.Funding
+
+/-- Funding credits are monotone in the price for a short at a nonnegative rate. -/
+theorem credit_mono {s r : Int} {p q : Nat} (hs : s ≤ 0) (hr : 0 ≤ r) (hp : p ≤ q) :
+    payment .towardZero s p r ≤ payment .towardZero s q r := by
+  have ge (x : Nat) : 0 ≤ numerator s x r :=
+    Int.mul_nonneg (Int.mul_nonneg (by omega) (by omega)) hr
+  have mono : numerator s p r ≤ numerator s q r :=
+    Int.mul_le_mul_of_nonneg_right (Int.mul_le_mul_of_nonneg_left (by omega) (by omega)) hr
+  simp only [payment, rounded, Int.not_lt.mpr (ge p), Int.not_lt.mpr (ge q), false_and, ite_false]
+  have : denominator = 100000000000000000000000 := by decide
+  rw [this]
+  omega
+
+theorem constant_credit {s r c : Int} {lo hi : Nat} (hs : s ≤ 0) (hr : 0 ≤ r)
+    (left : payment .towardZero s lo r = c) (right : payment .towardZero s hi r = c)
+    (x : Nat) (hx : lo ≤ x ∧ x ≤ hi) : payment .towardZero s x r = c := by
+  exact Int.le_antisymm (right ▸ credit_mono hs hr hx.2) (left ▸ credit_mono hs hr hx.1)
 
 end Hyperliquid.ValidatorHistory

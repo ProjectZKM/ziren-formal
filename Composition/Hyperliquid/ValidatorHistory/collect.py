@@ -68,7 +68,7 @@ def serialize(sample):
             '\n  ],\n  "windows": [\n    [\n      ' + windows + ']\n  ]\n}\n')
 
 
-def collect(directory):
+def collect(directory, span=3000):
     directory.mkdir(parents=True, exist_ok=True)
     roster = directory / 'roster.json'
     if not roster.exists():
@@ -81,9 +81,9 @@ def collect(directory):
     blocks = {}
     start = 0
     anchor = targets()
-    for offset in range(50):
+    for offset in range(160):
         for height, ms, _ in anchor:
-            if height in blocks and blocks[height][0][1] < ms - 3000:
+            if height in blocks and blocks[height][0][1] < ms - span:
                 continue
             h = height - offset
             path = directory / f'{h}.json'
@@ -94,10 +94,10 @@ def collect(directory):
                 path.write_text(json.dumps(block))
             blocks.setdefault(height, []).insert(0, json.loads(path.read_text()))
         print(offset, [len(window) for window in blocks.values()], flush=True)
-        if all(blocks[h][0][1] < ms - 3000 for h, ms, _ in anchor):
+        if all(blocks[h][0][1] < ms - span for h, ms, _ in anchor):
             break
     else:
-        raise ValueError('insufficient coverage within 50 blocks')
+        raise ValueError('insufficient coverage within 160 blocks')
     sample['windows'] = list(blocks.values())
     (directory / 'sample.json').write_text(serialize(sample))
 
@@ -105,4 +105,6 @@ def collect(directory):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path, help='local checkpoint and output directory')
-    collect(parser.parse_args().directory)
+    parser.add_argument('--lookback-ms', type=int, choices=(3000, 8000), default=3000)
+    opts = parser.parse_args()
+    collect(opts.directory, opts.lookback_ms)

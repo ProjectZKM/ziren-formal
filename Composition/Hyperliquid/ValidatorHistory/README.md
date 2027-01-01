@@ -79,10 +79,45 @@ is an information limit of the median inequalities. Historical observations
 could constrain the omitted stake. No claim is made about the exchange's
 actual tie convention or a deployed binary.
 
+## Longer quote lifetimes and account credits
+
+[The extra 431 blocks](prefixes.json) extend the same six windows to eight
+seconds, preserving the original three-second suffix byte for byte in the
+archive. Recomputing with a five-second cutoff gives 167 submissions and
+eight seconds gives 285. In both scenarios, 22 of the 27 later validators
+represent 52.356% of the comparison stake. Both produce the same intervals.
+
+| UTC | Before target (USDT) | Including target (USDT) | Account credit (micro-USDC) |
+|---|---:|---:|---:|
+| 01 | 49256–49272.9 | 49256–49274.3 | 277 |
+| 02 | 49181.3–49182.4 | 49181.3–49182.4 | 187 |
+| 03 | 49333.3–49336.7 | 49333.3–49336.7 | 277 |
+| 04 | 49224.6 | 49224.6 | 276 |
+| 05 | 49142.4–49144 | 49142.4–49144 | 276 |
+| 06 | 49163.1 | 49163.1 | 276 |
+
+For each endpoint let S be the comparison weight supporting the inequality
+and W the total comparison weight. The smaller of the two values of
+`2*S - W - 1` gives the integer budget. By `stable_bounds`, the interval
+survives if total weight grows by at most G and each supporting mass loses
+at most L, with `G + 2*L` within budget. At 01 the budgets are approximately
+2.137% and 3.475% of W. At the later five hours both are about 4.711%.
+The historical weights and effective quote lifetimes remain unknown.
+
+The credit check starts flat and applies six signed fills in block order
+using the same independent funding history as the account replay. It derives
+a short position of 45 lots at each target. For a short and nonnegative rate,
+`constant_credit` proves that truncation toward zero gives the same payment
+throughout an interval whenever the endpoint payments agree. All 24
+conditional intervals give the recorded credits, rates and sizes for the
+six events. A ledger change leaves the predictions unchanged. The narrow
+three-second case remains inconclusive. Equal payments cannot identify a
+unique oracle price.
+
 ## Reproduction
 
 Run from the repository root. The normal check uses the pinned fixture
-offline, checks the three theorem axiom lists and verifies both scenarios
+offline, checks the six theorem axiom lists and verifies both orderings at three lookbacks
 per target with Lean kernel reduction. It also exercises ties, missing
 stake, repeated reports by one validator, failed transactions,
 malformed prices, missing blocks and altered references.
@@ -101,7 +136,7 @@ the full historical projection and recalculates the sensitivity analysis
 under the new roster. It leaves the pinned data unchanged.
 
 ```sh
-python3 Composition/Hyperliquid/ValidatorHistory/collect.py .work/validator-history-refresh
+python3 Composition/Hyperliquid/ValidatorHistory/collect.py .work/validator-history-refresh --lookback-ms 8000
 lake env python3 Composition/Hyperliquid/ValidatorHistory/check.py --sample .work/validator-history-refresh/sample.json
 ```
 
