@@ -283,6 +283,12 @@ def check(stage, args):
     if not args.chip and not report.failures:
         controls(stage, env, table)
     report.finish(time.time() - started, partial=bool(args.chip or args.module))
+    if "ShaCompress" in chips and not args.module:
+        # Keep the existing projection and audit the complete row independently.
+        check_full = [sys.executable, HERE / "full.py", "--stage", stage]
+        if (args.cap, args.mutations, args.seed) != (192, 256, 20261231):
+            check_full.append("--any-corpus")
+        subprocess.run(check_full, check=True)
 
 
 if __name__ == "__main__":
