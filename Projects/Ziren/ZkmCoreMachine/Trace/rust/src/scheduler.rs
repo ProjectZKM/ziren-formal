@@ -42,7 +42,7 @@ struct Cost {
 }
 
 #[derive(Default)]
-pub struct Profile(Vec<Cost>, u64);
+pub struct Profile(Vec<Cost>, u64, bool);
 impl Profile {
     pub fn parse(text: &str, workers: usize) -> Res<Self> {
         let mut lines = text.lines();
@@ -53,7 +53,7 @@ impl Profile {
             .collect::<Vec<_>>();
         let setup = match head.as_slice() {
             ["zf-row-cost-v1", n] if n.parse::<usize>()? == workers => 0,
-            ["zf-row-cost-v2", n, cold]
+            ["zf-row-cost-v2" | "zf-row-cost-v3", n, cold]
                 if n.parse::<usize>()? == workers && cold.parse::<u64>()? > 0 =>
             {
                 cold.parse()?
@@ -92,15 +92,16 @@ impl Profile {
         if costs.is_empty() {
             return Err("empty cost profile".into());
         }
-        Ok(Self(costs, setup))
+        Ok(Self(costs, setup, head[0] == "zf-row-cost-v3"))
     }
     #[cfg(test)]
     fn prefer(&self, chip: Chip, rows: usize) -> (bool, &'static str) {
         self.route(chip, rows, true, 1)
     }
     fn route(&self, chip: Chip, rows: usize, warm: bool, repeats: u32) -> (bool, &'static str) {
-        // Avoid extrapolation beyond measured sizes. Within a bucket, require
-        // a 5% margin over the CPU, including both transfers and comparison.
+        // V3 uses paired savings after rejecting unstable wins at calibration.
+        // Keep the 5% margin for old profiles of independent medians.
+        let ceiling = if self.2 { 100 } else { 95 };
         let near = self
             .0
             .iter()
@@ -108,7 +109,7 @@ impl Profile {
             .max_by_key(|c| c.rows);
         match near {
             None => (false, "no_sample"),
-            Some(c) if (c.gpu_ns as u128) * 100 < (c.cpu_ns as u128) * 95 => {
+            Some(c) if (c.gpu_ns as u128) * 100 < (c.cpu_ns as u128) * ceiling => {
                 let gain = c.cpu_ns - c.gpu_ns;
                 if !warm && u128::from(gain) * u128::from(repeats) <= u128::from(self.1) {
                     (false, "cold_start")
@@ -282,6 +283,22 @@ fn compare(chip: Chip, input: &[u32], cpu: &[u32], gpu: &[u32], dir: &Path) -> R
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn paired_savings_respect_setup_and_the_measured_band() {
+        let old = Profile::parse("zf-row-cost-v2 1 10\nShaExtend 768 100 97", 1).unwrap();
+        let new = Profile::parse(
+            "zf-row-cost-v3 1 10\nShaExtend 768 100 97\nMemoryBump 22528 100 100",
+            1,
+        )
+        .unwrap();
+        assert!(!old.prefer(Chip::ShaExtend, 768).0);
+        assert!(new.prefer(Chip::ShaExtend, 768).0);
+        assert!(!new.prefer(Chip::ShaExtend, 1536).0);
+        assert!(!new.prefer(Chip::MemoryBump, 23424).0);
+        assert!(!new.route(Chip::ShaExtend, 768, false, 3).0);
+        assert!(new.route(Chip::ShaExtend, 768, false, 4).0);
+    }
+
     #[test]
     fn costs_are_bounded_and_chip_specific() {
         let costs = Profile::parse(

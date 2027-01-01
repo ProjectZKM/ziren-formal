@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from rotating import profile, rotate
+from rotating import paired_profile, profile, rotate
 from resident import queue
 
 
@@ -32,6 +32,20 @@ class Rotation(unittest.TestCase):
         data["cuda"][key][0]["split"] = "test"
         with self.assertRaisesRegex(ValueError, "training"):
             profile(data, 1, 5)
+
+    def test_paired_cost(self):
+        k = ("ShaExtend", "real", 768, 32)
+        def sample(cpu, gpu):
+            return {m: {k: [dict(chip=k[0], group=k[1], rows=k[2], selected=m,
+                                 split="train", total_ms=n) for n in values]}
+                    for m, values in (("cpu", cpu), ("cuda", gpu))}
+        mixed = sample([100, 100, 100, 1000], [97, 97, 97, 99])
+        self.assertIn("100000000 97000000", paired_profile(mixed, 1, 5))
+        noisy = sample([100, 100, 100, 500], [101, 101, 97, 97])
+        self.assertIn("100000000 100000000", paired_profile(noisy, 1, 5))
+        self.assertTrue(paired_profile(sample([10], [5]), 1, 5).startswith("zf-row-cost-v2"))
+        with self.assertRaises(ValueError):
+            paired_profile(sample([10]*4, [10]*3), 1, 5)
 
     def test_cold_queue(self):
         # A capped queue may still be too small to pay for setup.

@@ -57,7 +57,7 @@ def rotate(clients, requests, rounds):
             offset = (index + trial + 1) % len(modes)
             for m in modes[offset:] + modes[:offset]:
                 [r], ipc = clients[m].send(chip, group, factor)
-                require(r["selected"] in (("cpu", "cuda") if m == "auto" else (m,)),
+                require(r["selected"] in (("cpu", "cuda") if m in ("auto", "baseline") else (m,)),
                         "unexpected device")
                 if trial:
                     key = (chip, group, r["rows"], factor)
@@ -87,4 +87,22 @@ def profile(samples, workers, init_ms):
                                   ("train", chip, group, n, mode) for r in batch), "bad training record")
             costs.append(max(1, round(median(r["total_ms"] for r in batch) * 1e6)))
         lines.append(f"{chip} {n} {costs[0]} {costs[1]}")
+    return "\n".join(lines) + "\n"
+
+
+def paired_profile(samples, workers, init_ms):
+    """Express a paired median gain relative to CPU, retaining setup separately."""
+    legacy = profile(samples, workers, init_ms)
+    header, *costs = legacy.splitlines()
+    lines = [header.replace("v2", "v3")]
+    for key, line in zip(sorted(samples["cpu"]), costs, strict=True):
+        chip, rows, elapsed, _ = line.split()
+        gains = [round((a["total_ms"] - b["total_ms"]) * 1e6)
+                 for a, b in zip(samples["cpu"][key], samples["cuda"][key], strict=True)]
+        # Isolated large CPU stalls must not select CUDA. Require a strict
+        # majority and at least four pairs to relax the original 5% guard.
+        if len(gains) < 4:
+            return legacy
+        saving = round(median(gains)) if sum(g > 0 for g in gains) * 2 > len(gains) else 0
+        lines.append(f"{chip} {rows} {elapsed} {max(1, int(elapsed)-saving)}")
     return "\n".join(lines) + "\n"
