@@ -218,6 +218,11 @@ import Claims
 #print axioms Formal.gkr_point_sound
 #print axioms Formal.shard_sound
 #print axioms Formal.shard_quintic_sound
+#print axioms Formal.jagged_layout
+#print axioms Formal.jagged_verifier_checked
+#print axioms Formal.jagged_layout_wide
+#print axioms Formal.jagged_verifier_wide
+#print axioms Formal.jagged_layout_example
 #print axioms Formal.machine_row
 #print axioms Formal.machine_memory
 #print axioms Formal.machine_exact
