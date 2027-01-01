@@ -179,3 +179,14 @@ td code{white-space:nowrap}
 .card code,.card small,.panel a.link{overflow-wrap:anywhere}
 .card small{display:block;margin-bottom:12px}
 @media(max-width:720px){#bar strong,#bar>.ico{display:none}#bar{gap:4px}#project{padding:7px;min-width:0}}
+.project-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:22px 0}
+.project-card{display:flex;flex-direction:column;margin:0;padding:22px;transition:border-color .15s}
+.project-card:hover{border-color:#49b498}
+.project-card .ico{color:var(--green)}
+.project-card h2{font-size:18px}
+.project-card p{margin:8px 0 24px;font-size:13.5px;flex:1}
+.card-foot{margin-top:18px;border-top:1px solid var(--line);padding-top:14px;color:var(--muted);font-size:12px}
+.title p,.panel h2,.project-card h2{overflow-wrap:anywhere}
+#project{max-width:48%}
+@media(max-width:1150px){.project-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.project-grid{grid-template-columns:1fr;gap:12px}.project-card{padding:16px}#project{max-width:57%}}
