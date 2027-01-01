@@ -13,7 +13,7 @@ class Dashboard(unittest.TestCase):
         self.regions = build.replay.load(build.REGIONS)
 
     def test_inventory(self):
-        data = build.snapshot("1" * 40)
+        data = build.snapshot("1" * 40)["projects"]["goat"]
         self.assertEqual(len(list(build.sections(data["regions"]))), 29)
         self.assertEqual(len(data["properties"]), 12)
         self.assertEqual(len(data["models"]), 3)
@@ -23,6 +23,25 @@ class Dashboard(unittest.TestCase):
         for row in data["properties"]:
             line = (build.ROOT / row["path"]).read_text().splitlines()[row["line"] - 1]
             self.assertTrue(line.startswith("theorem " + row["name"] + " "))
+
+    def test_project_isolation(self):
+        projects = build.snapshot("a"*40)["projects"]
+        self.assertEqual(list(projects), ["goat", "metis", "ziren", "fleet"])
+        for key, size in (("metis", 2), ("ziren", 98), ("fleet", 7)):
+            report = projects[key]
+            self.assertIsNone(report["runs"])
+            self.assertFalse(set(report) & {"regions", "coverage", "history", "scenarios", "comparison"})
+            self.assertEqual(len(report["properties"]), size)
+            self.assertNotIn("Composition/BitVM", json.dumps(report))
+            for row in report["properties"]:
+                source = (build.ROOT / row["path"]).read_text().splitlines()
+                self.assertIn(row["name"], source[row["line"] - 1])
+                self.assertNotIn("sorryAx", row["axioms"])
+
+    def test_duplicate_assignment(self):
+        with patch.dict(build.PORTFOLIO, {"extra": build.PORTFOLIO["fleet"]}):
+            with self.assertRaisesRegex(ValueError, "Duplicate assignment"):
+                build.snapshot("b"*40)
 
     def test_guard_inventory(self):
         rows = build.coverage(self.regions)

@@ -172,3 +172,10 @@ td code{white-space:nowrap}
   .card .row{flex-wrap:wrap}
   .card code{font-size:11px;max-width:100%}
 }
+#project{font-weight:600;background:#f5f9f9;min-width:174px;cursor:pointer}
+#bar strong{display:flex;align-items:center;gap:8px}
+#bar .pill{white-space:nowrap}
+.metric .value code{font-size:22px;letter-spacing:0}
+.card code,.card small,.panel a.link{overflow-wrap:anywhere}
+.card small{display:block;margin-bottom:12px}
+@media(max-width:720px){#bar strong,#bar>.ico{display:none}#bar{gap:4px}#project{padding:7px;min-width:0}}

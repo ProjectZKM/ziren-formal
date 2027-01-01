@@ -6,6 +6,41 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 
+def projects(page, reports, output=None):
+    selector = page.locator("#project")
+    assert selector.locator("option").all_text_contents() == [r["label"] for r in reports.values()]
+    for key in ("metis", "ziren", "fleet"):
+        project = reports[key]
+        selector.select_option(key)
+        expect(page.locator("h1")).to_have_text(project["label"])
+        expect(page.locator("dialog")).to_be_empty()
+        assert not page.locator("#graph, [data-open]").count()
+        expect(page.locator("#main")).not_to_contain_text("Gateway")
+        expect(page.locator("#main")).to_contain_text(project["pin"][:7])
+        with page.expect_download() as download:
+            page.locator("#export").click()
+        assert json.loads(download.value.path().read_text()) == project
+        if output:
+            page.screenshot(path=output / f"{key}.png")
+        page.locator("main tbody a").first.click()
+        group = project["properties"][0]["group"]
+        expect(page.locator("article")).to_have_count(sum(r["group"] == group for r in project["properties"]))
+        page.get_by_text("All modules", exact=True).click()
+        expect(page.locator("article")).to_have_count(len(project["properties"]))
+        page.locator(f'nav a[href="#{key}/runs"]').click()
+        expect(page.locator("main")).to_contain_text("Unknown")
+        page.reload()
+        expect(selector).to_have_value(key)
+        expect(page.locator("main")).to_contain_text("Unknown")
+        page.locator(f'nav a[href="#{key}/sources"]').click()
+        expect(page.locator("main")).to_contain_text(project["pin"])
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), page.url
+        page.go_back()
+        expect(page.locator("main")).to_contain_text("Unknown")
+    selector.select_option("goat")
+    expect(page.locator("h1")).to_have_text("Verification overview")
+
+
 def exercise(browser, path, output):
     page = browser.new_page(viewport={"width": 1440, "height": 1000}, offline=True)
     errors = []
@@ -13,7 +48,8 @@ def exercise(browser, path, output):
     page.on("request", lambda req: errors.append(req.url) if req.url.startswith("http") else None)
     page.set_default_timeout(4000)
     page.goto(path.resolve().as_uri())
-    data = json.loads(page.locator("#report").text_content())
+    reports = json.loads(page.locator("#report").text_content())["projects"]
+    data = reports["goat"]
     expect(page.locator("h1")).to_have_text("Verification overview")
     expect(page.locator(".metric")).to_have_count(4)
     expect(page.locator("main tbody tr")).to_have_count(len(data["regions"]["programs"]))
@@ -89,6 +125,7 @@ def exercise(browser, path, output):
     page.locator('nav a[href="#sources"]').click()
     expect(page.locator("main h1")).to_have_text("Source and evidence")
     expect(page.locator("main pre")).to_contain_text(data["hashes"]["coverage"])
+    projects(page, reports, output)
     page.set_viewport_size({"width": 390, "height": 844})
     for link in page.locator("nav a").all():
         link.click()
@@ -98,6 +135,7 @@ def exercise(browser, path, output):
     expect(page.locator("h1")).to_have_text("Verification overview")
     if output:
         page.screenshot(path=output / "mobile.png", full_page=True)
+    projects(page, reports)
     assert not errors, errors
     page.close()
     print(f"PASS {path.name} desktop, mobile, links, filters, witnesses, export and offline navigation")

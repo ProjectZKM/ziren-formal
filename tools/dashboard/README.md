@@ -1,6 +1,8 @@
 # Offline verification dashboard
 
-Run `make dashboard` in the repository root and open `.work/dashboard.html`. The snapshot embeds its CSS, scripts and report inputs. No web server or wallet is required. External source links point to the build revision. Rebuild to refresh. Export snapshot downloads the normalized evidence as JSON.
+Run `make dashboard` in the repository root and open `.work/dashboard.html`. The snapshot embeds its CSS, scripts and report inputs. No web server or wallet is required. External source links point to the build revision. Rebuild to refresh. Export snapshot downloads the selected project as JSON.
+
+Switch projects in the header. GOAT BitVM Bridge includes the execution reports below. Metis Bridge, Ziren zkVM and ZKM Fleet show selected claims with their recorded axioms, proof locations, source pins and reproduction commands. The builder checks these declarations against the claim registry and audit file. An inventory is independent of a fresh test run. A project with no execution reports displays Unknown.
 
 ## Evidence
 

@@ -1,6 +1,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const data = JSON.parse($("report").textContent);
+const {projects} = JSON.parse($("report").textContent);
+const data = projects.goat;
 const {coverage, properties, history: replay, scenarios, comparison: diff} = data;
 const programs = data.regions.programs;
 const rows = programs.flatMap(p => p.regions.map((r, index) => ({
@@ -86,7 +87,7 @@ function graph(){
   const paths=edges.map(({a,b})=>{
     if(a===b){
       const [x,y]=placement(a);
-      return line(`M${x-19} ${y-19}c-22-49 60-49 38-2`,a===0?"Unlock":"Answer",x,y-53);
+      return line(`M${x-19} ${y-19}c-19-35 57-35 38-2`,a===0?"Unlock":"Answer",x,y-53);
     }
     if(compact.matches){
       switch(a+"-"+b){
@@ -331,29 +332,91 @@ function inspect(key){
   detail.scrollTop=0;
   detail.querySelector(".close").focus({preventScroll:true});
 }
+function projectOverview(p, key){
+  const modules=[...new Set(p.properties.map(r=>r.group))];
+  const path=key+"/";
+  return title(esc(p.label),esc(p.scope),`<button class="action" id="export">${icon("download")} Export snapshot</button>`)+
+    `<div class="metrics">
+    ${metric(path+"properties","shield","good","Claims",p.properties.length,"","Selected from the registry")}
+    ${metric(path+"properties","layers","blue","Modules",modules.length,"","Lean claim files")}
+    ${metric(path+"sources","commit","purple","Source pin",`<code>${p.pin.slice(0,7)}</code>`,"",esc(p.repository))}
+    ${metric(path+"runs","replay","warn","Run reports","Unknown","","No execution report linked")}
+    </div>
+    <section class="panel">${head("Proof inventory","Registered statements grouped by module.",go(path+"properties","All claims"))}
+    ${table(["Module","Claims","Source"],modules.map(m=>{
+      const claims=p.properties.filter(r=>r.group===m);
+      return `<tr><td>${go(path+"properties/"+m,esc(m))}</td><td>${claims.length}</td><td>${ref(claims[0].path,claims[0].path)}</td></tr>`;
+    }).join(""))}
+    ${note("The inventory describes selected declarations at this revision. It does not report a new proof run.")}</section>
+    <section class="panel">${head("Verification boundary",esc(p.limits),ref("TRUST.md","Assumptions"))}
+    <div class="pad"><h3>Reproduce locally</h3><pre>${esc(p.command)}</pre></div></section>`;
+}
+function registryPage(p,key,group){
+  const claims=p.properties.filter(r=>!group||r.group===group);
+  return title("Registered properties",esc(p.label)+" · "+claims.length+" statements",
+    group?go(key+"/properties","All modules"):"")+
+    (claims.length?`<div class="cards">${claims.map(r=>`<article class="panel card pad">
+      <div class="row wrap">${badge(r.group,"blue")}<code>${esc(r.name)}</code></div>
+      <p>${esc(r.description)}</p>
+      <small>Recorded axioms · ${esc(r.axioms)}</small>
+      <div class="row wrap gap">${ref(r.path+"#L"+r.line,"Statement")}
+      ${ref("tests/Audit.lean#L"+r.audit_line,"Audit")}
+      ${ref("STATUS.md#L"+r.status_line,"Registry")}</div></article>`).join("")}</div>`:
+    empty("No statements in this selection","The requested module is not included in this project."));
+}
+function registrySources(p){
+  return title("Source and evidence",esc(p.label)+" · repository records bundled with this snapshot.")+
+    `<section class="panel pad"><h2>${esc(p.repository)}</h2>
+    <p><a class="link" href="https://github.com/${p.repository}/tree/${p.pin}" target="_blank" rel="noopener">${p.pin} ${icon("out")}</a></p>
+    ${ref("sources.json","Source manifest")}</section>
+    <section class="panel">${head("Snapshot inputs","SHA-256 over the source files used for this inventory.")}
+      ${table(["File","Digest"],Object.entries(p.hashes).map(([file,hash])=>`<tr><td>${ref(file,file)}</td><td><code>${hash}</code></td></tr>`).join(""))}</section>`;
+}
+const registryPages={
+  overview:["Overview","grid",projectOverview],
+  properties:["Properties","shield",registryPage],
+  runs:["Run reports","replay",p=>title("Run reports",esc(p.label))+
+    empty("Unknown · no reports connected","No coverage, region, scenario, semantic comparison or transaction replay report is bundled for this project.")],
+  sources:["Sources","file",registrySources]
+};
 function draw(){
-  const [route,filter]=location.hash.slice(1).split("/");
-  const page=Object.hasOwn(pages,route)?route:"overview";
+  // Preserve unprefixed GOAT bookmarks. A route scoped to another project
+  // can only resolve to a view of that project, including missing reports.
+  const parts=location.hash.slice(1).split("/");
+  const key=Object.hasOwn(projects,parts[0])?parts.shift():"goat";
+  const [route,filter]=parts, p=projects[key], goat=key==="goat";
+  const views=goat?pages:registryPages, prefix=goat?"":key+"/";
+  const page=Object.hasOwn(views,route)?route:"overview";
   $("detail").close();
-  $("nav").innerHTML=Object.entries(pages).map(([id,[name,symbol]])=>`${id==="overview"?"<small>Workspace</small>":id==="coverage"?"<small>Evidence</small>":""}
-     <a href="#${id}" ${id===page?'aria-current="page"':""}>${icon(symbol)}${name}</a>`).join("");
+  $("detail").replaceChildren();
+  $("nav").innerHTML=Object.entries(views).map(([id,[name,symbol]])=>`${id==="overview"?"<small>Workspace</small>":id==="coverage"?"<small>Evidence</small>":""}
+     <a href="#${prefix+id}" ${id===page?'aria-current="page"':""}>${icon(symbol)}${name}</a>`).join("");
   $("version").innerHTML=`<span class="eyebrow">Repository</span>
-    <a class="link" href="${repo}/commit/${data.revision}" target="_blank" rel="noopener">${icon("commit")} <code>${data.revision.slice(0,9)}</code> ${icon("out")}</a>`;
-  $("bar").innerHTML=`${icon("layers")} BitVM L2 ${icon("arrow")} <strong>${pages[page][0]}</strong><div class="flex"></div>
-    <a class="pill" href="#sources"><i class="dot" style="color:#748392"></i> Offline snapshot</a>`;
-  $("main").innerHTML=(scenarios?.control?`<div class="panel warn pad">Control run · ${esc(scenarios.control)}. These scenario results use modified inputs.</div>`:"")+pages[page][2](filter);
+    <a class="link" href="${repo}/commit/${p.revision}" target="_blank" rel="noopener">${icon("commit")} <code>${p.revision.slice(0,9)}</code> ${icon("out")}</a>`;
+  $("bar").innerHTML=`${icon("layers")} <select id="project" aria-label="Project">
+    ${Object.entries(projects).map(([k,item])=>`<option value="${k}" ${key===k?"selected":""}>${esc(item.label)}</option>`).join("")}
+    </select><strong>${icon("arrow")} ${views[page][0]}</strong><div class="flex"></div>
+    <a class="pill" href="#${prefix}sources"><i class="dot" style="color:#748392"></i> Offline snapshot</a>`;
+  $("project").onchange=e=>{
+    const next=e.target.value;
+    location.hash=next==="goat"?"overview":next+"/overview";
+  };
+  const render=views[page][2];
+  $("main").innerHTML=goat?
+    (scenarios?.control?`<div class="panel warn pad">Control run · ${esc(scenarios.control)}. These scenario results use modified inputs.</div>`:"")+render(filter):
+    render(p,key,filter);
   if($("mode")){
     matching(page);
     for(const key of ["entry","mode","search"])$(key).oninput=()=>matching(page);
   }
   if($("export")) $("export").onclick=()=>{
     const link=document.createElement("a");
-    link.download="bitvm-"+data.revision.slice(0,8)+".json";
-    link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+    link.download=key+"-"+p.revision.slice(0,8)+".json";
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(p,null,2)],{type:"application/json"}));
     link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),1000);
   };
-  document.title=pages[page][0]+" · Ziren Formal";
+  document.title=views[page][0]+" · "+p.label+" · Ziren Formal";
   window.scrollTo(0,0);
 }
 document.addEventListener("click",event=>{
