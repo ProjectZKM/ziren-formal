@@ -278,13 +278,29 @@ public theorem lowering_key {perm : (Fin 16 → Base) → Fin 16 → Base} {pv :
 /-- Register values on which the operations of the path check hold carry, in
 the root registers `30, …, 37`, the end of the path from the expected leaf in
 `40, …, 47` with the bits `1, …, 19` and the siblings `100, …, 251`. Each level
-orders its pair by the affine selection, and no bit is required to be Boolean. -/
+orders its pair by the selection, written in its affine form. `lowering_path_tree`
+states the same end as the root of a tree of compressions. -/
 public theorem lowering_path {perm : (Fin 16 → Base) → Fin 16 → Base} {pv : Fin 8 → Base}
     {ρ : Nat → Block Base} {live : Arg → Prop}
     (holds : ∀ ir ∈ merkleT, ir.holds perm pv ρ live) (i : Fin 8) :
     ρ (30 + i.val) 0 =
       Hash.pathRoot perm (fun t => ρ (40 + t.val) 0) (pathOf fun j => ρ j 0) i :=
   member_template holds i
+
+/-- Register values on which the operations of the path check hold have a zero
+or a one in each bit register `1, …, 19`, and the root registers `30, …, 37`
+carry the root of the tree of compressions that has the expected leaf in
+`40, …, 47` at the position of those bits, with the siblings `100, …, 251`: a
+level compresses the value on the left for the bit zero and on the right for
+the bit one. -/
+public theorem lowering_path_tree {perm : (Fin 16 → Base) → Fin 16 → Base} {pv : Fin 8 → Base}
+    {ρ : Nat → Block Base} {live : Arg → Prop}
+    (holds : ∀ ir ∈ merkleT, ir.holds perm pv ρ live) :
+    (∀ j < 19, ρ (1 + j) 0 = 0 ∨ ρ (1 + j) 0 = 1) ∧
+      ∀ i : Fin 8, ρ (30 + i.val) 0 =
+        Hash.treeRoot perm (fun t => ρ (40 + t.val) 0) (dirsOf fun j => ρ j 0) i :=
+  ⟨fun j lt => member_bits holds (_, fun i => ρ (100 + 8 * j + i.val) 0)
+    (List.mem_map.mpr ⟨j, List.mem_range.mpr lt, rfl⟩), member_tree holds⟩
 
 /-- A level with the bit zero compresses the value and the sibling in this
 order, and a level with the bit one compresses them in the other order. -/
@@ -347,6 +363,58 @@ public theorem lowering_shrink_member (g f e : Nat → Nat) (pre mid mid' : List
         digest v = Hash.publicDigest hash p ∧
         ∀ i : Fin 8, out.values mem (e (380 + i.val)) 0 = digest v i :=
   shrink_member g f e pre mid mid' key root h small v rows valid balanced same
+
+/-- The statement of `lowering_compose_member` with membership in a tree: every
+bit of the path is zero or one, and the root of the allow-list in the committed
+public values is the root of the tree of compressions that has the digest of
+the key at the position of those bits. -/
+public theorem lowering_compose_tree (g f e : Nat → Nat) (pre mid mid' : List Ir)
+    (key : ∀ i : Fin 8, g (60 + i.val) = f (40 + i.val))
+    (root : ∀ i : Fin 8, f (30 + i.val) = e (199 + i.val))
+    (h : compile (pre ++ keyT.map (Ir.rename g) ++ mid ++ merkleT.map (Ir.rename f) ++ mid' ++
+      digestT.map (Ir.rename e) ++ tailOf e) = some out)
+    (small : out.ops.length < 2 ^ 26) (v : Nat → Base) (rows : List Row)
+    (valid : ∀ r ∈ rows, r.Valid v) (balanced : Balanced rows)
+    (same : (program rows).Perm out.program) :
+    ∃ mem : Base → Block Base,
+      (∀ ir ∈ pre ++ keyT.map (Ir.rename g) ++ mid ++ merkleT.map (Ir.rename f) ++ mid',
+        ir.holds hash (digest v) (out.values mem) out.live) ∧
+      (∀ j < 19, out.values mem (f (1 + j)) 0 = 0 ∨ out.values mem (f (1 + j)) 0 = 1) ∧
+      ∃ (p : Row Base) (flag : Base), (∀ k : Fin 248, p k = out.values mem (e (k.val + 1)) 0) ∧
+        flag = out.values mem (e 249) 0 ∧
+        (∀ i : Fin 8, p ⟨240 + i.val, by omega⟩ = digest v i) ∧
+        digest v = Hash.publicDigest hash p ∧
+        (∀ i : Fin 8, p ⟨198 + i.val, by omega⟩ =
+          Hash.treeRoot hash
+            (Hash.keyDigest hash (fun t => out.values mem (g (1 + t.val)) 0) (out.values mem (g 9) 0))
+            (dirsOf fun j => out.values mem (f j) 0) i) ∧
+        FeltAssertion.AllHold (assert_complete (boundary p) flag) ∧
+        (flag = 0 ∨ (flag = 1 ∧ Complete (boundary p))) :=
+  compose_member_tree g f e pre mid mid' key root h small v rows valid balanced same
+
+/-- The statement of `lowering_shrink_member` with membership in a tree. -/
+public theorem lowering_shrink_tree (g f e : Nat → Nat) (pre mid mid' : List Ir)
+    (key : ∀ i : Fin 8, g (60 + i.val) = f (40 + i.val))
+    (root : ∀ i : Fin 8, f (30 + i.val) = e (390 + i.val))
+    (h : compile (pre ++ keyT.map (Ir.rename g) ++ mid ++ merkleT.map (Ir.rename f) ++ mid' ++
+      shrinkT.map (Ir.rename e)) = some out)
+    (small : out.ops.length < 2 ^ 26) (v : Nat → Base) (rows : List Row)
+    (valid : ∀ r ∈ rows, r.Valid v) (balanced : Balanced rows)
+    (same : (program rows).Perm out.program) :
+    ∃ mem : Base → Block Base,
+      (∀ ir ∈ pre ++ keyT.map (Ir.rename g) ++ mid ++ merkleT.map (Ir.rename f) ++ mid',
+        ir.holds hash (digest v) (out.values mem) out.live) ∧
+      (∀ j < 19, out.values mem (f (1 + j)) 0 = 0 ∨ out.values mem (f (1 + j)) 0 = 1) ∧
+      ∃ p : Row Base, (∀ k : Fin 248, p k = out.values mem (e (k.val + 1)) 0) ∧
+        shrinkGuard p ∧
+        (∀ i : Fin 8, p ⟨198 + i.val, by omega⟩ =
+          Hash.treeRoot hash
+            (Hash.keyDigest hash (fun t => out.values mem (g (1 + t.val)) 0) (out.values mem (g 9) 0))
+            (dirsOf fun j => out.values mem (f j) 0) i) ∧
+        (∀ i : Fin 8, p ⟨240 + i.val, by omega⟩ = digest v i) ∧
+        digest v = Hash.publicDigest hash p ∧
+        ∀ i : Fin 8, out.values mem (e (380 + i.val)) 0 = digest v i :=
+  shrink_member_tree g f e pre mid mid' key root h small v rows valid balanced same
 
 /-- In the extracted Compose programs of arity one, two and three and in the
 extracted Shrink program, the marked operations are the hash of the verifying

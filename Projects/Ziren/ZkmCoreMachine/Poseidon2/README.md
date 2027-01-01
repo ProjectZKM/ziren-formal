@@ -2,7 +2,7 @@
 
 The chip `Poseidon2Permute` of the core machine serves the syscall that permutes
 sixteen memory words in place. This component extracts the chip at
-[Ziren 72bd054c](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e)
+[Ziren 0d7c47dc](https://github.com/ProjectZKM/Ziren/tree/0d7c47dcfb833e0b526dcb24a2374244f17e2d16)
 and proves that a real row writes the permutation of what it reads.
 
 ```sh
@@ -22,8 +22,8 @@ Lean, and requires the intended theorem to fail.
 
 The driver takes the chip from `MipsAir::chips()` and runs its `eval` with the
 symbolic builders that the machine itself uses for its
-[constraints](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/air/machine.rs#L19-L33)
-and [lookups](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/chip.rs#L133-L166).
+[constraints](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/air/machine.rs#L19-L33)
+and [lookups](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/chip.rs#L133-L166).
 It prints the 553 constraints over the 585 main columns and every lookup with its
 kind, values and multiplicity. The printer is shared with the
 [recursion chip probe](../../ZkmRecursionCore/extractor/chips.rs). The driver

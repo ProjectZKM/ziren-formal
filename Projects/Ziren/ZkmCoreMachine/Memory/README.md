@@ -7,7 +7,7 @@ lake env python3 Projects/Ziren/ZkmCoreMachine/Memory/check.py
 ```
 
 The check verifies the source archive of ProjectZKM/Ziren at
-`72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e` and builds `zkm-picus` under
+`0d7c47dcfb833e0b526dcb24a2374244f17e2d16` and builds `zkm-picus` under
 the upstream Cargo lock. It extracts six chips with an empty snippet directory
 and checks each generated Lean file against its SHA-256 digest. The proof
 modules import those generated rows, constraints and interfaces.

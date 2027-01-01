@@ -9,7 +9,7 @@
  use clap::{Parser, ValueEnum, ValueHint};
  use p3_air::{Air, BaseAir};
  use zkm_core_machine::MipsAir;
-@@ -69,6 +71,28 @@
+@@ -70,6 +72,28 @@
      #[arg(long = "keep-padding", default_value_t = false)]
      pub keep_padding: bool,
  
@@ -38,9 +38,9 @@
      /// Run the determinism propagation pass on every extracted module and write nothing.
      #[arg(long, default_value_t = false)]
      pub analyze: bool,
-@@ -283,6 +307,11 @@
-             .collect()
-     };
+@@ -301,6 +325,11 @@
+         }
+     }
  
 +    if let Some(dir) = &args.rows {
 +        trace_rows::run(&args, &selected, dir);
@@ -50,7 +50,7 @@
      zkm_picus::lean::REPLAY_DIAGNOSE
          .store(args.derive_diagnose, std::sync::atomic::Ordering::Relaxed);
      let mut failures = Vec::new();
-@@ -298,6 +327,9 @@
+@@ -316,6 +345,9 @@
              }
          };
          zkm_picus::propagate::set_names(names.clone());
@@ -62,7 +62,7 @@
                  if name == "top" || !name.starts_with(&chip.name()) {
 --- a/crates/fv/picus/src/lean.rs
 +++ b/crates/fv/picus/src/lean.rs
-@@ -2455,6 +2455,37 @@
+@@ -2484,6 +2484,37 @@
      m.constraints.is_empty() && m.calls.is_empty() && m.postconditions.is_empty()
  }
  

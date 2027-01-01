@@ -3,8 +3,10 @@
 [lean4/](lean4) is a byte-for-byte copy of `crates/fv/lean4` of
 [ProjectZKM/Ziren at 72bd054](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/fv/lean4).
 It holds the hand-written Lean half of Ziren's formal verification. The extractor
-`zkm-picus` stays in Ziren under `crates/fv/picus`. The [migration notes](../../../../docs/zirendet-migration.md)
-list what Ziren has to change before it deletes its copy.
+`zkm-picus` stays in Ziren under `crates/fv/picus`. Ziren deleted its copy in
+[6caace2](https://github.com/ProjectZKM/Ziren/commit/6caace2bf325ebb212e58f7f362e06ffd479c29e), an ancestor of the
+revision [sources.json](../../../../sources.json) pins, so these files are now the only copy. The
+[migration notes](../../../../docs/zirendet-migration.md) list what that change had to cover.
 
 | Path | Content |
 |---|---|
@@ -55,7 +57,7 @@ of `make check-vm`.
 2. While the pinned Ziren archive contains `crates/fv/lean4`, the two file sets must be equal.
    Any changed, added or removed file or changed file mode fails the check and is listed.
 3. Once the pinned Ziren revision has no `crates/fv/lean4`, the check passes and says that the
-   vendored files are the only copy. Step 1 still applies.
+   vendored files are the only copy. Step 1 still applies. This is the case at the current pin.
 
 `python3 check.py --clone PATH --rev REV` compares with any revision of a local Ziren clone
 instead of the pinned archive. It only reads Git objects. `--write` refreshes the copy and

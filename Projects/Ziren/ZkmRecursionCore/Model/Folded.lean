@@ -10,10 +10,10 @@ Constraint folding of the zerocheck, by chip.
 
 This is a reviewed hand model of the pinned sources and is not extracted. The
 native verifier evaluates the constraints of a chip on its opened row with
-[`eval_constraints_shard_host`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/shard_level/constraint_folder.rs#L155-L183)
+[`eval_constraints_shard_host`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/constraint_folder.rs#L155-L183)
 and on the zero row with
-[`compute_padded_row_adjustment_shard_host`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/shard_level/constraint_folder.rs#L188-L215).
-Its [folder](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/shard_level/constraint_folder.rs#L83-L86)
+[`compute_padded_row_adjustment_shard_host`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/constraint_folder.rs#L188-L215).
+Its [folder](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/constraint_folder.rs#L83-L86)
 starts at zero and replaces the accumulator by its product with the folding
 challenge plus the next constraint. The definitions below select the generated
 constraints and the generated results of the recursive folder for each chip.

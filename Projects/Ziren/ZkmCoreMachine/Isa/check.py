@@ -24,8 +24,8 @@ VECTORS = "crates/core/executor/tests/spec_vectors"
 INPUTS = {
     "vectors.json": "c356c9ec276e0aaad35ddf238f053b68e75a8bb160285d0cb77bb17bd5a38463",
     "decoded.json": "8fa8cdf106c21f50fecd07a25aabd3311dee40cd85641a3ba2ccba2890eef3ae",
-    "gen_lean.py": "d467d4b0ab9c5a1950e4ca9c1ca9a48c7bf914540caecf03e81f8565a0d6689f",
-    "gen_decode.py": "7ec7fcd4fedaee44cc78773221f6a56a9962a0f00069fbc0f090c17a524dc502",
+    "gen_lean.py": "5dc69bd6f31bbc5a360548d6c7c05a33cafbf9280acd1ddfd95589ab1fbd5c71",
+    "gen_decode.py": "44d6f2cdf26209334388995137c1a6075acff5cf0b0af9a06b9b8bcedaa00025",
 }
 # Generated module, its generator and its number of examples.
 FILES = {
@@ -87,25 +87,20 @@ def consistent(vectors, decoded):
 def generate(repo, out):
     """Run the pinned generators on the inputs below `repo` and return both Lean files.
 
-    The generators of the pinned revision write to `crates/fv/lean4/ZirenDet` of the
-    checkout that holds them and ignore their arguments. Later revisions take the output
-    path instead. The archive's own `crates/fv/lean4` is never extracted or read.
+    The generators take the path of the file to write. The pinned revision has no
+    `crates/fv/lean4`, and nothing may appear there.
     """
     directory = repo / VECTORS
-    legacy = repo / UPSTREAM / "ZirenDet"
-    legacy.mkdir(parents=True, exist_ok=True)
     out.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, SPEC_LEAN_PER_INSTRUCTION=str(PER_INSTRUCTION))
     sources = {}
     for name, (script, _) in FILES.items():
-        for old in (legacy / f"{name}.lean", out / f"{name}.lean"):
-            old.unlink(missing_ok=True)
+        (out / f"{name}.lean").unlink(missing_ok=True)
         subprocess.run([sys.executable, "-I", directory / script, out / f"{name}.lean"],
                        env=env, check=True, stdout=subprocess.DEVNULL)
-        written = [path for path in (out / f"{name}.lean", legacy / f"{name}.lean")
-                   if path.exists()]
-        require(len(written) == 1, f"{script} wrote {len(written)} files")
-        sources[name] = written[0].read_text()
+        require((out / f"{name}.lean").is_file() and not (repo / UPSTREAM).exists(),
+                f"{script} did not write its output path only")
+        sources[name] = (out / f"{name}.lean").read_text()
     return sources
 
 

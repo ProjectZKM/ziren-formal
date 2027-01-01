@@ -15,7 +15,7 @@ import sys
 from layout import Source, width
 
 FORMS = "Projects.Ziren.ZkmCoreMachine.Forms"
-PIN = "72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e"
+PIN = "0d7c47dcfb833e0b526dcb24a2374244f17e2d16"
 CHUNK = 32
 # A Lean constructor holds at most 255 compiled fields.
 FIELDS = 255

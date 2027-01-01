@@ -75,7 +75,8 @@ def Op.run (perm : (Fin 16 → Base) → Fin 16 → Base) (pv : Fin 8 → Base)
       (o.live mult → o.holds (element x) (element y) (element z))
   | .select bit out1 out2 in1 in2 mult1 mult2 => ∃ b x y : Base,
       reads = [⟨bit, single b, 1⟩, ⟨in1, single x, 1⟩, ⟨in2, single y, 1⟩] ∧
-      writes = [⟨out1, single (b * y + (1 - b) * x), mult1⟩, ⟨out2, single (b * x + (1 - b) * y), mult2⟩]
+      writes = [⟨out1, single (b * y + (1 - b) * x), mult1⟩, ⟨out2, single (b * x + (1 - b) * y), mult2⟩] ∧
+      (b = 0 ∨ b = 1)
   | .write addr val mult => reads = [] ∧ writes = [⟨addr, val, mult⟩]
   | .read addr val mult => reads = [⟨addr, val, mult⟩] ∧ writes = []
   | .hint addr mult => ∃ x : Block Base, reads = [] ∧ writes = [⟨addr, x, mult⟩]

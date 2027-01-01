@@ -6,7 +6,7 @@ The [first batch](current.md) proves 102 of the 131 determinism statements of
 the pinned machine and the [selector audit](transfer.md) proves 23 of the 29
 selector statements. This batch proves the other 29 and 6. They belong to 14
 chips that have no archived proof of the same statement. Every statement,
-relation and port list is the one Picus extracts from Ziren at `72bd054c`.
+relation and port list is the one Picus extracts from Ziren at `0d7c47dc`.
 
 A determinism claim takes two rows of one module that satisfy the generated
 AIR and agree on their inputs and assumed values. It concludes that their
@@ -39,7 +39,7 @@ All proofs depend on exactly `propext`, `Classical.choice` and `Quot.sound`.
   that the 100 output limbs are four rounds of the layer maps applied to the
   state bits. The AIR of the chip does not constrain those limbs. Ziren proves
   the relation by sumchecks outside the AIR, and the
-  [upstream claims](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/fv/lean4/CLAIMS.md)
+  [upstream claims](../../ZirenDet/lean4/CLAIMS.md)
   say that their soundness is not machine-checked. It is not proved here either.
 - In ShaCompressControl and ShaExtendControl every output column is also an
   input or an assumed column. The claims hold for any constraints. The

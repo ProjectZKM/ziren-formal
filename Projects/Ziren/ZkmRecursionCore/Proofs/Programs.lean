@@ -66,14 +66,16 @@ theorem select_iff {bit out1 out2 mult1 mult2 : Base} :
     Op.holds perm pv mem (.select bit out1 out2 in1 in2 mult1 mult2) ↔
       mem bit = single (mem bit 0) ∧ mem in1 = single (mem in1 0) ∧ mem in2 = single (mem in2 0) ∧
       mem out1 = single (mem bit 0 * mem in2 0 + (1 - mem bit 0) * mem in1 0) ∧
-      mem out2 = single (mem bit 0 * mem in1 0 + (1 - mem bit 0) * mem in2 0) := by
+      mem out2 = single (mem bit 0 * mem in1 0 + (1 - mem bit 0) * mem in2 0) ∧
+      (mem bit 0 = 0 ∨ mem bit 0 = 1) := by
   constructor
-  · rintro ⟨_, _, ⟨b, x, y, rfl, rfl⟩, r, w⟩
+  · rintro ⟨_, _, ⟨b, x, y, rfl, rfl, bool⟩, r, w⟩
     simp only [List.forall_mem_cons, ne_eq, one_ne_zero, not_false_eq_true, forall_const] at r w
     rw [r.1, r.2.1, r.2.2.1, w.1, w.2.1]
-    exact ⟨rfl, rfl, rfl, rfl, rfl⟩
-  · rintro ⟨h1, h2, h3, h4, h5⟩
-    refine ⟨_, _, ⟨mem bit 0, mem in1 0, mem in2 0, rfl, rfl⟩, ?_, ?_⟩ <;> simp [← h1, ← h2, ← h3, ← h4, ← h5]
+    exact ⟨rfl, rfl, rfl, rfl, rfl, by simpa [single] using bool⟩
+  · rintro ⟨h1, h2, h3, h4, h5, bool⟩
+    refine ⟨_, _, ⟨mem bit 0, mem in1 0, mem in2 0, rfl, rfl, bool⟩, ?_, ?_⟩ <;>
+      simp [← h1, ← h2, ← h3, ← h4, ← h5]
 
 /-- Each output of the limb instruction is one coordinate of its input. -/
 theorem limbs_iff {input : Base} {out : Fin 5 → Base × Base} :

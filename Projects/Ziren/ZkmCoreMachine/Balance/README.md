@@ -2,7 +2,7 @@
 
 The row theorems of the core machine take the balance of a bus as a premise. This target
 states the lookup checks of the core machine at
-[Ziren 72bd054c](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e)
+[Ziren 0d7c47dc](https://github.com/ProjectZKM/Ziren/tree/0d7c47dcfb833e0b526dcb24a2374244f17e2d16)
 and proves that lookups which do not balance pass them on few challenges. The general
 statement and its limits are in [Lookup balance](../../../../docs/lookup-balance.md#core-machine).
 

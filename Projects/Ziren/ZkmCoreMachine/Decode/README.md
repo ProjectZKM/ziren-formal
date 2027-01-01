@@ -1,8 +1,8 @@
 # The executor decoder and the Program table
 
-The executor of the [pinned Ziren revision](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e)
+The executor of the [pinned Ziren revision](https://github.com/ProjectZKM/Ziren/tree/0d7c47dcfb833e0b526dcb24a2374244f17e2d16)
 lowers each 32-bit MIPS word to an instruction with an opcode, three operands and two immediate
-flags. [`Instruction::decode_from`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/executor/src/instruction.rs#L312-L515)
+flags. [`Instruction::decode_from`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/executor/src/instruction.rs#L312-L515)
 does this, and the Program chip writes the result into its preprocessed trace. This target
 extracts the decoder with Hax and proves, for all 2^32 words, how its result relates to the
 decoder of the [vendored MIPS model](../ZirenDet/lean4/ZirenDet/Spec/Isa.lean). It then proves
@@ -47,7 +47,7 @@ adds three things:
 - a local `anyhow::Result` with the unit type for the error, which `decode_from` never returns,
 - two local logging macros `log::trace!` and `log::debug!` that expand to nothing,
 - the function `opcode_number`, whose body `opcode as u32` is the cast of
-  [`Opcode::as_field`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/executor/src/opcode.rs#L159-L161).
+  [`Opcode::as_field`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/executor/src/opcode.rs#L159-L161).
   The derive attributes of the enum and the structure are outside the ranges.
 
 Hax writes [Generated](Generated/Funs.lean) from this crate. `CoreModels` has no model of
@@ -104,9 +104,9 @@ line range and digest in [pinned.py](pinned.py).
 
 | Lean | Rust |
 |---|---|
-| `encode pc j`: the address, the opcode, `op_a`, four byte limbs of `op_b` and of `op_c`, the flag `op_a = 0` and the two immediate flags | [`InstructionCols::populate`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/instruction.rs#L36-L45), [`Word::from`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/word.rs#L75-L79) and the column order of `ProgramPreprocessedCols` |
-| `preprocessed base is height`: row `k` encodes instruction `k` at `base + 4 * k`, and the rows after the last instruction are zero | [`generate_preprocessed_trace`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/program/mod.rs#L63-L88) |
-| `Decoded words is`: `is` holds the result of `decode_from` on each word, in order | the instruction list of [`Program::from`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/executor/src/program.rs#L246-L255) |
+| `encode pc j`: the address, the opcode, `op_a`, four byte limbs of `op_b` and of `op_c`, the flag `op_a = 0` and the two immediate flags | [`InstructionCols::populate`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/instruction.rs#L36-L45), [`Word::from`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/word.rs#L75-L79) and the column order of `ProgramPreprocessedCols` |
+| `preprocessed base is height`: row `k` encodes instruction `k` at `base + 4 * k`, and the rows after the last instruction are zero | [`generate_preprocessed_trace`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/program/mod.rs#L63-L88) |
+| `Decoded words is`: `is` holds the result of `decode_from` on each word, in order | the instruction list of [`Program::from`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/executor/src/program.rs#L246-L255) |
 
 The cells are in any type `K` with numerals. The chip uses the KoalaBear field, and
 `F::from_u32`, `F::from_u8` and `F::from_bool` are read as the casts of natural numbers and

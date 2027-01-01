@@ -15,10 +15,10 @@ This is a reviewed hand model of the pinned sources and is not extracted. The
 A lookup has a kind, values, a multiplicity and a direction. Its fraction is the
 multiplicity, negated for a receive, over the challenge plus the inner product of the
 equality table of the seed with the kind and the values
-([`generate_interaction_vals`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/shard_level/row_gkr/first_layer.rs#L29-L54),
-[`Lookup::eval`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/lookup/lookup.rs#L161-L187)).
+([`generate_interaction_vals`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/row_gkr/first_layer.rs#L29-L54),
+[`Lookup::eval`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/lookup/lookup.rs#L161-L187)).
 
-The machine [moves](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/chip.rs#L64-L73)
+The machine [moves](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/chip.rs#L64-L73)
 the global lookups of every chip out of the shard proofs. A shard proof holds the local
 lookups of its chips. A global proof holds the global lookups of the tables it opens.
 -/
@@ -48,7 +48,7 @@ def denominator {d : Nat} (α : E) (seed : Fin d → E) (μ : Message E) : E :=
 
 /-- Seed coordinates of a shard whose widest lookup has `widest` values: the table has
 the next power of two of `widest + 1` entries
-([verifier](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/shard_level/verifier.rs#L369-L375)). -/
+([verifier](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L369-L375)). -/
 def seedDim (widest : Nat) : Nat := Nat.clog 2 (widest + 1)
 
 /-- The local lookups of one shard: those of the rows of its chips and those of its
@@ -73,9 +73,9 @@ structure Shard.Valid (p : Nat) (s : Shard B) : Prop where
   publics : s.publics.map (fun x => (x.send, x.msg.kind, x.msg.values.length)) = publicLookups
 
 /-- The local check of a shard
-([verifier](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/shard_level/verifier.rs#L2362-L2391)).
+([verifier](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L2388-L2417)).
 The table holds the kind and the values of the public lookups, whose
-[fractions](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/air/public_values_folder.rs#L100-L123)
+[fractions](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/air/public_values_folder.rs#L100-L123)
 read one entry for each. Every denominator is nonzero, and the fractions of the rows
 and of the public values sum to zero. -/
 def LocalAccepts (cast : B →+* E) (s : Shard B) (α : E) (seed : Fin (seedDim s.widest) → E) :
@@ -94,11 +94,11 @@ def GlobalFormed (p : Nat) (x : Lookup B) : Prop :=
 /-- The cross-shard check. Each list holds the global lookups of the tables that one
 global proof opens. The proof exposes the sum of their fractions at the cross-shard
 challenge, with nonzero denominators. The recursion
-[adds](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/global_jagged.rs#L253-L255)
+[adds](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/machine/global_jagged.rs#L253-L255)
 the sums of the proofs of one program,
-[adds](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/compress_jagged.rs#L647-L649)
+[adds](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/machine/compress_jagged.rs#L655-L657)
 the sums of the children of a compress program, and
-[requires](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/complete.rs#L70-L72)
+[requires](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/machine/complete.rs#L70-L72)
 the total of a complete proof to be zero. -/
 def GlobalAccepts (cast : B →+* E) (proofs : List (List (Lookup B))) (α : E)
     (seed : Fin globalSeedDim → E) : Prop :=

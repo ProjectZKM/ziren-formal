@@ -33,6 +33,8 @@ BATCHES = [
         (CHIPS + "alu_base.rs", "when(is_div_active + is_div_soundness)", "when(is_div_active)", "base_entry"),
         (CHIPS + "alu_ext.rs", "when(is_div_active + is_div_soundness)", "when(is_div_active)", "ext_entry"),
         (CHIPS + "prefix_sum_checks.rs", "builder.assert_bool(local.x1);", "", "prefix_entry"),
+        # Without this constraint the bit of a selection is free.
+        (CHIPS + "select.rs", "builder.assert_bool(local.vals.bit);", "", "select_entry"),
     ]),
     ("Hash", [
         (CHIPS + "poseidon2_wide/air.rs", "AB::Expr::from_u32(RC_16_30_U32[round][0])",
@@ -91,6 +93,9 @@ CLAIMS = [
     ("Member", "member_template", "(pathOf fun j => ρ j 0) i", "(pathOf fun j => ρ (j + 1) 0) i"),
     ("Member", "level_bit", "Hash.level perm v (1, s) = Hash.compress perm s v",
      "Hash.level perm v (1, s) = Hash.compress perm v s"),
+    ("Member", "level_node", "Hash.node perm v (decide (b = 1), s)", "Hash.node perm v (decide (b = 0), s)"),
+    ("Member", "member_bits", "step.1 = 0 ∨ step.1 = 1", "step.1 = 0"),
+    ("Member", "member_tree", "(dirsOf fun j => ρ j 0) i", "(dirsOf fun j => ρ (j + 1) 0) i"),
     ("Ends", "compose1_digest", "ends.compose1Digest = digestT", "ends.compose2Digest = digestT"),
     ("Ends", "shrink_ends", "ends.shrinkEnd = shrinkT", "ends.shrinkEnd.reverse = shrinkT"),
     ("Members", "compose2_member2", "members.compose2Member2Map ends", "members.compose2Member1Map ends"),

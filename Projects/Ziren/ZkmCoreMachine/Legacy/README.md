@@ -1,7 +1,7 @@
 # Legacy proof migration
 
 The [inventory](INVENTORY.md) compares the [Ziren proof archive](https://zkm-toolchain.s3.amazonaws.com/fv/ziren-fv-lean-20261001b.tar.gz)
-at `f20eafb2` with [Ziren at the repository pin](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/fv/picus).
+at `f20eafb2` with [Ziren at the repository pin](https://github.com/ProjectZKM/Ziren/tree/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/fv/picus).
 The hand-written Lean library, snippets and scanner come from the [vendored copy](../ZirenDet/README.md).
 The [input checker](archive.py) verifies the archive digest and base revision before extracting any recipes.
 The comparison uses the vendored statement scanner to group changes in AIR constraints, port origins,
@@ -16,6 +16,9 @@ These are statement counts. The [Lean replay](Reuse/README.md) covers AddSubImm,
 It checks the historical and current files independently under Lean 4.35, then tests two selector proofs on
 the current relations. A failed axiom audit rejects a transfer even when Lean exits successfully.
 The checks establish conditional row properties. Cross-table consistency and trace existence remain separate obligations.
+
+The ShaCompress `top` module of the Picus extraction has no lookup conditions, and no claim here uses it as an exact model of the chip.
+The [complete row check](../Trace/FULL.md) closes that gap for the tested rows. It is a test, not a proof.
 
 The [selector audit](Batch/transfer.md) proves all 23 current selector statements with
 historical counterparts. It checks 17 transferred proofs and six current Picus proofs.

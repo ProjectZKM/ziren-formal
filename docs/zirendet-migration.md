@@ -6,11 +6,16 @@ snippets and check scripts. This repository now holds the second directory as a
 [vendored copy](../Projects/Ziren/ZkmCoreMachine/ZirenDet/README.md). Ziren can delete
 `crates/fv/lean4` and keep only the extractor once the follow-up change below is made there.
 
-Nothing in this document has been applied to Ziren. It was written against two revisions.
+Ziren made the change in
+[6caace2](https://github.com/ProjectZKM/Ziren/commit/6caace2bf325ebb212e58f7f362e06ffd479c29e) (#671), an ancestor of the
+revision [sources.json](../sources.json) now pins: `crates/fv/lean4` is gone, `PICUS_SNIPPET_DIR` has no default,
+`--lean-out-dir` defaults to `lean_out`, and the two ISA generators take their output path. The rest of this
+document is the record of the plan. It was written before that change, against the two revisions below, and its
+line numbers and its "pin" refer to them.
 
 | Revision | Commit | `crates/fv` tree |
 |---|---|---|
-| Pin in [sources.json](../sources.json) | `72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e` | `5953747083cae2e693ca979ba58dcfbf0023b86f` |
+| Pin in sources.json at the time | `72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e` | `5953747083cae2e693ca979ba58dcfbf0023b86f` |
 | `origin/main` on 2026-12-31 | `e364233dd19dd7872957d91f67526b162bf0be6e` | `5953747083cae2e693ca979ba58dcfbf0023b86f` |
 
 `origin/main` is one merge commit ahead of the pin. The two `crates/fv` trees have the same
@@ -136,7 +141,8 @@ only the vector directory of the pinned archive. At the pinned revision the scri
 below `crates/fv/lean4/ZirenDet` of their own checkout, so the test creates that directory
 in its temporary copy. It also passes the output path as an argument and accepts the file at
 either place, so it keeps working when the scripts take the path from the command line.
-Their digests are pinned and must be reviewed when the pin moves.
+Their digests are pinned and must be reviewed when the pin moves. Since 6caace2 the scripts take the path from
+the command line only, and the test no longer creates the old directory.
 
 ### Things the deletion removes that have no replacement in Ziren
 

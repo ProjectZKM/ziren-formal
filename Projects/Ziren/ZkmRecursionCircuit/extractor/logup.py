@@ -82,7 +82,7 @@ def leaf(dim, send):
 
 def check_leaves(repo, events):
     src = repo / "crates/recursion/circuit/src"
-    for name, line, padding in [("compress_jagged", 382, "_"), ("wrap", 480, "")]:
+    for name, line, padding in [("compress_jagged", 390, "_"), ("wrap", 498, "")]:
         code = (src / f"machine/{name}.rs").read_text().splitlines()
         require(any("noop_eval_public_values_fn::<C>()" in row for row in code[:line]),
                 "Unexpected public-values folder")

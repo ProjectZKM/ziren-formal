@@ -152,16 +152,16 @@ theorem var_exists : Entry perm v mem .memoryVar 0 1 0 := by
     simp only [sends, MemoryVar.sends, List.take_succ_cons, List.take_zero, List.forall_mem_cons]
     exact ⟨fun _ => eta (mem addr), by simp⟩
 
-theorem select_exists : Entry perm v mem .select 2 2 3 := by
+theorem select_exists : Entry perm v mem .select 3 2 3 := by
   intro op own h
   cases op <;> try contradiction
   case select bit out1 out2 in1 in2 mult1 mult2 =>
-    obtain ⟨h1, h2, h3, h4, h5⟩ := select_iff.mp h
+    obtain ⟨h1, h2, h3, h4, h5, bool⟩ := select_iff.mp h
     refine ⟨fun j => [mem bit 0, mem bit 0 * mem in2 0 + (1 - mem bit 0) * mem in1 0,
       mem bit 0 * mem in1 0 + (1 - mem bit 0) * mem in2 0, mem in1 0, mem in2 0].getD j 0, ?_, ?_⟩
     · simp only [constraints, Select.constraints, List.take_succ_cons, List.take_zero,
         List.forall_mem_cons, List.getD_cons_zero, List.getD_cons_succ]
-      exact ⟨sub_self _, sub_self _, by simp⟩
+      exact ⟨by rcases bool with z | o <;> simp [*], sub_self _, sub_self _, by simp⟩
     · simp only [sends, receives, Select.sends, Select.receives, List.take_succ_cons,
         List.take_zero, List.getD_cons_zero, List.getD_cons_succ, cells, encoding.selectRow]
       refine ⟨?_, ?_, ?_⟩
@@ -396,7 +396,7 @@ theorem row_exists {chip : ChipName} {ops : List (Op Base)}
       holds ⟨_, (Hash.row_valid (fun _ => 0) (fun _ => 0) v).1⟩ fun m k =>
       flow_unused (by simp [sends, Poseidon2Wide.sends]) (by simp [receives, Poseidon2Wide.receives]) k
   case select =>
-    exact single_exists rfl (fun _ _ => ⟨le_refl 2, le_refl 2, le_refl 3⟩) select_exists own fits
+    exact single_exists rfl (fun _ _ => ⟨le_refl 3, le_refl 2, le_refl 3⟩) select_exists own fits
       holds ⟨fun _ => 0, by simp [constraints, Select.constraints]⟩ fun m k =>
       flow_unused (by simp [sends, Select.sends]) (by simp [receives, Select.receives]) k
   case ext2Felt =>

@@ -268,8 +268,10 @@ theorem select_entry (op : Op Base) (own : op.chip = .select) (m v : Nat → Bas
     simp only [constraints, sends, receives, Select.constraints, Select.sends, Select.receives,
       List.forall_mem_cons, cells, encoding.selectRow, List.getD_cons_zero, List.getD_cons_succ,
       sub_eq_zero] at h ⊢
-    rw [h.1, h.2.1]
-    exact Slot.exact ⟨m 0, m 3, m 4, rfl, rfl⟩
+    rw [h.2.1, h.2.2.1]
+    exact Slot.exact ⟨m 0, m 3, m 4, rfl, rfl, by
+      rcases mul_eq_zero.mp h.1 with z | o
+      exacts [.inl z, .inr (sub_eq_zero.mp o)]⟩
 
 theorem limbs_entry (op : Op Base) (own : op.chip = .ext2Felt) (m : Nat → Base) :
     Slot perm pv op (sends .ext2Felt (fun j => (cells op).getD j 0) m)

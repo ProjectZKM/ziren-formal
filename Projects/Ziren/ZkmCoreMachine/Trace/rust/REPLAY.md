@@ -52,8 +52,8 @@ constraints and is compared with table membership when those constraints hold.
 
 `ShaCompress.top` omits lookup conditions. Picus sets its outputs to
 the three selector columns in declaration order
-([builder](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/fv/picus/src/main.rs#L145-L152),
-[columns](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/syscall/precompiles/sha256/compress/columns.rs#L109-L114)).
+([builder](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/fv/picus/src/main.rs#L146-L153),
+[columns](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/syscall/precompiles/sha256/compress/columns.rs#L109-L114)).
 The loader checks those outputs and the projected decision separately.
 `Stats.projected` counts these rows. `Stats.projection_only` counts rows
 accepted by that projection and rejected by full native evaluation. Every

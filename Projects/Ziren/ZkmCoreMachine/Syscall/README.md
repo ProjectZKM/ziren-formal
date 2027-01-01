@@ -1,6 +1,6 @@
 # The SYSCALL row and the State bus of a shard
 
-The [SyscallInstrs chip](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/syscall/instructions/air.rs#L22-L98)
+The [SyscallInstrs chip](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/syscall/instructions/air.rs#L22-L98)
 of the pinned core machine holds one row for each executed SYSCALL. This target proves what a
 satisfying row does to the program counters and the registers, what it sends on the Syscall
 and SyscallResult buses, and which public values it fixes. It also proves that the State bus
@@ -28,7 +28,7 @@ and compares the digest of its output with the [Forms inventory](../Forms/invent
 prints the Program, State, Memory, Syscall and SyscallResult interactions that `Chip::sends`
 and `Chip::receives` record for the row after the specialization of the extractor, the State
 interactions of
-[`eval_public_values`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/air/public_values_air.rs#L150-L168)
+[`eval_public_values`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/air/public_values_air.rs#L150-L168)
 and the positions of the fields of `PublicValues`. [interactions.py](interactions.py) renders
 them in [Extraction.lean](Extraction.lean). The check regenerates and compares that file,
 compiles the proofs and audits all 37 public theorems. Use `--write` when reviewing an update.
@@ -57,12 +57,12 @@ State bus.
 ## The model
 
 The executor
-[decodes](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/executor/src/instruction.rs#L486)
+[decodes](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/executor/src/instruction.rs#L486)
 SYSCALL to the opcode 30 with the registers `$v0`, `$a0` and `$a1` as operands. Its
-[syscall branch](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/executor/src/executor.rs#L2251-L2330)
+[syscall branch](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/executor/src/executor.rs#L2251-L2330)
 reads the code from `$v0` and the arguments from `$a0` and `$a1`, writes `$v0`, and continues
 at `pc + 4`, or at zero after a halt. The
-[code](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/executor/src/syscalls/code.rs#L8-L19)
+[code](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/executor/src/syscalls/code.rs#L8-L19)
 has two identifier bytes, a table byte and a cycle byte.
 
 - `ident`, `tableByte` and `cycles` are these fields of a code. `Linux c` holds when the
@@ -78,7 +78,7 @@ has two identifier bytes, a table byte and a cycle byte.
   memory and the trap flag of `s'` are those of `s`.
 
 The model describes the executor for the codes of the
-[`SyscallCode`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/executor/src/syscalls/code.rs#L27-L261)
+[`SyscallCode`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/executor/src/syscalls/code.rs#L27-L261)
 enumeration. The theorems are stated for every 32-bit value in `$v0`. For a value outside the
 enumeration they are statements about the row and not about the executor. The memory that a
 call reads or writes belongs to the chip that receives the Syscall tuple and is not part of

@@ -1,7 +1,7 @@
 # AddSub row verification
 
 The [checker](check.py) checks the ADD and SUB specializations of
-[AddSubChip::eval](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/alu/add_sub/mod.rs#L196-L239).
+[AddSubChip::eval](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/alu/add_sub/mod.rs#L196-L239).
 
 ## Reproduction
 
@@ -38,7 +38,7 @@ in a separate process and checks that both placeholder proofs depend on `sorryAx
 
 The theorem statements concern generated row relations. They rely on Picus for selector
 specialization, port provenance and the translation of the Rust AIR. In particular,
-[the memory interface](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/fv/picus/src/picus_builder.rs#L648-L658)
+[the memory interface](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/fv/picus/src/picus_builder.rs#L648-L658)
 adds byte bounds to register reads. Machine-level verification must justify these bounds
 through the register bus and relate the destination flag to the fetched instruction.
 The existence proofs choose one frame per operand pair. Arbitrary execution contexts,

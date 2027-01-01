@@ -6,12 +6,12 @@ fractions at sampled challenges. This page states what the pinned verifier check
 that check to balance, and what is still assumed.
 
 All source references are to Ziren
-[72bd054c](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e).
+[0d7c47dc](https://github.com/ProjectZKM/Ziren/tree/0d7c47dcfb833e0b526dcb24a2374244f17e2d16).
 
 ## What the verifier checks
 
 A lookup has a kind, a list of values, a multiplicity and a scope. For one row, the
-[fraction](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/shard_level/row_gkr/first_layer.rs#L29-L54)
+[fraction](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/row_gkr/first_layer.rs#L29-L54)
 of a lookup is
 
 ```text
@@ -21,14 +21,14 @@ denominator = α + β[0]·kind + Σ_k β[k+1]·values[k]
 
 `α` and the seed of `β` are extension field elements sampled after the traces are committed and after a
 proof-of-work check. `β` is the
-[equality table](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/zerocheck_prover.rs#L68-L89)
+[equality table](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/zerocheck_prover.rs#L68-L89)
 of the seed: entry `i` is the product over the coordinates `k` of `seed[k]` if bit `k` of `i` is set and of
 `1 - seed[k]` otherwise. The seed has `⌈log2 (widest lookup + 1)⌉` coordinates. The fingerprint is therefore a
 multilinear polynomial in the seed and not a sum of powers of one challenge.
 
 The LogUp-GKR protocol reduces the sum of all fractions of a shard to one fraction for each lookup column and half.
-The [verifier](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/shard_level/verifier.rs#L2292-L2397)
-and its [recursive form](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/logup_gkr.rs#L549-L578)
+The [verifier](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L2318-L2423)
+and its [recursive form](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/logup_gkr.rs#L549-L578)
 
 1. reject a zero denominator among these outputs,
 2. require the local-scope outputs to sum to minus the digest of the public-values lookups, which is zero for the
@@ -42,15 +42,15 @@ the fraction `0 / 1`.
 
 The pinned revision has no elliptic-curve digest. A global-scope lookup uses the same fraction with a second pair
 `(α_g, β_g)`, the
-[global challenge](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/logup_gkr.rs#L100-L123).
+[global challenge](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/logup_gkr.rs#L100-L123).
 It is derived, after its own proof-of-work check, from a digest `h_star` that binds the global-round commitment of
 every shard through a hash chain, so it is the same in every shard and is fixed after all of them are committed.
 Each shard proof exposes its global sum as five base field coefficients. Compress
-[adds](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/compress_jagged.rs#L647-L649)
+[adds](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/machine/compress_jagged.rs#L655-L657)
 the sums of its children and the completion check
-[requires](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/complete.rs#L70-L72)
+[requires](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/machine/complete.rs#L70-L72)
 the total to be zero. The proofs also
-[count](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/logup_gkr.rs#L198-L222)
+[count](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/logup_gkr.rs#L198-L222)
 the global lookups of each direction in units of 1024 and reject a count that could reach the characteristic.
 
 The check is again a sum of fractions that must vanish at one sampled challenge, over all shards instead of one.
@@ -109,14 +109,14 @@ prints the kind, scope and number of values of each. The committed
 [table](../Projects/Ziren/ZkmCoreMachine/Balance/Shape.lean) lists the pairs of a scope and a kind in which every
 lookup has one number of values. These are eleven of the thirteen pairs in use, and all three global ones.
 
-The machine [defers](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/chip.rs#L64-L73)
+The machine [defers](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/chip.rs#L64-L73)
 every global lookup. A shard proof then holds local lookups only, and its check is the local one above with the
-six [public lookups](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/pcs/src/air/public_values_air.rs#L27-L37):
+six [public lookups](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/air/public_values_air.rs#L27-L37):
 the two ends of the State chain and of the two global memory control chains. The seed is sized for the widest
 lookup that the chips of the shard declare. A global proof opens the committed columns of the chips with global
 lookups again and exposes the sum of their fractions at the cross-shard challenge, whose seed has three
 coordinates for a kind and seven values. The recursion adds these sums over the
-[proofs of a program](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/machine/global_jagged.rs#L253-L255)
+[proofs of a program](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/machine/global_jagged.rs#L253-L255)
 and over the children of Compress, and the completion check requires zero.
 
 The [model](../Projects/Ziren/ZkmCoreMachine/Balance/Model.lean) states both checks on the lookups of the rows. A

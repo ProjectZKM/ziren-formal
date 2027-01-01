@@ -1,8 +1,8 @@
 # One instruction against one step of the ISA model
 
-The [pinned core machine](https://github.com/ProjectZKM/Ziren/tree/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src)
+The [pinned core machine](https://github.com/ProjectZKM/Ziren/tree/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src)
 has no CPU table. Each instruction is one row of the chip of its opcode, and that row carries a
-[frame](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/frame/mod.rs)
+[frame](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/frame/mod.rs)
 that fetches the instruction, accesses its registers and passes the program counters on. This
 target joins the frame with the result theorems of [AddSub](../AddSub/README.md),
 [Alu](../Alu/README.md) and [Integer](../Integer/README.md). For the register and immediate
@@ -257,9 +257,9 @@ Every premise is a hypothesis of the theorem or a field of
   instruction at the address of a word of the program, and that this instruction is
   `Isa.toInternal` of the decoded word whenever `Isa.decode` accepts the word.
   [`encode`](Model.lean) is a reviewed transcription of
-  [`generate_preprocessed_trace`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/program/mod.rs#L63-L88)
+  [`generate_preprocessed_trace`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/program/mod.rs#L63-L88)
   and
-  [`InstructionCols::populate`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/instruction.rs#L37-L46).
+  [`InstructionCols::populate`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/instruction.rs#L37-L46).
   The check pins the digests of both functions and of the `eval` of the Program chip. The
   step theorems take `Table` as a premise, which contains the agreement of the executor decoder
   with `Isa.decode` and `Isa.toInternal`. `generated_table` derives it for the generated trace
