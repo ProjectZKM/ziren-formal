@@ -111,6 +111,37 @@ theorem inclusion_node {oracle : Nat → Bytes} {load : Bytes → Bytes} (hl : L
     · exact .inr (.inl hc)
     · exact .inr (.inr hc)
 
+/-- A proof as long as a level at which the root stands alone. The accepted
+id is then a transaction id of the block, unless SHA-256 collides. The length
+is a hypothesis, the contract does not establish it. Unlike
+`inclusion_transaction` the hypothesis names one level, so it can be checked
+on a given block. -/
+theorem inclusion_listed {oracle : Nat → Bytes} {load : Bytes → Bytes} (hl : Loads load)
+    {b : Header} (hp : b.prev.length = 32) (txids : List Bytes)
+    (h32 : ∀ x ∈ txids, x.length = 32) (hroot : b.root = merkleRoot doubleSha txids)
+    {p : TxProof} {txid : Bytes} (hx : txid.length = 32) (hpath : ∀ s ∈ p.proof, s.length = 32)
+    (ho : oracle p.height = hash256 (serialize b))
+    (h : verifyInclusion oracle load p txid = true)
+    (hdeep : level doubleSha p.proof.length txids = [merkleRoot doubleSha txids]) :
+    Collision sha256 ∨ txid ∈ txids := by
+  have hr : b.root.length = 32 := by
+    have := Merkle.level_length32 doubleSha (fun _ => sha256_length _) txids h32 p.proof.length
+      (merkleRoot doubleSha txids) (by rw [hdeep]; simp)
+    rw [hroot]; exact this
+  rcases inclusion_path hl hp hr ho h with hc | hv
+  · exact .inl hc
+  · rw [hroot] at hv
+    have hm : Merkle.climbWith doubleSha txid p.index p.proof ∈
+        level doubleSha p.proof.length txids := by
+      rw [hdeep, ← Merkle.getRoot_eq]
+      simpa [Model.verifyMerkleProof] using hv
+    rcases Merkle.climb_sound doubleSha (fun _ => sha256_length _) txids h32 p.proof _ txid
+      p.index hx hpath hm with hc | ⟨_, hmem⟩ | ⟨hlt, _⟩
+    · exact .inl (collision_double hc)
+    · rw [Nat.sub_self] at hmem
+      exact .inr (by simpa [level] using hmem)
+    · omega
+
 /-- With a proof as long as the tree is deep, a verified id is the id of a
 transaction of the block. The length is a hypothesis, the contract does not
 establish it. -/

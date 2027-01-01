@@ -12,7 +12,7 @@ from Projects.BitVML2Contracts.sources import CONTRACT, PIN, REV, archive  # noq
 
 REGISTRY = tomllib.loads((HERE / "modules.toml").read_text())
 NAMESPACE = "Gateway.Spv"
-EXPECTED = 18
+EXPECTED = 19
 
 # A change of the Solidity text must be caught by the registry, inside the registered lines.
 SOURCE_MUTATIONS = [

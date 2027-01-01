@@ -34,8 +34,10 @@ SHA-256, as in the [circuit results](../../BitVMNode/Circuits/README.md).
   exactly `proof.length` levels below the root, or the proof is longer than
   the tree is deep and a transaction id of the block is the hash of 64 bytes,
   or SHA-256 collides.
-- `inclusion_transaction`: if the proof is as long as the tree is deep, the
-  id is a transaction id of the block.
+- `inclusion_transaction`, `inclusion_listed`: if the proof is as long as the
+  tree is deep, the id is a transaction id of the block. The second form
+  names one level at which the root stands alone and can be checked on a
+  given block.
 - `verify_high`: index bits above the proof length do not change the result.
 - `parseInputs_prefix`: an accepted input vector has one reading. Two
   accepted vectors that begin the same longer string are equal and give the
@@ -43,7 +45,18 @@ SHA-256, as in the [circuit results](../../BitVMNode/Circuits/README.md).
 
 [`Composition/BitVM/GatewaySpv.lean`](../../../Composition/BitVM/GatewaySpv.lean)
 derives the two premises, and [`Claims/GatewaySpv.lean`](../../../Claims/GatewaySpv.lean)
-states them as `gateway_spv_premise` and `gateway_parsed_premise`.
+states them as `gateway_spv_listed` and `gateway_parsed_premise`.
+
+The inclusion premise needs the proof length. `gateway_spv_premise` gives a
+Merkle path of any length, and the root of every block has the empty one
+(`circuit_inclusion_root`, `gateway_spv_length`). A premise that every value
+with a path is confirmed and named on the ledger cannot hold for a block of
+two or more transactions. The settlement claims therefore use `Exact`: the
+id was accepted with a proof as long as the tree of the block is deep. The
+contract does not check this, so a claim that uses `gateway_spv_listed` says
+nothing about a call whose proof has another length. `gateway_spv_premises`
+gives a block with two transactions, a ledger and a call for which all
+premises of `gateway_spv_disprove` hold together.
 
 ## What the contract does not check
 
@@ -60,8 +73,8 @@ or a premise that stays open.
   claims stay premises.
 - The length of the proof. It is not compared with the depth of the tree, and
   the block's transaction count is not an input. `inclusion_node` states what
-  follows without it, and `inclusion_transaction` takes the length as a
-  hypothesis.
+  follows without it, and `inclusion_transaction` and `inclusion_listed` take
+  the length as a hypothesis. It is the premise `Exact` of the claims.
 - The index. It is not bounded by the proof length or by a transaction count
   (`verify_high`).
 - The length of the raw header. The model describes the read of the root for
@@ -98,7 +111,7 @@ make check-operator-settlement
 [check.py](check.py) verifies the pinned archive, checks 3 file digests and
 the digests of 8 line ranges, and applies 10 changes to the Solidity text,
 each of which must be detected inside the registered lines. It then prints
-the axioms of 18 theorems and applies 8 changes to the model, each of which
+the axioms of 19 theorems and applies 8 changes to the model, each of which
 must break the named theorem. The model is not compared with an execution of
 the contract here. The [settlement replay](../../../Composition/BitVM/README.md#source-correspondence)
 runs the actual Merkle path on a single-leaf header.
