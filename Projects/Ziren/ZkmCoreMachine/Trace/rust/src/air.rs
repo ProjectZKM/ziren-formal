@@ -159,10 +159,22 @@ pub fn evaluate_into(
 }
 
 pub fn evaluate(chip: Chip, rows: &[u32], threads: usize) -> Result<Vec<u32>, String> {
-    let len = validate(chip, rows)?;
-    let mut out = vec![0; len];
-    dispatch(chip, rows, &mut out, threads)?;
+    let mut out = Vec::new();
+    evaluate_reusing(chip, rows, threads, &mut out)?;
     Ok(out)
+}
+
+/// Reuse the allocation without carrying over any previous row contents.
+pub fn evaluate_reusing(
+    chip: Chip,
+    rows: &[u32],
+    threads: usize,
+    out: &mut Vec<u32>,
+) -> Result<(), String> {
+    let len = validate(chip, rows)?;
+    out.clear();
+    out.resize(len, 0);
+    dispatch(chip, rows, out, threads)
 }
 
 fn dispatch(chip: Chip, rows: &[u32], out: &mut [u32], threads: usize) -> Result<(), String> {
