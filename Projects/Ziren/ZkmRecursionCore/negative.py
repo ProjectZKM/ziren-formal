@@ -76,6 +76,18 @@ CLAIMS = [
     ("Whole", "tail_lowered", "p ⟨240 + i.val", "p ⟨232 + i.val"),
     ("Tails", "compose1_tail", "tails.compose1 = tailOf", "tails.compose2 = tailOf"),
     ("HashSample", "sample_eq", "sampleOutput.map Nat.cast := by", "sampleOutput.reverse.map Nat.cast := by"),
+    ("Segment", "Ir.holds_rename", "(ρ ∘ f) (live ∘ Arg.ren f)", "ρ (live ∘ Arg.ren f)"),
+    ("Digest", "digest_template", "ρ (241 + i.val) 0 =", "ρ (240 + i.val) 0 ="),
+    ("Digest", "digest_tail", "∀ i : Fin 8, p ⟨240 + i.val", "∀ i : Fin 8, p ⟨232 + i.val"),
+    ("Digest", "shrink_end", "p ⟨198 + i.val", "p ⟨190 + i.val"),
+    ("Member", "key_template", "(ρ 9 0) i", "(ρ 8 0) i"),
+    ("Member", "member_template", "(pathOf fun j => ρ j 0) i", "(pathOf fun j => ρ (j + 1) 0) i"),
+    ("Member", "level_bit", "Hash.level perm v (1, s) = Hash.compress perm s v",
+     "Hash.level perm v (1, s) = Hash.compress perm v s"),
+    ("Ends", "compose1_digest", "ends.compose1Digest = digestT", "ends.compose2Digest = digestT"),
+    ("Ends", "shrink_ends", "ends.shrinkEnd = shrinkT", "ends.shrinkEnd.reverse = shrinkT"),
+    ("Members", "compose2_member2", "members.compose2Member2Map ends", "members.compose2Member1Map ends"),
+    ("Members", "shrink_member1", "ends.shrinkEndMap 390", "ends.shrinkEndMap 391"),
 ]
 
 

@@ -307,3 +307,16 @@ import Claims
 #print axioms Formal.outer_pack_words_injective
 #print axioms Formal.outer_pack_bytes
 #print axioms Formal.outer_groth16_check
+#print axioms Formal.lowering_rename
+#print axioms Formal.lowering_segment
+#print axioms Formal.lowering_digest
+#print axioms Formal.lowering_digest_tail
+#print axioms Formal.lowering_shrink_end
+#print axioms Formal.lowering_compose_digests
+#print axioms Formal.lowering_shrink_ends
+#print axioms Formal.lowering_key
+#print axioms Formal.lowering_path
+#print axioms Formal.lowering_level
+#print axioms Formal.lowering_compose_member
+#print axioms Formal.lowering_shrink_member
+#print axioms Formal.lowering_members

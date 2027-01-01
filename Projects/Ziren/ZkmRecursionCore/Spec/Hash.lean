@@ -46,4 +46,41 @@ def permutation (rc : Nat → State K) (s : State K) : State K :=
   let s := (List.range 20).foldl (fun s r => internalRound (rc (r + 4) 0) s) s
   (List.range 4).foldl (fun s r => externalRound (rc (r + 24)) s) s
 
+/-- One step of the sponge of rate eight: the chunk replaces the first eight
+lanes and the permutation follows. -/
+def absorb (perm : State K → State K) (s : State K) (chunk : Fin 8 → K) : State K :=
+  perm fun i => if h : i.val < 8 then chunk ⟨i.val, h⟩ else s i
+
+/-- The sponge without padding on whole chunks, from the zero state. The digest
+is the first eight lanes. `poseidon2_hash` in `crates/recursion/circuit/src/hash.rs`,
+lines 42 to 50, for an input whose length is a multiple of eight. -/
+def sponge (perm : State K → State K) (chunks : List (Fin 8 → K)) : Fin 8 → K :=
+  fun i => chunks.foldl (absorb perm) 0 (i.castLE (by omega))
+
+/-- The digest of the public values: the sponge over the 240 values before the digest slots. -/
+def publicDigest (perm : State K → State K) (p : Fin 248 → K) : Fin 8 → K :=
+  sponge perm (List.ofFn fun k : Fin 30 => fun i : Fin 8 => p ⟨8 * k.val + i.val, by omega⟩)
+
+/-- The hash of a verifying key: the sponge over its commitment and its start
+address. The second chunk has one value and the rest of the state stays.
+`VerifyingKeyVariable::hash` in `crates/recursion/circuit/src/types.rs`, lines 64 to 74. -/
+def keyDigest (perm : State K → State K) (commitment : Fin 8 → K) (pc : K) : Fin 8 → K :=
+  fun i => perm (fun j => if j.val = 0 then pc else absorb perm 0 commitment j) (i.castLE (by omega))
+
+/-- The compression of two digests: the first eight lanes of the permutation of both. -/
+def compress (perm : State K → State K) (l r : Fin 8 → K) : Fin 8 → K :=
+  fun i => perm (fun j => if h : j.val < 8 then l ⟨j.val, h⟩ else r ⟨j.val - 8, by omega⟩)
+    (i.castLE (by omega))
+
+/-- One level of the path check as the program computes it. The selection of
+the order is affine in the bit, which the program does not require to be Boolean. -/
+def level (perm : State K → State K) (v : Fin 8 → K) (step : K × (Fin 8 → K)) : Fin 8 → K :=
+  compress perm (fun i => step.1 * step.2 i + (1 - step.1) * v i)
+    (fun i => step.1 * v i + (1 - step.1) * step.2 i)
+
+/-- The value at the end of a path of bits and siblings from a leaf. -/
+def pathRoot (perm : State K → State K) (leaf : Fin 8 → K) (path : List (K × (Fin 8 → K))) :
+    Fin 8 → K :=
+  path.foldl (level perm) leaf
+
 end Spec.Ziren.Machine.Hash

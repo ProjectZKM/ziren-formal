@@ -3,6 +3,7 @@ module
 public import Projects.Ziren.ZkmRecursionCore.Proofs.Sample
 public import Projects.Ziren.ZkmRecursionCore.Proofs.Tails
 public import Projects.Ziren.ZkmRecursionCore.Proofs.Balance
+public import Projects.Ziren.ZkmRecursionCore.Proofs.Members
 
 /-! Claims about the compiler from builder operations to recursion instructions. -/
 open Spec.Ziren Spec.Ziren.Machine zkm_recursion_core zkm_recursion_core.compiler
@@ -173,5 +174,201 @@ public theorem lowering_compose_tails :
     tails.compose2 = tailOf (tails.compose2Map.getD · 0) ∧
     tails.compose3 = tailOf (tails.compose3Map.getD · 0) :=
   ⟨compose1_tail, compose2_tail, compose3_tail⟩
+
+/-- A renamed operation holds for register values exactly if the operation
+holds for the values read through the renaming. A commitment must list all
+248 public values. -/
+public theorem lowering_rename (perm : (Fin 16 → Base) → Fin 16 → Base) (pv : Fin 8 → Base)
+    (f : Nat → Nat) (ρ : Nat → Block Base) (live : Arg → Prop) (ir : Ir) (full : ir.full = true) :
+    (ir.rename f).holds perm pv ρ live ↔ ir.holds perm pv (ρ ∘ f) (live ∘ Arg.ren f) :=
+  Ir.holds_rename perm pv f ρ live ir full
+
+/-- Rows that carry a compiled program which contains the operations `seg` at
+the registers `f`, between any operations, execute every operation of the
+program, and the operations of `seg` hold for the register values read through `f`. -/
+public theorem lowering_segment (f : Nat → Nat) (pre seg post : List Ir)
+    (full : ∀ ir ∈ seg, ir.full = true)
+    (h : compile (pre ++ seg.map (Ir.rename f) ++ post) = some out)
+    (small : out.ops.length < 2 ^ 26) (v : Nat → Base) (rows : List Row)
+    (valid : ∀ r ∈ rows, r.Valid v) (balanced : Balanced rows)
+    (same : (program rows).Perm out.program) :
+    ∃ mem : Base → Block Base,
+      (∀ ir ∈ pre ++ seg.map (Ir.rename f) ++ post,
+        ir.holds hash (digest v) (out.values mem) out.live) ∧
+      ∀ ir ∈ seg, ir.holds hash (digest v) (out.values mem ∘ f) (out.live ∘ Arg.ren f) :=
+  segment_lowered f pre seg post full h small v rows valid balanced same
+
+/-- Register values on which the sixteen zeros and thirty permutations of the
+hash hold carry, in the registers `241, …, 248`, the sponge digest of the
+values of the registers `1, …, 240`. -/
+public theorem lowering_digest {perm : (Fin 16 → Base) → Fin 16 → Base} {pv : Fin 8 → Base}
+    {ρ : Nat → Block Base} {live : Arg → Prop}
+    (holds : ∀ ir ∈ digestT, ir.holds perm pv ρ live) (i : Fin 8) :
+    ρ (241 + i.val) 0 = Hash.publicDigest perm (fun k : Fin 248 => ρ (k.val + 1) 0) i :=
+  digest_template holds i
+
+/-- Rows that carry a compiled program which ends in the hash of the public
+values, the completion checks and the commitment, at the registers `f 1, …` and
+after any operations, fix public values that pass the checks. Their digest
+slots carry the digest of the proof, and this digest is the sponge hash of the
+240 values before the slots. The public values are the values of `f 1, …, f 248`. -/
+public theorem lowering_digest_tail (f : Nat → Nat) (pre : List Ir)
+    (h : compile (pre ++ digestT.map (Ir.rename f) ++ tailOf f) = some out)
+    (small : out.ops.length < 2 ^ 26) (v : Nat → Base) (rows : List Row)
+    (valid : ∀ r ∈ rows, r.Valid v) (balanced : Balanced rows)
+    (same : (program rows).Perm out.program) :
+    ∃ mem : Base → Block Base, (∀ ir ∈ pre, ir.holds hash (digest v) (out.values mem) out.live) ∧
+      ∃ (p : Row Base) (flag : Base), (∀ k : Fin 248, p k = out.values mem (f (k.val + 1)) 0) ∧
+        flag = out.values mem (f 249) 0 ∧
+        (∀ i : Fin 8, p ⟨240 + i.val, by omega⟩ = digest v i) ∧
+        digest v = Hash.publicDigest hash p ∧
+        FeltAssertion.AllHold (assert_complete (boundary p) flag) ∧
+        (flag = 0 ∨ (flag = 1 ∧ Complete (boundary p))) :=
+  digest_tail f pre h small v rows valid balanced same
+
+/-- Rows that carry a compiled program which ends in the end of Shrink, at the
+registers `f 1, …` and after any operations, execute those operations and
+commit public values `p`, the values of `f 1, …, f 248`. The completion flag of
+`p` is one. Its root of the allow-list is the value of the registers
+`f 390, …, f 397`. Its digest slots carry the digest of the proof, which is the
+sponge hash of the 240 values before the slots, and the registers
+`f 380, …, f 387` hold the same digest. -/
+public theorem lowering_shrink_end (f : Nat → Nat) (pre : List Ir)
+    (h : compile (pre ++ shrinkT.map (Ir.rename f)) = some out)
+    (small : out.ops.length < 2 ^ 26) (v : Nat → Base) (rows : List Row)
+    (valid : ∀ r ∈ rows, r.Valid v) (balanced : Balanced rows)
+    (same : (program rows).Perm out.program) :
+    ∃ mem : Base → Block Base, (∀ ir ∈ pre, ir.holds hash (digest v) (out.values mem) out.live) ∧
+      ∃ p : Row Base, (∀ k : Fin 248, p k = out.values mem (f (k.val + 1)) 0) ∧
+        shrinkGuard p ∧
+        (∀ i : Fin 8, p ⟨198 + i.val, by omega⟩ = out.values mem (f (390 + i.val)) 0) ∧
+        (∀ i : Fin 8, p ⟨240 + i.val, by omega⟩ = digest v i) ∧
+        digest v = Hash.publicDigest hash p ∧
+        ∀ i : Fin 8, out.values mem (f (380 + i.val)) 0 = digest v i :=
+  shrink_end f pre h small v rows valid balanced same
+
+/-- The 46 operations before the completion checks of the extracted Compose
+programs of arity one, two and three are the hash of the public values, and
+the checks follow at the same registers. -/
+public theorem lowering_compose_digests :
+    (ends.compose1Digest = digestT.map (Ir.rename (ends.compose1DigestMap.getD · 0)) ∧
+      tails.compose1 = tailOf (ends.compose1DigestMap.getD · 0)) ∧
+    (ends.compose2Digest = digestT.map (Ir.rename (ends.compose2DigestMap.getD · 0)) ∧
+      tails.compose2 = tailOf (ends.compose2DigestMap.getD · 0)) ∧
+    (ends.compose3Digest = digestT.map (Ir.rename (ends.compose3DigestMap.getD · 0)) ∧
+      tails.compose3 = tailOf (ends.compose3DigestMap.getD · 0)) :=
+  ⟨⟨compose1_digest, compose1_checks⟩, ⟨compose2_digest, compose2_checks⟩,
+    ⟨compose3_digest, compose3_checks⟩⟩
+
+/-- The last 65 operations of the extracted Shrink program are the end of
+Shrink at its registers. -/
+public theorem lowering_shrink_ends :
+    ends.shrinkEnd = shrinkT.map (Ir.rename (ends.shrinkEndMap.getD · 0)) :=
+  shrink_ends
+
+/-- Register values on which the operations of the hash of a verifying key
+hold carry, in the registers `60, …, 67`, the digest of the commitment in
+`1, …, 8` and the start address in `9`. -/
+public theorem lowering_key {perm : (Fin 16 → Base) → Fin 16 → Base} {pv : Fin 8 → Base}
+    {ρ : Nat → Block Base} {live : Arg → Prop}
+    (holds : ∀ ir ∈ keyT, ir.holds perm pv ρ live) (i : Fin 8) :
+    ρ (60 + i.val) 0 = Hash.keyDigest perm (fun t => ρ (1 + t.val) 0) (ρ 9 0) i :=
+  key_template holds i
+
+/-- Register values on which the operations of the path check hold carry, in
+the root registers `30, …, 37`, the end of the path from the expected leaf in
+`40, …, 47` with the bits `1, …, 19` and the siblings `100, …, 251`. Each level
+orders its pair by the affine selection, and no bit is required to be Boolean. -/
+public theorem lowering_path {perm : (Fin 16 → Base) → Fin 16 → Base} {pv : Fin 8 → Base}
+    {ρ : Nat → Block Base} {live : Arg → Prop}
+    (holds : ∀ ir ∈ merkleT, ir.holds perm pv ρ live) (i : Fin 8) :
+    ρ (30 + i.val) 0 =
+      Hash.pathRoot perm (fun t => ρ (40 + t.val) 0) (pathOf fun j => ρ j 0) i :=
+  member_template holds i
+
+/-- A level with the bit zero compresses the value and the sibling in this
+order, and a level with the bit one compresses them in the other order. -/
+public theorem lowering_level (perm : (Fin 16 → Base) → Fin 16 → Base) (v s : Fin 8 → Base) :
+    Hash.level perm v (0, s) = Hash.compress perm v s ∧
+      Hash.level perm v (1, s) = Hash.compress perm s v :=
+  level_bit v s
+
+/-- Rows that carry a compiled program with the hash of a verifying key at the
+registers `g`, the path check at `f` and the end of Compress at `e`, between any
+operations, give the statement of `lowering_digest_tail`, and the root of the
+allow-list in the public values is the end of the path from the digest of the
+key. The premises `key` and `root` say that the path check reads the digest of
+the key and that the public values carry its root. -/
+public theorem lowering_compose_member (g f e : Nat → Nat) (pre mid mid' : List Ir)
+    (key : ∀ i : Fin 8, g (60 + i.val) = f (40 + i.val))
+    (root : ∀ i : Fin 8, f (30 + i.val) = e (199 + i.val))
+    (h : compile (pre ++ keyT.map (Ir.rename g) ++ mid ++ merkleT.map (Ir.rename f) ++ mid' ++
+      digestT.map (Ir.rename e) ++ tailOf e) = some out)
+    (small : out.ops.length < 2 ^ 26) (v : Nat → Base) (rows : List Row)
+    (valid : ∀ r ∈ rows, r.Valid v) (balanced : Balanced rows)
+    (same : (program rows).Perm out.program) :
+    ∃ mem : Base → Block Base,
+      (∀ ir ∈ pre ++ keyT.map (Ir.rename g) ++ mid ++ merkleT.map (Ir.rename f) ++ mid',
+        ir.holds hash (digest v) (out.values mem) out.live) ∧
+      ∃ (p : Row Base) (flag : Base), (∀ k : Fin 248, p k = out.values mem (e (k.val + 1)) 0) ∧
+        flag = out.values mem (e 249) 0 ∧
+        (∀ i : Fin 8, p ⟨240 + i.val, by omega⟩ = digest v i) ∧
+        digest v = Hash.publicDigest hash p ∧
+        (∀ i : Fin 8, p ⟨198 + i.val, by omega⟩ =
+          Hash.pathRoot hash
+            (Hash.keyDigest hash (fun t => out.values mem (g (1 + t.val)) 0) (out.values mem (g 9) 0))
+            (pathOf fun j => out.values mem (f j) 0) i) ∧
+        FeltAssertion.AllHold (assert_complete (boundary p) flag) ∧
+        (flag = 0 ∨ (flag = 1 ∧ Complete (boundary p))) :=
+  compose_member g f e pre mid mid' key root h small v rows valid balanced same
+
+/-- Rows that carry a compiled program with the hash of a verifying key at the
+registers `g`, the path check at `f` and the end of Shrink at `e`, between any
+operations, give the statement of `lowering_shrink_end`, and the root of the
+allow-list in the public values is the end of the path from the digest of the key. -/
+public theorem lowering_shrink_member (g f e : Nat → Nat) (pre mid mid' : List Ir)
+    (key : ∀ i : Fin 8, g (60 + i.val) = f (40 + i.val))
+    (root : ∀ i : Fin 8, f (30 + i.val) = e (390 + i.val))
+    (h : compile (pre ++ keyT.map (Ir.rename g) ++ mid ++ merkleT.map (Ir.rename f) ++ mid' ++
+      shrinkT.map (Ir.rename e)) = some out)
+    (small : out.ops.length < 2 ^ 26) (v : Nat → Base) (rows : List Row)
+    (valid : ∀ r ∈ rows, r.Valid v) (balanced : Balanced rows)
+    (same : (program rows).Perm out.program) :
+    ∃ mem : Base → Block Base,
+      (∀ ir ∈ pre ++ keyT.map (Ir.rename g) ++ mid ++ merkleT.map (Ir.rename f) ++ mid',
+        ir.holds hash (digest v) (out.values mem) out.live) ∧
+      ∃ p : Row Base, (∀ k : Fin 248, p k = out.values mem (e (k.val + 1)) 0) ∧
+        shrinkGuard p ∧
+        (∀ i : Fin 8, p ⟨198 + i.val, by omega⟩ =
+          Hash.pathRoot hash
+            (Hash.keyDigest hash (fun t => out.values mem (g (1 + t.val)) 0) (out.values mem (g 9) 0))
+            (pathOf fun j => out.values mem (f j) 0) i) ∧
+        (∀ i : Fin 8, p ⟨240 + i.val, by omega⟩ = digest v i) ∧
+        digest v = Hash.publicDigest hash p ∧
+        ∀ i : Fin 8, out.values mem (e (380 + i.val)) 0 = digest v i :=
+  shrink_member g f e pre mid mid' key root h small v rows valid balanced same
+
+/-- In the extracted Compose programs of arity one, two and three and in the
+extracted Shrink program, the marked operations are the hash of the verifying
+key of each child and the check of its path at their registers. Each path check
+reads the digest of its key, and its root registers are those of the root in
+the committed public values. -/
+public theorem lowering_members :
+    Placed members.compose1Key1 members.compose1Member1 members.compose1Key1Map
+      members.compose1Member1Map ends.compose1DigestMap 199 ∧
+    Placed members.compose2Key1 members.compose2Member1 members.compose2Key1Map
+      members.compose2Member1Map ends.compose2DigestMap 199 ∧
+    Placed members.compose2Key2 members.compose2Member2 members.compose2Key2Map
+      members.compose2Member2Map ends.compose2DigestMap 199 ∧
+    Placed members.compose3Key1 members.compose3Member1 members.compose3Key1Map
+      members.compose3Member1Map ends.compose3DigestMap 199 ∧
+    Placed members.compose3Key2 members.compose3Member2 members.compose3Key2Map
+      members.compose3Member2Map ends.compose3DigestMap 199 ∧
+    Placed members.compose3Key3 members.compose3Member3 members.compose3Key3Map
+      members.compose3Member3Map ends.compose3DigestMap 199 ∧
+    Placed members.shrinkKey1 members.shrinkMember1 members.shrinkKey1Map
+      members.shrinkMember1Map ends.shrinkEndMap 390 :=
+  ⟨compose1_member1, compose2_member1, compose2_member2, compose3_member1, compose3_member2,
+    compose3_member3, shrink_member1⟩
 
 end Formal

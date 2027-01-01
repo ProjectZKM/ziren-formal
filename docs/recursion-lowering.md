@@ -74,28 +74,90 @@ theorems use this bound and no longer take the number of reads as a premise.
 
 ### Linked components
 
-The last 123 operations of each Compress program are the 122 scalar operations of the completion checks and the
-commitment to the public values, at the registers of that program.
-[`lowering_compose_tails`](../Claims/Lowering.lean) proves this in the kernel for the three committed
-[tails](../Projects/Ziren/ZkmRecursionCore/Generated/Tails.lean), and the check requires each tail to be the end of
-its extracted program. [`lowering_tail`](../Claims/Lowering.lean) holds for every program with such an end: rows
-that carry it execute the operations before the end, and the public values, which are the values of the 248
-registers of the commitment, pass `assert_complete` and carry the digest of the proof in their digest slots.
+A component is linked when a theorem identifies a range of an extracted program with a fixed list of operations,
+its template, at the registers of that program, and states what the template computes.
 
-| Component | State |
-| --- | --- |
-| Completion checks | linked inside Compress for one to three proofs |
-| Commitment to the digest of the public values | linked for the eight digest slots; the hash that produces them is executed as operations and not related to a specification |
-| Compose loop | executed as operations; its [claims](../Claims/Programs.lean) are about a model |
-| Challenger and transcript | executed as operations; model |
-| WHIR opening | executed as operations; model |
-| Zerocheck | executed as operations; model |
-| LogUp-GKR | executed as operations; model |
-| Jagged evaluation | executed as operations; model |
-| End of Shrink | executed as operations; not related to a claim |
+[`lowering_rename`](../Claims/Lowering.lean) is the general step: an operation at renamed registers holds for
+register values exactly if the operation holds for the values read through the renaming.
+[`lowering_segment`](../Claims/Lowering.lean) applies it to a program `pre ++ seg ++ post` with a renamed copy `seg`
+of any list of operations: rows that carry the compiled program execute all its operations, and the operations of
+the list hold for the register values read through the renaming. A statement about a list of operations therefore
+applies wherever a renamed copy of the list occurs in a compiled program.
+
+The [probe](../Projects/Ziren/ZkmRecursionCore/extractor/programs.rs) writes named ranges for each program. The
+regions that the pinned code brackets with `cycle_tracker_v2_enter` and `cycle_tracker_v2_exit` carry the name of
+the marker. For the three statements that open `verify_compress_jagged` and `verify_wrap_jagged`, which read the
+witness, hash the verifying keys and check their membership, the probe builds the start of the program again and
+requires it to be the start of the whole program. [`Programs.json`](../Projects/Ziren/ZkmRecursionCore/Generated/Programs.json)
+pins each range with the digest of its operations.
+
+Four templates are linked.
+
+- The hash of the public values, [`digestT`](../Projects/Ziren/ZkmRecursionCore/Proofs/Digest.lean): sixteen zeros
+  and thirty permutations. [`lowering_digest`](../Claims/Lowering.lean) proves that the digest registers hold the
+  [sponge](../Projects/Ziren/ZkmRecursionCore/Spec/Hash.lean) digest of the 240 values before them.
+- The end of Shrink, [`shrinkT`](../Projects/Ziren/ZkmRecursionCore/Proofs/Digest.lean): the completion flag is
+  one, the root of the allow-list in the public values is the root of the witness, the hash, the comparison with
+  the digest of the child, and the commitment.
+- The hash of a verifying key, [`keyT`](../Projects/Ziren/ZkmRecursionCore/Proofs/Member.lean), with
+  [`lowering_key`](../Claims/Lowering.lean).
+- The path check of the allow-list, [`merkleT`](../Projects/Ziren/ZkmRecursionCore/Proofs/Member.lean): 19 levels
+  of eight selections and one permutation, the comparison with the root, and the comparison of the leaf with the
+  digest of the key. [`lowering_path`](../Claims/Lowering.lean) proves that the root registers hold the end of the
+  path from that digest. Each level orders its pair by a selection that is affine in its bit. The pinned program
+  does not require the bit to be Boolean, and the theorem does not assume it.
+  [`lowering_level`](../Claims/Lowering.lean) gives the two orders for the bits zero and one.
+
+The theorems about whole programs combine them on one memory.
+
+- [`lowering_digest_tail`](../Claims/Lowering.lean), for a program that ends in the hash, the completion checks and
+  the commitment: the statement of `lowering_tail`, and the digest of the proof is the sponge hash of the 240
+  committed values before the digest slots.
+- [`lowering_shrink_end`](../Claims/Lowering.lean), for a program that ends in the end of Shrink: the committed
+  public values have the completion flag one, their root of the allow-list is the value of the root registers,
+  and their digest slots carry the digest of the proof, which is the sponge hash of the 240 values before them
+  and equals the value of the digest registers that the end compares with it.
+- [`lowering_compose_member`](../Claims/Lowering.lean) and [`lowering_shrink_member`](../Claims/Lowering.lean), for
+  a program that also contains the hash of a key and its path check: the root of the allow-list in the committed
+  public values is the end of the path from the digest of the key. They hold for each child of a Compose program.
+
+The kernel compares the committed ranges with the templates:
+[`lowering_compose_tails`](../Claims/Lowering.lean) for the 123 last operations of each Compose program,
+[`lowering_compose_digests`](../Claims/Lowering.lean) for the 46 operations before them,
+[`lowering_shrink_ends`](../Claims/Lowering.lean) for the 65 last operations of Shrink, and
+[`lowering_members`](../Claims/Lowering.lean) for the seven pairs of a key hash and a path check, with the two
+register links that the member theorems take as premises. The ranges are committed in
+[`Tails.lean`](../Projects/Ziren/ZkmRecursionCore/Generated/Tails.lean),
+[`Ends.lean`](../Projects/Ziren/ZkmRecursionCore/Generated/Ends.lean) and
+[`Members.lean`](../Projects/Ziren/ZkmRecursionCore/Generated/Members.lean). That each committed range is the range
+of its extracted program is compared by `make check-recursion-programs` and is not a theorem, like the equation
+between the model and the pinned compiler on the whole program.
+
+| Component | Compress, one to three proofs | Shrink |
+| --- | --- | --- |
+| Hash of each verifying key | linked for every child | linked |
+| Path check of the allow-list | linked for every child, with the affine selection; its root is the root in the committed public values | linked in the same form |
+| Completion checks | linked | the program has none; its end requires the completion flag to be one, linked |
+| Hash of the public values and commitment of the digest | linked: the committed digest is the sponge hash of the committed values | linked, with the comparison to the digest of the child |
+| Comparison of the root of the allow-list with the public values of the child | executed as operations in the compose loop | linked in the end |
+| Compose loop | executed as operations; its [claims](../Claims/Programs.lean) are about a model | not present |
+| Challenger and transcript | executed as operations; model | executed as operations; model |
+| WHIR opening | range `whir_open` pinned; executed as operations; model | the same |
+| Zerocheck | range `verify_zerocheck` pinned; executed as operations; model | the same |
+| LogUp-GKR | range `verify_logup_gkr` pinned; executed as operations; model | the same |
+| Jagged evaluation | ranges `jagged_eval_sumcheck` and `row_count_le_cube` pinned; executed as operations; model | the same |
 
 "Executed as operations" means that `Ir.holds` is true of each extracted operation on the register values. No
-theorem identifies a segment of an extracted program with the trace of one of these components.
+theorem identifies such a range with the trace of its component. A pinned range fixes where the component lies
+and is the input that `lowering_segment` needs once a statement about its operations exists.
+
+The member theorems name the registers of the commitment and of the start address of the key, and the end of
+Shrink names the registers that it commits and the digest registers that it compares. That the verification of
+the child reads the same key and observes the same public values is a property of the operations between the
+linked ranges and is not stated. The specifications of the sponge, of the hash of a key and of the compression are written by hand
+from [`hash.rs`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/hash.rs#L42-L50),
+[`types.rs`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/types.rs#L64-L74) and
+[`merkle_tree.rs`](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/recursion/circuit/src/merkle_tree.rs#L131-L145).
 
 ### Parallel blocks
 
@@ -121,10 +183,14 @@ the instructions of the rows up to order, so they do not depend on it.
 - A hint constrains nothing. A plain quotient is constrained by its product, and only if some instruction reads it.
   `Select` does not constrain its bit. The operation semantics state exactly this, and a program must supply
   the missing facts by its own assertions.
-- The machine commits to the digest only, so `lowering_tail` relates the remaining public values to the proof
-  through the digest slots and not through a hash.
-- Apart from the end of Compress, the components of the programs are not related to their claims. The scalar bridge
-  `lowering_scalar` covers the instruction forms of [BuilderIR](../Lib/BuilderIR.lean) without range checks.
+- The machine commits to the digest only. `lowering_digest_tail` and `lowering_shrink_end` relate the remaining
+  public values to the proof through the sponge hash in the digest slots. No theorem states that the sponge is
+  collision resistant.
+- The path check of the allow-list is linked with the affine selection. Membership of the key in a tree of
+  compressions follows only for Boolean bits, which the pinned program does not require.
+- The components in the [table](#linked-components) that are marked as executed are not related to their claims.
+  The scalar bridge `lowering_scalar` covers the instruction forms of [BuilderIR](../Lib/BuilderIR.lean) without
+  range checks.
 
 ## Division and selection sites
 
@@ -165,7 +231,8 @@ of the selection chip. The statements here keep the pinned form until the pin mo
 
 `make check-recursion-machine` runs the probe, compares the generated samples byte for byte and builds the claims.
 `make check-recursion-machine-negative` changes the pinned compiler in three places and requires the sample
-theorems to fail, and requires thirteen altered statements to fail in their own proofs.
-`make check-recursion-programs` extracts the four programs, compares their digests and the tails, and replays
-them. It requires the replay to reject instructions of Shrink that differ in one address. It takes about
+theorems to fail, and requires 24 altered statements to fail in their own proofs.
+`make check-recursion-programs` extracts the four programs, compares their digests, their named ranges and the
+committed ranges, and replays them. It requires the replay to reject instructions of Shrink that differ in one
+address, and the comparison with the templates to reject two altered ends of Shrink. It takes about
 twenty minutes, and `make check-all` includes it.
