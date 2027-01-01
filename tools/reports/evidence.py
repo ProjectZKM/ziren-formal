@@ -199,8 +199,10 @@ def lookup(root, *, property_id=None, evidence_id=None):
         return result
     for group in groups:
         prop = group["property"]
-        if claims is not None:
-            group.update(claims=claims[prop["id"]], status="passed")
+        if claims is None:
+            result["problems"].append(f"{prop['id']} missing public theorem audit")
+            continue
+        group.update(claims=claims[prop["id"]], status="passed")
         if prop["profile"] is None:
             continue
         try:
