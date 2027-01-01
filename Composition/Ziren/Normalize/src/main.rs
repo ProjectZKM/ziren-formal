@@ -54,6 +54,40 @@ impl VisitMut for Change {
         }
         syn::visit_mut::visit_expr_assign_mut(self, a)
     }
+
+    // Controls that change an assertion and leave the committed row alone.
+    fn visit_expr_mut(&mut self, e: &mut Expr) {
+        let to: Option<Expr> = match (self.0.as_str(), e.to_token_stream().to_string().as_str()) {
+            ("lookahead", "C :: F :: from_u32 (4)") => Some(parse_quote!(C::F::from_u32(8))),
+            ("entry", "start_pc - vk_legacy . pc_start") => Some(parse_quote!(start_pc - start_pc)),
+            ("finalize", "! contains_memory_finalize") => {
+                Some(parse_quote!(contains_memory_finalize))
+            }
+            _ => None,
+        };
+        if let Some(to) = to {
+            *e = to;
+            self.1 += 1;
+            return;
+        }
+        syn::visit_mut::visit_expr_mut(self, e)
+    }
+}
+
+/// Records the lane origin right after the source binds it.
+struct Origin(usize);
+impl VisitMut for Origin {
+    fn visit_block_mut(&mut self, b: &mut syn::Block) {
+        let at = b.stmts.iter().position(|s| {
+            matches!(s, Stmt::Local(l) if matches!(&l.pat, Pat::Ident(p) if p.ident == "lane_origin"))
+        });
+        if let Some(i) = at {
+            b.stmts
+                .insert(i + 1, parse_quote!(formal_origin = Some(lane_origin);));
+            self.0 += 1;
+        }
+        syn::visit_mut::visit_block_mut(self, b)
+    }
 }
 
 fn main() {
@@ -67,6 +101,9 @@ fn main() {
         change.visit_block_mut(&mut f.block);
         assert_eq!(change.1, 1);
     }
+    let mut origin = Origin(0);
+    origin.visit_block_mut(&mut f.block);
+    assert_eq!(origin.0, 1);
     let body = &f.block.stmts;
     let a = binding(body, "initial_shard");
     let b = binding(body, "global_chain_end") + 1;
@@ -103,14 +140,23 @@ fn main() {
         if matches!(&*call.func, Expr::Path(p)
         if p.path.segments.last().unwrap().ident == "commit_recursion_public_values")));
     let init = &body[a..=b];
-    let suffix = &body[c..];
+    let mut suffix = body[c..].to_vec();
+    let completion = suffix.len() - 2;
+    assert!(
+        matches!(&suffix[completion], Stmt::Expr(Expr::Call(call), _)
+        if matches!(&*call.func, Expr::Path(p) if p.path.is_ident("assert_complete")))
+    );
+    suffix.insert(
+        completion,
+        parse_quote!(formal_end = builder.get_mut_operations().vec.len();),
+    );
     let project = function(&mut driver, "project");
     project.block.stmts.extend_from_slice(init);
-    project.block.stmts.extend_from_slice(suffix);
+    project.block.stmts.extend(suffix);
     project
         .block
         .stmts
-        .push(Stmt::Expr(parse_quote!(vk_digest), None));
+        .push(Stmt::Expr(parse_quote!((vk_digest, formal_origin, formal_end)), None));
     fs::write(
         machine.join("formal_normalize.rs"),
         driver.into_token_stream().to_string(),
