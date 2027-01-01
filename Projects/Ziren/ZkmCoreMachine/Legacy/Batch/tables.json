@@ -113,6 +113,24 @@
       "status": "pass",
       "table": "0abbd7687ff363fdd64bb5a8ae2951c162eb74946a46b29f5ffc25e7402a7fa2"
     },
+    "ZirenDet.Chips.KeccakSpongeControl.KeccakSpongeControl.deterministic": {
+      "air": "b0e81f56e1901f686675f163b5b95017fe1839fcea4655bcee8dd892d31a5ef1",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "facade": "aeaeb730c424894bef09c54db2856bdd14f5f4204664c529026c0ecd4a430ee3",
+      "helpers": [
+        "byte_xor"
+      ],
+      "parts": 774,
+      "parts_sha256": "d2e5a9aafe8ca363929674a98d92edba838d6cc57aeca1f29c951bcd845e6fbe",
+      "ports": "561fa9d3ed179b34b704c9450c0d8cb5fabb2b84d565f2bbf3e0e7f56c18fdd3",
+      "source": "374e15abdb4d7539551a096274a4d40879d6b0150f92901b69122ff1cf45b1ad",
+      "status": "pass",
+      "table": "61626f8409dd8286db2154b7cf3933759e38ebd755f0470b44e6dc86b51a4ccd"
+    },
     "ZirenDet.Chips.LoadNarrow.LoadNarrow_is_lb.deterministic": {
       "air": "d587fb6479470231e48337a42dfd8c51d508e762b5d27813495f4bacc5eee975",
       "axioms": [
@@ -301,6 +319,26 @@
       "source": "adc71e8ab692f2f446482c912b993cb815cff175a4924a2d22fe4068dc6f704c",
       "status": "pass",
       "table": "1321f40b59ffa59bfa2afddd528a126bc81118c1e853fd1f1d9bdd2829d915b1"
+    },
+    "ZirenDet.Chips.ShaCompress.ShaCompress_is_compression.deterministic": {
+      "air": "d62cfc2b211bc7fe086e35b3b11b199d1ccbb92d86309ac13b741ea375a7ae2c",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "facade": "8ef2a5fdc4ef81bd45cf82b6e49f731f62a022c9b1aa21a64221570f4bf4ccc6",
+      "helpers": [
+        "byte_and",
+        "byte_shr_carry",
+        "byte_xor"
+      ],
+      "parts": 91,
+      "parts_sha256": "515591fac12dc1da410d61ad0d33da3514589057a6f12b46e7a4fb36f06b794e",
+      "ports": "5a3d9cf70c2010537cb6cc1926d74f8237af618a33fc2e1b090768c145a903f5",
+      "source": "bc99bee4d657f7467d143ef90ddb02b3f056ca4f5f903f7056b6615becc1bdd1",
+      "status": "pass",
+      "table": "4e060613b3ee9a6bf9be7e435f3263a812df4bd54ab44faca25a8ae275a4376d"
     },
     "ZirenDet.Chips.ShaExtend.ShaExtend.deterministic": {
       "air": "eefffbf1c74fc5bf70cb4f0c7f75e7cd1bde95d5a8657907dade163588d8533b",

@@ -79,11 +79,9 @@ holds without the helper premise.
 - The three U256Bitwise claims are replayed in both forms. The table form is
   the theorem `deterministic_table`, listed under `table` in the receipt.
 - [tables.py](tables.py) replays the first-batch claims over the table and
-  removes the premise from 30 of the 32. The [table receipt](tables.json) binds
+  removes the premise from all 32. The [table receipt](tables.json) binds
   each of these to the relation and port hashes of the first receipt. The first
-  receipt and its count stay as they are. The KeccakSpongeControl and
-  ShaCompress compression claims keep their helper premises. The last theorem of
-  each split needs more than the 16 GB we allowed for one process.
+  receipt and its count stay as they are.
 
 The table form trusts that the opaque Picus call stands for the byte message
 `(operation, a, carry, b, c)`. A lookup with multiplicity zero reads the table
@@ -105,8 +103,12 @@ On a shared 16-core host each KeccakSponge determinism proof took 5 to 12
 minutes and 10 GB. Every other claim of the batch took under three minutes and
 8 GB. The table check is much longer. It splits MiscInstrs INS into 276
 parts and MemoryUnaligned LWL and LWR into 34 and 33. MiscInstrs
-EXT is its largest process, with 25 minutes and 16 GB. A process that exceeds
-`--timeout` fails the run. The other two claims need a larger host.
+EXT took 25 minutes and 16 GB there. A process that exceeds
+`--timeout` fails the run. KeccakSpongeControl and the ShaCompress compression
+claim split into 774 and 91 parts. The last theorem of each split did not fit
+in 16 GB, so the table check needs a host with more memory. There the two took
+36 and 16 minutes. `--only` replays the named modules without comparing the
+receipt.
 
 ```sh
 lake env python3 Projects/Ziren/ZkmCoreMachine/Legacy/Batch/tables.py \
