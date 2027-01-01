@@ -62,6 +62,18 @@ def folded.padding : ChipName → K → (Nat → K) → K
   | .publicValues => folded.PublicValues.padding
   | .poseidon2Wide => folded.Poseidon2Wide.padding
 
+/-- Preprocessed and main columns of a chip. -/
+def folded.widths : ChipName → Nat × Nat
+  | .baseAlu => (folded.BaseAlu.prepWidth, folded.BaseAlu.mainWidth)
+  | .extAlu => (folded.ExtAlu.prepWidth, folded.ExtAlu.mainWidth)
+  | .select => (folded.Select.prepWidth, folded.Select.mainWidth)
+  | .memoryConst => (folded.MemoryConst.prepWidth, folded.MemoryConst.mainWidth)
+  | .memoryVar => (folded.MemoryVar.prepWidth, folded.MemoryVar.mainWidth)
+  | .ext2Felt => (folded.Ext2Felt.prepWidth, folded.Ext2Felt.mainWidth)
+  | .prefixSumChecks => (folded.PrefixSumChecks.prepWidth, folded.PrefixSumChecks.mainWidth)
+  | .publicValues => (folded.PublicValues.prepWidth, folded.PublicValues.mainWidth)
+  | .poseidon2Wide => (folded.Poseidon2Wide.prepWidth, folded.Poseidon2Wide.mainWidth)
+
 /-- The native evaluation of a chip on an opened row. -/
 def nativeAir (c : ChipName) (α : K) (p m v : Nat → K) : K := fold α (constraintsOver c p m v)
 
