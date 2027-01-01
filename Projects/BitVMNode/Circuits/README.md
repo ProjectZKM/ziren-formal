@@ -49,7 +49,7 @@ All statements are about the Lean definitions named. `Model.lean` and
 `SetCompact`, `GetCompact`, `CheckProofOfWork`, `GetBlockProof`,
 `CalculateNextWorkRequired`, `GetMedianTimePast`, `GetNextWorkRequired` without
 the testnet exception, and the 80-byte header hash. SHA-256 is defined in
-`Sha256.lean` and evaluated by the kernel, so the genesis block and block 1
+[Lib/Sha256.lean](../../../Lib/Sha256.lean) and evaluated by the kernel, so the genesis block and block 1
 are checked with their real hashes.
 
 - `checkHashValid_iff`: `check_hash_valid` returns exactly when the hash as a
