@@ -1,0 +1,31 @@
+
+namespace Meaning.Margin
+open Hyperliquid.Rules Hyperliquid.Rules.Meaning
+
+def business (i : Valuation) : Bool := tierBusiness (i "n") (i "leverage")
+
+theorem original (i : Valuation) (q p l : Nat) :
+    let n := Hyperliquid.Margin.notional q p
+    (q_cap i n, q_admit i n l, q_charge i n) =
+      ((Hyperliquid.Margin.maxLeverage n : Int), (Hyperliquid.Margin.initial q p l).isSome,
+       (Hyperliquid.Margin.maintenanceNumerator n : Int)) :=
+  margin_model q p l
+
+theorem correspondence (i : Valuation) : disagreement i = !business i := by
+  let n := i "n"
+  let l := i "leverage"
+  have shape : disagreement i = !agrees (tierDomain n l) (margin cut n l) (tierSpec n l) :=
+    tier_disagreement (tierDomain n l) (margin cut n l) (tierSpec n l)
+  rw [shape]
+  change _ = !tierBusiness n l
+  by_cases h : tierDomain n l = true
+  · rw [tierBusiness, tier_projection n l h]
+  · simp [tierBusiness, agrees, h]
+
+theorem business_true (i : Valuation) : business i = true := tier_true _ _
+
+theorem safe (i : Valuation) : disagreement i = false := by
+  rw [correspondence, business_true]
+  rfl
+
+end Meaning.Margin
