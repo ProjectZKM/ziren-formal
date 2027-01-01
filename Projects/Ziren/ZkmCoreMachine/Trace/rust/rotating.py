@@ -106,3 +106,32 @@ def paired_profile(samples, workers, init_ms):
         saving = round(median(gains)) if sum(g > 0 for g in gains) * 2 > len(gains) else 0
         lines.append(f"{chip} {rows} {elapsed} {max(1, int(elapsed)-saving)}")
     return "\n".join(lines) + "\n"
+
+
+def stable_profile(profiles):
+    """A median of signed gains limits the effect of one noisy calibration epoch."""
+    require(profiles and len(profiles) % 2 == 1, "need an odd number of profiles")
+    parsed = []
+    setups = []
+    workers = None
+    for p in profiles:
+        header, *body = p.splitlines()
+        version, n, init = header.split()
+        require(version == "zf-row-cost-v3" and int(init) > 0, "not a paired profile")
+        require(workers in (None, n), "worker count changed")
+        workers = n
+        setups.append(int(init))
+        row = {}
+        for line in body:
+            chip, size, cpu, gpu = line.split()
+            key = chip, int(size)
+            require(key not in row and min(int(cpu), int(gpu)) > 0, "bad profile row")
+            row[key] = int(cpu), int(cpu) - int(gpu)
+        require(row and (not parsed or row.keys() == parsed[0].keys()), "calibration grid changed")
+        parsed.append(row)
+    result = [f"zf-row-cost-v3 {workers} {median(setups)}"]
+    for chip, rows in sorted(parsed[0]):
+        costs, gains = zip(*(r[chip, rows] for r in parsed), strict=True)
+        cpu = median(costs)
+        result.append(f"{chip} {rows} {cpu} {max(1, cpu - median(gains))}")
+    return "\n".join(result) + "\n"

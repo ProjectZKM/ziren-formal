@@ -1,13 +1,15 @@
 """Run identical resident requests in rotating order with an independently fitted profile."""
 import argparse
 from contextlib import ExitStack
+from copy import copy
+from time import perf_counter
 import hashlib
 import json
 from pathlib import Path
 import statistics
 
 from experiment import compare, corpus, require
-from rotating import Client, paired_profile, profile, rotate
+from rotating import Client, paired_profile, profile, rotate, stable_profile
 
 
 class Worker(Client):
@@ -96,7 +98,26 @@ def interleave(args, split, chips, train):
 
 def run(args):
     args.out.mkdir()
-    calibration = interleave(args, "train", list(corpus(args)), {})
+    if args.calibrations == 1:
+        # Keep single-pass behaviour and the v2 format by default.
+        interleave(args, "train", list(corpus(args)), {})
+        calibration = (args.out / "baseline.txt").read_text()
+    else:
+        require(args.rounds >= 4, "paired calibration requires four or more rounds")
+        epochs = []
+        timings = []
+        for i in range(args.calibrations):
+            epoch = copy(args)
+            epoch.out = args.out / f"epoch-{i}"
+            epoch.out.mkdir()
+            start = perf_counter()
+            epochs.append(interleave(epoch, "train", list(corpus(args)), {}))
+            timings.append((perf_counter() - start) * 1000)
+            (epoch.out / "paired.txt").write_text(epochs[-1])
+        calibration = stable_profile(epochs)
+        # Compare against a fresh unpooled v2 calibration from the final epoch.
+        (args.out / "baseline.txt").write_bytes((epoch.out / "baseline.txt").read_bytes())
+        (args.out / "calibration-ms.json").write_text(json.dumps(timings) + "\n")
     (args.out / "cold-costs.txt").write_text(calibration)
     header, *costs = calibration.splitlines()
     args.setup = int(header.split()[-1])
@@ -114,6 +135,8 @@ if __name__ == "__main__":
     parser.add_argument("stage", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--compare", action="store_true", help="rotate a second Auto with v2 costs")
+    parser.add_argument("--calibrations", choices=(1, 3, 5), default=1, type=int,
+                        help="fit a paired profile over independent training processes")
     parser.add_argument("--machine", action="store_true")
     parser.add_argument("--binary", type=Path, default=Path("target/release/zf-trace"))
     parser.add_argument("--workers", type=int, default=1)
