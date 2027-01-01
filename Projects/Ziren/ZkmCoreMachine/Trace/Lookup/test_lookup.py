@@ -1,6 +1,7 @@
 """Offline regression tests of the adapter, using explicitly synthetic traces."""
 import unittest
 
+from benchmark import comparison, misses, profile, split_of
 from verify import PROGRAMS, P, cases, read_groups
 
 
@@ -50,6 +51,29 @@ class TestAdapter(unittest.TestCase):
         rows, result = read_groups(source.replace("1 0 2 10", "1 0 3 10", 1), summary)
         self.assertEqual(rows[0][1][-2:], (3, 2))
         self.assertNotEqual(result["totalSent"], result["totalReceived"])
+
+
+class TestBenchmark(unittest.TestCase):
+    # Synthetic medians only exercise the reporting logic.
+    def test_profile_excludes_holdout(self):
+        train = {"cpu": {("real", 1): [dict(rows=64, total_ms=4, split="train")]},
+                 "cuda": {("real", 1): [dict(rows=64, total_ms=3, split="train")]}}
+        self.assertEqual(profile(train, 1), "zf-row-cost-v1 1\nLookup 64 4000000 3000000\n")
+        train["cpu"]["real", 1][0]["split"] = "test"
+        with self.assertRaises(ValueError):
+            profile(train, 1)
+        self.assertEqual(split_of((7, 1, 0, 250, 0, 0, 64000, 1, 1)),
+                         split_of((7, 1, 0, 250, 0, 0, 64001, 4, 4)))
+
+    def test_misses_require_two_independent_timings(self):
+        job = {("real", 1): 15}
+        results = {mode: {("real", 1): [dict(total_ms=t, evaluate_ms=t, selected="cpu", reason="test")]}
+                   for mode, t in [("cpu", 3), ("auto", 4)]}
+        self.assertIsNone(misses(comparison(job, results)))
+        results["cuda"] = {("real", 1): [dict(total_ms=1, evaluate_ms=1)]}
+        score = misses(comparison(job, results))
+        self.assertEqual(score["overall"]["rate"], 1)
+        self.assertEqual(score["categories"]["real"]["misses"], 1)
 
 
 if __name__ == "__main__":
