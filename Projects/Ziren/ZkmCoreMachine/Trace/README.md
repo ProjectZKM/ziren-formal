@@ -185,3 +185,6 @@ the extractor and trace the programs and 18 minutes for Lean.
   evaluated. Rows outside every specialization are checked against `top` only.
 - The comparison says nothing about the balance of a bus across rows, the
   LogUp argument or the soundness of the determinism proofs.
+
+The default row target also runs the [complete ShaCompress checks](FULL.md)
+and audits the concrete projection regressions in the Lean kernel.
