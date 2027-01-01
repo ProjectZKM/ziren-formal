@@ -68,6 +68,8 @@ def manifest(project):
         string(project[key])
     ids(project["uses"])
     ids(project["capabilities"])
+    require(not {"overview", "evidence", "sources", "diff", "runs"}.intersection(project["capabilities"]),
+            "Capability conflicts with a reserved view")
     require(isinstance(project["components"], list), "Expected components")
     require(project["components"] or project["uses"], "Empty project")
     for record in project["components"]:

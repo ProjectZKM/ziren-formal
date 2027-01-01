@@ -1,36 +1,42 @@
 # Offline verification dashboard
 
-Run `make dashboard` in the repository root and open `.work/dashboard.html`. The snapshot embeds its CSS, scripts and report inputs. No web server or wallet is required. External source links point to the build revision. Rebuild to refresh. Export snapshot downloads the selected project as JSON.
+Run `make dashboard` and open `.work/dashboard.html`. The [exporters](../reports/README.md) first build `.work/report.json`. The renderer reads this bundle and embeds the scripts, styles and data in one offline file. Select a project or open a shared component to inspect the associated source revisions. Export snapshot downloads the current project or the entire bundle from the overview.
 
-Switch projects in the header. GOAT BitVM Bridge includes the execution reports below. Metis Bridge, Ziren zkVM and ZKM Fleet show selected claims with their recorded axioms, proof locations, source pins and reproduction commands. The builder checks these declarations against the claim registry and audit file. An inventory is independent of a fresh test run. A project with no execution reports displays Unknown.
+## Independent rendering
 
-## Evidence
+```sh
+make dashboard REPORT=path/to/report.json
+python3 tools/dashboard/build.py --report path/to/report.json --output snapshot.html
+```
 
-The dashboard reads [guard outcomes](../../Composition/BitVM/Coverage/coverage.tsv), [regions](../../Composition/BitVM/Regions/regions.json), Lean source previews, [claims](../../claims.toml) and [proof status](../../STATUS.md). The transition diagram groups successful witness steps by the first peg-in status, graph presence and withdrawal status. Select a node to inspect the concrete setup, operation prefix and storage changes. The graph omits unobserved states and rejected edges. The region table includes rejected paths.
+Both forms consume the [standard report bundle](../reports/README.md). They require no checkout of the verified projects, Lean installation, Git history, web service or RPC endpoint. The portable distribution consists of `tools/dashboard/{build.py,index.html,app.js,style.css}` and `tools/reports/contract.py` with their relative locations preserved. Only explicit source links leave the offline view.
 
-An optional scenario report joins on entry and zero-based path index. The builder looks for `Composition/BitVM/Scenarios/report.json` or accepts `--scenarios PATH`. The report must bind the exact region catalog. For a different search bound supply the matching `--regions PATH`. Control runs are labeled separately. Scenario cards show rule conditions, expected writes, conflicts and exclusions. Missing evidence stays unknown.
+Register a project with a manifest and matching JSON report. The [report assembler](../reports/export.py) discovers both. The overview includes projects with no evidence. A new capability gets a generic evidence view. The navigation reserves `overview`, `evidence`, `sources`, `diff` and `runs`. A missing report stays unverified. An outdated result exposes its origin and revision while withholding old payloads. A recorded inventory does not certify that the checks ran again.
 
-## Reproduction
+## Execution evidence
 
-For a complete local snapshot with the [settlement prerequisites](../../Composition/BitVM/README.md), run
+The execution adapter provides [guard counts](../../Composition/BitVM/Coverage/coverage.tsv), [regions](../../Composition/BitVM/Regions/regions.json), graph coordinates and links to the models, proofs and tests. The graph groups successful witness steps by their projected states. Select a node for setup calls and storage changes. The region table includes rejected paths.
+
+The adapter reads `Composition/BitVM/Scenarios/report.json` or accepts `--scenarios PATH`. The scenario input must bind the exact catalog supplied by `--regions PATH`. Control runs are labeled separately. The comparison checks the case inventory, changed fields and group counts. An equal result covers only the supplied finite matrix.
+
+To reproduce a complete local snapshot with the [settlement prerequisites](../../Composition/BitVM/README.md), run
 
 ```sh
 make check-settlement
 lake env python3 Composition/BitVM/SemanticDiff/compare.py 06e3059 8f2087e --json .work/comparison.json
-lake env python3 tools/dashboard/build.py --diff .work/comparison.json --history .work/bitvm-foundry.json
+lake env python3 tools/reports/export.py --diff .work/comparison.json --history .work/bitvm-foundry.json
+make dashboard REPORT=.work/report.json
 ```
 
-The comparison requires both historical commits in Git. Its command returns 1 when the revisions differ. The dashboard checks the case inventory, changed fields and group counts. An equal result only covers the supplied finite matrix. For source archives, supply `--revision` with the full repository SHA. Input fingerprints identify evidence but do not authenticate its origin.
-
-The history option recomputes expected observations with Lean and checks the independent observations through the [profile validator](../../Composition/BitVM/History/README.md). The view stops on the first difference or missing evidence. Token units are decimal strings to preserve integer precision. Local Foundry data cannot certify production activity.
+The comparison requires both historical commits and returns 1 on differences. The exporter recomputes expected observations with Lean and checks local observations through the [profile validator](../../Composition/BitVM/History/README.md). The view stops on the first difference or missing evidence. Decimal strings preserve integer precision. The supplied data do not attest to production activity.
 
 ## Checks
 
-`make check-dashboard` runs offline data consistency tests. The optional browser check uses Playwright with a locally installed Chrome or Chromium. Run it against one or more generated snapshots.
+`make check-dashboard` runs the contract, exporter, adapter and isolated rendering tests. The optional browser suite uses Playwright and Chrome.
 
 ```sh
 python3 -m pip install playwright==1.55.0
 python3 tools/dashboard/browser.py --chrome /usr/bin/google-chrome --screenshots .work/previews .work/dashboard.html
 ```
 
-The browser runs offline, opens the models and proof references, inspects transitions and controls, tests filters, exports data and checks navigation at desktop and phone widths. The [SpecLogician dashboard](https://speclogician.dev/docs/dashboard/) informed the organization of the views.
+The browser exercises an external fifth project, generic evidence and missing, failed, stale, excluded and passed results. It also checks the repository snapshot, keyboard interaction, navigation history, execution witnesses, filters and independent downloads at desktop and phone widths. The [SpecLogician dashboard](https://speclogician.dev/docs/dashboard/) informed the organization of the views.
