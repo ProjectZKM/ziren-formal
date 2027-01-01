@@ -16,6 +16,8 @@ from tools.reports.test_properties import stage
 FORMAL = "ProjectZKM/ziren-formal"
 GATEWAY = "GOATNetwork/bitvm-L2-contracts"
 NODE = "GOATNetwork/bitvm-node"
+GATEWAY_V1 = "contract Gateway { function amount() external pure returns (uint) { return 1; } }"
+GATEWAY_V2 = GATEWAY_V1.replace("return 1", "return 2")
 
 
 def git(directory, *args):
@@ -98,12 +100,67 @@ class Impact(unittest.TestCase):
 
     def test_cli_upstream_and_unbound_origin(self):
         source, _ = self.upstream(GATEWAY, "src/Gateway.sol")
-        source.write_text("updated\n")
+        source.write_text(GATEWAY_V2)
         args = ("--checkout", self.checkout, "--repository", GATEWAY,
                 "--commit", commit(self.checkout), "--json")
-        self.affected(json.loads(self.cli(*args)), "goat-principal", "goat-settlement")
+        result = json.loads(self.cli(*args))
+        self.affected(result, "goat-principal", "goat-settlement")
+        self.assertEqual([s["name"] for s in result["symbols"]], ["Gateway.amount"])
+        self.assertEqual(result["unregistered"], [])
         git(self.checkout, "remote", "remove", "origin")
         self.unknown(json.loads(self.cli(*args, code=1)))
+
+    def test_cli_upstream_indirect_only(self):
+        init(self.checkout, GATEWAY)
+        gate = self.checkout/"src/Gateway.sol"
+        gate.parent.mkdir()
+        gate.write_text('import "./Helper.sol"; contract Gateway {\n'
+                        '    function settle() external pure returns (uint) { return Helper.value(); }\n}')
+        helper = gate.parent/"Helper.sol"
+        original = "library Helper { function value() internal pure returns (uint) { return 1; } }"
+        helper.write_text(original)
+        initial = commit(self.checkout)
+        self.pin_source(GATEWAY, initial)
+        helper.write_text(original.replace("return 1", "return 2"))
+        args = ("--checkout", self.checkout, "--repository", GATEWAY, "--commit", commit(self.checkout))
+        result = json.loads(self.cli(*args, "--json", code=1))
+        self.unknown(result)
+        self.assertIn("Unmapped upstream file: src/Helper.sol", result["unknown"])
+        self.assertEqual(result["unregistered"], ["src/Helper.sol"])
+        rows = {p["id"]: p for p in result["properties"]}
+        self.assertEqual(set(rows), {"goat-principal", "goat-settlement"})
+        for pid, row in rows.items():
+            self.assertIn(row["command"], result["commands"])
+            self.assertCountEqual(row["obligations"]["public_theorems"], self.catalog[pid]["claims"])
+        self.assertEqual(rows["goat-principal"]["obligations"]["solver"], [])
+        self.assertIn("Goat/equivalence", rows["goat-settlement"]["obligations"]["certificates"])
+        self.assertIn("Goat/equivalence/z3", rows["goat-settlement"]["obligations"]["solver"])
+        self.assertIn("Goat/rollback", rows["goat-settlement"]["obligations"]["witness_replay"])
+        text = self.cli(*args, code=1)
+        for token in ("src/Gateway.sol -> src/Helper.sol", "Gateway.settle -> Helper.value",
+                      "src/Gateway.sol#L2", "Unknown", "make check-generated-evidence"):
+            self.assertIn(token, text)
+
+        # A direct edit to the registered file must select the same rechecks.
+        self.pin_source(GATEWAY, args[-1])
+        gate.write_text(gate.read_text().replace("Helper.value()", "Helper.value() + 1"))
+        direct = json.loads(self.cli(*args[:-1], commit(self.checkout), "--json"))
+        self.affected(direct, "goat-principal", "goat-settlement")
+        self.assertEqual(direct["commands"], result["commands"])
+        for item in direct["properties"]:
+            for field in ("invalidated", "obligations"):
+                self.assertEqual(item[field], rows[item["id"]][field])
+
+    def test_cli_unparseable_upstream(self):
+        source, _ = self.upstream(GATEWAY, "src/Gateway.sol")
+        source.write_text("contract Gateway {")
+        args = ("--checkout", self.checkout, "--repository", GATEWAY, "--commit", commit(self.checkout))
+        report = json.loads(self.cli(*args, "--json", code=1))
+        self.unknown(report)
+        self.assertTrue(any("Unbalanced" in reason for reason in report["unknown"]))
+        self.assertFalse(report["symbols"])
+        self.assertEqual(len(report["properties"]), 2)
+        self.assertTrue(any("Incomplete" in message for message in report["warnings"]))
 
     def test_missing_parent_is_not_a_root(self):
         current = self.change("Claims/MetisPrincipal.lean")
@@ -220,7 +277,7 @@ class Impact(unittest.TestCase):
         init(self.checkout, name)
         source = self.checkout/path
         source.parent.mkdir(parents=True, exist_ok=True)
-        source.write_text("original\n")
+        source.write_text("pub fn amount() -> u64 { 1 }" if path.endswith(".rs") else GATEWAY_V1)
         initial = commit(self.checkout)
         if pin:
             self.pin_source(name, initial)
@@ -238,7 +295,7 @@ class Impact(unittest.TestCase):
 
     def test_upstream_shared_location(self):
         source, initial = self.upstream(GATEWAY, "src/Gateway.sol")
-        source.write_text("updated\n")
+        source.write_text(GATEWAY_V2)
         result = self.analyze_upstream(GATEWAY)
         self.affected(result, "goat-principal", "goat-settlement")
         self.assertEqual(result["base"], initial)
@@ -253,7 +310,7 @@ class Impact(unittest.TestCase):
 
     def test_upstream_pin_mismatch(self):
         source, _ = self.upstream(GATEWAY, "src/Gateway.sol", pin=False)
-        source.write_text("updated\n")
+        source.write_text(GATEWAY_V2)
         result = self.analyze_upstream(GATEWAY)
         self.unknown(result)
         self.assertCountEqual([p["id"] for p in result["properties"]], ["goat-settlement", "goat-principal"])
@@ -277,15 +334,15 @@ class Impact(unittest.TestCase):
 
     def test_upstream_unmapped_code(self):
         gateway, _ = self.upstream(GATEWAY, "src/Gateway.sol")
-        gateway.write_text("updated\n")
-        (self.checkout/"src/Helper.sol").write_text("new dependency\n")
+        gateway.write_text(GATEWAY_V2)
+        (self.checkout/"src/Helper.sol").write_text("library Helper {}")
         result = self.analyze_upstream(GATEWAY)
         self.unknown(result)
         self.assertCountEqual([p["id"] for p in result["properties"]], ["goat-settlement", "goat-principal"])
 
     def test_upstream_wrong_checkout(self):
         source, _ = self.upstream(GATEWAY, "src/Gateway.sol")
-        source.write_text("updated\n")
+        source.write_text(GATEWAY_V2)
         self.unknown(self.analyze_upstream(NODE))
 
 

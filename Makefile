@@ -626,6 +626,7 @@ check-reports:
 	python3 tools/reports/test_paths.py
 	python3 tools/reports/test_impact.py
 	python3 tools/reports/test_local_symbols.py
+	python3 tools/reports/test_upstream.py
 	python3 tools/reports/test_contract.py
 	python3 tools/reports/test_channels.py
 	python3 tools/reports/test_export.py
