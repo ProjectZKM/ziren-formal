@@ -59,3 +59,4 @@ example : let rejected := run env origin (calls ++ [entry .proceedWithdraw 0 2])
 #print axioms Formal.goat_bridge_outcomes
 #print axioms Formal.goat_bridge_response
 #print axioms Formal.goat_bridge_spv
+#print axioms Formal.goat_take2_history
