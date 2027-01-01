@@ -1,7 +1,8 @@
 """Render the Program, State and Memory interactions of each row relation.
 
 The interactions come from the lookups that `Chip::sends` and `Chip::receives` record for the
-pinned AIR, after the specialization that the extractor applies to the same module."""
+pinned AIR, after the specialization that the extractor applies to the same module. A Memory
+tuple whose multiplicity is the constant zero after that specialization is omitted."""
 import re
 import sys
 from pathlib import Path
@@ -43,6 +44,11 @@ def render(output, modules, imports):
     for name, (chip, text) in modules.items():
         row = f"Chips.{chip}.{name}"
         groups = found[name]
+        # A tuple with the constant multiplicity zero is not an interaction of this row.
+        idle = {d: [f for f in groups[d, "memory"] if str(f[0]) == "0"] for d in ("SEND", "RECV")}
+        require(len(idle["SEND"]) == len(idle["RECV"]), f"Unpaired idle access of {name}")
+        for d in idle:
+            groups[d, "memory"] = [f for f in groups[d, "memory"] if str(f[0]) != "0"]
         used = [f for group in groups.values() for fields in group for f in fields]
         require({c for f in used for c, _ in f.terms} <= columns(text, name),
                 f"Lost column of {name}")
