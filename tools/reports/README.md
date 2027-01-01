@@ -20,3 +20,16 @@ The [JSON Schema](report.schema.json) specifies one project's report. The [stand
 The resolver preserves stale revisions for diagnosis. A report for a different project or an undeclared capability is rejected. A valid shape and matching commit identifiers alone cannot attest to a check, prove source correspondence or establish freshness relative to a deployment. No report is fetched implicitly.
 
 Run `make check-reports` for the directory inventory, shared ownership, status semantics and rejection tests.
+
+## Export and reassembly
+
+Run `make reports` to write individual reports to `.work/reports/` and a resolved bundle to `.work/report.json`. The [local exporters](../../registry/exporters/) use either a selection of claim modules (an empty list selects every declaration in that module) or a Python adapter in this checkout. The claim inventory cross-checks the public registry, claim source and audit lines. It does not execute the prover. The execution adapter also accepts `--history`, `--diff`, `--scenarios` and `--regions`.
+
+A separate consumer can assemble data without loading any project adapter. Supply an explicit verification revision for source archives.
+
+```sh
+python3 tools/reports/export.py --registry registry --reports .work/reports \
+  --sources sources.json --revision "$(git rev-parse HEAD)" --output .work/assembled.json
+```
+
+To add a project, provide a manifest and a v1 report. The filename is independent of the project ID. The assembler resolves all manifests before binding evidence. It lists registered projects without a report, rejects reports for unknown projects and rejects duplicate reports. No adapter is loaded from a supplied directory. Keep one export directory per revision to avoid mixing runs.
