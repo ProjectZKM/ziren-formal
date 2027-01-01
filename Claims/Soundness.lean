@@ -4,8 +4,9 @@ public import Composition.Ziren.Soundness.Sumcheck
 public import Composition.Ziren.Soundness.Stack
 public import Composition.Ziren.Soundness.Ood
 public import Composition.Ziren.Soundness.Lambda
+public import Composition.Ziren.Soundness.Jagged
 
-open Spec.Ziren Composition.Ziren.Soundness Finset
+open Spec.Ziren Spec.Ziren.Jagged Composition.Ziren.Soundness Finset
 
 namespace Formal
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F]
@@ -74,5 +75,58 @@ open scoped Classical in
 public theorem lambda_batching (cs ts : List F) (len : cs.length = ts.length) (ne : cs ≠ ts) :
     #{x | powers x 0 cs = powers x 0 ts} ≤ cs.length - 1 :=
   lambda_count cs ts len ne
+
+public theorem jagged_indicator_pairs {E : Type} [Field E] (ω : E) (row zs : List E)
+    (cur nxt : List Bool) (hrow : 4 ≤ row.length)
+    (hc : cur.length ≤ max row.length zs.length + 1)
+    (hn : nxt.length ≤ max row.length zs.length + 1) :
+    evaluation ω ⟨row, zs, cur.map castB, nxt.map castB⟩ =
+      ∑ A ∈ range (2 ^ row.length), ∑ B ∈ range (2 ^ zs.length),
+        rowWeight ω row A * eqNat zs B *
+          if A + bitsVal cur = B ∧ B < bitsVal nxt then 1 else 0 :=
+  evaluation_bits ω row zs cur nxt hrow hc hn
+
+public theorem jagged_indicator {E : Type} [Field E] (ω : E) (row zs : List E)
+    (cur nxt : List Bool) (hrow : 4 ≤ row.length)
+    (hc : cur.length ≤ max row.length zs.length + 1)
+    (hn : nxt.length ≤ max row.length zs.length + 1)
+    (order : bitsVal cur ≤ bitsVal nxt) (rows : bitsVal nxt - bitsVal cur ≤ 2 ^ row.length)
+    (fits : bitsVal nxt ≤ 2 ^ zs.length) :
+    evaluation ω ⟨row, zs, cur.map castB, nxt.map castB⟩ =
+      ∑ B ∈ range (2 ^ zs.length),
+        (if bitsVal cur ≤ B ∧ B < bitsVal nxt then rowWeight ω row (B - bitsVal cur) else 0) *
+          eqNat zs B :=
+  evaluation_table ω row zs cur nxt hrow hc hn order rows fits
+
+public theorem coordinate_degree_zeros {N : ℕ} (d : ℕ) (G : (Fin N → F) → F)
+    (h : ∀ i, DegLE d i G) (u : Fin N → F) (hu : G u ≠ 0) :
+    #{r | G r = 0} ≤ N * d * Fintype.card F ^ (N - 1) :=
+  by convert degLE_zero_count d G h u hu
+
+omit [DecidableEq F] in
+open scoped Classical in
+public theorem sumcheck_function_sound (N d : ℕ) (pos : 0 < N) (G : (Fin N → F) → F)
+    (hG : ∀ i, DegLE d i G) (msg : Fin N → (Fin N → F) → List F) (claim : F)
+    (indep : ∀ i r x, msg i (Function.update r i x) = msg i r)
+    (len : ∀ i r, (msg i r).length ≤ d + 1)
+    (wrong : claim ≠ sumOut (List.finRange N) G 0) :
+    #{r | RoundEquations (G r) claim (List.ofFn fun i => (⟨msg i r, r i⟩ : Round F))} ≤
+      N * d * Fintype.card F ^ (N - 1) :=
+  sumcheck_fn_count' N d pos G hG msg claim indep len wrong
+
+public theorem jagged_batching {K κ : ℕ} (hK : K ≤ 2 ^ κ) (y y' : ℕ → F)
+    (ne : ∃ k, k < K ∧ y k ≠ y' k) :
+    #{zc : Fin κ → F | batch K zc y = batch K zc y'} ≤ κ * Fintype.card F ^ (κ - 1) :=
+  by convert batch_count hK y y' ne
+
+omit [DecidableEq F] in
+open scoped Classical in
+public theorem jagged_reduction_sound {ω : F} {rowR : List F} {bd : ℕ → List Bool}
+    {K κ m n : ℕ} (geo : Geometry rowR bd K n m) (hK : K ≤ 2 ^ κ) (hm : 0 < m) (hn : 0 < n)
+    (Q y : ℕ → F) (P : Prover κ m n F) (fair : P.Fair)
+    (wrong : ∃ k, k < K ∧ y k ≠ colEval ω rowR bd Q k) :
+    #{c | Accepts ω rowR bd K Q y P c} * Fintype.card F ≤
+      (κ + 2 * m + 2 * (n + n)) * Fintype.card F ^ (κ + m + (n + n)) :=
+  jagged_count geo hK hm hn Q y P fair wrong
 
 end Formal

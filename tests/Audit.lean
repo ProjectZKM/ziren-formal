@@ -188,6 +188,12 @@ import Claims
 #print axioms Formal.ood_collision
 #print axioms Formal.ood_collision_quintic_sound
 #print axioms Formal.lambda_batching
+#print axioms Formal.jagged_indicator_pairs
+#print axioms Formal.jagged_indicator
+#print axioms Formal.coordinate_degree_zeros
+#print axioms Formal.sumcheck_function_sound
+#print axioms Formal.jagged_batching
+#print axioms Formal.jagged_reduction_sound
 #print axioms Formal.machine_row
 #print axioms Formal.machine_memory
 #print axioms Formal.machine_exact
