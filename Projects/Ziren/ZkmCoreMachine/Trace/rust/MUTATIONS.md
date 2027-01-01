@@ -49,3 +49,40 @@ Run the deterministic unit controls from this directory with
 unit tests are fixtures. A hardware run requires the CUDA evaluator.
 
 Replay a staged corpus with `cargo run --locked --offline --release --example mutations -- STAGE 20261231`.
+
+## Fixed-capture follow-up
+
+Run the following against a replay directory containing `stage/rows`, both
+resident suites in `sha/` and `machine/`, and the independent Lookup run in
+`audit/`. Keep the original tags, draw numbers and row order.
+
+```sh
+python3 Projects/Ziren/ZkmCoreMachine/Trace/triage.py "$results" evidence.json
+python3 Projects/Ziren/ZkmCoreMachine/Trace/test_triage.py "$results"
+```
+
+The second pass explains the 665 accepted controls with changed raw output
+at seed 20261231. A nonzero signed difference for a scope, bus and tuple
+would break balance if all other rows and endpoints of a balanced trace
+were fixed. It does not prove that the sampled rows form a balanced trace.
+
+| Component | Nonzero bus difference | Same active messages and projected ports | Different captured counts |
+| --- | ---: | ---: | ---: |
+| Jump | 202 | 40 | 0 |
+| MemoryBump | 87 | 0 | 0 |
+| ShaExtend | 6 | 0 | 0 |
+| ShaCompress | 73 | 195 | 0 |
+| Lookup | 0 | 0 | 62 |
+
+The 235 equal observations refer only to this row interface. Inactive
+payloads can differ. Changing both Lookup counts by one preserves equality
+but disagrees with the captured sender and receiver counts. The checker
+regenerates all Lookup groups from the executor log before comparing them.
+Cases with changed active multisets but zero net change or with different
+ports and no bus witness remain unresolved.
+
+There are zero unresolved *under these criteria* for this capture.
+The original 2,084 harmful row controls and 63 unchanged or equivalent
+controls retain their classes. The 430 context differences need a bus or
+capture check and cannot contribute to the denominator for row rejection.
+Passing this differential check does not authenticate the source artifacts.
