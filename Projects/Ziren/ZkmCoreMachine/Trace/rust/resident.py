@@ -7,18 +7,21 @@ from pathlib import Path
 import statistics
 
 from experiment import compare, corpus, require
-from rotating import Client, profile, rotate
+from rotating import Client, paired_profile, profile, rotate
 
 
 class Worker(Client):
     def __init__(self, args, stack, split, device):
+        baseline = device == "baseline"
         directory = args.out / f"worker-{split}-{device}"
         self.directory = directory
+        if baseline:
+            device = "auto"
         cmd = [str(args.binary.resolve()), "--resident", "--device", device, "--split", split]
         if args.machine:
             cmd.append("--machine")
         if device == "auto":
-            cmd.extend(["--profile", str(args.out / "cold-costs.txt")])
+            cmd.extend(["--profile", str(args.out / ("baseline.txt" if baseline else "cold-costs.txt"))])
         cmd.extend([str(args.stage), str(directory), str(args.workers), "20261231", "0", "1"])
         super().__init__(stack, cmd, directory.with_suffix(".jsonl"))
         guards = [x for x in self.audits if "harmful" in x]
@@ -46,6 +49,8 @@ def queue(calibration, sizes, max_factor, setup):
 def interleave(args, split, chips, train):
     with ExitStack() as stack:
         order = ["cpu", "cuda", "both"] if split == "train" else ["cpu", "cuda", "auto", "both"]
+        if args.compare and split != "train":
+            order.append("baseline")
         workers = {mode: Worker(args, stack, split, mode) for mode in order}
         inputs = [{p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in w.directory.glob("*.bin")}
                   for w in workers.values()]
@@ -56,7 +61,9 @@ def interleave(args, split, chips, train):
             batch = rotate(workers, requests, args.rounds)
             for c, _, n, factor in batch["cpu"]:
                 require(n == corpus(args)[c][0] * factor, "incorrect training count")
-            return profile(batch, args.workers, workers["cuda"].audits[0]["init_ms"])
+            setup = workers["cuda"].audits[0]["init_ms"]
+            (args.out / "baseline.txt").write_text(profile(batch, args.workers, setup))
+            return paired_profile(batch, args.workers, setup)
         # First a single small request, then a known run of identical jobs.
         # No fabricated future work is supplied to the scheduler.
         one, small_ms = workers["auto"].send(chips[0], "real", 1)
@@ -71,6 +78,8 @@ def interleave(args, split, chips, train):
                       total_ms=stream_ms, rest_ms=statistics.median(x["total_ms"] for x in planned[1:]))
         # If no queued job justified setup, measure a separate warm context explicitly.
         warmup["explicit_setup_ms"] = workers["auto"].warm()
+        if args.compare:
+            workers["baseline"].warm()
         groups = [("stage", 1), ("mutated", 1)]
         groups.extend(("real", 2**i) for i in range(args.factor.bit_length()))
         out = rotate(workers, [(c, g, f) for c in chips for g, f in groups], args.rounds)
@@ -79,7 +88,10 @@ def interleave(args, split, chips, train):
             require(row["reason"] != "no_sample" or row["group"] != "real", "uncovered calibration size")
             key = tuple(row[k] for k in ("chip", "group", "rows", "factor"))
             row["roundtrip_ms"] = {m: statistics.median(x["ipc_ms"] for x in out[m][key]) for m in workers}
-        return dict(startup=startup, warmup=warmup, series=result, inputs=inputs[0])
+        report = dict(startup=startup, warmup=warmup, series=result, inputs=inputs[0])
+        if args.compare:
+            report["baseline"] = list(compare({**out, "auto": out["baseline"]}))
+        return report
 
 
 def run(args):
@@ -88,7 +100,8 @@ def run(args):
     (args.out / "cold-costs.txt").write_text(calibration)
     header, *costs = calibration.splitlines()
     args.setup = int(header.split()[-1])
-    gains = {(c, int(n)): int(x)-int(y) if int(y)*100 < int(x)*95 else 0
+    margin = 100 if header.startswith("zf-row-cost-v3 ") else 95
+    gains = {(c, int(n)): int(x)-int(y) if int(y)*100 < int(x)*margin else 0
              for c, n, x, y in (line.split() for line in costs)}
     result = {}
     for split in ("test", "all"):
@@ -100,6 +113,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", type=Path)
     parser.add_argument("out", type=Path)
+    parser.add_argument("--compare", action="store_true", help="rotate a second Auto with v2 costs")
     parser.add_argument("--machine", action="store_true")
     parser.add_argument("--binary", type=Path, default=Path("target/release/zf-trace"))
     parser.add_argument("--workers", type=int, default=1)
