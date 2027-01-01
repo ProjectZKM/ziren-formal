@@ -241,6 +241,15 @@ check-circuits: build
 	lake build +Claims.Circuits
 	lake env python3 Projects/BitVMNode/Circuits/check.py
 
+# The scripts that carry the operator's public values, the Gateway's inclusion check and
+# input parser, and the link between the operator proof and the settlement claims.
+.PHONY: check-operator-settlement
+check: check-operator-settlement
+check-operator-settlement: build
+	lake build +Claims.OperatorSettlement +Claims.GatewaySpv
+	lake env python3 Projects/BitVMNode/Assert/check.py
+	lake env python3 Projects/BitVML2Contracts/Spv/check.py
+
 check-all: check-circuits-hax
 check-circuits-hax:
 	python3 Projects/BitVMNode/Circuits/upstream.py

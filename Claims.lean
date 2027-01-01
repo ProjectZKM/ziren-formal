@@ -24,6 +24,8 @@ import Claims.Pcs
 import Claims.Soundness
 import Claims.Machine
 import Claims.Circuits
+import Claims.GatewaySpv
+import Claims.OperatorSettlement
 import Claims.Lowering
 import Claims.Balance
 import Claims.Memory
