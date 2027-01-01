@@ -4,6 +4,15 @@ Ziren Formal uses Lean 4 and [Plonky3-lean](https://github.com/Plonky3/Plonky3-l
 
 [Roadmap](#module-boundaries-and-roadmap) · [Verified claims](STATUS.md) · [Trust assumptions](TRUST.md) · [Reproduction](#reproduction)
 
+## End-to-end bridge verification
+
+| Project | Verified components | End-to-end objective |
+|---|---|---|
+| [GOAT BitVM Bridge](docs/bridges.md#goat-bitvm-bridge) | [Bitcoin transaction graph](Claims/BitVM.lean), [Gateway](Claims/Gateway.lean), [operator settlement](Claims/OperatorSettlement.lean) and stake accounting under explicit premises. | Connect peg-in, withdrawal, settlement or dispute and principal conservation. |
+| [Metis Bridge](docs/bridges.md#metis-bridge) | [Range encoding and verification-key agreement](Claims/Encoding.lean). | Connect authenticated checkpoints to standard ERC20 delivery or refund in both directions. |
+
+The [bridge roadmap](docs/bridges.md) gives the acceptance criteria and reproduction commands. Both projects use the [shared library](Lib/Bridge.lean). Full end-to-end safety and conditional progress remain open under the [documented assumptions](TRUST.md#bridge-composition).
+
 ## Verification architecture
 
 Hax translates Rust functions into Lean through Charon and Aeneas. For recursion programs, a separate extractor records instructions emitted by the Ziren builder. The [Builder IR](Lib/BuilderIR.lean) defines register execution and the resulting checks. Lean checks both kinds of models against explicit specifications.

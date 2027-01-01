@@ -10,6 +10,14 @@
 
 The [audited claims](STATUS.md) depend only on `propext`, `Classical.choice` and `Quot.sound`. The audit checks dependencies of the registered declarations. It says nothing about unrelated declarations in upstream libraries. The meaning of the models depends on the Lean kernel, pinned libraries and the trusted components described in [upstream TRUST.md](https://github.com/Plonky3/Plonky3-lean/blob/9ca9e91f2ec518fe9f6b02a6e829d028196a1065/TRUST.md).
 
+## Bridge composition
+
+[Lib.Bridge](Lib/Bridge.lean) relates protocol-defined keys and event counts. An adapter must prove its key binds the correct transfer, asset, amount and parties, and that every selected source event is authentic. A terminal event needs an earlier authorization. The shared theorem assumes distinct source and terminal roles and a count bound at that prefix. Weighting by a fixed amount per key does not prove token transfers occurred.
+
+GOAT settlement depends on the stated ledger, valid graph bindings and inclusion assumptions. Event uniqueness alone gives neither Bitcoin finality nor timely payment. Operator collateral, fees and withdrawn principal are different accounting domains.
+
+Metis authentication depends on direction. Ethereum-to-Metis uses an Applied Ethereum origin. Metis-to-Ethereum uses the Accepted settlement record. Correct ABI encoding does not establish verifier soundness, state proof validity, deployment identity or finality. Standard ERC20 accounting additionally needs exact balance changes and explicit custody assumptions.
+
 ## Recursion builder extraction
 
 The [inventory](Projects/Ziren/ZkmRecursionCircuit/modules.toml) distinguishes ten generated modules and eighteen reviewed models. Four generated modules retain [templates with source-derived fields](docs/recursion-ir.md#reproduction). For each reviewed model, the [checker](Projects/Ziren/ZkmRecursionCircuit/extractor/complete.py) verifies its SHA-256 digest and runs the registered source or trace check. A digest identifies the text under review. Correspondence between the Lean definitions and all possible Rust executions remains a separate obligation.
