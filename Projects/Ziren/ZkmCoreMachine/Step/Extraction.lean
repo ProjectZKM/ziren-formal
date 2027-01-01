@@ -9,6 +9,11 @@ import ZirenDet.Chips.ShiftLeftImm
 import ZirenDet.Chips.ShiftRightImm
 import ZirenDet.Chips.Branch
 import ZirenDet.Chips.Jump
+import ZirenDet.Chips.LoadWord
+import ZirenDet.Chips.LoadNarrow
+import ZirenDet.Chips.StoreWord
+import ZirenDet.Chips.StoreNarrow
+import ZirenDet.Chips.MemoryUnaligned
 
 
 namespace ZirenDet.Step
@@ -824,5 +829,397 @@ def Jump_is_jumpi_memory_receives (w : Chips.Jump.Jump_is_jumpi.W) :
   [(1 - w.v13, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v24, w.v25, w.v26, w.v27]),
    (1 - w.v14, [w.v0, 1 + w.v1 + w.v2 * 65536, w.v8, w.v29, w.v30, w.v31, w.v32]),
    (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v19, w.v20, w.v21, w.v22])]
+
+/-- Instruction sent on the Program bus by the `LoadWord_is_ll` row. -/
+def LoadWord_is_ll_fetch (w : Chips.LoadWord.LoadWord_is_ll.W) : List F :=
+  [w.v24, 38, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `LoadWord_is_ll` row. -/
+def LoadWord_is_ll_state_receive (w : Chips.LoadWord.LoadWord_is_ll.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25]
+
+/-- State sent by the `LoadWord_is_ll` row. -/
+def LoadWord_is_ll_state_send (w : Chips.LoadWord.LoadWord_is_ll.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25, 4 + w.v25]
+
+/-- Memory tuples consumed by the `LoadWord_is_ll` row, with their multiplicities. -/
+def LoadWord_is_ll_memory_sends (w : Chips.LoadWord.LoadWord_is_ll.W) :
+    List (F × List F) :=
+  [(1, [w.v38, w.v39, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30, w.v34,
+     w.v35, w.v36, w.v37]),
+   (1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `LoadWord_is_ll` row, with their multiplicities. -/
+def LoadWord_is_ll_memory_receives (w : Chips.LoadWord.LoadWord_is_ll.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v1 + w.v2 * 65536, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30,
+     w.v34, w.v35, w.v36, w.v37]),
+   (1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `LoadWord_is_lw` row. -/
+def LoadWord_is_lw_fetch (w : Chips.LoadWord.LoadWord_is_lw.W) : List F :=
+  [w.v24, 35, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `LoadWord_is_lw` row. -/
+def LoadWord_is_lw_state_receive (w : Chips.LoadWord.LoadWord_is_lw.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25]
+
+/-- State sent by the `LoadWord_is_lw` row. -/
+def LoadWord_is_lw_state_send (w : Chips.LoadWord.LoadWord_is_lw.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25, 4 + w.v25]
+
+/-- Memory tuples consumed by the `LoadWord_is_lw` row, with their multiplicities. -/
+def LoadWord_is_lw_memory_sends (w : Chips.LoadWord.LoadWord_is_lw.W) :
+    List (F × List F) :=
+  [(1, [w.v38, w.v39, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30, w.v34,
+     w.v35, w.v36, w.v37]),
+   (1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `LoadWord_is_lw` row, with their multiplicities. -/
+def LoadWord_is_lw_memory_receives (w : Chips.LoadWord.LoadWord_is_lw.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v1 + w.v2 * 65536, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30,
+     w.v34, w.v35, w.v36, w.v37]),
+   (1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `LoadNarrow_is_lb` row. -/
+def LoadNarrow_is_lb_fetch (w : Chips.LoadNarrow.LoadNarrow_is_lb.W) : List F :=
+  [w.v24, 31, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `LoadNarrow_is_lb` row. -/
+def LoadNarrow_is_lb_state_receive (w : Chips.LoadNarrow.LoadNarrow_is_lb.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25]
+
+/-- State sent by the `LoadNarrow_is_lb` row. -/
+def LoadNarrow_is_lb_state_send (w : Chips.LoadNarrow.LoadNarrow_is_lb.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25, 4 + w.v25]
+
+/-- Memory tuples consumed by the `LoadNarrow_is_lb` row, with their multiplicities. -/
+def LoadNarrow_is_lb_memory_sends (w : Chips.LoadNarrow.LoadNarrow_is_lb.W) :
+    List (F × List F) :=
+  [(1, [w.v38, w.v39, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30, w.v34,
+     w.v35, w.v36, w.v37]),
+   (1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `LoadNarrow_is_lb` row, with their multiplicities. -/
+def LoadNarrow_is_lb_memory_receives (w : Chips.LoadNarrow.LoadNarrow_is_lb.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v1 + w.v2 * 65536, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30,
+     w.v34, w.v35, w.v36, w.v37]),
+   (1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `LoadNarrow_is_lbu` row. -/
+def LoadNarrow_is_lbu_fetch (w : Chips.LoadNarrow.LoadNarrow_is_lbu.W) : List F :=
+  [w.v24, 32, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `LoadNarrow_is_lbu` row. -/
+def LoadNarrow_is_lbu_state_receive (w : Chips.LoadNarrow.LoadNarrow_is_lbu.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25]
+
+/-- State sent by the `LoadNarrow_is_lbu` row. -/
+def LoadNarrow_is_lbu_state_send (w : Chips.LoadNarrow.LoadNarrow_is_lbu.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25, 4 + w.v25]
+
+/-- Memory tuples consumed by the `LoadNarrow_is_lbu` row, with their multiplicities. -/
+def LoadNarrow_is_lbu_memory_sends (w : Chips.LoadNarrow.LoadNarrow_is_lbu.W) :
+    List (F × List F) :=
+  [(1, [w.v38, w.v39, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30, w.v34,
+     w.v35, w.v36, w.v37]),
+   (1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `LoadNarrow_is_lbu` row, with their multiplicities. -/
+def LoadNarrow_is_lbu_memory_receives (w : Chips.LoadNarrow.LoadNarrow_is_lbu.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v1 + w.v2 * 65536, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30,
+     w.v34, w.v35, w.v36, w.v37]),
+   (1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `LoadNarrow_is_lh` row. -/
+def LoadNarrow_is_lh_fetch (w : Chips.LoadNarrow.LoadNarrow_is_lh.W) : List F :=
+  [w.v24, 33, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `LoadNarrow_is_lh` row. -/
+def LoadNarrow_is_lh_state_receive (w : Chips.LoadNarrow.LoadNarrow_is_lh.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25]
+
+/-- State sent by the `LoadNarrow_is_lh` row. -/
+def LoadNarrow_is_lh_state_send (w : Chips.LoadNarrow.LoadNarrow_is_lh.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25, 4 + w.v25]
+
+/-- Memory tuples consumed by the `LoadNarrow_is_lh` row, with their multiplicities. -/
+def LoadNarrow_is_lh_memory_sends (w : Chips.LoadNarrow.LoadNarrow_is_lh.W) :
+    List (F × List F) :=
+  [(1, [w.v38, w.v39, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30, w.v34,
+     w.v35, w.v36, w.v37]),
+   (1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `LoadNarrow_is_lh` row, with their multiplicities. -/
+def LoadNarrow_is_lh_memory_receives (w : Chips.LoadNarrow.LoadNarrow_is_lh.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v1 + w.v2 * 65536, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30,
+     w.v34, w.v35, w.v36, w.v37]),
+   (1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `LoadNarrow_is_lhu` row. -/
+def LoadNarrow_is_lhu_fetch (w : Chips.LoadNarrow.LoadNarrow_is_lhu.W) : List F :=
+  [w.v24, 34, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `LoadNarrow_is_lhu` row. -/
+def LoadNarrow_is_lhu_state_receive (w : Chips.LoadNarrow.LoadNarrow_is_lhu.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25]
+
+/-- State sent by the `LoadNarrow_is_lhu` row. -/
+def LoadNarrow_is_lhu_state_send (w : Chips.LoadNarrow.LoadNarrow_is_lhu.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25, 4 + w.v25]
+
+/-- Memory tuples consumed by the `LoadNarrow_is_lhu` row, with their multiplicities. -/
+def LoadNarrow_is_lhu_memory_sends (w : Chips.LoadNarrow.LoadNarrow_is_lhu.W) :
+    List (F × List F) :=
+  [(1, [w.v38, w.v39, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30, w.v34,
+     w.v35, w.v36, w.v37]),
+   (1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `LoadNarrow_is_lhu` row, with their multiplicities. -/
+def LoadNarrow_is_lhu_memory_receives (w : Chips.LoadNarrow.LoadNarrow_is_lhu.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v1 + w.v2 * 65536, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30,
+     w.v34, w.v35, w.v36, w.v37]),
+   (1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `StoreWord_is_sc` row. -/
+def StoreWord_is_sc_fetch (w : Chips.StoreWord.StoreWord_is_sc.W) : List F :=
+  [w.v24, 44, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `StoreWord_is_sc` row. -/
+def StoreWord_is_sc_state_receive (w : Chips.StoreWord.StoreWord_is_sc.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25]
+
+/-- State sent by the `StoreWord_is_sc` row. -/
+def StoreWord_is_sc_state_send (w : Chips.StoreWord.StoreWord_is_sc.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25, 4 + w.v25]
+
+/-- Memory tuples consumed by the `StoreWord_is_sc` row, with their multiplicities. -/
+def StoreWord_is_sc_memory_sends (w : Chips.StoreWord.StoreWord_is_sc.W) :
+    List (F × List F) :=
+  [(1, [w.v38, w.v39, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30, w.v34,
+     w.v35, w.v36, w.v37]),
+   (1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `StoreWord_is_sc` row, with their multiplicities. -/
+def StoreWord_is_sc_memory_receives (w : Chips.StoreWord.StoreWord_is_sc.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v1 + w.v2 * 65536, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30,
+     w.v10, w.v11, w.v12, w.v13]),
+   (1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `StoreWord_is_sw` row. -/
+def StoreWord_is_sw_fetch (w : Chips.StoreWord.StoreWord_is_sw.W) : List F :=
+  [w.v24, 41, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `StoreWord_is_sw` row. -/
+def StoreWord_is_sw_state_receive (w : Chips.StoreWord.StoreWord_is_sw.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25]
+
+/-- State sent by the `StoreWord_is_sw` row. -/
+def StoreWord_is_sw_state_send (w : Chips.StoreWord.StoreWord_is_sw.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25, 4 + w.v25]
+
+/-- Memory tuples consumed by the `StoreWord_is_sw` row, with their multiplicities. -/
+def StoreWord_is_sw_memory_sends (w : Chips.StoreWord.StoreWord_is_sw.W) :
+    List (F × List F) :=
+  [(1, [w.v38, w.v39, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30, w.v34,
+     w.v35, w.v36, w.v37]),
+   (1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `StoreWord_is_sw` row, with their multiplicities. -/
+def StoreWord_is_sw_memory_receives (w : Chips.StoreWord.StoreWord_is_sw.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v1 + w.v2 * 65536, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30,
+     w.v10, w.v11, w.v12, w.v13]),
+   (1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `StoreNarrow_is_sb` row. -/
+def StoreNarrow_is_sb_fetch (w : Chips.StoreNarrow.StoreNarrow_is_sb.W) : List F :=
+  [w.v24, 39, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `StoreNarrow_is_sb` row. -/
+def StoreNarrow_is_sb_state_receive (w : Chips.StoreNarrow.StoreNarrow_is_sb.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25]
+
+/-- State sent by the `StoreNarrow_is_sb` row. -/
+def StoreNarrow_is_sb_state_send (w : Chips.StoreNarrow.StoreNarrow_is_sb.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25, 4 + w.v25]
+
+/-- Memory tuples consumed by the `StoreNarrow_is_sb` row, with their multiplicities. -/
+def StoreNarrow_is_sb_memory_sends (w : Chips.StoreNarrow.StoreNarrow_is_sb.W) :
+    List (F × List F) :=
+  [(1, [w.v42, w.v43, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30, w.v34,
+     w.v35, w.v36, w.v37]),
+   (1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `StoreNarrow_is_sb` row, with their multiplicities. -/
+def StoreNarrow_is_sb_memory_receives (w : Chips.StoreNarrow.StoreNarrow_is_sb.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v1 + w.v2 * 65536, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30,
+     w.v38, w.v39, w.v40, w.v41]),
+   (1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `StoreNarrow_is_sh` row. -/
+def StoreNarrow_is_sh_fetch (w : Chips.StoreNarrow.StoreNarrow_is_sh.W) : List F :=
+  [w.v24, 40, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `StoreNarrow_is_sh` row. -/
+def StoreNarrow_is_sh_state_receive (w : Chips.StoreNarrow.StoreNarrow_is_sh.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25]
+
+/-- State sent by the `StoreNarrow_is_sh` row. -/
+def StoreNarrow_is_sh_state_send (w : Chips.StoreNarrow.StoreNarrow_is_sh.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25, 4 + w.v25]
+
+/-- Memory tuples consumed by the `StoreNarrow_is_sh` row, with their multiplicities. -/
+def StoreNarrow_is_sh_memory_sends (w : Chips.StoreNarrow.StoreNarrow_is_sh.W) :
+    List (F × List F) :=
+  [(1, [w.v42, w.v43, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30, w.v34,
+     w.v35, w.v36, w.v37]),
+   (1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `StoreNarrow_is_sh` row, with their multiplicities. -/
+def StoreNarrow_is_sh_memory_receives (w : Chips.StoreNarrow.StoreNarrow_is_sh.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v1 + w.v2 * 65536, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30,
+     w.v38, w.v39, w.v40, w.v41]),
+   (1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `MemoryUnaligned_is_lwl` row. -/
+def MemoryUnaligned_is_lwl_fetch (w : Chips.MemoryUnaligned.MemoryUnaligned_is_lwl.W) : List F :=
+  [w.v24, 36, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `MemoryUnaligned_is_lwl` row. -/
+def MemoryUnaligned_is_lwl_state_receive (w : Chips.MemoryUnaligned.MemoryUnaligned_is_lwl.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25]
+
+/-- State sent by the `MemoryUnaligned_is_lwl` row. -/
+def MemoryUnaligned_is_lwl_state_send (w : Chips.MemoryUnaligned.MemoryUnaligned_is_lwl.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25, 4 + w.v25]
+
+/-- Memory tuples consumed by the `MemoryUnaligned_is_lwl` row, with their multiplicities. -/
+def MemoryUnaligned_is_lwl_memory_sends (w : Chips.MemoryUnaligned.MemoryUnaligned_is_lwl.W) :
+    List (F × List F) :=
+  [(1, [w.v42, w.v43, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30, w.v34,
+     w.v35, w.v36, w.v37]),
+   (1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `MemoryUnaligned_is_lwl` row, with their multiplicities. -/
+def MemoryUnaligned_is_lwl_memory_receives (w : Chips.MemoryUnaligned.MemoryUnaligned_is_lwl.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v1 + w.v2 * 65536, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30,
+     w.v38, w.v39, w.v40, w.v41]),
+   (1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `MemoryUnaligned_is_lwr` row. -/
+def MemoryUnaligned_is_lwr_fetch (w : Chips.MemoryUnaligned.MemoryUnaligned_is_lwr.W) : List F :=
+  [w.v24, 37, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `MemoryUnaligned_is_lwr` row. -/
+def MemoryUnaligned_is_lwr_state_receive (w : Chips.MemoryUnaligned.MemoryUnaligned_is_lwr.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25]
+
+/-- State sent by the `MemoryUnaligned_is_lwr` row. -/
+def MemoryUnaligned_is_lwr_state_send (w : Chips.MemoryUnaligned.MemoryUnaligned_is_lwr.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25, 4 + w.v25]
+
+/-- Memory tuples consumed by the `MemoryUnaligned_is_lwr` row, with their multiplicities. -/
+def MemoryUnaligned_is_lwr_memory_sends (w : Chips.MemoryUnaligned.MemoryUnaligned_is_lwr.W) :
+    List (F × List F) :=
+  [(1, [w.v42, w.v43, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30, w.v34,
+     w.v35, w.v36, w.v37]),
+   (1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `MemoryUnaligned_is_lwr` row, with their multiplicities. -/
+def MemoryUnaligned_is_lwr_memory_receives (w : Chips.MemoryUnaligned.MemoryUnaligned_is_lwr.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v1 + w.v2 * 65536, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30,
+     w.v38, w.v39, w.v40, w.v41]),
+   (1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `MemoryUnaligned_is_swl` row. -/
+def MemoryUnaligned_is_swl_fetch (w : Chips.MemoryUnaligned.MemoryUnaligned_is_swl.W) : List F :=
+  [w.v24, 42, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `MemoryUnaligned_is_swl` row. -/
+def MemoryUnaligned_is_swl_state_receive (w : Chips.MemoryUnaligned.MemoryUnaligned_is_swl.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25]
+
+/-- State sent by the `MemoryUnaligned_is_swl` row. -/
+def MemoryUnaligned_is_swl_state_send (w : Chips.MemoryUnaligned.MemoryUnaligned_is_swl.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25, 4 + w.v25]
+
+/-- Memory tuples consumed by the `MemoryUnaligned_is_swl` row, with their multiplicities. -/
+def MemoryUnaligned_is_swl_memory_sends (w : Chips.MemoryUnaligned.MemoryUnaligned_is_swl.W) :
+    List (F × List F) :=
+  [(1, [w.v42, w.v43, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30, w.v34,
+     w.v35, w.v36, w.v37]),
+   (1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `MemoryUnaligned_is_swl` row, with their multiplicities. -/
+def MemoryUnaligned_is_swl_memory_receives (w : Chips.MemoryUnaligned.MemoryUnaligned_is_swl.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v1 + w.v2 * 65536, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30,
+     w.v38, w.v39, w.v40, w.v41]),
+   (1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
+
+/-- Instruction sent on the Program bus by the `MemoryUnaligned_is_swr` row. -/
+def MemoryUnaligned_is_swr_fetch (w : Chips.MemoryUnaligned.MemoryUnaligned_is_swr.W) : List F :=
+  [w.v24, 43, w.v3, w.v4, 0, 0, 0, w.v5, w.v6, w.v7, w.v8, w.v9, 0, 1]
+
+/-- State received by the `MemoryUnaligned_is_swr` row. -/
+def MemoryUnaligned_is_swr_state_receive (w : Chips.MemoryUnaligned.MemoryUnaligned_is_swr.W) : List F :=
+  [w.v0, w.v1 + w.v2 * 65536, w.v24, w.v25]
+
+/-- State sent by the `MemoryUnaligned_is_swr` row. -/
+def MemoryUnaligned_is_swr_state_send (w : Chips.MemoryUnaligned.MemoryUnaligned_is_swr.W) : List F :=
+  [w.v0, 5 + w.v1 + w.v2 * 65536, w.v25, 4 + w.v25]
+
+/-- Memory tuples consumed by the `MemoryUnaligned_is_swr` row, with their multiplicities. -/
+def MemoryUnaligned_is_swr_memory_sends (w : Chips.MemoryUnaligned.MemoryUnaligned_is_swr.W) :
+    List (F × List F) :=
+  [(1, [w.v42, w.v43, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30, w.v34,
+     w.v35, w.v36, w.v37]),
+   (1, [w.v0, w.v23, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, w.v18, w.v3, w.v10, w.v11, w.v12, w.v13])]
+
+/-- Memory tuples produced by the `MemoryUnaligned_is_swr` row, with their multiplicities. -/
+def MemoryUnaligned_is_swr_memory_receives (w : Chips.MemoryUnaligned.MemoryUnaligned_is_swr.W) :
+    List (F × List F) :=
+  [(1, [w.v0, w.v1 + w.v2 * 65536, w.v26 + w.v27 * 256 + w.v28 * 65536 + w.v29 * 16777216 - w.v30,
+     w.v38, w.v39, w.v40, w.v41]),
+   (1, [w.v0, 2 + w.v1 + w.v2 * 65536, w.v4, w.v19, w.v20, w.v21, w.v22]),
+   (1, [w.v0, 3 + w.v1 + w.v2 * 65536, w.v3, w.v14, w.v15, w.v16, w.v17])]
 
 end ZirenDet.Step

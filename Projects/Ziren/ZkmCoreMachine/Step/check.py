@@ -42,7 +42,10 @@ CHIPS = {"AddSub": "ZirenDet.Chips.AddSub", "Bitwise": "ZirenDet.Chips.AluAIR",
          "ShiftRight": "ZirenDet.Chips.ShiftRight", "AddSubImm": "ZirenDet.Chips.AddSubImm",
          "BitwiseImm": "ZirenDet.Chips.BitwiseImm", "LtImm": "ZirenDet.Chips.LtImm",
          "ShiftLeftImm": "ZirenDet.Chips.ShiftLeftImm",
-         "ShiftRightImm": "ZirenDet.Chips.ShiftRightImm", "Branch": "ZirenDet.Chips.Branch", "Jump": "ZirenDet.Chips.Jump"}
+         "ShiftRightImm": "ZirenDet.Chips.ShiftRightImm", "Branch": "ZirenDet.Chips.Branch", "Jump": "ZirenDet.Chips.Jump",
+         "LoadWord": "ZirenDet.Chips.LoadWord", "LoadNarrow": "ZirenDet.Chips.LoadNarrow",
+         "StoreWord": "ZirenDet.Chips.StoreWord", "StoreNarrow": "ZirenDet.Chips.StoreNarrow",
+         "MemoryUnaligned": "ZirenDet.Chips.MemoryUnaligned"}
 # Rust functions that the hand-written table model transcribes. A change needs a new review.
 MODEL = {
     ("crates/core/machine/src/instruction.rs",
@@ -54,7 +57,7 @@ MODEL = {
         "63f19cf339658380589a7697203f39fc4bdeac9d242159ca70f2f6315886a295",
 }
 MODULES = ["Model", "Fetch", "Extraction", "Register", "Immediate", "Rows", "Branch", "Jump",
-           "Program"]
+           "Memory", "MemoryRows", "Program"]
 # The decoder and the generated Program trace, which `Program` relates to the table premise.
 # They are listed in build order, after the modules that the other proofs import.
 DECODE = MACHINE / "Decode"
@@ -65,7 +68,8 @@ GENERATED = "Extraction"
 ROWS = ["add", "sub", "and", "or", "xor", "nor", "slt", "sltu", "sll", "srl", "sra", "ror",
         *(f"{op}_imm" for op in ("add", "and", "or", "xor", "slt", "sltu", "sll", "srl", "sra",
                                  "ror")),
-        "beq", "bne", "bltz", "bgez", "blez", "bgtz", "jump", "jumpi", "jumpdirect"]
+        "beq", "bne", "bltz", "bgez", "blez", "bgtz", "jump", "jumpi", "jumpdirect",
+        "lw", "ll", "lb", "lbu", "lh", "lhu", "lwl", "lwr", "sw", "sc", "sb", "sh", "swl", "swr"]
 
 
 def model(repo):
