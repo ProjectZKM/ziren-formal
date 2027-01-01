@@ -15,13 +15,31 @@ make check-vm-rows
 ```
 
 It is part of `make check-all`. [native.py](native.py) unpacks the pinned
-archive into a temporary directory, applies [columns.patch](extractor/columns.patch),
-adds [trace_rows.rs](extractor/trace_rows.rs) and runs the extractor twice. The
+archive into a temporary directory. The [Rust collector](extractor/collect.rs)
+applies [columns.patch](extractor/columns.patch), adds the native
+[row recorder](extractor/trace_rows.rs) and runs the locked extractor twice. The
 first run writes the 72 chip files and one column map per chip. The check
 requires the SHA-256 fingerprint of the 72 files that the unmodified extractor
 writes, so the patch cannot change the extraction. The second run executes the
 programs and writes the rows. Use `--stage DIR` to keep the rows and the Lean
 outputs, and `--chip NAME` to evaluate one chip.
+
+The collector uses the Rust standard library and the existing patch tool.
+Python authenticates the archive, checks the 72 Lean digests and moves
+the finished capture from `pending` to `rows`. An already prepared stage
+remains reusable. Choose a new stage to change the seed, cap or lookup mode.
+
+Run the independent pre-migration procedure against a fresh native capture
+with the same pinned sources, cap 192, seed 20261231, 256 mutations per
+eligible module and active lookup capture.
+
+```sh
+lake env python3 Projects/Ziren/ZkmCoreMachine/Trace/extractor/test_collect.py
+```
+
+The test compares the complete file sets and bytes of the generated Lean
+modules, column maps and row captures. It also checks that the collector
+rejects an invalid revision and refuses to overwrite a completed capture.
 
 ## Rows
 

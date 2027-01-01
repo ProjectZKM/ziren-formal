@@ -23,7 +23,6 @@ sys.path.insert(0, str(HERE))
 import compare
 
 MACHINE = HERE.parent.relative_to(ROOT)
-PICUS = Path("crates/fv/picus/src")
 # SHA-256 of the sorted name -> SHA-256 map of the 72 chip files that the unmodified extractor
 # writes for `--all --format lean`. The patched extractor must write the same files.
 CHIPS = "e682f78e07ce1f0cce204738629c273d9cec906e89d78785fa663130bd7ab850"
@@ -75,36 +74,26 @@ def unpack(stage):
              archive, pin["archive_sha256"])
     with tarfile.open(archive) as tar:
         tar.extractall(stage, filter="data")
-    return stage / f"Ziren-{rev}"
 
 
 def fingerprint(files):
     return sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
 
 
-def extract(stage, repo, cap, mutations, seed):
+def extract(stage, cap, mutations, seed):
     """Add the row outputs to the pinned extractor, then write the Lean files and the rows."""
-    subprocess.run(["patch", "-p1", "--quiet", "-i", HERE / "extractor/columns.patch"],
-                   cwd=repo, check=True)
-    shutil.copyfile(HERE / "extractor/trace_rows.rs", repo / PICUS / "trace_rows.rs")
-    snippets = stage / "empty"
-    snippets.mkdir()
-    env = dict(os.environ, CARGO_TARGET_DIR=str(WORK / "vm-target"),
-               CARGO_PROFILE_DEV_DEBUG="0", PICUS_SNIPPET_DIR=str(snippets))
-    run = ["cargo", "run", "--locked", "--quiet", "-p", "zkm-picus", "--", "--all"]
-    with open(stage / "extract.log", "w") as log:
-        subprocess.run([*run, "--format", "lean", "--lean-out-dir", stage / "lean",
-                        "--columns", stage / "columns"],
-                       cwd=repo, env=env, check=True, stdout=log, stderr=log)
-        subprocess.run([*run, "--rows", stage / "rows", "--rows-cap", str(cap),
-                        "--mutations", str(mutations), "--seed", str(seed)],
-                       cwd=repo, env=env, check=True, stdout=log, stderr=log)
+    collector = stage / "collect"
+    subprocess.run(["rustc", "--edition=2021", HERE / "extractor/collect.rs", "-o", collector],
+                   check=True)
+    subprocess.run([collector, stage, PINS["ProjectZKM/Ziren"]["rev"], WORK / "vm-target",
+                    str(cap), str(mutations), str(seed)], check=True)
     files = {p.stem: sha256(p.read_bytes()).hexdigest()
              for p in (stage / "lean/ZirenDet/Chips").glob("*.lean")}
     for name, digest in PINNED.items():
         require(files[name] == digest, f"Review the new {name} output, SHA256 {files[name]}")
     require(len(files) == 72 and fingerprint(files) == CHIPS,
             f"The patched extractor changes the Lean output, fingerprint {fingerprint(files)}")
+    (stage / "pending").rename(stage / "rows")
     print("PASS the patched extractor writes the 72 pinned chip files", flush=True)
     return zirendet()
 
@@ -253,8 +242,8 @@ def check(stage, args):
         env = dict(os.environ, LEAN_NUM_THREADS="1",
                    LEAN_PATH=os.pathsep.join((str(stage), os.environ["LEAN_PATH"])))
     else:
-        repo = unpack(stage)
-        upstream = extract(stage, repo, args.cap, args.mutations, args.seed)
+        unpack(stage)
+        upstream = extract(stage, args.cap, args.mutations, args.seed)
         print(f"PASS traced the programs in {time.time() - started:.0f} s", flush=True)
         env = prepare(stage, upstream)
     table = compare.byte_table(stage / "rows/byte_table")
