@@ -24,6 +24,11 @@ check-hyperliquid-funding:
 	lake build +Claims.HyperliquidFunding +Projects.Hyperliquid.Funding.Examples
 	lake env python3 Projects/Hyperliquid/Funding/check.py
 
+.PHONY: check-funding-semantics
+check-funding-semantics:
+	lake build +Projects.Hyperliquid.Semantics.Model
+	lake env $(SOLVER_PYTHON) Projects/Hyperliquid/Semantics/verify.py
+
 .PHONY: check-simulation-core
 check: check-simulation-core
 check-simulation-core: build
