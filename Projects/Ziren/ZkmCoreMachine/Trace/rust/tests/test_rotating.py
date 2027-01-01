@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from rotating import paired_profile, profile, rotate
+from rotating import paired_profile, profile, rotate, stable_profile
 from resident import queue
 
 
@@ -46,6 +46,19 @@ class Rotation(unittest.TestCase):
         self.assertTrue(paired_profile(sample([10], [5]), 1, 5).startswith("zf-row-cost-v2"))
         with self.assertRaises(ValueError):
             paired_profile(sample([10]*4, [10]*3), 1, 5)
+
+    def test_across_processes(self):
+        def row(cpu, gpu, setup=9):
+            return f"zf-row-cost-v3 1 {setup}\nMemoryBump 88 {cpu} {gpu}\n"
+        # One epoch with descheduled CPU work cannot force a GPU route.
+        self.assertEqual(stable_profile([row(100, 100), row(400, 75, 3), row(98, 98)]),
+                         row(100, 100))
+        self.assertEqual(stable_profile([row(100, 96), row(111, 106), row(90, 90, 999)]),
+                         row(100, 96))
+        for wrong in ("zf-row-cost-v2 1 9\nMemoryBump 88 100 95",
+                      row(100, 90).replace("88", "77"), row(100, 90).replace(" 1 ", " 2 ")):
+            with self.assertRaises(ValueError):
+                stable_profile([row(100, 90), wrong, row(100, 90)])
 
     def test_cold_queue(self):
         # A capped queue may still be too small to pay for setup.
