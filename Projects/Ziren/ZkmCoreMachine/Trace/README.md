@@ -238,3 +238,10 @@ closed. The directory key distinguishes revisions and exporter versions
 but carries no authority. Cargo and its local build cache remain trusted.
 Only sources and build artifacts are reused. Output files, traces, mutations
 and all checks are produced anew. Use a clean target if a cache check fails.
+
+For the two AIR exports, run
+`python3 Projects/Ziren/ZkmCoreMachine/Trace/extractor/machine.py --stable-source`.
+The exporter compares the freshly staged source with the cached build inputs,
+passes that manifest to Cargo and runs the binary in the new checkout. This
+keeps the output path fresh and preserves the byte comparisons against both
+reviewed AIR files. Without the option, the original exporter is the control.
