@@ -9,6 +9,8 @@ pub enum Chip {
     ShaCompress = 1,
     Jump = 2,
     MemoryBump = 3,
+    /// One grouped local Byte interaction. Not a complete AIR in Self::ALL.
+    Lookup = 4,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,6 +65,7 @@ impl Chip {
             Self::ShaCompress => "ShaCompress",
             Self::Jump => "Jump",
             Self::MemoryBump => "MemoryBump",
+            Self::Lookup => "Lookup",
         }
     }
 
@@ -72,6 +75,14 @@ impl Chip {
             Self::ShaCompress => SHA_COMPRESS_LAYOUT,
             Self::Jump => JUMP_LAYOUT,
             Self::MemoryBump => MEMORY_BUMP_LAYOUT,
+            Self::Lookup => Layout {
+                width: 9,
+                constraints: 0,
+                sends: 0,
+                receives: 0,
+                byte_checks: 0,
+                output_width: 4,
+            },
         }
     }
 
@@ -81,6 +92,7 @@ impl Chip {
             Self::ShaCompress => SHA_COMPRESS_MESSAGES,
             Self::Jump => JUMP_MESSAGES,
             Self::MemoryBump => MEMORY_BUMP_MESSAGES,
+            Self::Lookup => &[],
         }
     }
 
@@ -91,6 +103,7 @@ impl Chip {
             Self::ShaCompress => sha_compress,
             Self::Jump => jump,
             Self::MemoryBump => memory_bump,
+            Self::Lookup => lookup,
         };
         for (row, dest) in rows
             .chunks_exact(layout.width)

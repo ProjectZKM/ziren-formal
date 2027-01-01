@@ -153,7 +153,10 @@ fn emit(name: &str, air: &Air, cuda: bool, output: &mut String) {
     writeln!(output, "    out[{verdict}] = {result};\n}}").unwrap();
 }
 
+mod lookup_build;
+
 fn main() {
+    println!("cargo:rerun-if-changed=lookup_build.rs");
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=parser.rs");
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
@@ -175,6 +178,8 @@ fn main() {
         emit(name, &air, false, &mut rust);
         emit(name, &air, true, &mut cuda);
     }
+    lookup_build::emit(false, &mut rust);
+    lookup_build::emit(true, &mut cuda);
     fs::write(out.join("air.rs"), rust).unwrap();
     fs::write(out.join("air.cuh"), cuda).unwrap();
     #[cfg(feature = "cuda")]

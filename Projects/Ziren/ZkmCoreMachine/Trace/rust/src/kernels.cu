@@ -27,6 +27,9 @@ extern "C" int zf_launch(int chip, const uint32_t* rows, uint32_t* output,
     case 3:
         run_rows<memory_bump><<<blocks, threads, 0, stream>>>(rows, output, n, input_width, output_width);
         break;
+    case 4:
+        run_rows<lookup><<<blocks, threads, 0, stream>>>(rows, output, n, input_width, output_width);
+        break;
     default:
         return cudaErrorInvalidValue;
     }
