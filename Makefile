@@ -42,7 +42,7 @@ check-settlement-native: build
 	lake env python3 Composition/BitVM/check.py --native
 
 .PHONY: check-vm check-vm-addsub check-vm-alu check-vm-cpu check-vm-memory check-vm-lookup check-vm-zirendet check-vm-integer
-check-vm: check-vm-addsub check-vm-alu check-vm-integer check-vm-step check-vm-syscall check-vm-cpu check-vm-memory check-vm-lookup check-vm-legacy check-vm-zirendet check-vm-forms check-vm-isa
+check-vm: check-vm-addsub check-vm-alu check-vm-integer check-vm-step check-vm-syscall check-vm-cpu check-vm-memory check-vm-lookup check-vm-legacy check-vm-zirendet check-vm-forms check-vm-isa check-vm-decode
 
 # The vendored ZirenDet sources still equal their manifest and the pinned Ziren tree.
 check-vm-zirendet:
@@ -56,6 +56,26 @@ check-vm-isa: build
 	python3 Projects/Ziren/ZkmCoreMachine/Isa/test_check.py
 	lake env python3 Projects/Ziren/ZkmCoreMachine/Isa/check.py
 	python3 Projects/Ziren/ZkmCoreMachine/Isa/native.py
+
+# The executor decoder, extracted with Hax, against the ISA model on every word, and the
+# Program table. The negative controls recompile the proofs. The native test runs the pinned
+# executor. The last target reruns Hax.
+.PHONY: check-vm-decode check-vm-decode-negative check-vm-decode-native check-vm-decode-hax
+check-all: check-vm-decode-negative check-vm-decode-native check-vm-decode-hax
+check-vm-decode: build
+	lake build +Claims.Decode
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Decode/check.py
+
+check-vm-decode-negative: build
+	lake build +Claims.Decode
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Decode/negative.py
+
+check-vm-decode-native: build
+	lake build +Claims.Decode
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Decode/native.py
+
+check-vm-decode-hax:
+	python3 Projects/Ziren/ZkmCoreMachine/Decode/upstream.py
 
 .PHONY: check-vm-forms check-vm-forms-all
 check-all: check-vm-forms-all

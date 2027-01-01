@@ -63,7 +63,8 @@ def modules(output):
             target = PREFIX / path
         result[target] = body
     assumed = PREFIX / "Assumptions/FunsExternal.lean"
-    require(not any(re.search(r"^\s*(def|theorem|instance|structure|inductive|abbrev)\b", body, re.M)
+    declared = r"^\s*(def|theorem|instance|structure|inductive|abbrev)\b"
+    require(not any(re.search(declared, body, re.M)
                     for body in (result[PREFIX / "FunsExternal.lean"], result[assumed])),
             "The slice gained an external function")
     result[assumed] += MODEL
