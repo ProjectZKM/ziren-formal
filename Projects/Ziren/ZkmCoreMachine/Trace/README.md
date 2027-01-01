@@ -209,6 +209,14 @@ The default row target also checks [ShaCompress](FULL.md) and
 projection regressions in the Lean kernel. The Jump and MemoryBump check
 requires the default cap, seed and mutation count, and both chips.
 
+With `--workers 1 --proof-workers 2`, the full-row support build runs
+alongside projection preparation and evaluation. The two Lean processes use
+separate output directories. Both must succeed before any complete-row audit
+runs. Each invocation still recompiles the local support tree. The default
+serial proof mode and module-only checks keep their existing scope.
+`python3 Projects/Ziren/ZkmCoreMachine/Trace/test_overlap.py` exercises the
+join, exception propagation, cleanup and worker budget.
+
 ### Scoped capture
 
 Pass `--selected-rows` with one or more `--chip` arguments to `native.py` to
