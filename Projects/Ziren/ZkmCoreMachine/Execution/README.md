@@ -76,3 +76,20 @@ length of the order, stopping on a previously trapped state.
 This result covers ordinary instruction shards. The initial interpretation,
 availability of row inputs at represented states and preservation of the
 interpretation after writes are explicit. No step existence premise remains.
+
+## Mixed shards
+
+The execution audit also compiles the receiver closure with the instruction
+proofs. `receiver_sound` uses the memory interpretation for SysLinux slots.
+`response` distinguishes Linux, non-Linux table calls and other local calls.
+It keeps the unique receiver and modeled result for Linux and the exact
+routing facts for table calls. `mixed_shard` combines these with the ordinary
+instruction cases, retaining a single ISA state between rows.
+
+A syscall input must be a live state at a fetched SYSCALL word and match an
+actual call in the checked network. Local and global bus balance and unique
+call times remain explicit. The instruction sets the PCs and register 2.
+The receiver supplies memory and, on Linux, register 7. The interpretation
+must track BRK and HEAP separately. `Environment.permits` is the caller's
+policy for receiver effects and host results. Proving it for every routed
+response, including memory writes, remains necessary for a concrete host.

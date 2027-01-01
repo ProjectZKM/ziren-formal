@@ -49,7 +49,7 @@ def main():
 
 def combine(step, receivers, syscall):
     """Rebuild the required receiver imports in the Step environment."""
-    target = Path("Projects/Ziren/ZkmCoreMachine/Syscall/Shard")
+    target = Path("Projects/Ziren/ZkmCoreMachine/Receivers/Compose")
     missing = []
     for module in syscall.closure(receivers, [target]):
         src, dest = (d / f"{module}.lean" for d in (receivers, step))
@@ -71,6 +71,7 @@ def successors(stage, rows):
     path.write_text(assemble(rows))
     names = {*NAMES, "successor", "unique_step", *(op + "_exists" for op in rows)}
     expected = {"ZirenDet.Step." + name for name in names}
+    expected.update("ZirenDet.Receivers." + n for n in ("receiver_sound", "response", "finish_at", "mixed_shard"))
     env = dict(os.environ, LEAN_PATH=os.pathsep.join((str(stage), os.environ["LEAN_PATH"])))
     audit(stage, env, path, expected)
 
