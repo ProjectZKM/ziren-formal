@@ -8,7 +8,7 @@ use zf_trace::{
 #[ignore = "requires an allocated CUDA device"]
 fn tile_boundaries_and_bad_rows() {
     let mut device = Device::new(0).unwrap();
-    for chip in [Chip::ShaExtend, Chip::ShaCompress, Chip::ShaExtend] {
+    for chip in Chip::ALL.into_iter().chain([Chip::ShaExtend]) {
         let w = chip.layout().width;
         for count in [0, 1, 129, 8193, 11] {
             let rows: Vec<u32> = (0..w * count)

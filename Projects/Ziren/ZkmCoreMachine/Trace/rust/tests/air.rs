@@ -3,6 +3,8 @@ use zf_trace::air::{evaluate, evaluate_into, validate, Chip, Kind, MODULUS};
 #[path = "../parser.rs"]
 mod parser;
 
+const JUMP: &str = include_str!("../../extractor/Jump.air");
+const BUMP: &str = include_str!("../../extractor/MemoryBump.air");
 const EXTEND: &str = include_str!("../../../Hash/Generated/ShaExtend.lean");
 const COMPRESS: &str = include_str!("../../../Hash/Generated/ShaCompress.lean");
 
@@ -11,6 +13,8 @@ fn layout_matches_every_lookup() {
     for (chip, source, width, constraints, words) in [
         (Chip::ShaExtend, EXTEND, 166, 78, 675),
         (Chip::ShaCompress, COMPRESS, 249, 445, 1391),
+        (Chip::Jump, JUMP, 50, 44, 216),
+        (Chip::MemoryBump, BUMP, 14, 5, 78),
     ] {
         let air = parser::parse(chip.name(), source);
         let layout = chip.layout();
@@ -101,7 +105,7 @@ fn raw_ports_byte_gating_and_order() {
 
 #[test]
 fn invalid_input_is_rejected_before_writing() {
-    for chip in [Chip::ShaExtend, Chip::ShaCompress] {
+    for chip in Chip::ALL {
         let l = chip.layout();
         let mut rows = vec![0; l.width * 2];
         let mut output = vec![11; 2 * l.output_width];
@@ -120,7 +124,7 @@ fn invalid_input_is_rejected_before_writing() {
 
 #[test]
 fn parallel_batches_preserve_row_and_field_order() {
-    for chip in [Chip::ShaExtend, Chip::ShaCompress] {
+    for chip in Chip::ALL {
         let l = chip.layout();
         let mut seed = 91u32;
         let rows: Vec<_> = (0..l.width * 17)
@@ -142,4 +146,60 @@ fn parallel_batches_preserve_row_and_field_order() {
             assert!(result[l.byte_offset()..].iter().all(|&v| v <= 1));
         }
     }
+}
+
+#[test]
+fn jump_program_selectors_and_witness_projection() {
+    let chip = Chip::Jump;
+    let l = chip.layout();
+    let mut main = [0; 50];
+    for index in [12, 24, 40, 45, 46] {
+        main[index] = 1;
+    }
+    let ok = evaluate(chip, &main, 1).unwrap();
+    assert_eq!(ok.last(), Some(&1));
+    assert_eq!(&ok[44..47], &[1, 0, 27]);
+    let send = chip
+        .messages()
+        .iter()
+        .find(|m| m.send && m.kind == Kind::State)
+        .unwrap();
+    assert_eq!(&ok[send.offset..send.offset + 5], &[1, 0, 5, 0, 1]);
+    main[47] = 1;
+    let both = evaluate(chip, &main, 1).unwrap();
+    assert_eq!(both[3], 2); // Sum of selector bits is not a bit.
+    assert_eq!(both.last(), Some(&0));
+    main[47] = 0;
+    main[15] = 256;
+    let read = evaluate(chip, &main, 1).unwrap();
+    assert!(read[..l.constraints].iter().all(|&v| v == 0));
+    assert!(read[l.byte_offset()..l.output_width - 1]
+        .iter()
+        .all(|&v| v == 1));
+    assert_eq!(read.last(), Some(&0)); // Only the active memory read is invalid.
+    main[15] = 0;
+    main[23] = 4;
+    let delay = evaluate(chip, &main, 1).unwrap();
+    assert!(delay[..l.constraints].iter().all(|&v| v == 0));
+    assert_eq!(delay[l.byte_offset() + 4], 0);
+    assert_eq!(delay.last(), Some(&0));
+}
+
+#[test]
+fn bump_register_limit_and_timestamp() {
+    let chip = Chip::MemoryBump;
+    let mut main = [0; 14];
+    main[13] = 1;
+    main[9] = 1;
+    main[12] = 35;
+    assert_eq!(evaluate(chip, &main, 1).unwrap().last(), Some(&1));
+    main[12] = 36;
+    let limit = evaluate(chip, &main, 1).unwrap();
+    assert_eq!(limit[chip.layout().byte_offset() + 1], 0);
+    assert_eq!(limit.last(), Some(&0));
+    main[12] = 35;
+    main[11] = 1024;
+    let clock = evaluate(chip, &main, 1).unwrap();
+    assert_eq!(clock[chip.layout().byte_offset() + 3], 0);
+    assert_eq!(clock.last(), Some(&0));
 }
