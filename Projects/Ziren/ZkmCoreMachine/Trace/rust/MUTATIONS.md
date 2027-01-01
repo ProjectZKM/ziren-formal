@@ -86,3 +86,29 @@ The original 2,084 harmful row controls and 63 unchanged or equivalent
 controls retain their classes. The 430 context differences need a bus or
 capture check and cannot contribute to the denominator for row rejection.
 Passing this differential check does not authenticate the source artifacts.
+
+## Accepted controls with a changed output
+
+`triage::review` first checks the seed, the complete reference row and
+each supplied backend. It then examines the previously unknown controls
+for the four local AIRs. It compares signed multiplicities modulo the
+field characteristic per lookup kind and payload. A differing key is a
+conditional imbalance with the other rows fixed. If the net is unchanged,
+both the active multiset by direction and the validated Lean port values
+must match for `SameObservations`. Otherwise the result is `Unresolved`.
+None of these classifications changes the original acceptance bit.
+Grouped Byte captures have a separate count audit.
+
+With a retained four-chip stage from `Trace/native.py`, run in this crate
+
+```sh
+cargo test --release --offline --locked
+cargo build --release --offline --locked --example triage
+python3 verify_triage.py "$STAGE" target/release/examples/triage
+```
+
+The example uses one CPU thread. The Python control reconstructs bus
+changes from native text and the corresponding Lean lines, compares
+every affected module, draw, key and signed delta and changes one label
+to exercise the rejection path. The Rust implementation uses the parsed
+row layout in memory and never invokes the Python classifier.
