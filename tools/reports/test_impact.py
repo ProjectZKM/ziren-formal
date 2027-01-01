@@ -1,0 +1,241 @@
+"""Check commit impact against the real catalog using disposable, offline histories."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from tools.reports import evidence, impact, properties
+from tools.reports.test_properties import stage
+
+FORMAL = "ProjectZKM/ziren-formal"
+GATEWAY = "GOATNetwork/bitvm-L2-contracts"
+NODE = "GOATNetwork/bitvm-node"
+
+
+def git(directory, *args):
+    return subprocess.run(["git", "-c", "core.hooksPath=" + os.devnull, *args], cwd=directory,
+                          check=True, text=True, capture_output=True).stdout.strip()
+
+
+def init(directory, name):
+    directory.mkdir()
+    git(directory, "init", "-q", "--object-format=sha1")
+    git(directory, "remote", "add", "origin", f"https://github.com/{name}.git")
+
+
+def commit(directory):
+    git(directory, "add", "-A")
+    git(directory, "-c", "user.name=test", "-c", "user.email=test@example.invalid",
+        "commit", "-qm", "fixture")
+    return git(directory, "rev-parse", "HEAD")
+
+
+class Impact(unittest.TestCase):
+    def setUp(self):
+        # Never inherit a caller's checkout, commit hooks, filters or fetch configuration.
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_ALLOW_PROTOCOL="")
+        self.enterContext(patch.dict(os.environ, env, clear=True))
+        tmp = Path(self.enterContext(TemporaryDirectory()))
+        self.root, self.checkout = tmp/"formal", tmp/"upstream"
+        init(self.root, FORMAL)
+        stage(self.root)
+        lib = self.root/"Lib"
+        lib.mkdir(exist_ok=True)
+        for name in ("Simulation.lean", "Execution.lean"):
+            (lib/name).write_bytes((ROOT/"Lib"/name).read_bytes())
+        self.catalog = properties.load(self.root)
+        self.initial = commit(self.root)
+
+    def change(self, name):
+        with (self.root/name).open("a") as file:
+            file.write("\n")
+        return commit(self.root)
+
+    def affected(self, result, *expected):
+        self.assertEqual(result["status"], "affected", result)
+        self.assertCountEqual([p["id"] for p in result["properties"]], expected)
+        for row in result["properties"]:
+            self.assertEqual(row["command"], self.catalog[row["id"]]["command"])
+            self.assertTrue(row["reasons"])
+            prop = self.catalog[row["id"]]
+            self.assertCountEqual(row["invalidated"], prop["claims"] + evidence.inventory(prop["profile"]))
+        json.dumps(result, allow_nan=False)
+
+    def unknown(self, result):
+        self.assertEqual(result["status"], "unknown", result)
+        self.assertTrue(result["unknown"])
+
+    def test_initial_commit(self):
+        result = impact.analyze(self.root, self.initial)
+        self.affected(result, *self.catalog)
+        self.assertIsNone(result["base"])
+        self.assertEqual({c["status"] for c in result["changes"]}, {"A"})
+
+    def test_historical_rules_and_explicit_range(self):
+        first = self.change("Composition/BitVM/Transitions/rules.json")
+        second = self.change("Claims/MetisPrincipal.lean")
+        result = impact.analyze(self.root, first)
+        self.affected(result, "goat-settlement")
+        self.assertEqual((result["repository"], result["commit"], result["base"]),
+                         (FORMAL, first, self.initial))
+        self.affected(impact.analyze(self.root, second), "metis-principal")
+        self.affected(impact.analyze(self.root, second, base=self.initial),
+                      "goat-settlement", "metis-principal")
+        self.assertEqual(git(self.root, "rev-parse", "HEAD"), second)
+        self.assertFalse(git(self.root, "status", "--porcelain"))
+
+    def test_shared_inputs(self):
+        for name, expected in [
+            ("Lib/Simulation.lean", ["goat-settlement", "metis-settlement"]),
+            # Simulation imports Execution. Both Metis properties also reach it via ERC20.Model.
+            ("Lib/Execution.lean", ["goat-settlement", "metis-settlement", "metis-principal"]),
+            ("Projects/Metis/ERC20/Model.lean", ["metis-settlement", "metis-principal"]),
+            ("Projects/Hyperliquid/Rules/Model.lean", ["hyperliquid-margin", "hyperliquid-liquidation"]),
+            ("Projects/Hyperliquid/rules.json", ["hyperliquid-margin", "hyperliquid-liquidation",
+                                                "hyperliquid-funding"]),
+        ]:
+            with self.subTest(name=name):
+                self.affected(impact.analyze(self.root, self.change(name)), *expected)
+
+    def test_shared_verification_tools(self):
+        (self.root/"tools/solvers").mkdir(parents=True, exist_ok=True)
+        pipeline = self.change("tools/solvers/fixture.py")
+        profiled = [key for key, record in self.catalog.items() if record["profile"] is not None]
+        self.affected(impact.analyze(self.root, pipeline), *profiled)
+        build = self.change("Makefile")
+        self.affected(impact.analyze(self.root, build), *self.catalog)
+
+    def test_unrelated(self):
+        result = impact.analyze(self.root, self.change("README.md"))
+        self.assertEqual(result["status"], "unaffected", result)
+        self.assertFalse(result["properties"])
+        self.assertFalse(result["unknown"])
+
+    def test_missing_history(self):
+        current = self.change("README.md")
+        missing = "d" * 40
+        self.unknown(impact.analyze(self.root, missing))
+        self.unknown(impact.analyze(self.root, current, base=missing))
+        with self.assertRaises(ValueError):
+            impact.analyze(self.root, current, checkout=self.root)
+
+    def test_broken_target_still_reports_old_bindings(self):
+        old = "Composition/Metis/Principal/Proofs.lean"
+        new = "Composition/Metis/Principal/Proofs renamed.lean"
+        removed = "Claims/GoatPrincipal.lean"
+        (self.root/old).rename(self.root/new)
+        (self.root/removed).unlink()
+        result = impact.analyze(self.root, commit(self.root))
+        self.unknown(result)
+        self.assertCountEqual([p["id"] for p in result["properties"]], ["metis-principal", "goat-principal"])
+        changes = {c["path"]: c for c in result["changes"]}
+        self.assertEqual(changes[new]["status"], "R")
+        self.assertEqual(changes[new]["old_path"], old)
+        self.assertEqual(changes[removed]["status"], "D")
+
+    def test_removed_catalog(self):
+        registry = self.root/"registry/properties"
+        (registry/"goat.json").unlink()
+        current = commit(self.root)
+        self.affected(impact.analyze(self.root, current), "goat-settlement", "goat-principal")
+        for path in registry.glob("*.json"):
+            path.unlink()
+        self.unknown(impact.analyze(self.root, commit(self.root)))
+
+    def test_source_version_change(self):
+        current = self.pin_source(NODE, "a"*40)
+        self.affected(impact.analyze(self.root, current), "goat-principal")
+
+    def test_archive_not_worktree(self):
+        # Neither the Python in a historical audit nor the current uncommitted
+        # catalog should participate in loading a committed snapshot.
+        audit = self.root/"Composition/Metis/Principal/check.py"
+        audit.write_text("Non-executable audit text: Claims/MetisPrincipal.lean #print axioms\n")
+        current = commit(self.root)
+        manifest = self.root/"registry/properties/metis.json"
+        manifest.write_text("incomplete")
+        self.affected(impact.analyze(self.root, current), "metis-principal")
+        self.assertEqual(manifest.read_text(), "incomplete")
+
+    def upstream(self, name, path, *, pin=True):
+        init(self.checkout, name)
+        source = self.checkout/path
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text("original\n")
+        initial = commit(self.checkout)
+        if pin:
+            self.pin_source(name, initial)
+        return source, initial
+
+    def pin_source(self, name, revision):
+        pins = self.root/"sources.json"
+        sources = json.loads(pins.read_bytes())
+        sources[name]["rev"] = revision
+        pins.write_text(json.dumps(sources))
+        return commit(self.root)
+
+    def analyze_upstream(self, name):
+        return impact.analyze(self.root, commit(self.checkout), repository=name, checkout=self.checkout)
+
+    def test_upstream_shared_location(self):
+        source, initial = self.upstream(GATEWAY, "src/Gateway.sol")
+        source.write_text("updated\n")
+        result = self.analyze_upstream(GATEWAY)
+        self.affected(result, "goat-principal", "goat-settlement")
+        self.assertEqual(result["base"], initial)
+        self.assertEqual(result["repository"], GATEWAY)
+        self.assertEqual(result["pins"], [initial])
+        self.assertTrue(result["warnings"])
+
+    def test_upstream_line_anchors(self):
+        source, _ = self.upstream(NODE, "crates/goat/src/transactions/take1.rs")
+        source.unlink()
+        self.affected(self.analyze_upstream(NODE), "goat-principal")
+
+    def test_upstream_pin_mismatch(self):
+        source, _ = self.upstream(GATEWAY, "src/Gateway.sol", pin=False)
+        source.write_text("updated\n")
+        result = self.analyze_upstream(GATEWAY)
+        self.unknown(result)
+        self.assertCountEqual([p["id"] for p in result["properties"]], ["goat-settlement", "goat-principal"])
+        (self.checkout/"README.md").write_text("documentation\n")
+        self.unknown(self.analyze_upstream(GATEWAY))
+
+    def test_upstream_unrelated_at_pinned_commit(self):
+        self.upstream(GATEWAY, "src/Gateway.sol", pin=False)
+        (self.checkout/"README.md").write_text("documentation\n")
+        current = commit(self.checkout)
+        self.pin_source(GATEWAY, current)
+        result = impact.analyze(self.root, current, repository=GATEWAY, checkout=self.checkout)
+        self.assertEqual(result["status"], "unaffected", result)
+        self.assertFalse(result["properties"])
+
+    def test_upstream_unregistered(self):
+        repo = "other/bridge"
+        self.upstream(repo, "src/Gateway.sol", pin=False)
+        (self.checkout/"README.md").write_text("documentation\n")
+        self.unknown(self.analyze_upstream(repo))
+
+    def test_upstream_unmapped_code(self):
+        gateway, _ = self.upstream(GATEWAY, "src/Gateway.sol")
+        gateway.write_text("updated\n")
+        (self.checkout/"src/Helper.sol").write_text("new dependency\n")
+        result = self.analyze_upstream(GATEWAY)
+        self.unknown(result)
+        self.assertCountEqual([p["id"] for p in result["properties"]], ["goat-settlement", "goat-principal"])
+
+    def test_upstream_wrong_checkout(self):
+        source, _ = self.upstream(GATEWAY, "src/Gateway.sol")
+        source.write_text("updated\n")
+        self.unknown(self.analyze_upstream(NODE))
+
+
+if __name__ == "__main__":
+    unittest.main()
