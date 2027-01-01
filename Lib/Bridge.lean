@@ -59,6 +59,45 @@ theorem volume_le {a s : K → E → Bool} {log : List E} (backed : Backed a s l
     simp only [volume, List.map_cons, List.sum_cons] at *
     exact Nat.add_le_add (Nat.mul_le_mul_right _ (backed k)) ih
 
+/-- Delivery and refund are the two terminal effects for a transfer. -/
+def finalizes (deliver refund : K → E → Bool) (k : K) (e : E) : Bool :=
+  deliver k e || refund k e
+
+theorem incompatible {deliver refund : K → E → Bool} {log : List E}
+    (roles : ∀ k e, deliver k e = true → refund k e = false)
+    (single : Once (finalizes deliver refund) log) {k : K} {x y : E}
+    (hx : x ∈ log) (hy : y ∈ log) (dx : deliver k x = true) (ry : refund k y = true) :
+    False := by
+  have eq := exclusive single (k := k) hx hy
+    (by simp [finalizes, dx]) (by simp [finalizes, ry])
+  subst y
+  simp [roles k x dx] at ry
+
+theorem split_count {d r : K → E → Bool} (roles : ∀ k e, d k e = true → r k e = false)
+    (log : List E) (k : K) :
+    log.countP (finalizes d r k) = log.countP (d k) + log.countP (r k) := by
+  induction log with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [List.countP_cons, List.countP_cons, List.countP_cons, ih]
+    cases h : d k x
+    · simp [finalizes, h, Nat.add_assoc]
+    · simp [finalizes, h, roles k x h, Nat.add_right_comm]
+
+theorem delivered_and_refunded_le {a d r : K → E → Bool} {log : List E}
+    (roles : ∀ k e, d k e = true → r k e = false)
+    (h : Backed a (finalizes d r) log) (units : K → Nat) (keys : List K) :
+    volume d units log keys + volume r units log keys ≤ volume a units log keys := by
+  have split : volume (finalizes d r) units log keys =
+      volume d units log keys + volume r units log keys := by
+    induction keys with
+    | nil => rfl
+    | cons k ks ih =>
+      simp only [volume, List.map_cons, List.sum_cons, split_count roles, Nat.add_mul] at *
+      omega
+  rw [← split]
+  exact volume_le h units keys
+
 /-- For a new terminal event in a newest-first log the authorizing event
 must already have occurred, provided their roles are disjoint. -/
 theorem prior_authorization {a s : K → E → Bool} {log : List E} {e : E} {k : K}

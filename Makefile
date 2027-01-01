@@ -15,6 +15,12 @@ check-complete: build
 	lake build +Claims.Recursion +Claims.Programs +Claims.Shard
 	python3 Projects/Ziren/ZkmRecursionCircuit/extractor/complete.py
 
+.PHONY: check-bridge-core
+check: check-bridge-core
+check-bridge-core: build
+	lake build +Lib.Bridge
+	lake env python3 tools/bridge_audit.py
+
 .PHONY: check-composition
 check-composition: build
 	lake build +Claims.Composition
