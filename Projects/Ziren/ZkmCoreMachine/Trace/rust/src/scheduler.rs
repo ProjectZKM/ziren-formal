@@ -276,6 +276,18 @@ mod tests {
         }
     }
     #[test]
+    fn largest_eval_buckets_are_observed() {
+        let costs = Profile::parse(
+            "zf-row-cost-v1 1\nShaExtend 12288 7000 3300\nShaCompress 24576 50000 18000",
+            1,
+        )
+        .unwrap();
+        for (chip, size) in [(Chip::ShaExtend, 12288), (Chip::ShaCompress, 24576)] {
+            assert_eq!(costs.prefer(chip, size), (true, "measured_cuda"));
+            assert_eq!(costs.prefer(chip, size * 2), (false, "no_sample"));
+        }
+    }
+    #[test]
     fn save_first_mismatch() {
         let chip = Chip::ShaExtend;
         let rows = vec![1; chip.layout().width * 2];
