@@ -54,6 +54,18 @@ generated modules and five reviewed models, and also fixes the Rust ranges of ea
 | [Composition](Composition/README.md) | Connect ordered Compress trees to Shrink and [Take1, Take2 and disputes](Composition/BitVM/README.md) to Gateway settlement. | Refine Core and Normalize, posting authorization and chain inclusion. |
 | [Claims](Claims.lean) | Audit [arithmetic](Claims/Arithmetic.lean), [encoding](Claims/Encoding.lean), [recursion](Claims/Recursion.lean) and [program](Claims/Programs.lean) results. | Compose segment proofs into an execution theorem under explicit protocol assumptions. |
 
+### BitVM execution roadmap
+
+The [executable model](Composition/BitVM/Execution/README.md) combines Gateway and StakeManagement calls with atomic rollback. Independent workstreams use the same projected semantics.
+
+| Workstream | Milestone |
+|---|---|
+| Coverage Analysis | Record both outcomes at each Gateway guard site, including the successful prefix and the state after rejection. |
+| Region Decomposition | Partition calls by their first failing guard or success. Prove disjointness and coverage, and report representative inputs and unresolved regions. |
+| Semantic Diff | Replay identical inputs and environments across revisions. Report changes to observable results with a reproducer. |
+| Test generation | Generate amount boundaries and multistep traces in Lean and compare each step with the pinned Solidity contracts. |
+| Historical replay | Check ordered traces against independent observations. Require deployment identity, initial state and external evidence before reporting agreement. |
+
 ### Projects and crates
 
 | Pinned source | Lean model | Verification scope |
