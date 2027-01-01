@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "id": "metis",
+  "label": "Metis Bridge",
+  "scope": "Range encoding and verification key serialization.",
+  "limits": "The selected proofs cover byte encodings. Accepted ranges, Applied origins, message delivery and reserves require separate evidence.",
+  "command": "make proof",
+  "components": [
+    {
+      "id": "metis-aggregation",
+      "label": "MetisAggregation",
+      "path": "Projects/ZirenMetis/MetisAggregation",
+      "sources": {
+        "ProjectZKM/ziren-metis": "pinned"
+      }
+    },
+    {
+      "id": "metis-da",
+      "label": "MetisDa",
+      "path": "Projects/ZirenMetis/MetisDa",
+      "sources": {
+        "ProjectZKM/ziren-metis": "pinned"
+      }
+    },
+    {
+      "id": "metis-layout",
+      "label": "Aggregation layout",
+      "path": "Projects/ZirenMetis/Bridge",
+      "sources": {
+        "ProjectZKM/ziren-metis": "pinned"
+      }
+    },
+    {
+      "id": "metis-checkpoint",
+      "label": "L1 settlement and Outbox",
+      "path": "Composition/Metis",
+      "sources": {
+        "metisl2/metis": "3a67f1470f8d76902b03a809a5cacabb3b6d36b9",
+        "ProjectZKM/Ziren": "e19220def7bf0619e6053d8f69a4fc3f4763284c"
+      }
+    }
+  ],
+  "uses": [
+    "ziren-zkm-prover"
+  ],
+  "capabilities": [
+    "properties"
+  ]
+}

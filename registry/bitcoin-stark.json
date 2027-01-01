@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "bitcoin-stark",
+  "label": "Bitcoin STARK Verifier",
+  "scope": "Tape execution, operands and gate translation.",
+  "limits": "These component statements leave full verifier correctness and deployment outside their scope.",
+  "command": "make proof check-bitcoin",
+  "components": [
+    {
+      "id": "whir-gc",
+      "label": "WHIR gate compiler",
+      "path": "Projects/BitcoinStarkVerifier/WhirGc",
+      "sources": {
+        "GOATNetwork/bitcoin-stark-verifier": "pinned"
+      }
+    }
+  ],
+  "uses": [
+    "p3-monty31"
+  ],
+  "capabilities": [
+    "properties"
+  ]
+}

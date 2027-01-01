@@ -342,3 +342,8 @@ check-gateway-regions:
 check-gateway-scenarios: check-gateway-regions
 	lake build +Composition.BitVM.Scenarios.Policy
 	lake env python3 Composition/BitVM/Scenarios/check.py
+
+.PHONY: check-reports
+check-dashboard: check-reports
+check-reports:
+	python3 tools/reports/test_contract.py
