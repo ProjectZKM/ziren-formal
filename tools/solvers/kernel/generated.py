@@ -173,10 +173,26 @@ def report():
                 sources={name: digest(ROOT/name) for name in sorted(sources)})
 
 
+def publish(data, output=OUTPUT):
+    """Readers see a complete JSON value even during the final write."""
+    output.parent.mkdir(exist_ok=True, parents=True)
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        staged = Path(tmp)/"report.json"
+        staged.write_text(json.dumps(data, indent=2)+"\n")
+        staged.replace(output)
+
+
 if __name__ == "__main__":
-    OUTPUT.parent.mkdir(exist_ok=True, parents=True)
-    OUTPUT.write_text('{"status":"pending"}\n')
-    if sys.argv[1:] != ["--start"]:
-        data = report()
-        OUTPUT.write_text(json.dumps(data, indent=2)+"\n")
+    if sys.argv[1:] == ["--failed"]:
+        publish({"status": "failed"})
+    elif sys.argv[1:] == ["--start"]:
+        publish({"status": "pending"})
+    else:
+        require(not sys.argv[1:], "unexpected report arguments")
+        publish({"status": "pending"})
+        try:
+            publish(report())
+        except (Exception, SystemExit):
+            publish({"status": "failed"})
+            raise
         print("PASS 25 generated queries, 8 CPC and Lean refutations, 34 kernel witnesses")

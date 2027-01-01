@@ -175,6 +175,14 @@ def lookup(root, *, property_id=None, evidence_id=None):
     result = dict(status="unknown", revision=None, properties=groups, problems=[])
     try:
         report = c.read(file(work, "verification/report.json"))
+        # The producer replaces the whole report with a small lifecycle marker.
+        # Never take a revision, claim or artifact from an unfinished run.
+        if report.get("status") in ("pending", "failed", "unverified", "stale"):
+            result["status"] = report["status"]
+            result["problems"] = [f"Verification report is {report['status']}."]
+            for group in groups:
+                group["status"] = report["status"]
+            return result
         result["revision"] = report.get("revision")
         check_revision(root, report, catalog)
         claims = report.get("claims")
