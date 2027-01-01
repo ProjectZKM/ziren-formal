@@ -1,3 +1,6 @@
 /.lake/
 /.work/
 __pycache__/
+
+# Restored and verified by the hash sample target
+/Projects/Ziren/ZkmCoreMachine/HashSample/Generated.lean

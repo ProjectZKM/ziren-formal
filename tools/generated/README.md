@@ -12,7 +12,7 @@ use and is not stored.
 | `template` | 4 | Branch, Inner, KeyPaths and Programs combine hand-authored Lean with values from Rust. Review the [templates](../../Projects/Ziren/ZkmRecursionCircuit/extractor/rust/) and the substituted output. |
 | `mixed` | 1 | [Decode's Hax adapter](../../Projects/Ziren/ZkmCoreMachine/Decode/upstream.py) appends a handwritten model of `u32::overflowing_shl`. Review the model against Rust semantics. |
 | `snapshot` | 7 | Compiled, Emitted, Ends, Members and Tails record particular programs or fragments. Folders.json and Programs.json retain the pinned regression digests. |
-| `sample` | 1 | [HashSample](../../Projects/Ziren/ZkmCoreMachine/HashSample/Generated.lean) records a concrete trace. It remains in Git and belongs to the separate HashSample library. |
+| `sample` | 1 | [HashSample](../../Projects/Ziren/ZkmCoreMachine/Hash/README.md#restoring-the-sample-module) is restored on demand by `make check-hash-precompiles-sample`. |
 
 `automatic` denotes eligibility for presentation as generated content. The
 four template outputs and the mixed file remain visible for semantic review.
@@ -76,9 +76,9 @@ audits remain separate obligations.
   field names the matching Lean library and is null for JSON. All 73 Lean
   outputs in the Projects library reach Claims. The large trace has no
   Claims consumer and is outside the default Lake targets.
-* `tracked` records repository policy. Every current output is required.
-  A future change to `TRACK_SAMPLE` can allow only the trace to be absent.
-  Its digest is the constant `SAMPLE_PIN` in [manifest.py](manifest.py), and
+* `tracked` records repository policy. Only
+  `HashSample/Generated.lean` can be absent. All 73 Lean modules used by
+  Claims remain in Git. The digest of the trace is the constant `SAMPLE_PIN` in [manifest.py](manifest.py), and
   a present trace must match it.
   Temporary dumps, caches, generated build products and test logs belong
   under `.work`, `.lake` or the relevant build directory. They are excluded

@@ -16,7 +16,7 @@ CIRCUIT = "Projects/Ziren/ZkmRecursionCircuit"
 TAPE = "Projects/BitcoinStarkVerifier/WhirGc"
 BITVM = "Projects/BitVMNode"
 SAMPLE = VM+"/HashSample/Generated.lean"
-TRACK_SAMPLE = True
+TRACK_SAMPLE = False
 # The only digest that is stored here. All others follow from tracked files.
 SAMPLE_PIN = "6fe277f1c3f8ea123f27b923fbba41f9e22b848f1504d8841ac89d2618230659"
 P3 = "Plonky3/Plonky3-lean"
