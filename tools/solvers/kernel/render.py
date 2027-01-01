@@ -57,7 +57,7 @@ def read(text):
 BINARY = {"=": "=", "distinct": "≠", "<": "<", "<=": "≤", ">": ">", ">=": "≥",
           "div": "/", "mod": "%", "*": "*", "=>": "→"}
 VARIADIC = {"and": "∧", "or": "∨", "+": "+", "-": "-"}
-RESERVED = set(BINARY) | set(VARIADIC) | {"let", "not", "ite", "true", "false", "Int", "Bool"}
+RESERVED = set(BINARY) | set(VARIADIC) | {"let", "not", "ite", "xor", "true", "false", "Int", "Bool"}
 
 
 def bind(env, name, args, result):
@@ -95,7 +95,9 @@ def term(expr, env):
     if op in ("not", "-") and len(ts) == 1:
         require(sorts[0] == (BOOL if op == "not" else INT), "unary sort")
         return ("(¬ " if op == "not" else "(-") + ts[0] + ")", sorts[0]
-    if op == "distinct" and sorts == (BOOL, BOOL):
+    if op in ("and", "or") and sorts == (BOOL,):
+        return ts[0], BOOL
+    if op in ("distinct", "xor") and sorts == (BOOL, BOOL):
         return f"(¬ ({ts[0]} ↔ {ts[1]}))", BOOL
     if op in ("and", "or", "=>") or (op == "=" and sorts[0] == BOOL):
         operand = BOOL
@@ -157,8 +159,8 @@ def statement(q):
                 assertions.append(text)
             case _:
                 raise ValueError(f"unsupported command {cmd}")
-    require(variables == q["variables"] and variables and assertions, "query shape")
-    require(re.fullmatch("[a-z]+-[a-z]+", q["id"]), "query identifier")
+    require(variables == q["variables"] and assertions, "query shape")
+    require(re.fullmatch("[A-Za-z][A-Za-z0-9_-]*", q["id"]), "query identifier")
     # A deliberate rule mutation can leave a helper unused. Keep its
     # definition for review and mark the binding as intentionally unused.
     for i, line in enumerate(definitions):
@@ -167,9 +169,10 @@ def statement(q):
             definitions[i] = line.replace("let q_", "let _q_", 1)
     name = q["id"].removesuffix("-normal").replace("-", "_")
     names = " ".join("q_" + v for v in variables)
+    binders = [f"  ∀ ({names} : Int),"] if variables else []
     digest = hashlib.sha256(q["body"].encode()).hexdigest()
     return "\n".join([f"-- {q['id']} sha256 {digest}", f"def {name} : Prop :=",
-                      f"  ∀ ({names} : Int),", *definitions,
+                      *binders, *definitions,
                       *[f"  {a} →" for a in assertions], "  False\n"])
 
 
