@@ -36,6 +36,7 @@ check-conformance-core: build
 HISTORY ?= .work/bitvm-foundry.json
 check-conformance-history:
 	lake build +Lib.Conformance +Composition.BitVM.History.Profile
+	lake env lean -DwarningAsError=true tests/ObservedHistory.lean
 	lake env python3 Composition/BitVM/History/conformance.py "$(HISTORY)"
 
 .PHONY: check-composition

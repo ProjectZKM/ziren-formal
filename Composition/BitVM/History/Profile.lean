@@ -1,6 +1,6 @@
 import Composition.BitVM.Execution.Generate
 
-/-! Replay one normalized single-operator history. No observed outputs enter Lean. -/
+/-! Shared input decoder and readout for single-operator histories. Predictions use only the plan. -/
 open Composition.BitVM.Execution Composition.BitVM.Execution.Fixture
 open Stake.Lifecycle.Example
 
