@@ -31,6 +31,8 @@ def main():
     history()
     for component in PROOFS:
         path = HERE.parent / component / "check.py"
+        # Each staged component owns a different module named interactions.
+        sys.modules.pop("interactions", None)
         runner = runpy.run_path(str(path))
         with TemporaryDirectory(dir=ROOT / ".work") as directory:
             stage = Path(directory)
