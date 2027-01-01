@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "hyperliquid",
+  "label": "Hyperliquid",
+  "scope": "BTC perpetuals on HyperCore. Isolated margin, hourly funding and the mark-price liquidation trigger.",
+  "limits": "The SDK pin identifies a public API reference. Engine version, execution, data availability and historical parameter continuity require independent evidence.",
+  "command": "make check-reports check-imports",
+  "components": [
+    {
+      "id": "hyperliquid-btc",
+      "label": "BTC perpetual rules and observations",
+      "path": "Projects/Hyperliquid",
+      "sources": {
+        "hyperliquid-dex/hyperliquid-python-sdk": "8d8e554faf30b53be91deb69679aba4ee8cdf626"
+      }
+    }
+  ],
+  "uses": [],
+  "capabilities": ["properties", "replay"]
+}

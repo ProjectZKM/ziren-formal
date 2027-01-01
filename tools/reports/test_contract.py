@@ -21,7 +21,7 @@ class Contract(unittest.TestCase):
         return c.resolve(self.project, self.components, REV, report)["evidence"]["properties"]
 
     def test_inventory(self):
-        self.assertTrue({"goat", "metis", "ziren", "fleet", "bitcoin-stark", "plonky3"} <= self.projects.keys())
+        self.assertTrue({"goat", "metis", "ziren", "fleet", "bitcoin-stark", "plonky3", "hyperliquid"} <= self.projects.keys())
         paths = {Path(item["path"]) for item in self.components.values()}
         for path in paths:
             self.assertTrue((ROOT/path).is_dir(), path)

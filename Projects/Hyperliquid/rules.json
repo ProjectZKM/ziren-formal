@@ -1,0 +1,33 @@
+{
+  "observed_utc": "2027-01-01",
+  "market": "BTC",
+  "network": "mainnet",
+  "documents": [
+    {
+      "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/margining.md",
+      "sha256": "a23f42f24a5b367948cf7991b20ae6fb43067fb678cb7bea5c94080b28857ec6"
+    },
+    {
+      "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/margin-tiers.md",
+      "sha256": "2c1baa71f6b2088d9ea476a100650dda1d995b240175173cbd14f58218d776a0"
+    },
+    {
+      "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/funding.md",
+      "sha256": "2a567c0ae41b05a86b32aa2be9c4e591b2487ee12cbc3eb6c0b6182fe208cf23"
+    },
+    {
+      "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/liquidations.md",
+      "sha256": "5c9104fab74c65563108df9e34eccfdd32097b2a7fe48abae48b4aa614da39c0"
+    }
+  ],
+  "metadata": {
+    "url": "https://api.hyperliquid.xyz/info",
+    "post": {
+      "type": "meta"
+    },
+    "sha256": "8198558b3eeb84798e59eaece4d70d92b4766f9e9b6030acdc606d61b38a03be",
+    "asset": 0,
+    "marginTableId": 56,
+    "szDecimals": 5
+  }
+}

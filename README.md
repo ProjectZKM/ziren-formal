@@ -13,6 +13,12 @@ Ziren Formal uses Lean 4 and [Plonky3-lean](https://github.com/Plonky3/Plonky3-l
 
 The [bridge roadmap](docs/bridges.md) gives the acceptance criteria and reproduction commands. Both projects use the [shared library](Lib/Bridge.lean). Full end-to-end safety and conditional progress remain open under the [documented assumptions](TRUST.md#bridge-composition).
 
+## Perpetual futures
+
+[Hyperliquid](Projects/Hyperliquid) is an independent verification project for isolated BTC perpetuals.
+Its roadmap covers margin tiers, hourly funding, liquidation eligibility and historical mainnet replay.
+Each stage distinguishes mathematical rules from observed account effects.
+
 ## Verification architecture
 
 Hax translates Rust functions into Lean through Charon and Aeneas. For recursion programs, a separate extractor records instructions emitted by the Ziren builder. The [Builder IR](Lib/BuilderIR.lean) defines register execution and the resulting checks. Lean checks both kinds of models against explicit specifications.
