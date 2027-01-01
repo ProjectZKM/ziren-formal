@@ -3,7 +3,7 @@
 From a prepared checkout with the pinned VM sources, run
 
 ```sh
-lake build +Claims.Memory +Lib.ReadView +Projects.Ziren.ZkmCoreMachine.Balance.Proofs +Lib.Chain +Lib.StateMachine
+lake build +Composition.Ziren.Execution.Root +Claims.Memory +Lib.ReadView +Projects.Ziren.ZkmCoreMachine.Balance.Proofs +Lib.Chain +Lib.StateMachine
 lake env python3 Projects/Ziren/ZkmCoreMachine/Execution/replay.py
 ```
 
@@ -93,3 +93,24 @@ The receiver supplies memory and, on Linux, register 7. The interpretation
 must track BRK and HEAP separately. `Environment.permits` is the caller's
 policy for receiver effects and host results. Proving it for every routed
 response, including memory writes, remains necessary for a concrete host.
+
+## Normalize, Compress and Shrink
+
+`tests/Execution/Join.lean` instantiates the fragment lemma with the staged
+mixed-shard theorem. For the selected start, the final interpretation must
+identify the *whole* stop state. Two equal PC fields are insufficient.
+CPU-free fragments need a run as well, possibly the empty run.
+
+`Composition.Ziren.Execution.execution_root` uses the proof behind
+`Formal.normalized_chain_root` (and hence `Formal.normalized_tree`) at arbitrary
+tree depth. Its machine concatenates row lists through equal states.
+The first-shard and leaf-membership facts come from the tree. The application
+key and 32 committed fields survive Shrink by two list cancellations.
+The terminal core observation is pinned to the last fragment of that same run.
+
+The caller still binds the image and entry PC to an initial state, relates
+the last core observation to the terminal state and output encoder, and
+provides the Normalize and recursion evidence, full-state seam agreement
+and digest binding. The 32 fields are the commitment to public values. A
+separate relation to plaintext output and a binding premise are required
+to infer plaintext equality.

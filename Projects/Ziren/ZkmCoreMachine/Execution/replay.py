@@ -68,11 +68,22 @@ def combine(step, receivers, syscall):
 def successors(stage, rows):
     from dispatch import assemble, NAMES
     path = stage / "Successors.lean"
-    path.write_text(assemble(rows))
+    # The staged Projects root shadows the Lake build. Make the disjoint
+    # recursion subtrees visible to the composition theorem.
+    built = ROOT / ".lake/build/lib/lean/Projects"
+    for name in ("ZkmRecursionCircuit", "ZkmRecursionCore"):
+        link = stage / "Projects/Ziren" / name
+        if not link.exists():
+            link.symlink_to(built / "Ziren" / name, target_is_directory=True)
+    imp, body = (ROOT / "tests/Execution/Join.lean").read_text().split("\n", 1)
+    path.write_text(imp + "\n" + assemble(rows) + "\n" + body)
     names = {*NAMES, "successor", "unique_step", *(op + "_exists" for op in rows)}
     expected = {"ZirenDet.Step." + name for name in names}
     expected.update("ZirenDet.Receivers." + n for n in ("receiver_sound", "response", "finish_at", "mixed_shard"))
     env = dict(os.environ, LEAN_PATH=os.pathsep.join((str(stage), os.environ["LEAN_PATH"])))
+    expected.add("ZirenDet.Receivers.checked_fragment")
+    expected.update("Composition.Ziren.Execution." + n for n in
+                    ("fragment", "published_fields", "execution_root"))
     audit(stage, env, path, expected)
 
 
