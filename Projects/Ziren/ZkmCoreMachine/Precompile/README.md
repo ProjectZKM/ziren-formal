@@ -1,9 +1,12 @@
-# 256-bit word precompile rows
+# Precompile rows
 
-This target proves that the rows of seven syscall chips of the
-[pinned core machine](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/u256_word/mod.rs)
-write the result of their 256-bit operation on the words they read. It reuses the byte and
-carry lemmas of [Alu](../Alu/README.md) and [AddSub](../AddSub/README.md) and the
+This target proves results of syscall rows of the pinned core machine. The rows of seven
+[256-bit word chips](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/u256_word/mod.rs)
+write the result of their operation on the words they read. The addition and multiplication
+rows of the two base field chips and the rows of the four quadratic extension chips of the
+[field tower](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/machine/src/syscall/precompiles/fptower/mod.rs)
+write the reduced result. The proofs reuse the byte and carry lemmas of
+[Alu](../Alu/README.md) and [AddSub](../AddSub/README.md) and the
 [readable constraints](../Forms/README.md).
 
 ## Reproduction
@@ -12,6 +15,7 @@ Run these targets with the [VM prerequisites](../README.md#reproduction).
 
 ```sh
 make check-vm-precompile
+make check-vm-precompile-fields
 make check-vm-precompile-negative
 ```
 
@@ -25,13 +29,17 @@ specialization of the extractor. [messages.py](messages.py) renders them in
 [Extraction.lean](Extraction.lean). The check regenerates and compares that file, then compiles
 the proofs and audits all 73 public theorems. Use `--write` when reviewing an update.
 
-The second target is part of `make check-all`. [negative.py](negative.py) changes the Rust AIR
+The second target is part of `make check-all` and covers the [field rows](#field-operations).
+
+The third target is part of `make check-all`. [negative.py](negative.py) changes the Rust AIR
 at four sites, reruns the extractor for each and requires the named module or theorem to fail.
 Three changes alter a constraint and fail the link of the readable form. The fourth moves the
 comparison flag to another byte and fails the result theorem on the messages. It then alters
-eleven claims and requires the first error in the altered theorem.
+eleven claims and requires the first error in the altered theorem. For the field rows it
+changes the Rust rows at four sites, two of them in the extension chips, and requires the
+proof generator to refuse each. It then alters three generated statements.
 
-## Statements
+## 256-bit word operations
 
 A slot is eight little-endian 32-bit words of four bytes each. `Encodes256 ws v` states that
 every limb of the eight words `ws` is a byte and that their value is the 256-bit vector `v`.
@@ -74,6 +82,44 @@ results are complete only on the messages.
 [Word256](Word256.lean) and [Borrow256](Borrow256.lean) hold the 256-bit value, carry and
 borrow lemmas.
 
+## Field operations
+
+`limbs l` is the little-endian base-256 value of the limbs of `l` over the integers. The
+theorems of [FieldOps](FieldOps.lean) hold for every row that satisfies the extracted relation
+of its selector and have no other premise. So do the product theorems of
+[Fp2Ops](Fp2Ops.lean). One relation covers the addition and the subtraction of an extension
+chip. Those theorems therefore also assume the syscall number that the row receives, and
+`*_flag` proves that this number fixes the operation.
+
+| Chip | Theorem | New value of `x` |
+|---|---|---|
+| Bn254FpOpAssign | `bn254_fp_add`, `bn254_fp_mul` | `(x + y) mod p` and `(x * y) mod p` |
+| Bls12381FpOpAssign | `bls12381_fp_add`, `bls12381_fp_mul` | The same for the BLS12-381 modulus |
+| Bn254Fp2AddSubAssign | `bn254_fp2_add`, `bn254_fp2_sub` | `(x + y) mod p` and `(x - y) mod p` in each of the two components, for the syscall numbers 41 and 42 |
+| Bls12831Fp2AddSubAssign | `bls12381_fp2_add`, `bls12381_fp2_sub` | The same for the BLS12-381 modulus and the numbers 35 and 36 |
+| Bn254Fp2MulAssign | `bn254_fp2_mul` | `(x0 y0 - x1 y1) mod p` and `(x0 y1 + x1 y0) mod p`, the components of the product with `u² = -1` |
+| Bls12831Fp2MulAssign | `bls12381_fp2_mul` | The same for the BLS12-381 modulus |
+
+Here `x` and `y` are the values of the 8 or 12 words per base field element that the row reads,
+and the result is the value of the words it writes to `x`. The operands need not be reduced.
+The moduli are the numbers `bn254P` and `bls12381P`. `bn254P_prime` and `bls12381P_prime`
+restate the [vendored primality proofs](../ZirenDet/lean4/ZirenDet/Proof/Primes.lean). The
+chip names are those of the pinned source.
+
+A row constrains the coefficients of `a op b - r - c p - w (X - 256)` to vanish in the
+KoalaBear field, where the operands, the result `r`, the carry `c` and the witness `w` are
+polynomials of range-checked limbs. [fieldop.py](fieldop.py) reads the coefficients from the
+extracted relation and writes a Lean proof for each operation of a relation in three steps.
+Every coefficient is too small to wrap, so it vanishes over the integers. The coefficients sum to
+`a op b = r + c p` at `X = 256`. The comparison flags of the row put `r` below `p`, by the
+lemmas of [FieldRange](FieldRange.lean). The script checks the second step with its own
+arithmetic before it writes and stops if the relation has another shape. It is not trusted:
+Lean checks the generated modules, and the audit lists their 56 public theorems with the 29
+of the committed modules. The fourteen generated modules have between 7,000 and 31,000 lines
+and are not kept in the repository. A product row holds four base field products with
+intermediate results, a subtraction and an addition. Only the two written components are
+compared with the modulus, and the theorem combines the six identities.
+
 ## Premises and limits
 
 - **Extraction.** The row relations are the output of the pinned Picus extractor, as for the
@@ -95,5 +141,13 @@ borrow lemmas.
   [u256_word.rs](https://github.com/ProjectZKM/Ziren/blob/72bd054ca8af9a10e1ec6cf0308d4f8842c3b26e/crates/core/executor/src/syscalls/u256_word.rs)
   by reading. No Lean model of the executor is involved.
 - **Existence.** No theorem states that a satisfying row exists for given operands.
+- **Field rows.** The field theorems are stated on the ports of the raw relation. These list
+  every limb read and written. The messages and addresses of the field chips are not extracted
+  here. Neither are their syscall numbers, except the one that the raw port of an extension
+  addition and subtraction row carries.
+- **Base field subtraction.** The extractor specializes a base field row by the addition and
+  the multiplication selector only. A row with the subtraction selector has no extracted
+  relation, so `BN254_FP_SUB` and `BLS12381_FP_SUB` are not covered.
 - **Not covered.** U256Shl, U256Shr, U256XU2048Mul and Uint256MulMod have more than 255 columns
-  and no readable form. Their results are not proved here.
+  and no readable form. Their results are not proved here. Neither are the curve rows and the
+  hash rows.
