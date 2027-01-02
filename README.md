@@ -193,9 +193,11 @@ Relating acceptance to a satisfying witness additionally requires a protocol sou
 Install Git, Make, Python 3.12 or later and [elan](https://github.com/leanprover/elan). Run from the repository root. The [toolchain](lean-toolchain) and [Lake manifest](lake-manifest.json) pin Lean and its dependencies.
 
 ```sh
-lake exe cache get
+make deps
 make proof
 ```
+
+`make deps` fetches the pinned packages, applies the [recorded patches](tools/lean437) that let aeneas and Plonky3-lean build on Lean v4.37.0, and downloads the Mathlib cache. Lean, Mathlib and CompPoly are the versions [ArkLib](https://github.com/Verified-zkEVM/ArkLib/tree/eb55e2540636e1741669f2ddd569c39522d15f03) pins, so both libraries can be imported together.
 
 ### Source and model checks
 

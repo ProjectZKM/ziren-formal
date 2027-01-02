@@ -57,7 +57,7 @@ def audit(log, prefix, claims):
 
 def proofs(tmp, modified=None):
     version = execute(["lean", "--version"], REPO, dict(os.environ))
-    check("version 4.35.0," in version, f"Unexpected compiler {version}")
+    check("version 4.37.0," in version, f"Unexpected compiler {version}")
     for m in ("Semantics", "Extracted", "Proofs", "Audit"):
         fail = modified is not None and m == "Proofs"
         log = compile_module(tmp, m, modified if m == "Extracted" else None, fail)

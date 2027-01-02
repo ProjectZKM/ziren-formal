@@ -2,6 +2,37 @@ name = "ZirenFormal"
 version = "0.1.0"
 defaultTargets = ["Projects", "Lib", "Composition", "Claims"]
 
+# Every dependency is pinned here so that this package, Plonky3-lean and ArkLib share one
+# Lean, one Mathlib and one CompPoly. ArkLib's lake-manifest.json fixes the Mathlib and
+# CompPoly revisions; aeneas, hax and Plonky3-lean are upstream Lean v4.35.0 revisions that
+# tools/deps.py patches for v4.37.0 after Lake has fetched them.
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "b19a33db3379b26e9dd8e640ee93c4f0548fca0a"
+
+[[require]]
+name = "CompPoly"
+git = "https://github.com/Verified-zkEVM/CompPoly"
+rev = "565d0759ea4a8e6541f833fa170937f22390bf00"
+
+[[require]]
+name = "Arklib"
+git = "https://github.com/Verified-zkEVM/ArkLib"
+rev = "eb55e2540636e1741669f2ddd569c39522d15f03"
+
+[[require]]
+name = "aeneas"
+git = "https://github.com/cryspen/aeneas"
+rev = "41977a5c4d200838c3db2997e962f2e2d079ab68"
+subDir = "backends/lean"
+
+[[require]]
+name = "hax"
+git = "https://github.com/cryspen/hax-lean"
+rev = "5da920beeba8a3e1c0bfe31734e2267834ea7619"
+
 [[require]]
 name = "Plonky3Lean"
 git = "https://github.com/Plonky3/Plonky3-lean.git"

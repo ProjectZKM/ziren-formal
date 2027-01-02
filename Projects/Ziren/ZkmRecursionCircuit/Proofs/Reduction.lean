@@ -21,7 +21,9 @@ private theorem place_eq (pre : List E) (rs : List (Columns E)) :
   induction rs generalizing pre with
   | nil => simp [place, entries]
   | cons r rs ih =>
-    rw [place, List.flatMap_cons, ← List.append_assoc, ← List.length_append, ih, insert_eq]
+    rw [place, List.flatMap_cons, ← List.append_assoc, ← List.length_append]
+    dsimp only
+    rw [ih, insert_eq]
     simp [entries, List.append_assoc]
 
 public theorem columns_padded (rs : List (Columns E)) :
