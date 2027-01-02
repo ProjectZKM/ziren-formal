@@ -174,7 +174,7 @@ def main():
     cpus = current.cpu_range(args.cpus, args.workers)
     slots = iter(sorted(cpus)) if cpus else None
     root = args.run.resolve()
-    require("version 4.35.0," in subprocess.check_output(["lean", "--version"], text=True),
+    require("version 4.37.0," in subprocess.check_output(["lean", "--version"], text=True),
             "Run in the pinned Lake environment")
     os.environ["LEAN_PATH"] = current.library.environment(root / "support")["LEAN_PATH"]
     out = Path(tempfile.mkdtemp(dir=root, prefix="historical-"))

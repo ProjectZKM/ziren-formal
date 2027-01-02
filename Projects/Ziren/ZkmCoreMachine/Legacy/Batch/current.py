@@ -242,7 +242,11 @@ def main():
                    help="defer new jobs when Linux MemAvailable is below this threshold")
     p.add_argument("--run-file", type=Path, help="publish the run path after all 102 pass")
     p.add_argument("--record", action="store_true", help="write a new receipt for review")
+    p.add_argument("--sample", nargs="+", metavar="CHIP",
+                   help="replay only these chips and leave the receipt and run file alone")
     args = p.parse_args()
+    require(not args.sample or not (args.record or args.run_file),
+            "A sample cannot record a receipt or publish a run")
     require(args.workers > 0 and args.timeout > 0, "Use positive limits")
     require(args.reserve_gib >= 0, "Memory reserve must be nonnegative")
     path = HERE / "current.json"
@@ -256,7 +260,7 @@ def main():
         os.sched_setaffinity(0, cpus)
     os.environ["LEAN_NUM_THREADS"] = "1"
     version = subprocess.check_output(["lean", "--version"], text=True)
-    require("version 4.35.0," in version, "Run in the pinned Lake environment")
+    require("version 4.37.0," in version, "Run in the pinned Lake environment")
     args.output.mkdir(parents=True, exist_ok=True)
     root = Path(tempfile.mkdtemp(dir=args.output.resolve(), prefix="run-"))
     print("Replay directory", root, flush=True)
@@ -273,6 +277,10 @@ def main():
     scanner = inputs.scanner(lean4, archive, base)
     signatures = inputs.correspondence(scanner, archive, base, generated, dest)
     (root / "interfaces.json").write_text(json.dumps(signatures, sort_keys=True, indent=2) + "\n")
+    if args.sample:
+        chosen = [job for job in jobs if job[1]["chip"] in args.sample]
+        require({job[1]["chip"] for job in chosen} == set(args.sample), "Unknown sample chip")
+        jobs = chosen
     slots = iter(sorted(cpus)) if cpus else None
 
     def init():
@@ -282,6 +290,10 @@ def main():
     rows = batch(jobs, lean4, scanner, args.workers, init,
                  limit_file=args.worker_limit_file, reserve=args.reserve_gib)
     (dest / "results.json").write_text(json.dumps(dict(rows=rows), indent=2) + "\n")
+    if args.sample:
+        passed = sum(row["status"] == "pass" for row in rows)
+        print(f"Audited {passed}/{len(rows)} sampled determinism theorems on {len(args.sample)} chips")
+        return int(passed != len(rows))
     receipt = json.dumps(report(rows, signatures), sort_keys=True, indent=2) + "\n"
     (root / "current.json").write_text(receipt)
     passed = sum(row["status"] == "pass" for row in rows)

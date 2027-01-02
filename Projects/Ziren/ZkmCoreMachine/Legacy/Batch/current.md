@@ -98,6 +98,10 @@ files must match the combined SHA-256 digest in
 Use `--record` only when reviewing a new receipt. Any failed, timed out
 or unaudited claim makes the command fail.
 
+`--sample CHIP...` replays only the named chips with the same preparation,
+statement comparison and axiom audit. It neither compares nor writes the
+receipt and cannot publish a run.
+
 ## Evidence
 
 1. The pinned statement scanner compares witness columns, ordered
