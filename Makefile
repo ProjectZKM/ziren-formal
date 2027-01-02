@@ -4,6 +4,7 @@
 # Parallel targets each call `lake build`. Two cold builds of one module collide on its
 # object files, so one complete build runs first and the later calls only read.
 build:
+	python3 tools/deps.py --check
 	lake build
 
 check: check-vm check-imports check-coverage proof check-bitcoin check-bitvm check-fleet check-composition check-settlement check-contract-proofs
@@ -226,6 +227,13 @@ check-vm-receivers: build
 
 check-vm-receivers-negative: build
 	lake env python3 Projects/Ziren/ZkmCoreMachine/Receivers/negative.py
+
+# Fetch the pinned dependencies, apply the recorded Lean v4.37.0 patches and get Mathlib's cache.
+.PHONY: deps
+deps:
+	lake resolve-deps
+	python3 tools/deps.py
+	lake exe cache get
 
 proof: build
 	lake build

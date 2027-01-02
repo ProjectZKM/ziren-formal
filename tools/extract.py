@@ -10,6 +10,8 @@ import tempfile
 import tomllib
 import sys
 
+import deps
+
 BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "Projects/BitcoinStarkVerifier/WhirGc/extractor"))
 sys.path.insert(0, str(BASE / "Projects/Ziren/ZkmRecursionCircuit/extractor"))
@@ -184,7 +186,12 @@ if __name__ == "__main__":
     project()
     pin = PINS["Plonky3/Plonky3-lean"]["rev"]
     require(run(["git", "rev-parse", "HEAD"], P3).strip() == pin, "Wrong Plonky3-lean checkout")
-    require(not run(["git", "diff", "HEAD", "--name-only"], P3), "Modified Plonky3-lean")
+    # The only accepted difference is the recorded Lean v4.37.0 patch, which changes proofs
+    # and leaves every extracted file alone.
+    require(deps.package("Plonky3Lean", check=True) == "verified", "Modified Plonky3-lean")
+    require(not any(line.startswith("+++ ") and "/extraction/" in line
+                    for line in (deps.PATCHES / "Plonky3Lean.patch").read_text().splitlines()),
+            "The Lean v4.37.0 patch changes extracted Plonky3-lean files")
     submodule = run(["git", "rev-parse", "HEAD:plonky3"], P3).strip()
     require(submodule == PINS["p3"]["upstream"][1], "Plonky3-lean submodule pin mismatch")
     TC = tomllib.loads((P3 / "toolchain.toml").read_text())["extractor"]

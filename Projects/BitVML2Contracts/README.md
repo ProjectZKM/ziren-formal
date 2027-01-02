@@ -62,7 +62,7 @@ The EVM checks use a fixed gateway, operator, token and proxy configuration. The
 
 ## Reproduction
 
-Use Linux x86-64, Python 3.12, curl, Lean 4.35.0 and [Forge 1.5.0](https://github.com/foundry-rs/foundry/commit/1c57854462289b2e71ee7654cd6666217ed86ffd) on `PATH`. From the repository root run
+Use Linux x86-64, Python 3.12, curl, Lean 4.37.0 and [Forge 1.5.0](https://github.com/foundry-rs/foundry/commit/1c57854462289b2e71ee7654cd6666217ed86ffd) on `PATH`. From the repository root run
 
 ```sh
 python3.12 -m venv .work/solidity-env

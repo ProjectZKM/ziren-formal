@@ -1,0 +1,197 @@
+diff --git a/backends/lean/Aeneas/Std/Array/Array.lean b/backends/lean/Aeneas/Std/Array/Array.lean
+index 16a95a834c664a2969f6bd2c3284397ba2c6eb9b..4cbf203b723b0539011fe5295a91c20e50ce9187 100644
+--- a/backends/lean/Aeneas/Std/Array/Array.lean
++++ b/backends/lean/Aeneas/Std/Array/Array.lean
+@@ -130,7 +130,7 @@ theorem Array.getElem?_Nat_eq {α : Type u} {n : Usize} (v : Array α n) (i : Na
+ 
+ @[simp, scalar_tac_simps, simp_lists_hyps_simps, simp_lists_safe, grind = _, agrind = _]
+ theorem Array.getElem!_Nat_eq {α : Type u} [Inhabited α] {n : Usize} (v : Array α n) (i : Nat) : v[i]! = v.val[i]! := by
+-  simp only [getElem!]; split <;> (simp_all; try rfl)
++  simp only [getElem!]; split <;> simp_all; rfl
+ 
+ instance {α : Type u} {n : Usize} : GetElem (Array α n) Usize α (fun a i => i.val < a.val.length) where
+   getElem a i h := getElem a.val i.val h
+@@ -147,7 +147,7 @@ theorem Array.getElem?_Usize_eq {α : Type u} {n : Usize} (v : Array α n) (i :
+ 
+ @[simp, scalar_tac_simps, simp_lists_hyps_simps, simp_lists_safe, grind = _, agrind = _]
+ theorem Array.getElem!_Usize_eq {α : Type u} [Inhabited α] {n : Usize} (v : Array α n) (i : Usize) : v[i]! = v.val[i.val]! := by
+-  simp only [getElem!]; split <;> (simp_all; try rfl)
++  simp only [getElem!]; split <;> simp_all; rfl
+ 
+ @[simp, scalar_tac_simps, simp_lists_hyps_simps, grind, agrind] abbrev Array.get? {α : Type u} {n : Usize} (v : Array α n) (i : Nat) : Option α := getElem? v i
+ @[simp, scalar_tac_simps, simp_lists_hyps_simps, grind, agrind] abbrev Array.get! {α : Type u} {n : Usize} [Inhabited α] (v : Array α n) (i : Nat) : α := getElem! v i
+diff --git a/backends/lean/Aeneas/Std/Scalar/Core.lean b/backends/lean/Aeneas/Std/Scalar/Core.lean
+index efef30f5d6c43bf90127dba141d75f84410cc74a..9fa2e756ebd74cad3d068b8a6f35a952bf035529 100644
+--- a/backends/lean/Aeneas/Std/Scalar/Core.lean
++++ b/backends/lean/Aeneas/Std/Scalar/Core.lean
+@@ -92,6 +92,10 @@ complex expressions (for instance by trying to reduce an expression like `2^128`
+ is extremely expensive).
+ -/
+ 
++-- Mathlib v4.37.0 deprecates `irreducible_def`. It is kept so that the `_def` lemmas the
++-- generated proofs name stay available, so the deprecation is silenced here.
++set_option linter.deprecated.syntax false
++
+ @[expose] section
+ 
+ irreducible_def UScalar.max (ty : UScalarTy) : Nat := 2^ty.numBits-1
+diff --git a/backends/lean/Aeneas/Std/Scalar/OverflowingOps/Div.lean b/backends/lean/Aeneas/Std/Scalar/OverflowingOps/Div.lean
+index 354508f2da9c07dc205ab1e7a0c84b51f758ac93..2183efaac67f349403ead06483d7434e653fe308 100644
+--- a/backends/lean/Aeneas/Std/Scalar/OverflowingOps/Div.lean
++++ b/backends/lean/Aeneas/Std/Scalar/OverflowingOps/Div.lean
+@@ -65,7 +65,7 @@ theorem IScalar.overflowing_div_one {ty} (x : IScalar ty) :
+   overflowing_div x one = .ok (x, false) := by
+   simp [overflowing_div, BitVec.sdiv_one, one_bv, BitVec.sdivOverflow_eq, BitVec.sdivOverflow_eq]
+   intro _ _
+-  cases ty <;> try simp
++  cases ty <;> simp
+   cases System.Platform.numBits_eq <;> rename_i h <;> rw [h] <;> grind
+ 
+ uscalar @[simp]
+@@ -92,7 +92,7 @@ theorem IScalar.overflowing_div_self {ty} (x : IScalar ty) (h₁ : x.bv ≠ 0) (
+     exact h₂
+   simp [overflowing_div, BitVec.sdivOverflow, h₃, h₂]
+   simp [←one_bv]
+-  cases ty <;> try simp
++  cases ty <;> simp
+   cases System.Platform.numBits_eq <;> rename_i h <;> rw [h] <;> simp
+ 
+ uscalar @[simp]
+diff --git a/backends/lean/Aeneas/Std/Slice.lean b/backends/lean/Aeneas/Std/Slice.lean
+index 2aa0b2e5073f2e1f292564ee1cc1f0c20c6e57f4..e210a36cabc1dcdc78a7f81c9c1be1c932e10b4d 100644
+--- a/backends/lean/Aeneas/Std/Slice.lean
++++ b/backends/lean/Aeneas/Std/Slice.lean
+@@ -72,7 +72,7 @@ theorem Slice.getElem?_Nat_eq {α : Type u} (v : Slice α) (i : Nat) : v[i]? = v
+ 
+ @[simp, scalar_tac_simps, simp_lists_hyps_simps, simp_lists_safe, grind = _, agrind = _]
+ theorem Slice.getElem!_Nat_eq {α : Type u} [Inhabited α] (v : Slice α) (i : Nat) : v[i]! = v.val[i]! := by
+-  simp only [getElem!]; split <;> (simp_all [List.getElem!_eq_getElem?_getD]; try rfl)
++  simp only [getElem!]; split <;> simp_all [List.getElem!_eq_getElem?_getD]; rfl
+ 
+ instance {α : Type u} : GetElem (Slice α) Usize α (fun a i => i.val < a.val.length) where
+   getElem a i h := getElem a.val i.val h
+@@ -89,7 +89,7 @@ theorem Slice.getElem?_Usize_eq {α : Type u} (v : Slice α) (i : Usize) : v[i]?
+ 
+ @[simp, scalar_tac_simps, simp_lists_hyps_simps, simp_lists_safe, grind = _, agrind = _]
+ theorem Slice.getElem!_Usize_eq {α : Type u} [Inhabited α] (v : Slice α) (i : Usize) : v[i]! = v.val[i.val]! := by
+-  simp only [getElem!]; split <;> (simp_all [List.getElem!_eq_getElem?_getD]; try rfl)
++  simp only [getElem!]; split <;> simp_all [List.getElem!_eq_getElem?_getD]; rfl
+ 
+ @[simp, scalar_tac_simps, simp_lists_hyps_simps] abbrev Slice.get? {α : Type u} (v : Slice α) (i : Nat) : Option α := getElem? v i
+ @[simp, scalar_tac_simps, simp_lists_hyps_simps] abbrev Slice.get! {α : Type u} [Inhabited α] (v : Slice α) (i : Nat) : α := getElem! v i
+diff --git a/backends/lean/Aeneas/Std/SliceDef.lean b/backends/lean/Aeneas/Std/SliceDef.lean
+index 11778d8aabd5ca6ead3a2124d669ca3dc6a52488..70934893296e8d98cb400a0d78b47807398e7940 100644
+--- a/backends/lean/Aeneas/Std/SliceDef.lean
++++ b/backends/lean/Aeneas/Std/SliceDef.lean
+@@ -61,7 +61,7 @@ theorem Slice.eq_iff {α} (s0 s1 : Slice α) : s0 = s1 ↔ s0.val = s1.val := by
+       grind
+     cases s0; cases s1
+     simp at *
+-    constructor <;> try grind [ListN_length]
++    constructor <;> grind [ListN_length]
+ 
+ @[ext, grind ext, agrind ext]
+ theorem Slice.ext {α} (s0 s1 : Slice α) (h : s0.val = s1.val) : s0 = s1 :=
+diff --git a/backends/lean/Aeneas/Std/WP.lean b/backends/lean/Aeneas/Std/WP.lean
+index 091eb88a0e67526ae1d478afa04cfdd0a1fa9dd1..dce1de4466ef13fe47e5490e9fe3ed3808ac8c53 100644
+--- a/backends/lean/Aeneas/Std/WP.lean
++++ b/backends/lean/Aeneas/Std/WP.lean
+@@ -725,7 +725,7 @@ theorem RustM.of_wp {α : Type u} {x : RustM α} (P : RustM α → Prop) :
+     cases eff
+     have : heq = PEmpty.elim := by funext; contradiction
+     simp [*] at *
+-    try trivial
++    trivial
+ 
+ 
+ /-- Lift an Aeneas step spec to an mvcgen-compatible `Triple`. -/
+diff --git a/backends/lean/Aeneas/Tactic/Solver/Arith/Lemmas.lean b/backends/lean/Aeneas/Tactic/Solver/Arith/Lemmas.lean
+index 2ef88881562a2f6bfd77147f80ce900c5e5107e8..38ebfee1bfb366385658910f17ee47a97d16fac1 100644
+--- a/backends/lean/Aeneas/Tactic/Solver/Arith/Lemmas.lean
++++ b/backends/lean/Aeneas/Tactic/Solver/Arith/Lemmas.lean
+@@ -637,7 +637,7 @@ theorem Int.tmod_ge_of_neg (x y : Int) (hx : x < 0) :
+   x ≤ x.tmod y := by
+   have : (-x).tmod y = (-x) % y := by
+     by_cases hy : 0 ≤ y
+-    . rw [Int.tmod_eq_emod]; split <;> try omega
++    . rw [Int.tmod_eq_emod]; split <;> omega
+     . have : (-x).tmod y = (-x).tmod (-y) := by simp
+       rw [this]
+       rw [Int.tmod_eq_emod]; split <;> try omega
+diff --git a/backends/lean/Aeneas/Tactic/Solver/ScalarTac/Lemmas.lean b/backends/lean/Aeneas/Tactic/Solver/ScalarTac/Lemmas.lean
+index 129b5627d82e7e69daa66c52e82c200057b46736..b4727a29a0d10ae7112eb804f1049965b497be0e 100644
+--- a/backends/lean/Aeneas/Tactic/Solver/ScalarTac/Lemmas.lean
++++ b/backends/lean/Aeneas/Tactic/Solver/ScalarTac/Lemmas.lean
+@@ -373,16 +373,16 @@ attribute [scalar_tac_simps, simp_scalar_safe] ReduceZMod.reduceZMod
+ attribute [scalar_tac_simps] Set.Mem
+ 
+ @[scalar_tac_simps] theorem Set.mem_insert_nat s x y :
+-  @insert ℕ (Set ℕ) Set.instInsert x s y ↔ y = x ∨ s y := by rfl
++  (@insert ℕ (Set ℕ) Set.instInsert x s).Mem y ↔ y = x ∨ s.Mem y := by rfl
+ 
+ @[scalar_tac_simps] theorem Set.mem_singleton_nat x y :
+-  @singleton ℕ (Set ℕ) Set.instSingletonSet x y ↔ y = x := by rfl
++  (@singleton ℕ (Set ℕ) Set.instSingletonSet x).Mem y ↔ y = x := by rfl
+ 
+ @[scalar_tac_simps] theorem Set.mem_insert_int s x y :
+-  @insert ℤ (Set ℤ) Set.instInsert x s y ↔ y = x ∨ s y := by rfl
++  (@insert ℤ (Set ℤ) Set.instInsert x s).Mem y ↔ y = x ∨ s.Mem y := by rfl
+ 
+ @[scalar_tac_simps] theorem Set.mem_singleton_int x y :
+-  @singleton ℤ (Set ℤ) Set.instSingletonSet x y ↔ y = x := by rfl
++  (@singleton ℤ (Set ℤ) Set.instSingletonSet x).Mem y ↔ y = x := by rfl
+ 
+ /-!
+ # Subtypes
+diff --git a/backends/lean/Aeneas/Tactic/Solver/ScalarTac/Tests.lean b/backends/lean/Aeneas/Tactic/Solver/ScalarTac/Tests.lean
+index ca2ea8af4739c0af2c584888bcd2e58c8038a6a1..c73135bcf01e338e018e07383f75ec67cd949404 100644
+--- a/backends/lean/Aeneas/Tactic/Solver/ScalarTac/Tests.lean
++++ b/backends/lean/Aeneas/Tactic/Solver/ScalarTac/Tests.lean
+@@ -211,5 +211,18 @@ theorem inv_imp (x : Nat) (h : inv x) : 0 < x ∧ x % 2 = 0 := by simp [inv] at
+ --example (x y : Nat) (h : inv x) : y % x < x := by
+ --  scalar_tac
+ 
++/- Set membership: `x ∈ {1, 2}` reduces to `x = 1 ∨ x = 2`. -/
++
++-- `Set.mem_singleton_nat`
++example (y : ℕ) (h : y ∈ ({7} : Set ℕ)) : y = 7 := by scalar_tac
++
++-- `Set.mem_singleton_int`
++example (y : ℤ) (h : y ∈ ({-7} : Set ℤ)) : y = -7 := by scalar_tac
++
++-- `Set.mem_insert_nat`
++example (s : Set ℕ) (y : ℕ) (h : y ∈ insert 3 s) (hs : y ∉ s) : y = 3 := by scalar_tac
++
++-- `Set.mem_insert_int`
++example (s : Set ℤ) (y : ℤ) (h : y ∈ insert (-3) s) (hs : y ∉ s) : y = -3 := by scalar_tac
+ 
+ end Aeneas.Std.ScalarTac.Tests
+diff --git a/backends/lean/AeneasMeta/BvEnumToBitVec.lean b/backends/lean/AeneasMeta/BvEnumToBitVec.lean
+index 34c7d07d9c267609552045da4db9971e10e3c137..74c2ff4dd6688ec455403cf96f71b29684f948a6 100644
+--- a/backends/lean/AeneasMeta/BvEnumToBitVec.lean
++++ b/backends/lean/AeneasMeta/BvEnumToBitVec.lean
+@@ -73,8 +73,8 @@ meta def realizeBvEnumToBitVec (declName : Name) : CoreM Unit := do
+   enableRealizationsForConst declName
+   /- The realisers are private to `Lean.Meta.Tactic.BVDecide.Normalize.Enums`: we
+      trigger them through their registered reserved-name actions instead. -/
+-  for suffix in [enumToBitVecSuffix, "enumToBitVec_le", "eq_iff_enumToBitVec_eq"] do
+-    executeReservedNameAction (.str declName suffix)
++  for suffix in ["enumToBitVec", "enumToBitVec_le", "eq_iff_enumToBitVec_eq"] do
++    executeReservedNameAction (mkPrivateName (← getEnv) (.str declName suffix))
+ 
+ /-- `#define_bv_decide_toBitVec T` eagerly realises `bv_decide`'s enum
+ conversion constants for the enum inductive `T` in the current module.
+diff --git a/backends/lean/AeneasMeta/Utils.lean b/backends/lean/AeneasMeta/Utils.lean
+index dcbb77039c37e60594386a6c55d2933945de13e2..b46bf396d9b4f031ad7466124341d8690c1bd81e 100644
+--- a/backends/lean/AeneasMeta/Utils.lean
++++ b/backends/lean/AeneasMeta/Utils.lean
+@@ -73,8 +73,7 @@ meta def explore_term (incr : String) (e : Expr) : MetaM Unit :=
+ 
+ meta def explore_decl (n : Name) : TermElabM Unit := do
+   logInfo m!"Name: {n}"
+-  let env ← getEnv
+-  let decl := env.constants.find! n
++  let decl ← getConstInfo n
+   match decl with
+   | .defnInfo val =>
+      logInfo m!"About to explore defn: {decl.name}"
