@@ -166,6 +166,17 @@
    }
   }
  },
+ "Bls12381FpOpAssignSub": {
+  "modules": {
+   "Bls12381FpOpAssign_is_sub": {
+    "below": 1,
+    "bound": 296,
+    "defined": 156,
+    "memory": 192,
+    "root": 318
+   }
+  }
+ },
  "Bls12831Fp2AddSubAssign": {
   "lookups": "d419e800ca3de28b7c14f892af12c663449a8c81f0aebfde5a37c0659623a49b",
   "modules": {
@@ -258,6 +269,17 @@
    "top": {
     "defined": 44,
     "root": 234
+   }
+  }
+ },
+ "Bn254FpOpAssignSub": {
+  "modules": {
+   "Bn254FpOpAssign_is_sub": {
+    "below": 1,
+    "bound": 200,
+    "defined": 72,
+    "memory": 128,
+    "root": 214
    }
   }
  },

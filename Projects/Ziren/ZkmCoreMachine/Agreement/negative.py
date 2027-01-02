@@ -67,7 +67,7 @@ def files(name, found, sources, chips, change=(None,) * 3):
     target, chip, folder, rows = found[name]
     step = (ROOT / f"{STEP}.lean").read_text()
     text, _ = agreement_text(name, found)
-    plans = {(name, x.name): (target, p) for x, p in rows}
+    plans = {(x.chip, x.name): (target, name, p) for x, p in rows}
     out = {CHIPS / name: relation(name, sources[name]),
            Path(f"Exported/{name}"): writer.exported(target, folder, chip),
            Path(f"Agreement/{name}"): text,
