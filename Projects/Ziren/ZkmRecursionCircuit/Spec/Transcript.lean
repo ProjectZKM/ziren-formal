@@ -12,17 +12,14 @@ inductive InitialOp where
   | evaluations | batchWork | lambda | discard
 inductive MessageOp where
   | a | b | c | work | challenge
-inductive SampleOp where
-  | point | answer
 inductive LayerOp where
-  | commitment | samples | queryWork | queries | rho
+  | commitment | points | answers | queryWork | queries | rho
 inductive FinalOp where
   | polynomial | finalWork | indices
 
 structure Order where
   initial : List InitialOp
   message : List MessageOp
-  ood : List SampleOp
   layer : List LayerOp
   terminal : List FinalOp
 
@@ -55,10 +52,12 @@ variable {E : Type}
 def messageEvents (p : Message E × Work) : List (Event E) :=
   [.absorb p.1.a, .absorb p.1.b, .absorb p.1.c, .work p.2, .draw p.1.challenge]
 
+/-- The events of one round before the last. All out-of-domain points are drawn before the first
+    answer is absorbed. -/
 def layerEvents (p : Layer E × WorkList) : List (Event E) :=
   let l := p.1
   (l.messages.zip p.2.messages).flatMap messageEvents ++ [.root l.nextRoot] ++
-  l.ood.flatMap (fun v => v.2.map Event.draw ++ [.absorb v.1]) ++
+  l.ood.flatMap (fun v => v.2.map Event.draw) ++ l.ood.map (fun v => Event.absorb v.1) ++
   [.work p.2.queries] ++ l.openings.indices.map Event.bits ++ [.draw l.rho]
 
 def events (bs : List (List E)) (tr : Schedule E) (w : Parameters) : List (Event E) :=

@@ -217,13 +217,6 @@ fn extract(source: &str) -> String {
             && *stage == parse_quote!(prev_round0 = false;),
         "WHIR transcript: changed domain transition"
     );
-    let (o, sample) = loop_at(layer, parse_quote!(ans), parse_quote!(ood_answers.iter()));
-    let sample_loop = &layer[o];
-    assert!(
-        sample.len() == 3 && sample[2] == parse_quote!(ood_points.push(pt);),
-        "WHIR transcript: changed OOD loop"
-    );
-
     let start = cursor_start(&body[..r]);
     let read_message = parse_quote!(let pow = proof.folding_pow[pow_flat];);
     let read_query = parse_quote!(let query_pow = proof.folding_pow[pow_flat];);
@@ -294,17 +287,6 @@ fn extract(source: &str) -> String {
             parse_quote!(pow_flat += #message_step;),
         ],
     );
-    let ood = tags(
-        sample,
-        vocabulary! {
-            answer => { observe_ext_element::<C, FC>(builder, challenger, *ans); }
-            point => {
-                let pt: Vec<Ext<C::F, C::EF>> =
-                    (0..rem).map(|_| challenger.sample_ext(builder)).collect();
-            }
-        },
-        &[],
-    );
     let layer = tags(
         layer,
         vocabulary! {
@@ -315,7 +297,18 @@ fn extract(source: &str) -> String {
             }
             queryWork => { challenger.check_witness(builder, round_cfg.queries_pow_bits, query_pow); }
             rho => { let round_batch = challenger.sample_ext(builder); }
-            samples => { #sample_loop }
+            points => {
+                for _ in 0..ood_answers.len() {
+                    let pt: Vec<Ext<C::F, C::EF>> =
+                        (0..rem).map(|_| challenger.sample_ext(builder)).collect();
+                    ood_points.push(pt);
+                }
+            }
+            answers => {
+                for ans in ood_answers.iter() {
+                    observe_ext_element::<C, FC>(builder, challenger, *ans);
+                }
+            }
         },
         &[
             parse_quote!(let rem = n - folded_vars;),
@@ -354,7 +347,6 @@ open Spec.Ziren.Whir
 def transcriptOrder : Order where
   initial := {initial}
   message := {message}
-  ood := {ood}
   layer := {layer}
   terminal := {terminal}
 
