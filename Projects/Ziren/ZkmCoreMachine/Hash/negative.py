@@ -40,6 +40,22 @@ CLAIMS = [
     ("SpongeCall", "sponge_call", "(wordAddr (c 9) 16) (36 * n)", "(wordAddr (c 9) 16) (36 * n + 36)"),
     ("Order", "gap_ordered", "time (m a).val (m (a + 1)).val < time shard.val clk.val",
      "time shard.val clk.val < time (m a).val (m (a + 1)).val"),
+    ("Layers", None, "let x := (X + 3 * Y) % 5", "let x := (X + 2 * Y) % 5"),
+    ("Layers", None, "| 0 => .chi (3 - k / 3)\n  | 1 => .theta (3 - k / 3)",
+     "| 0 => .theta (3 - k / 3)\n  | 1 => .chi (3 - k / 3)"),
+    ("LayerRounds", None, "parB b ((o / 64 % 5 + 1) % 5) ((o % 64 + 63) % 64)",
+     "parB b ((o / 64 % 5 + 1) % 5) ((o % 64 + 1) % 64)"),
+    ("LayerRounds", "above_rounds", "∀ n ≤ 4, ∀ o < 1606, above (3 * n) u o = enc1 (roundsB (4 * i) n c) i o",
+     "∀ n ≤ 4, ∀ o < 1606, above (3 * n) u o = enc1 (roundsB (4 * i + 1) n c) i o"),
+]
+# A change of the model checked by a theorem of another module: module, theorem, original,
+# replacement and the module whose theorem must fail.
+MODELS = [
+    ("Layers", "rcBit_eq", "0x000000008000808B, 0x800000000000008B", "0x000000008000808A, 0x800000000000008B",
+     "LayerRounds"),
+    ("Layers", "offsets_rot", "[62, 6, 43, 15, 61]", "[62, 6, 43, 15, 60]", "LayerRounds"),
+    ("Layers", "xor_toF", "def xor (a b : K) : K := a + b - 2 * (a * b)", "def xor (a b : K) : K := a + b - a * b",
+     "LayerRounds"),
 ]
 
 
@@ -104,6 +120,13 @@ def main():
             reject(root, module, theorem)
             path.write_text(original)
             print(f"PASS altered {module} rejected by {theorem or 'its test vectors'}", flush=True)
+        for module, theorem, before, after, checked in MODELS:
+            path = root / MODULES / f"{module}.lean"
+            original = path.read_text()
+            replace(path, before, after)
+            reject(root, checked, theorem)
+            path.write_text(original)
+            print(f"PASS altered {module} rejected by {checked}.{theorem}", flush=True)
         for file, before, after, module, theorem in CHANGES:
             original = (repo / file).read_text()
             replace(repo / file, before, after)

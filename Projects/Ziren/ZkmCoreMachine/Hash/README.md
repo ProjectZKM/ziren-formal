@@ -7,6 +7,14 @@ This component extracts the chips at
 [Ziren 0d7c47dc](https://github.com/ProjectZKM/Ziren/tree/0d7c47dcfb833e0b526dcb24a2374244f17e2d16)
 and proves that a complete call leaves the output of the hash function in memory.
 
+The four Keccak rounds of a worker row are not constraints of the chip. `keccak_sponge_call`
+takes them as the premise `Layered`. [`keccak_sponge_call_layers`](../../../../Claims/KeccakLayers.lean)
+replaces that premise by acceptance of the layered sumchecks of the shard off an explicit bad
+set, of at most `20114 + 1605 + 18` challenges in each coordinate, below `2^-140` over the
+quintic extension ([Keccak rounds](#keccak-rounds)). What remains assumed for the rounds is the
+opening of the committed columns (WHIR and the jagged reduction, with the summand of the
+zerocheck), Fiat–Shamir, and that the rows of the model are the committed trace of the chip.
+
 ```sh
 make check-hash-precompiles
 make check-hash-precompiles-sample
@@ -91,6 +99,7 @@ All claims are in [Claims/Hash.lean](../../../../Claims/Hash.lean).
 | `sha_extend_call` | After a call at clock `c`, at `c + 48`, the 64 words at the pointer are the schedule of the 16 words stored there at `c`. |
 | `sha_compress_call` | After a call at clock `c`, at `c + 2`, the eight words at the state pointer are the compression of the eight words stored there at `c` with the 64 words at the other pointer. |
 | `keccak_sponge_call` | After a call at clock `c`, at `c + 2`, the 16 words at the output pointer are the first 16 words of the sponge over the blocks of 36 words at the input pointer. The word after the output holds 36 times the number of blocks, which is positive, and the input does not wrap. |
+| `keccak_sponge_call_layers` | The same, with `Layered` replaced by acceptance of the layered sumchecks off their bad set, true openings and at most `2^18` worker rows ([Keccak rounds](#keccak-rounds)). It is in [Claims/KeccakLayers.lean](../../../../Claims/KeccakLayers.lean). |
 
 The chain is proved complete and not assumed. From the message of the control row each
 balanced message leads to one further row: 48 rows with indices 16 to 63 for SHA_EXTEND, 80
@@ -110,10 +119,57 @@ Ziren proves the rounds of Keccak-f in two parts.
 - **In the layered sumchecks.** That the output limbs of a worker row are the state after
   its four rounds is not a constraint. The
   [layered argument](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/keccak_layers/mod.rs)
-  of the shard proves it with twelve sumchecks and a binding slot of the zerocheck. Here it
-  is the premise `Layered` of `keccak_sponge_call`: for each worker row with flag `i`, the
-  100 output limbs are those of rounds `4 i` to `4 i + 3` of the state bits. Nothing is
-  claimed about that argument, its soundness or its binding to the committed columns.
+  of the shard proves it with twelve sumchecks and a binding slot of the zerocheck.
+  `keccak_sponge_call` takes it as the premise `Layered`: for each worker row with flag `i`,
+  the 100 output limbs are those of rounds `4 i` to `4 i + 3` of the state bits.
+
+The second part is modelled and proved as follows. The claims are in
+[Claims/KeccakLayers.lean](../../../../Claims/KeccakLayers.lean).
+
+| Step | Files | Result |
+| --- | --- | --- |
+| Layer maps | [Layers.lean](Layers.lean) | A reviewed hand model of `layer_outputs_with`, `layers()`, the degrees and the weights. `check.py` compares the digests of the pinned Rust lines (`LAYERS`). |
+| Verifier | [Verifier.lean](../../../../Composition/Ziren/KeccakLayers/Verifier.lean) | A reviewed hand model of `verify_with`: one step for the first `γ`, then for each layer 18 rounds and one step for its values and the next `γ`, 229 challenges in all. The in-circuit verifier has the same steps. |
+| Algebra | [LayerRounds.lean](LayerRounds.lean) | `keccak_layer_rounds`: on zeros and ones with the flags one-hot at `i`, parity, theta and chi of round `t` compute round `4 i + t` of `Keccak.round`, and the twelve layers compute rounds `4 i` to `4 i + 3`. |
+| Soundness | [Soundness.lean](../../../../Composition/Ziren/KeccakLayers/Soundness.lean) | `keccak_layers_count`, `keccak_layers_bad`, `keccak_layers_sound`: from output limbs at the LogUp point `ζ` that are not the limbs of the true first layer, every adaptive prover ends with true claims on at most `20114·|F|^228` of the `|F|^229` challenge vectors. Off the named bad set the limbs are true. |
+| Binding | [Binding.lean](../../../../Composition/Ziren/KeccakLayers/Binding.lean), [Sponge.lean](../../../../Composition/Ziren/KeccakLayers/Sponge.lean) | `keccak_slot_count`, `keccak_slot_sound`: the zerocheck with the slot `γ_B` binds the final claims and the GKR openings, losing at most 1605 more challenges. `keccak_zeta_count`: a wrong limb of some row hides at `ζ` for at most `18` coordinates. `keccak_layered`: these give `Layered`. |
+
+The twelve layers lose 99 for the first `γ`, `deg + 1` for each round of a layer of degree
+`deg` (chi 4, theta 3, parity 5: 1080 in all), and `n - 1` for the `γ` after a layer with `n`
+values except the last (18935). With the slot and the LogUp point the sum is
+`20114 + 1605 + 18 = 21737`, about `2^14.4`. Over the KoalaBear quintic extension of about
+`2^154.9` elements this is `2^-140.5`, the estimate of the reviews; `keccak_layers_quintic`
+proves the bound `2^-140` for the layers.
+
+Binding to the trace is where a gap would hide. The model has one committed table of the
+worker chip (`workerTable`): row `n` of the shard at the Boolean point whose coordinate `k` is
+bit `k` of `n`, zero past the last row. The LogUp openings of the output limbs, the layers
+and the slot all read it with this order: `Points are LSB first` in the layers, and the
+zerocheck compares both the GKR point and `r_K` as `eq#(low 4 coordinates, r₀)` times `eq` of
+the reversed remaining coordinates (`recompute_zerocheck_rlc_eval_host`, `final_value` in
+`binding.rs`), the slot padded with zeros. The layers read the first 18 coordinates; the
+shard verifier rejects a chip of `2^18` rows or more, so the rows above have the weight
+`high_scale(ζ)` (`cubeExt_pad`), which the verifier requires to be nonzero. The columns are
+those of the extraction: `columns.rs` asserts that the state bits, flags and output limbs
+start at columns 0, 1600 and 1606. Padding rows are rows of the table like the others: a row
+without a flag is not claimed, and a row past the end is zero, which the layers map to zero.
+The final claims are the 1606 columns from column 0 (`BOUND_COLUMNS`), the openings of the
+output limbs the 100 columns from 1606 (`keccak_out_at_zeta`).
+
+What `keccak_layered` still assumes:
+
+- **Openings.** The zerocheck model of [Zerocheck.lean](../../../../Composition/Ziren/Soundness/Zerocheck.lean)
+  ends with "the last claim is the summand at the final point" and takes the degrees and the
+  true sum of its summand as premises. That the true values `Vz` and `Ĉ` of the model are the
+  extensions of `workerTable` is a premise (`truthV`, `truthC`). WHIR and the jagged reduction
+  are not composed.
+- **Fiat–Shamir.** The counts are for uniform challenges; each prover message may depend on
+  the earlier challenges only. `ZetaBad` is counted for a uniform point; in the verifier `ζ`
+  consists of fixed challenges of LogUp-GKR (`gkr_point_sound`), and that composition is not
+  done here.
+- **The trace.** That the rows of the `Shard` are the committed rows of the chip, in order.
+- **Zero knowledge.** Only plain shards: the shard verifier refuses the worker chip in a
+  zero-knowledge shard.
 
 ## Real trace
 
@@ -160,6 +216,9 @@ mode can change generated files and does not seed the verified cache.
 
 ## Premises and limits
 
+- **Keccak rounds.** `keccak_sponge_call` assumes `Layered`. `keccak_sponge_call_layers`
+  derives it from the layered sumchecks and assumes the openings, Fiat–Shamir and the
+  identification of the rows with the committed trace ([Keccak rounds](#keccak-rounds)).
 - **Byte table.** That active byte lookups are rows of the table is the soundness of the
   Byte bus. It is a premise.
 - **Balance.** The balance of the PrecompileChain bus and of the Memory bus are premises.

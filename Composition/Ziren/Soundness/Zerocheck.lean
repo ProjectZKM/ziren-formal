@@ -30,7 +30,8 @@ challenge vectors, for `n` chips, `q` constraints and `w` columns per chip.
 `constraint_point_count`: a constraint table that is nonzero on some row has a zero extension at
 `ζ` for at most `m · |F| ^ (m - 1)` of the points.
 
-The zk masks and the Keccak binding of the pinned verifier are not modelled.
+The zk masks are not modelled. The slot of the Keccak layers is modelled in
+`Composition/Ziren/KeccakLayers/Binding.lean`.
 -/
 
 @[expose] public section
