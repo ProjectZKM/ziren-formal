@@ -2,7 +2,7 @@
 
 Status: analysis, 2026-12-31. ArkLib commit `eb55e25` (Lean v4.37.0, Apache-2.0).
 This repository builds on Lean v4.35.0.
-`docs/pcs-link.md` connects the opening to the jagged and stacked layers.
+`docs/pcs-link.md` connects the opening to the jagged and stacked layers and to the shard verifier.
 
 ## Short answer
 
