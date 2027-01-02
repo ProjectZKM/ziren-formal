@@ -36,5 +36,6 @@ import Claims.Poseidon2
 import Claims.Chain
 import Claims.Decode
 import Claims.Conformance
+import Claims.Equations
 import Claims.Hash
 import Claims.KeccakLayers

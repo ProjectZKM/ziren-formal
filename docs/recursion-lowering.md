@@ -149,12 +149,14 @@ between the model and the pinned compiler on the whole program.
 | Compose loop | executed as operations; its [claims](../Claims/Programs.lean) are about a model | not present |
 | Challenger and transcript | executed as operations; model | executed as operations; model |
 | WHIR opening | range `whir_open` pinned; executed as operations; model | the same |
-| Zerocheck | range `verify_zerocheck` pinned; executed as operations; model | the same |
-| LogUp-GKR | range `verify_logup_gkr` pinned; executed as operations; model | the same |
+| Zerocheck | [certified](recursion-equations.md): the operations assert the native equations | the same |
+| LogUp-GKR | [certified](recursion-equations.md) in the same way | the same |
+| Jagged reduction | [certified](recursion-equations.md) up to the final evaluation of its inner sumcheck | the same |
 | Jagged evaluation | ranges `jagged_eval_sumcheck` and `row_count_le_cube` pinned; executed as operations; model | the same |
 
 "Executed as operations" means that `Ir.holds` is true of each extracted operation on the register values. No
-theorem identifies such a range with the trace of its component. A pinned range fixes where the component lies
+theorem identifies such a range with the trace of its component. "Certified" means that the kernel finds the
+equations of the component in the operations, in a module that `make check-recursion-equations-all` generates. A pinned range fixes where the component lies
 and is the input that `lowering_segment` needs once a statement about its operations exists.
 
 The member theorems name the registers of the commitment and of the start address of the key, and the end of
