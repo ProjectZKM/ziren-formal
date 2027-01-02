@@ -37,8 +37,15 @@ theorem excess (x y : Credit) (d : Lock) (m : Relay)
     d.tx.totalBefore = d.recordedBefore + (x.units + y.units) ∧
     d.tx.totalAfter = d.recordedAfter + (x.units + y.units) := by
   have same := (same_delta d m paired).2
-  simp only [explains, Credit.matchesBlock, Bool.and_eq_true, beq_iff_eq] at ok
-  repeat' constructor <;> omega
+  simp only [explains, Credit.matchesBlock, Bool.and_eq_true, Nat.beq_eq_true_eq] at ok
+  obtain ⟨⟨⟨⟨⟨⟨_, xc⟩, xb⟩, ⟨⟨_, yc⟩, yb⟩⟩, opening⟩, between⟩, closing⟩ := ok
+  rw [xc, xb, opening, Nat.add_comm y.custodyBefore, Nat.add_assoc] at between
+  have start := Nat.add_left_cancel between
+  rw [yc, yb, ← start, Nat.add_right_comm x.units, Nat.add_right_comm _ y.bookBefore] at closing
+  have total := Nat.add_right_cancel closing
+  refine ⟨by rw [← total, Nat.add_comm], ?_⟩
+  rw [← total, Nat.add_right_comm] at same
+  rw [Nat.add_right_cancel same, Nat.add_comm]
 
 /-- The earlier inbound transfer to the payer belongs in the opening funds.
 The observed recipient credit and both reported principal deltas agree. -/
@@ -48,7 +55,7 @@ theorem forward (d : Lock) (m : Relay) (ok : linkBalances d m = true) :
     d.tx.totalAfter + m.tx.totalBefore = d.tx.totalBefore + m.tx.totalAfter ∧
     d.recordedAfter + m.tx.totalBefore = d.recordedBefore + m.tx.totalAfter := by
   have delta := same_delta d m ok
-  simp only [linkBalances, Bool.and_eq_true, beq_iff_eq] at ok
+  simp only [linkBalances, Bool.and_eq_true, Nat.beq_eq_true_eq] at ok
   obtain ⟨⟨⟨⟨⟨⟨⟨_, payer⟩, _⟩, _⟩, before⟩, after⟩, _⟩, recipient⟩ := ok
   refine ⟨?_, delta.1, ?_⟩
   · rw [payer, recipient, Nat.add_assoc, Nat.add_comm (amount d)]
@@ -78,10 +85,10 @@ theorem reverse_open (w : Tx) (eth metis : Search) (ok : unmatched w eth metis =
     w.totalBefore = w.totalAfter + burned w ∧
     w.balanceBefore + eth.startBalance = metis.endBalance + eth.endBalance + burned w ∧
     eth.inbound = [] ∧ metis.inbound = [] := by
-  simp only [unmatched, Bool.and_eq_true, beq_iff_eq] at ok
+  simp only [unmatched, Bool.and_eq_true, Nat.beq_eq_true_eq, beq_iff_eq (α := List Log)] at ok
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨burn, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, noPay⟩, noRefund⟩, same⟩, start⟩, last⟩ := ok
   obtain ⟨debit, supply⟩ := burn_delta w burn
-  exact ⟨supply, by omega, noPay, noRefund⟩
+  exact ⟨supply, by rw [debit, same, last, start, Nat.add_right_comm], noPay, noRefund⟩
 
 structure Release where
   tx : Tx
@@ -122,9 +129,15 @@ theorem reverse_paid (w : Tx) (p : Release) (ok : paid w p = true) :
     w.totalBefore + p.tx.balanceBefore = w.totalAfter + p.tx.balanceAfter ∧
     p.tx.totalBefore + p.tx.balanceBefore = p.tx.totalAfter + p.tx.balanceAfter ∧
     p.bookBefore + p.tx.balanceBefore = p.bookAfter + p.tx.balanceAfter := by
-  simp only [paid, Bool.and_eq_true, beq_iff_eq] at ok
+  simp only [paid, Bool.and_eq_true, Nat.beq_eq_true_eq] at ok
   obtain ⟨⟨⟨⟨⟨message, credit⟩, escrow⟩, recorded⟩, _⟩, _⟩ := ok
-  simp only [releaseMessage, withdrawalAtNonce, Bool.and_eq_true, beq_iff_eq] at message
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> omega
+  simp only [releaseMessage, Bool.and_eq_true] at message
+  have burn := message.1.1.1.1.1.1.1.1.1
+  simp only [withdrawalAtNonce, Bool.and_eq_true, Nat.beq_eq_true_eq] at burn
+  obtain ⟨⟨_, debit⟩, supply⟩ := burn
+  have move (a b : Nat) : a + burned w + b = a + (b + burned w) := by
+    rw [Nat.add_right_comm, Nat.add_assoc]
+  exact ⟨by rw [debit, credit, move], by rw [supply, credit, move],
+    by rw [escrow, credit, move], by rw [recorded, credit, move]⟩
 
 end Metis.Mainnet.History

@@ -33,7 +33,7 @@ def matchesReceipt (r : Receipt) : Bool :=
 theorem reconcile (r : Receipt) (h : matchesReceipt r = true) :
     r.custodyIn = r.custodyOut ∧
     r.gross = (r.outputSats + r.feeSats) * sat + r.treasury := by
-  simp only [matchesReceipt, Bool.and_eq_true, beq_iff_eq] at h
+  simp only [matchesReceipt, Bool.and_eq_true, Nat.beq_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨_, split⟩, output⟩, fee⟩, held⟩, released⟩, tax⟩ := h
   exact ⟨held.trans released.symm, by rw [Nat.add_mul, tax, ← output, ← fee, ← split]⟩
 

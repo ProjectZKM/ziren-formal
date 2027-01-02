@@ -107,7 +107,7 @@ theorem changes :
     for k in ["recorded", "changes", "Goat.Native.reconcile", "Goat.Native.total"]:
         reports = [x for x in audit.splitlines() if x.startswith(f"'{k}' ")]
         require(len(reports) == 1 and (reports[0].endswith("does not depend on any axioms") or
-                (k in {"Goat.Native.reconcile", "Goat.Native.total"} and reports[0].endswith("depends on axioms: [propext, Quot.sound]"))),
+                (k in {"Goat.Native.reconcile", "Goat.Native.total"} and reports[0].endswith("depends on axioms: [propext]"))),
                 f"unexpected axiom report {k}")
     print("PASS native bridge 5030. 52000 sats = 51643 received + 305 miner fee + 52 tax.")
 
