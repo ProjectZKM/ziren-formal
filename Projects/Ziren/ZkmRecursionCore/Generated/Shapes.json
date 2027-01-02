@@ -1,0 +1,150 @@
+{
+ "compose": 39,
+ "deferred": 39,
+ "global rounds": 282,
+ "normalize": {
+  "bls12381": {
+   "admitted": true,
+   "checked": [
+    1,
+    8,
+    1
+   ],
+   "classes": 3291,
+   "proved": true
+  },
+  "bn254": {
+   "admitted": true,
+   "checked": [
+    1,
+    8,
+    1
+   ],
+   "classes": 3291,
+   "proved": true
+  },
+  "ed25519": {
+   "admitted": true,
+   "checked": [
+    1,
+    8,
+    1
+   ],
+   "classes": 3291,
+   "proved": true
+  },
+  "first": {
+   "admitted": true,
+   "checked": [
+    1,
+    8,
+    1
+   ],
+   "classes": 3291,
+   "proved": true
+  },
+  "image": {
+   "admitted": true,
+   "checked": [
+    1,
+    8,
+    1
+   ],
+   "classes": 3291,
+   "proved": true
+  },
+  "instructions": {
+   "admitted": true,
+   "checked": [
+    1,
+    8,
+    1
+   ],
+   "classes": 3291,
+   "proved": true
+  },
+  "keccak": {
+   "admitted": true,
+   "checked": [
+    1,
+    8,
+    1
+   ],
+   "classes": 3291,
+   "proved": false
+  },
+  "linux": {
+   "admitted": true,
+   "checked": [
+    1,
+    8,
+    1
+   ],
+   "classes": 1980,
+   "proved": true
+  },
+  "memory": {
+   "admitted": true,
+   "checked": [
+    1,
+    8,
+    1
+   ],
+   "classes": 75,
+   "proved": true
+  },
+  "poseidon2": {
+   "admitted": true,
+   "checked": [
+    1,
+    8,
+    1
+   ],
+   "classes": 3291,
+   "proved": true
+  },
+  "secp256k1": {
+   "admitted": true,
+   "checked": [
+    1,
+    8,
+    1
+   ],
+   "classes": 3291,
+   "proved": true
+  },
+  "secp256r1": {
+   "admitted": true,
+   "checked": [
+    1,
+    8,
+    1
+   ],
+   "classes": 3291,
+   "proved": true
+  },
+  "sha": {
+   "admitted": true,
+   "checked": [
+    1,
+    8,
+    1
+   ],
+   "classes": 3291,
+   "proved": true
+  },
+  "u256x2048": {
+   "admitted": true,
+   "checked": [
+    1,
+    8,
+    1
+   ],
+   "classes": 3291,
+   "proved": true
+  }
+ },
+ "root": 3,
+ "sha256": "eb5cc1c79c90bdfeb7c9c23fb16a1ebfd5b70d5509a95862074b367413e908d8",
+ "shrink": 1
+}
