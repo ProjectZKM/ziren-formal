@@ -13,7 +13,7 @@ assumptions and theorem statements. The checked fingerprints are in [pins.json](
 | Pinned Ziren | 72 | 131 | 29 | 27 |
 
 These are statement counts. The [Lean replay](Reuse/README.md) covers AddSubImm, BitwiseImm and ShiftLeftImm.
-It checks the historical and current files independently under Lean 4.35, then tests two selector proofs on
+It checks the historical and current files independently under Lean 4.37, then tests two selector proofs on
 the current relations. A failed axiom audit rejects a transfer even when Lean exits successfully.
 The checks establish conditional row properties. Cross-table consistency and trace existence remain separate obligations.
 

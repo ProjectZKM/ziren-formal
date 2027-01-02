@@ -14,7 +14,7 @@ cargo run --locked -p zkm-picus -- --chip AddSub --format lean --lean-out-dir "$
 ```
 
 The raw output is checked against a reviewed SHA-256 digest and retained at
-`.work/AddSub.lean`. The build uses Lean and Mathlib 4.35, the upstream ISA, field
+`.work/AddSub.lean`. The build uses Lean and Mathlib 4.37, the upstream ISA, field
 definitions, lifting lemmas and Picus tactics. Two import lists are narrowed in the
 temporary build. The field imports its required Mathlib modules and AddSub imports
 `Basic` and `Tactic.Safe`. The emitted declarations and proofs are unchanged.
