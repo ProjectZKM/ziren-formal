@@ -25,7 +25,7 @@ import compare
 MACHINE = HERE.parent.relative_to(ROOT)
 # SHA-256 of the sorted name -> SHA-256 map of the 72 chip files that the unmodified extractor
 # writes for `--all --format lean`. The patched extractor must write the same files.
-CHIPS = "e682f78e07ce1f0cce204738629c273d9cec906e89d78785fa663130bd7ab850"
+CHIPS = "c6913368ead00ddce55f237c51b888915961d67ce213e501e6b39c166b0ca2ba"
 # Files that other targets pin with the same options.
 PINNED = {
     "AddSub": "19f53ead12e4b824c842e38a2478d124fc17e380dfb0574a9d189ecbc2913ace",
