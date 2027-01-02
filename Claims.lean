@@ -33,6 +33,7 @@ import Claims.Lowering
 import Claims.Balance
 import Claims.Memory
 import Claims.WrapOuter
+import Claims.OuterCircuit
 import Claims.CoreBalance
 import Claims.Poseidon2
 import Claims.Chain

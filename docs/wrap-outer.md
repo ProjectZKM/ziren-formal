@@ -3,9 +3,9 @@
 The last stage of the proof pipeline turns a recursion proof over KoalaBear into a Groth16 or PLONK proof over
 BN254 that a contract can check. This page surveys that stage at Ziren revision
 `bf38a7e3c4427674ecac294372bd715228900a91`, states what is proved about it and lists what is trusted.
-The proved part is small. It covers the constraint backend, the arithmetic of the emulated base field, the packing
-of two of the three public inputs and the equation of the Rust Groth16 verifier. The verifier of the wrap proof
-inside the outer circuit is not proved.
+The proved part covers the way from the constraints of the Go circuit to the builder operations, the packing of two
+of the three public inputs and the equation of the Rust Groth16 verifier. The verifier of the wrap proof inside
+the outer circuit is not proved.
 
 ## Pipeline
 
@@ -96,7 +96,35 @@ values existentially quantified and a range check of `n` bits read as a bound.
   BN254 scalar are canonical and are its seven low digits in base `p`. The challenger samples field elements from
   these limbs.
 
-The extension gadgets, `MulFConst`, the Poseidon2 permutations and the bit decompositions are not modelled.
+### From the constraints to the builder operations
+
+The gadgets above are composed into a model of the whole circuit.
+
+- The [gnark model](../Projects/Ziren/ZkmRecursionGnark/Spec/Gnark.lean) lists the constraints of `ToBinary`, of the
+  commitment range checker, of `IsZero`, `Select` and `AssertIsDifferent`, read from the sources of
+  `github.com/jtguibas/gnark` at `v0.0.0-20240923234830-41125bc1909c`, which `go.mod` selects.
+  [`outer_to_binary`](../Claims/OuterCircuit.lean): the digits are those of the canonical value for every number of digits. The circuit asks
+  for 256 digits when it splits a commitment; gnark then compares them with the native modulus and returns zero
+  for the digits above the size of the field. [`outer_lookup_range`](../Claims/OuterCircuit.lean): the range check bounds the value, if
+  every looked-up limb is in the table. With Groth16 every range check is a `ToBinary`.
+- The [extension model](../Projects/Ziren/ZkmRecursionGnark/Spec/Extension.lean) has the gadgets of the extension
+  field. [`outer_extension_arithmetic`](../Claims/OuterCircuit.lean): a product forms 25 lazy products of at most 244 bits and folds them
+  below 2^249. The five hinted coefficients of an inverse are constrained by 31 bits each and by the product.
+- The [permutation model](../Projects/Ziren/ZkmRecursionGnark/Spec/Permutation.lean) has both permutations. The
+  one of width 16 is proved to be the permutation of the recursion machine. The one of width 3 adds no hint; its
+  constants are those of the host and [`outer_permutation_samples`](../Claims/OuterCircuit.lean) evaluates it on two inputs of the host.
+- The [circuit model](../Projects/Ziren/ZkmRecursionGnark/Spec/Circuit.lean) has one case for each opcode, over
+  variables with their tracked bounds, and includes the reduced operands that `fitF` and `fitE` write back.
+  [`outer_circuit_sound`](../Claims/OuterCircuit.lean): for every list of builder operations, values that satisfy the constraints of the
+  emitted opcodes run the operations on the field elements that the variables stand for. All hints are
+  existentially quantified. The premises are that the initial variables are within their bounds, that the
+  witness passes the range checks at the start of `Define`, that constants have at most 32 bits and that a native
+  value is split into seven limbs. The backend writes canonical constants, and the challenger asks for seven limbs.
+- [`outer_circuit_inputs`](../Claims/OuterCircuit.lean) applies this to the extracted public-input program: `VkeyHash` and `VkRoot` are bound
+  by the constraints to canonical values, so one assignment has one verifying-key digest and one root.
+
+The models are written by hand. The checker compares the digests of the Go files and of `go.mod` and `go.sum`
+with the reviewed ones and reads the constants of both permutations from `constants.go` and `diagonal.go`.
 
 ## What the circuit must enforce
 
@@ -108,33 +136,33 @@ neither. The [trust list](#trust-and-open-obligations) orders what is open.
 
 | Part | What must hold | Code | State |
 |---|---|---|---|
-| gnark primitives | `ToBinary` gives the digits of the canonical value and bounds it, a looked-up range check bounds a value, `IsZero`, `Select` and `AssertIsDifferent` mean what their names say | gnark `v0.0.0-20240923234830-41125bc1909c` | open |
-| Opcode interpreter | each of the 45 opcodes adds the constraints of its gadget on the variables it names | [`zkm.go`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/gnark-ffi/go/zkm/zkm.go#L96-L297) | open |
-| Base field | the quotient and the remainder of a reduction and the inverse are hints and must be constrained, and no sum or product reaches the native modulus | [`koalabear.go`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/gnark-ffi/go/zkm/koalabear/koalabear.go) | proved for single gadgets |
-| Extension field | the five hinted coefficients of an inverse are constrained, the lazy product of two elements stays below the native modulus, a coefficient that `Ext2Felt` returns is the coefficient of the element | the same file | open |
-| Field-order limbs | seven limbs are the low digits of the canonical native value | the same file | proved for the gadget |
-| Permutation of width 3 | the Go permutation is the one of the host | [`poseidon2.go`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/gnark-ffi/go/zkm/poseidon2/poseidon2.go) | open |
-| Permutation of width 16 | the Go permutation over the emulated field is the one of the recursion machine | [`poseidon2_koalabear.go`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/gnark-ffi/go/zkm/poseidon2/poseidon2_koalabear.go) | open |
-| Backend | the opcodes of a builder operation execute it | [`constraints/mod.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/compiler/src/constraints/mod.rs#L74-L424) | proved for the model, which is tested on two programs |
-| Challenger | observations are packed without collision, and the samples are those of the native `MultiField32Challenger` | [`challenger.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/challenger.rs#L269-L409) | open |
-| Merkle checks | a leaf is packed without collision, and the root is that of the native hash and compression | [`hash.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/hash.rs) | open |
-| Main commitment | the field elements that the transcript absorbs for the main commitment are the digits of the root that the opening uses | [`wrap.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/machine/wrap.rs) | open |
-| LogUp, zerocheck, jagged reduction | the circuit asserts the native equations for the chips of the wrap machine | [`shard.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/shard.rs) | open |
-| Jagged evaluation and WHIR | the circuit asserts the native equations of the opening | [`whir_circuit.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/whir_circuit.rs) | open |
+| gnark primitives | `ToBinary` gives the digits of the canonical value and bounds it, a looked-up range check bounds a value, `IsZero`, `Select` and `AssertIsDifferent` mean what their names say | gnark `v0.0.0-20240923234830-41125bc1909c` | proved for a model: [`outer_to_binary`](../Claims/OuterCircuit.lean), [`outer_lookup_range`](../Claims/OuterCircuit.lean), [`outer_gnark_gadgets`](../Claims/OuterCircuit.lean). The error of the lookup argument is trusted |
+| Opcode interpreter | each of the 45 opcodes adds the constraints of its gadget on the variables it names | [`zkm.go`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/gnark-ffi/go/zkm/zkm.go#L96-L297) | proved for a model: [`outer_circuit_sound`](../Claims/OuterCircuit.lean) |
+| Base field | the quotient and the remainder of a reduction and the inverse are hints and must be constrained, and no sum or product reaches the native modulus | [`koalabear.go`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/gnark-ffi/go/zkm/koalabear/koalabear.go) | proved for a model, for single gadgets and in every list of opcodes |
+| Extension field | the five hinted coefficients of an inverse are constrained, the lazy product of two elements stays below the native modulus, a coefficient that `Ext2Felt` returns is the coefficient of the element | the same file | proved for a model: [`outer_extension_arithmetic`](../Claims/OuterCircuit.lean), [`outer_circuit_sound`](../Claims/OuterCircuit.lean) |
+| Field-order limbs | seven limbs are the low digits of the canonical native value | the same file | proved for a model, for the gadget and in every list of opcodes |
+| Permutation of width 3 | the Go permutation is the one of the host | [`poseidon2.go`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/gnark-ffi/go/zkm/poseidon2/poseidon2.go) | equal constants proved, equal values tested on two inputs: [`outer_permutation_samples`](../Claims/OuterCircuit.lean) |
+| Permutation of width 16 | the Go permutation over the emulated field is the one of the recursion machine | [`poseidon2_koalabear.go`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/gnark-ffi/go/zkm/poseidon2/poseidon2_koalabear.go) | proved for a model, as a part of [`outer_circuit_sound`](../Claims/OuterCircuit.lean) |
+| Backend | the opcodes of a builder operation execute it | [`constraints/mod.rs`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/compiler/src/constraints/mod.rs#L74-L424) | proved for the model, which is tested on two programs |
+| Challenger | observations are packed without collision, and the samples are those of the native `MultiField32Challenger` | [`challenger.rs`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/circuit/src/challenger.rs#L269-L409) | open |
+| Merkle checks | a leaf is packed without collision, and the root is that of the native hash and compression | [`hash.rs`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/circuit/src/hash.rs) | open |
+| Main commitment | the field elements that the transcript absorbs for the main commitment are the digits of the root that the opening uses | [`wrap.rs`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/circuit/src/machine/wrap.rs) | open |
+| LogUp, zerocheck, jagged reduction | the circuit asserts the native equations for the chips of the wrap machine | [`shard.rs`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/circuit/src/shard.rs) | open |
+| Jagged evaluation and WHIR | the circuit asserts the native equations of the opening | [`whir_circuit.rs`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/circuit/src/whir_circuit.rs) | open |
 | Heights | the opened degree bits are bits and encode the heights of the template, which are constants of the circuit | `chip_height_bits_dispatch` in `hash.rs` | open |
 | Root public values | `is_complete` is one and the digest is the hash of the public values | `wrap.rs` | open |
-| Wrap key | the commitment and the start address of the key are those of the template, or are hashed into `VkeyHash` | [`build.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/prover/src/build.rs#L246-L283) | open |
-| `VkeyHash`, `VkRoot` | each is the injective packing of eight canonical values | `commit_recursion_public_values` | proved for the extracted operations |
+| Wrap key | the commitment and the start address of the key are those of the template, or are hashed into `VkeyHash` | [`build.rs`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/prover/src/build.rs#L246-L283) | open |
+| `VkeyHash`, `VkRoot` | each is the injective packing of eight canonical values | `commit_recursion_public_values` | proved for the extracted operations, down to the constraints: [`outer_circuit_inputs`](../Claims/OuterCircuit.lean) |
 | `CommittedValuesDigest` | it is the packing of the 32 bytes of the digest | `commit_recursion_public_values` | open in the circuit, proved for the host |
 | Template | the constraints depend on the shape of the template proof only, and not on its values | `build.rs` | open |
 | gnark compiler, setup, provers, Solidity verifier | | | trusted |
 
-The Go files are the same in the merged fixes at `bf38a7e3c4427674ecac294372bd715228900a91`. In the Rust circuit the
-merged code also absorbs the root of the main commitment into the transcript after the prologue, draws all
-out-of-domain points of a WHIR round before it absorbs their answers, and requires a shard to name every
-preprocessed chip. The outer circuit takes the coefficients of an extension element from the element itself
-(`Ext2Felt` in `koalabear.go` returns them), so the change of the hinted decomposition in the recursion programs
-does not concern it.
+The Go files did not change with the fixes that were merged at this revision, and every model of this page holds
+for the revision before, `0d7c47dcfb833e0b526dcb24a2374244f17e2d16`, as well. In the Rust circuit the fixes absorb
+the root of the main commitment into the transcript after the prologue, draw all out-of-domain points of a WHIR
+round before their answers are absorbed, and require a shard to name every preprocessed chip. The outer circuit
+takes the coefficients of an extension element from the element itself (`Ext2Felt` in `koalabear.go` returns
+them), so the change of the hinted decomposition in the recursion programs does not concern it.
 
 ## Constraint backend
 
@@ -158,10 +186,10 @@ Limits of these statements:
 
 - The meaning of an operation is the one the builder documents. A selection constrains its output only when the
   bit is zero or one. A quotient is a value whose product with the divisor is the dividend, and the divisor has an
-  inverse. A bit decomposition of a native value states that the bits are the digits of some representative below
-  2^n, which is unique only if 2^n is at most the native modulus or the gadget excludes other representatives.
-- The opcode semantics take field and extension arithmetic as exact. They are connected to the chip model only on
-  paper: the theorems on the chip are about single gadgets and are not composed with the opcode semantics.
+  inverse. A bit decomposition of a native value states that the bits are the digits of its canonical
+  representative, which is below 2^n.
+- The opcode semantics take field and extension arithmetic as exact. `outer_circuit_sound` derives them from the
+  circuit model.
 - A `Parallel` block is printed as its operations in order, as the backend emits them.
 - `emit` panics on a kind without an arm. That fails the build of the circuit and is not modelled.
 - Agreement of the model with the backend on programs other than the two samples is trusted. The whole outer
@@ -233,22 +261,24 @@ wrap proof with these public values":
    challenger and hash components proved for BN254 Poseidon2.
 2. **The multi-field challenger.** Packing of observations, the sampling through field-order limbs and the
    decomposition of a commitment into field elements are specific to this stage. Only the limb gadget is proved.
-3. **Opcode semantics against gnark.** `Constraint.step` is a hand model of `Define`, and the chip model is a hand
-   model of the Go chip. gnark's `ToBinary`, `Select`, `IsZero`, `AssertIsDifferent`, the range checker and the
-   hint mechanism are taken at their documented meaning. The gnark sources were not available to this work.
-4. **Extension arithmetic.** `MulE`, `InvE`, `Ext2Felt` and the bound bookkeeping of the extension are not
-   modelled.
+3. **The Go models.** The circuit model, the chip models and the gnark model are written by hand. That a looked-up
+   value is in the table rests on the log-derivative argument over a commitment, and that the two builders of gnark
+   add the modelled constraints is read from their sources.
+4. **The JSON file** between the backend and the Go circuit.
 5. **The committed-values digest in the circuit**, and the byte premise of its packing.
-6. **Poseidon2 over BN254** in the Go circuit against the Rust permutation, and its use as a hash.
+6. **Poseidon2 over BN254** in the Go circuit against the Rust permutation on other inputs than the two samples, and
+   its use as a hash.
 7. **The binding of the wrap key**, in both modes.
-8. **Backend agreement beyond the samples**, and the serialization of the opcodes to JSON and back.
+8. **Backend agreement beyond the samples.**
 9. **gnark's compilation, setup and provers**, the trusted setup of Groth16, the knowledge soundness of Groth16
    and PLONK, the Solidity verifiers and the pairing implementations.
 10. **PLONK and the designated-verifier variant.** Only the Groth16 equation is stated.
 
 ## Reproduction
 
-`make check-wrap-outer` builds the claims, runs the probe on the pinned source and compares the
-[generated module](../Projects/Ziren/ZkmRecursionGnark/Generated/Emitted.lean) byte for byte. `make check-wrap-outer-negative` changes four arms of
-the pinned backend, three cases of the model and eleven statements, and requires the intended theorem to fail each
-time.
+`make check-wrap-outer` builds the claims, runs the probe on the pinned source and compares the generated modules
+for the [opcodes](../Projects/Ziren/ZkmRecursionGnark/Generated/Emitted.lean) and the
+[permutations](../Projects/Ziren/ZkmRecursionGnark/Generated/Permutation.lean) byte for byte.
+`make check-wrap-outer-negative` changes four arms of the pinned backend, three cases of its model, fourteen
+constraints or values of the Go models, three constants and fourteen statements, and requires the intended theorem
+to fail each time.

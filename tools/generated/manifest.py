@@ -161,8 +161,9 @@ def recipes(root, catalogs):
     add("poseidon2", VM+"/Poseidon2", "Generated.lean", [probe, symbolic, VM+"/Poseidon2/extractor/permute.rs"],
         generator=VM+"/Poseidon2/check.py")
     base = "Projects/Ziren/ZkmRecursionGnark"
-    add("gnark", base, "Generated/Emitted.lean", [probe, base+"/extractor/constraints.rs",
-        base+"/Spec/Semantics.lean", base+"/Model/Constraints.lean"], generator=base+"/check.py", kind="snapshot")
+    add("gnark", base, "Generated/Emitted.lean Generated/Permutation.lean", [probe, base+"/extractor/constraints.rs",
+        base+"/extractor/print.rs", base+"/Spec/Semantics.lean", base+"/Model/Constraints.lean"],
+        generator=base+"/check.py", kind="snapshot")
     common = [probe, CORE+"/check.py", *scripts(CORE+"/extractor")]
     for name, script, files in [
         ("core", "check", "Chips Compiled Encoding Folded Hash Lookups Lowering Wrap"),

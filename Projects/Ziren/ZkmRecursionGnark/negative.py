@@ -5,7 +5,7 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
-from check import BACKEND, GENERATED, MODULE, ROOT, WORK, extract, require, toolchain, unpack_ziren
+from check import BACKEND, GENERATED, MODULE, PERMUTATION, ROOT, WORK, extract, require, toolchain, unpack_ziren
 
 # Original text of the pinned backend and its replacement. The model must not
 # return what the changed backend returns on the coverage program.
@@ -28,8 +28,37 @@ MODEL_CHANGES = [
     ("| .DivFIN a b c => (k + 1, [imm .ImmF k b, op3 .DivF (f a) (t k) (f c)])",
      "| .DivFIN a b c => (k + 1, [imm .ImmF k b, op3 .DivF (f a) (f c) (t k)])"),
 ]
+# Changes of the models of the Go code: a file, its original text, the replacement, and the theorem
+# that must fail. They drop or weaken a constraint, or compute another value.
+SPEC_CHANGES = [
+    ("Gnark", "(Nat.size r ≤ n → LessOrEqual (r - 1) 1 low.reverse)", "True", "Gnark", "toBinary_sound"),
+    ("Gnark", "(∀ d ∈ low, Boolean d) ∧", "", "Gnark", "toBinary_sound"),
+    ("Gnark", "(0 < limbCount n w * w - n →", "(n < limbCount n w * w - n →", "Gnark", "lookup_sound"),
+    ("Gnark", "∃ x, -a * x = m - 1 ∧ a * m = 0", "∃ x, -a * x = m - 1", "Gnark", "isZero_sound"),
+    ("Gnark", "Boolean b ∧ z = b * (x - y) + y", "z = b * (x - y) + y", "Gnark", "select_sound"),
+    ("Extension", "(inv i).value.val < 2 ^ 31 ∧", "", "Extension", "invE_sound"),
+    ("Extension", "∃ prod, MulE a inv prod ∧ AssertEqE prod oneE", "∃ prod, MulE a inv prod", "Extension",
+     "invE_sound"),
+    ("Extension", "bitsE a + bitsE b + 6 ≤ 250 →", "bitsE a + bitsE b ≤ 250 →", "Extension", "fitE_sound"),
+    ("Extension", "addRaw (subLazy p3 p6) p8", "addRaw (addRaw p3 p6) p8", "Extension", "folded_within"),
+    ("Permutation", "AddF t01123 d2 (o 1)", "AddF t01233 d2 (o 1)", "Permutation", "mix4_sound"),
+    ("Permutation", "ReduceSlow ⟨b.value * b.value * b.value, modulus ^ 3⟩ o",
+     "ReduceSlow ⟨b.value * b.value * b.value, modulus ^ 2⟩ o", "Permutation", "cube_sound"),
+    ("Circuit", "AssertEqF (s.felts x) (s.felts y)", "True", "Circuit", "step_sound"),
+    ("Circuit", "⟨z, max (s.felts x).ub (s.felts y).ub⟩", "⟨z, (s.felts x).ub⟩", "Circuit", "step_sound"),
+    ("Circuit", "x.value.val < 2 ^ 31 ∧ x.ub = 2 ^ 32", "x.ub = 2 ^ 32", "Circuit", "step_sound"),
+]
+# Changes of the constants that the Go code has as tables.
+TABLE_CHANGES = [
+    ("def goRc16 : List (List Nat) := [\n  [2110014213,", "def goRc16 : List (List Nat) := [\n  [2110014214,", "rc16_eq"),
+    ("def goDiagonal : List Nat := [2130706431,", "def goDiagonal : List Nat := [2130706430,", "goTables_checked"),
+    ("def goRc3 : List (List Nat) := [\n  [1", "def goRc3 : List (List Nat) := [\n  [2", "rc3_eq"),
+]
 # Altered statements. Each must fail in its own proof.
 CLAIMS = [
+    ("Gnark", "toBinary_sound", "x.val < 2 ^ n ∧", "x.val < 2 ^ (n - 1) ∧"),
+    ("Gnark", "lookup_sound", "x.val < 2 ^ n := by", "x.val < 2 ^ (n - 1) := by"),
+    ("Extension", "mulE_sound", "(sa : bitsE a ≤ 252) (sb : bitsE b ≤ 252)", "(sa : bitsE a ≤ 254) (sb : bitsE b ≤ 254)"),
     ("Emit", "emit_sound", "Ir.Run ctx σ.restrict irs σ'.restrict", "Ir.Run ctx σ.restrict irs σ.restrict"),
     ("Chip", "reduceBits_sound", "(hn : n ≤ 252)", "(hn : n ≤ 254)"),
     ("Chip", "lt_modulus", "rem.val < modulus", "rem.val < modulus - 1"),
@@ -92,7 +121,7 @@ def main():
         original = backend.read_text()
         for before, after in BACKEND_CHANGES:
             replace(backend, before, after)
-            (root / GENERATED).write_text(extract(repo))
+            (root / GENERATED).write_text(extract(repo)[GENERATED])
             reject(root, "PublicInputs", "coverage_eq")
             backend.write_text(original)
             print(f"PASS backend change {after.split('::')[1].split(',')[0]} rejected by coverage_eq", flush=True)
@@ -104,6 +133,20 @@ def main():
             reject(root, "Emit", "one_sound")
             model.write_text(original)
             print(f"PASS model change {after.split()[1]} rejected by one_sound", flush=True)
+        for spec, before, after, module, theorem in SPEC_CHANGES:
+            path = root / MODULE / f"Spec/{spec}.lean"
+            original = path.read_text()
+            replace(path, before, after)
+            reject(root, module, theorem)
+            path.write_text(original)
+            print(f"PASS model change in {spec}.lean rejected by {theorem}", flush=True)
+        for before, after, theorem in TABLE_CHANGES:
+            path = root / PERMUTATION
+            original = path.read_text()
+            replace(path, before, after)
+            reject(root, "Host", theorem)
+            path.write_text(original)
+            print(f"PASS changed constant rejected by {theorem}", flush=True)
         for module, theorem, before, after in CLAIMS:
             path = root / MODULE / f"Proofs/{module}.lean"
             original = path.read_text()

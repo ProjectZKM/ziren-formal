@@ -348,6 +348,13 @@ import Claims
 #print axioms Formal.outer_pack_words_injective
 #print axioms Formal.outer_pack_bytes
 #print axioms Formal.outer_groth16_check
+#print axioms Formal.outer_to_binary
+#print axioms Formal.outer_lookup_range
+#print axioms Formal.outer_gnark_gadgets
+#print axioms Formal.outer_extension_arithmetic
+#print axioms Formal.outer_permutation_samples
+#print axioms Formal.outer_circuit_sound
+#print axioms Formal.outer_circuit_inputs
 #print axioms Formal.lowering_rename
 #print axioms Formal.lowering_segment
 #print axioms Formal.lowering_digest

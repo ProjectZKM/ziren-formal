@@ -84,8 +84,8 @@ variable [NeZero r] [NeZero p] [CommRing E] [Algebra (ZMod p) E]
 
 A quotient needs an inverse of the divisor. A selection is stated for a
 condition that is zero or one and leaves the result free otherwise. The bits of
-a native value are those of some integer below `2 ^ bits` in its residue class,
-which is the value itself when `2 ^ bits ≤ r`. An inequality of extension
+a native value are those of its canonical representative, which is below
+`2 ^ bits`. An inequality of extension
 elements is an inverse of the difference. Printing, cycle tracking, `ReduceE`
 and `CircuitV2CommitPublicValues` change nothing. -/
 def Ir.step (ctx : Ctx r p E) (τ τ' : Env Nat r p E) : Ir → Prop
@@ -122,7 +122,7 @@ def Ir.step (ctx : Ctx r p E) (τ τ' : Env Nat r p E) : Ir → Prop
   | .DivE a b c => ∃ i, τ.exts c * i = 1 ∧ τ' = τ.setE a (τ.exts b * i)
   | .DivEIN a b c => ∃ i, τ.exts c * i = 1 ∧ τ' = τ.setE a (ctx.ext (b.vec p) * i)
   | .NegE a b => τ' = τ.setE a (-τ.exts b)
-  | .CircuitNum2BitsV value n output => ∃ m : Nat, output.length ≤ n ∧ m < 2 ^ n ∧
+  | .CircuitNum2BitsV value n output => ∃ m : Nat, output.length ≤ n ∧ m < 2 ^ n ∧ m < r ∧
       (m : ZMod r) = τ.vars value ∧ τ' = τ.setVs output ((bits m output.length).map Nat.cast)
   | .CircuitNum2BitsF value output => output.length ≤ 31 ∧
       τ' = τ.setVs output ((bits (τ.felts value).val output.length).map Nat.cast)
@@ -220,7 +220,7 @@ def Constraint.step (ctx : Ctx r p E) (σ σ' : Env Ref r p E) (c : Constraint) 
   | .PermuteKoalaBear => ∃ s : List Ref, c.args = s.map (fun x => [.ref x]) ∧ s.length = 16 ∧
       σ' = σ.setFs s (ctx.perm16 (s.map σ.felts))
   | .Num2BitsV => ∃ (out : List Ref) (x : Ref) (n m : Nat),
-      c.args = [out.map .ref, [.ref x], [.num n]] ∧ out.length ≤ n ∧ m < 2 ^ n ∧
+      c.args = [out.map .ref, [.ref x], [.num n]] ∧ out.length ≤ n ∧ m < 2 ^ n ∧ m < r ∧
       (m : ZMod r) = σ.vars x ∧ σ' = σ.setVs out ((bits m out.length).map Nat.cast)
   | .Num2BitsF => ∃ (out : List Ref) (x : Ref), c.args = [out.map .ref, [.ref x]] ∧
       out.length ≤ 31 ∧

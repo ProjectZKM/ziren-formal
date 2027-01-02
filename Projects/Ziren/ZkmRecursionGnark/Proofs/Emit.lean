@@ -166,11 +166,11 @@ theorem one_sound (k : Nat) (ir : Ir) (h : Run ctx σ (emit.one k ir).2 σ') :
   case CircuitPoseidon2Permute s0 s1 s2 => exact Env.restrict_setVs σ [s0, s1, s2] _
   case CircuitExt2Felt f0 f1 f2 f3 f4 e => exact Env.restrict_setFs σ [f0, f1, f2, f3, f4] _
   case CircuitNum2BitsV value n output =>
-    obtain ⟨out, ho, hlen, m, hm, hv, rfl⟩ := h
+    obtain ⟨out, ho, hlen, m, hm, hmr, hv, rfl⟩ := h
     have ho' : (output.map Ref.var).map Arg.ref = out.map Arg.ref := by
       rw [List.map_map]; exact ho
     obtain rfl := map_ref_inj ho'
-    refine ⟨m, by simpa using hlen, hm, hv, ?_⟩
+    refine ⟨m, by simpa using hlen, hm, hmr, hv, ?_⟩
     rw [Env.restrict_setVs, List.length_map]
   case CircuitNum2BitsF value output =>
     obtain ⟨out, ho, hlen, rfl⟩ := h

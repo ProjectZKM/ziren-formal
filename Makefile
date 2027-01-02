@@ -652,7 +652,7 @@ check-circuits-hax:
 .PHONY: check-wrap-outer check-wrap-outer-negative
 check: check-wrap-outer
 check-wrap-outer: build
-	lake build +Claims.WrapOuter
+	lake build +Claims.WrapOuter +Claims.OuterCircuit
 	python3 Projects/Ziren/ZkmRecursionGnark/check.py
 
 check-all: check-wrap-outer-negative
