@@ -114,6 +114,14 @@ def reasons_{k} : List Reason := {items(call(*r) for r in reasons)}
     members = ["(.tail _ " * k + "(.head _)" + ")" * k for k in range(len(size))]
     proof = ", ".join(f"(reads_{k} _).mpr (every (all conjuncts_{k} {x}))"
                       for k, x in enumerate(members))
+    top = name == "top"
+    against = f"{target}.chip.bare" if top else f"{target}.chip"
+    if top:
+        note = "the exported constraints"
+        premise, row = f"(h : ∀ x ∈ {target}.chip.folder.constraints p m v, x = 0)", "(Row.bare h)"
+    else:
+        note = "the exported chip"
+        premise, row = f"(h : Row InByteTable {target}.chip p m v)", "h"
     out.append(f"""def relation : Relation where
   layout := ⟨{main[0]}, {main[1]}, {PUBLICS}⟩
   env := {items(f'({i}, {c})' for _, i, c in hyps)}
@@ -124,7 +132,7 @@ def reasons_{k} : List Reason := {items(call(*r) for r in reasons)}
   facts := {items(f'conjuncts_{k}' for k in range(len(size)))}
   reasons := {items(f'reasons_{k}' for k in range(len(size)))}
 
-theorem checked : relation.Checked {target}.chip := by relation_checked
+theorem checked : relation.Checked {against} := by relation_checked
 
 theorem chosen {{m : Nat → F}} {binders} : ∀ d ∈ relation.env, m d.1 = (d.2 : F) :=
   {chosen}
@@ -132,14 +140,14 @@ theorem chosen {{m : Nat → F}} {binders} : ∀ d ∈ relation.env, m d.1 = (d.
 /-- The witness of the extracted relation that belongs to a row of the chip. -/
 noncomputable def witness (p m v : Nat → F) : W := row (relation.values p m v)
 
-/-- A row that satisfies the exported chip satisfies the extracted relation. -/
-theorem link {{p m v : Nat → F}} (h : Row InByteTable {target}.chip p m v) {binders} :
+/-- A row that satisfies {note} satisfies the extracted relation. -/
+theorem link {{p m v : Nat → F}} {premise} {binders} :
     constraints (witness p m v) := by
-  have all := Relation.sound byteTable checked h (chosen {' '.join(h for h, _, _ in hyps)})
+  have all := Relation.sound byteTable checked {row} (chosen {' '.join(h for h, _, _ in hyps)})
   exact {proof if len(size) == 1 else f'⟨{proof}⟩'}
 """)
     theorems = ["link"]
-    if source.selector or name != "top":
+    if not top:
         for side in ("inputs", "outputs"):
             ports = items((call(*q) for q in getattr(plan, side)), ",\n      ")
             out.append(f"""def {side}_terms : List Term := terms% ZirenDet.Chips.{source.chip}.{name}.{side}
@@ -156,9 +164,60 @@ theorem {side}_link {{p m v : Nat → F}} {binders} :
     return "\n".join(out), [f"Ziren.Agreement.{source.chip}.{name}.{t}" for t in theorems]
 
 
-def agreement(source, target, chip, folder, plans):
-    """Every module of one extracted file."""
+def summands(parts):
+    return items(f"({call(*s)}, {term(t)})" for s, t in parts)
+
+
+def quiet(source, zeros, chip, main):
+    """The theorem on the rows without a selector."""
+    names = {i: s for s, i in chip.selectors.items()}
+    if chip.real is not None:
+        names[chip.real] = "is_real"
+    hyps = [(f"h_{names[i]}", i) for i in sorted(zeros.env)]
+    binders = " ".join(f"({h} : m {i} = 0)" for h, i in hyps)
+    given = " ".join(h for h, _ in hyps)
+    chosen = "fun _ h => absurd h List.not_mem_nil"
+    for h, _ in reversed(hyps):
+        chosen = f"List.forall_mem_cons.mpr ⟨{h}.trans Nat.cast_zero.symm, {chosen}⟩"
+    uses = items(map(summands, zeros.uses()), ",\n    ")
+    found = items((f"⟨{term(t)}, {summands(parts)}⟩" for t, parts in zeros.zeros), ",\n    ")
+    zero = "(zero : ∀ x ∈ chip.folder.constraints p m v, x = 0)"
+    text = f"""
+def quiet_hints : Quiet where
+  layout := ⟨{main[0]}, {main[1]}, {PUBLICS}⟩
+  env := {items(f'({i}, 0)' for _, i in hyps)}
+  depth := {zeros.depth}
+  assumed := {items(map(term, zeros.assumed))}
+  zeros := {found}
+  uses := {uses}
+
+theorem quiet_checked : quiet_hints.Checked chip := ⟨by kernel_rfl, by kernel_rfl⟩
+
+theorem quiet_chosen {{m : Nat → F}} {binders} : ∀ d ∈ quiet_hints.env, m d.1 = (d.2 : F) :=
+  {chosen}
+"""
+    if zeros.assumed:
+        return text + f"""
+theorem quiet_assuming {{p m v : Nat → F}} {zero} {binders}
+    (assumed : ∀ t ∈ quiet_hints.assumed, Zero (quiet_hints.values p m v) t) :
+    ∀ l ∈ chip.lookups, l.mult.value p m v = 0 :=
+  quiet_hints.sound quiet_checked zero (quiet_chosen {given}) assumed
+""", [f"Ziren.Agreement.{source}.quiet_assuming"]
+    return text + f"""
+/-- A row without an instruction takes part in no lookup. -/
+theorem quiet {{p m v : Nat → F}} {zero} {binders} :
+    ∀ l ∈ chip.lookups, l.mult.value p m v = 0 :=
+  quiet_hints.sound quiet_checked zero (quiet_chosen {given}) fun _ h => absurd h List.not_mem_nil
+""", [f"Ziren.Agreement.{source}.quiet"]
+
+
+def agreement(source, target, chip, folder, plans, zeros=None):
+    """Every module of one extracted file, and the rows without a selector."""
     texts, names = [], []
+    if zeros:
+        text, found = quiet(source, zeros, chip, (folder.main, max(folder.preprocessed, 1)))
+        texts.append(text)
+        names += found
     for x, plan in plans:
         text, found = module(x, x.name, plan, chip, target, (folder.main, max(folder.preprocessed, 1)))
         texts.append(text)

@@ -21,7 +21,7 @@ column in its place.
 | [Table.lean](Table.lean) | The facts about the [extracted Byte table](../Lookup/README.md) that the extractor uses, and the Byte premise of a row from a balanced Byte bus. |
 | [Reify.lean](Reify.lean) | Reads the syntax of an extracted definition. Each file proves by reduction that it means the definition. |
 | [lookups.rs](src/lookups.rs) | Prints the lookups of every chip in the affine form that the lookup argument evaluates, and the selector columns. |
-| [terms.py](terms.py), [reasons.py](reasons.py), [writer.py](writer.py) | Parse the exports, search the hints and write the Lean file of each chip. Not trusted. |
+| [terms.py](terms.py), [reasons.py](reasons.py), [quiet.py](quiet.py), [writer.py](writer.py) | Parse the exports, search the hints and write the Lean file of each chip. Not trusted. |
 | [pins.json](pins.json) | The digest of the lookups of each chip and the number of conjuncts by reason. |
 
 ## Reproduction
@@ -46,6 +46,7 @@ the hints and of the messages.
 | Theorem | Statement |
 |---|---|
 | `link`, one for each module | A row that satisfies the exported chip satisfies the extracted relation. |
+| `quiet`, one for each chip with selectors | A row whose selector and `is_real` columns are zero takes part in no lookup: every multiplicity is zero by the constraints. It needs no premise on the buses. For CloClz the reason is a range argument and has a [proof by hand](CloClz.lean). |
 | `inputs_link`, `outputs_link` | The ports of the module are the named entries of the exported messages, times their multiplicity, or columns. |
 | `<definition>_link` | The tuples that the [step](../Step/README.md), [system call](../Syscall/README.md), [receiver](../Receivers/README.md) and [precompile](../Precompile/README.md) theorems read on the Program, State, Memory, Syscall and SyscallResult buses are all messages of the exported chip on that bus, with their multiplicities. Messages whose multiplicity is zero in the module are left out, and `Relation.idle` states that they are zero. |
 | `add_row` ([Addition.lean](Addition.lean)) | An ADD row of the exported AddSub chip writes the wrapping sum of the words it reads, unless the destination is register zero. It composes `link` with the [AddSub](../AddSub/README.md) theorem and shows how the other row theorems use the comparison. |
@@ -78,10 +79,13 @@ tuple is zero or one.
   of an active Program tuple are zero or one. `byte_premise` gives the first one for a balanced
   Byte bus. The others are facts of the memory argument, of the sender of the message and of
   the Program table. They are not derived here.
-- A theorem concerns a row whose selector and `is_real` columns have the values of the module.
-  Padding rows are outside it. The `top` module is compared without premises on the lookups and
-  the selectors. Its [selector statements](../Legacy/Batch/transfer.md) say which selectors a
-  row can have.
+- `link` concerns a row whose selector and `is_real` columns have the values of the module, and
+  `quiet` a row where they are all zero. The `top` module is compared with the constraints
+  alone, without a premise on the lookups or the selectors. Its
+  [selector statements](../Legacy/Batch/transfer.md) say which selectors a row can have. That
+  every row falls under one of these cases is not stated here. The base field chips
+  `Bn254FpOpAssign` and `Bls12381FpOpAssign` have a subtraction column that the extractor does
+  not treat as a selector, so a subtraction row has no module.
 - Only the direction from the exported chip to the relation is proved.
 - No chip reads the next row: both drivers stop at such a column. The public values are the
   input `v` of both exports.

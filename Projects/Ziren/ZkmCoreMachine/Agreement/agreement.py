@@ -15,6 +15,7 @@ sys.path[:0] = [str(HERE.parents[1] / "ZkmRecursionCore"), str(HERE.parents[3] /
                 str(HERE.parent)]
 import folders
 from sources import ROOT, WORK, require
+import quiet
 import reasons
 import terms
 import writer
@@ -53,6 +54,8 @@ SHARED = ["Lookup/Domain", "Lookup/Extraction", "Lookup/Bytes", "Lookup/Proofs",
           "Agreement/Table", "Agreement/Reify"]
 # One row theorem carried over to the exported chip.
 ADDITION = ["AddSub/Carry", "AddSub/AddSub", "Agreement/Addition"]
+# The quiet rows of CloClz need an argument about the range of a sum.
+COUNTING = "Agreement/CloClz"
 OPAQUE = re.compile(r"(?<=^namespace byte_)(\w+)\n\n/-- Abstract helper: 2 input\(s\), \d output\(s\)\.[^/]*-/\n"
                     r"opaque rel : List F → List F → Prop\n", re.M)
 # A premise of the determinism statements of KeccakSponge, which is not one of its constraints.
@@ -157,7 +160,7 @@ def prepare(stage):
     """Stage the shared modules. The stage hides the objects that lake built below the same
     directories, so they are linked into it."""
     built = ROOT / ".lake/build/lib/lean/Projects"
-    require((built / "Ziren/ZkmCoreMachine/Agreement/Checker/Message.olean").is_file(),
+    require((built / "Ziren/ZkmCoreMachine/Agreement/Checker/Quiet.olean").is_file(),
             "Run lake build before this check")
     (stage / PROOFS).mkdir(parents=True)
     for source, target in ((built, stage / "Projects"), (built / "Ziren", stage / "Projects/Ziren")):
@@ -176,7 +179,7 @@ def prepare(stage):
         "Mathlib.Tactic.CasesM", "Mathlib.Tactic.Ring", "Mathlib.Tactic.Linarith",
         "Mathlib.Tactic.LinearCombination"])
     (stage / "ZirenDet/Basic.lean").write_text("import ZirenDet.Spec.Field\n")
-    for name in SHARED + ADDITION:
+    for name in [*SHARED, *ADDITION, COUNTING]:
         path = stage / MACHINE / f"{name}.lean"
         path.parent.mkdir(exist_ok=True)
         shutil.copyfile(HERE.parent / f"{name}.lean", path)
@@ -213,7 +216,8 @@ def build(stage, env, sources, chips, found, selected, messages, args):
 
     def agreement(source):
         target, chip, folder, rows = found[source]
-        text, names = writer.agreement(source, target, chip, folder, rows)
+        zeros = quiet.quiet(folder, chip, target) if source == target else None
+        text, names = writer.agreement(source, target, chip, folder, rows, zeros)
         (stage / f"Agreement/{source}.lean").write_text(text)
         audit(lean(stage, env, f"Agreement/{source}", args.memory), names)
         return len(rows), len(names)
@@ -226,6 +230,8 @@ def build(stage, env, sources, chips, found, selected, messages, args):
     for name in ("ZirenDet/Spec/Isa", "ZirenDet/Tactic/Lib", *(MACHINE / x for x in ADDITION)):
         output = lean(stage, env, name, args.memory)
     audit(output, ["Ziren.Agreement.AddSub.AddSub_is_add.add_row"])
+    if "CloClz" in selected:
+        audit(lean(stage, env, MACHINE / COUNTING, args.memory), ["Ziren.Agreement.CloClz.quiet"])
     plans = {(source, x.name): (found[source][0], p) for source in selected for x, p in found[source][3]}
     total = 0
     if messages:
