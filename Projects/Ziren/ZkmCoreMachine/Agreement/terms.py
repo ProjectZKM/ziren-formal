@@ -92,11 +92,11 @@ def constant(t):
 
 
 def same(x, y, known):
-    """`same` of Checker/Term.lean. `known` maps a variable to the entry it stands for."""
+    """`same` of Checker/Term.lean. `known` maps a variable to the entries it stands for."""
     if x[0] == "num":
         return constant(y) == x[1]
     if x[0] == "entry":
-        return y[0] == "var" and known.get(y[1]) == x[1]
+        return y[0] == "var" and x[1] in known.get(y[1], ())
     if x[0] != y[0]:
         return False
     return x == y if x[0] == "var" else all(same(a, b, known) for a, b in zip(x[1:], y[1:]))

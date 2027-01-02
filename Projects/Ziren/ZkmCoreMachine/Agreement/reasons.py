@@ -185,8 +185,10 @@ class Search:
         for name in sorted(self.definitions):
             term = self.definitions[name]
             self.values[name] = self.value(term)
-            self.entries.update({name: i for i in named.get(self.values[name], [])[::-1]
-                                 if same(self.assign(self.terms[i]), term, self.entries)})
+            found = [i for i in named.get(self.values[name], [])
+                     if same(self.assign(self.terms[i]), term, self.entries)]
+            if found:
+                self.entries[name] = found
 
     # The multiplicities.
 

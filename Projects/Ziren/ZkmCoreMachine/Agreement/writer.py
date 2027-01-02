@@ -106,7 +106,7 @@ def row (s : Nat → F) : W :=
 theorem reads_{k} (s : Nat → F) : constraints_{k} (row s) = Every s conjuncts_{k} := by kernel_rfl
 def reasons_{k} : List Reason := {items(call(*r) for r in reasons)}
 """)
-    definitions = items((f"⟨{i}, {f'some {plan.entries[i]}' if i in plan.entries else 'none'}, {term(t)}⟩"
+    definitions = items((f"⟨{i}, {items(map(str, plan.entries.get(i, [])))}, {term(t)}⟩"
                          for i, t in sorted(plan.definitions.items())), ",\n    ")
     gates = items((f"⟨{term(g)}, {items(f'({call(*s)}, {term(t)})' for s, t in parts)}⟩"
                    for g, parts in plan.gates), ",\n    ")

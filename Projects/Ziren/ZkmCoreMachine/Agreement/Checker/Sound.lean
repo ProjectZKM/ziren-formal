@@ -145,10 +145,11 @@ theorem polys_holds {defs : List Definition} {s : Nat → F}
   | nil => exact hl
   | cons d defs ih =>
     have rest := fun d' h => eq d' (List.mem_cons_of_mem d h)
-    change Known.Holds (match d.entry with
-      | some _ => polys defs l
-      | none => polys defs ((d.name, expand l d.term) :: l)) s
+    change Known.Holds (match d.entries with
+      | [] => polys defs ((d.name, expand l d.term) :: l)
+      | _ :: _ => polys defs l) s
     split
+    rotate_left
     · exact ih rest hl
     · refine ih rest fun x hx q hq => ?_
       rcases List.mem_cons.mp hx with rfl | hx
@@ -176,33 +177,25 @@ theorem entriesCheck_value {defs : List Definition} {s : Nat → F}
   | nil => intro d hd; exact absurd hd (by simp [named])
   | cons d defs ih =>
     have rest := fun d' h => eq d' (List.mem_cons_of_mem d h)
-    change (match d.entry with
-      | none => entriesCheck c r defs l
-      | some i => same l (entryTerm c r i) d.term && entriesCheck c r defs ((d.name, i) :: l)) =
-        true at h
+    change ((d.entries.all fun i => same l (entryTerm c r i) d.term) &&
+      entriesCheck c r defs ((d.entries.map fun i => (d.name, i)) ++ l)) = true at h
+    rw [Bool.and_eq_true] at h
+    have here : ∀ x ∈ d.entries.map fun i => (d.name, i),
+        s x.1 = entries c.folder.native c.folder.consts p m v x.2 := by
+      intro x hx
+      obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
+      change s d.name = _
+      rw [eq d List.mem_cons_self, Term.at,
+        ← same_value _ hl (List.all_eq_true.mp h.1 i hi)]
+      exact node_value agrees (fun j => convert_value agrees _ _ j) i
     intro x hx
-    cases he : d.entry with
-    | none =>
-      rw [he] at h
-      exact ih rest hl h x (by simpa [named, he] using hx)
-    | some i =>
-      rw [he] at h
-      have h : (same l (entryTerm c r i) d.term && entriesCheck c r defs ((d.name, i) :: l)) =
-        true := h
-      rw [Bool.and_eq_true] at h
-      have e : s d.name = entries c.folder.native c.folder.consts p m v i := by
-        rw [eq d List.mem_cons_self, Term.at, ← same_value _ hl h.1]
-        exact node_value agrees (fun j => convert_value agrees _ _ j) i
-      have hl' : ∀ d' ∈ (d.name, i) :: l,
-          s d'.1 = entries c.folder.native c.folder.consts p m v d'.2 := by
-        intro d' hd'
-        rcases List.mem_cons.mp hd' with rfl | hd'
-        · exact e
-        · exact hl d' hd'
-      have hx : x = (d.name, i) ∨ x ∈ named defs := by simpa [named, he] using hx
-      rcases hx with rfl | hx
-      · exact e
-      · exact ih rest hl' h.2 x hx
+    rcases List.mem_append.mp (show x ∈ (d.entries.map fun i => (d.name, i)) ++ named defs from hx)
+      with hx | hx
+    · exact here x hx
+    · refine ih rest (fun y hy => ?_) h.2 x hx
+      rcases List.mem_append.mp hy with hy | hy
+      · exact here y hy
+      · exact hl y hy
 
 /-- The assignment of a relation has the values of the row. -/
 theorem row_values (ho : ordered r.defs r.layout.fresh = true)
