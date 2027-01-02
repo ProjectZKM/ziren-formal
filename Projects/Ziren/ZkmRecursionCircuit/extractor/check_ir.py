@@ -14,7 +14,7 @@ from complete import check_shard_callers, check_whir_callers, check_whir_stream,
 from fold import render_fold
 from probe import install_complete, install_fold, isolated_fold, run as run_probe, unpack_ziren
 from sources import (CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, FOLD_MODULE, LAYOUT_MODULE, MIXING_MODULE,
-                     NATIVE_ORDER_MODULE, NATIVE_SOURCE, P3, ROOT, SHRINK_MODULE, STREAM_MODULE, TAPE_ORDER_MODULE,
+                     NATIVE_ORDER_MODULE, NATIVE_SOURCE, NATIVE_VALUES_MODULE, P3, ROOT, SHRINK_MODULE, STREAM_MODULE, TAPE_ORDER_MODULE,
                      TRANSCRIPT_MODULE, WORK, require)
 
 
@@ -194,6 +194,20 @@ NATIVE_REJECTED = [
 ]
 
 
+# One edit that changes an observed coefficient, and edits of the values that must be rejected.
+NATIVE_VALUE_SWAPS = [
+    ("jagged_sumcheck.rs", "challenger.observe_algebra_element(c1);", "challenger.observe_algebra_element(c2);",
+     "[c0, c2, c1]"),
+]
+NATIVE_VALUE_REJECTED = [
+    ("jagged_sumcheck.rs", "let [p0, p1, p2] = evals;", "let [p0, p2, p1] = evals;"),
+    ("jagged_sumcheck.rs", "challenger.observe_algebra_element(c0);", "challenger.observe_algebra_element(c0.double());"),
+    ("shard_level/verifier.rs", "challenger.observe(Val::<SC>::from_u64(h as u64));",
+     "challenger.observe(Val::<SC>::from_u64(h.ilog2() as u64));"),
+    ("shard_level/verifier.rs", "if h > 1usize << self.max_log_row_count {", "if h > 2usize << self.max_log_row_count {"),
+]
+
+
 def order_controls(module, pinned, binary, swaps, rejected, diagnostic):
     """Swapped statements must swap one line of the order. Other edits must be rejected."""
     baseline = (ROOT / module).read_text()
@@ -238,6 +252,9 @@ def tape_controls(repo):
     order_controls(NATIVE_ORDER_MODULE, repo / NATIVE_SOURCE, "native_tape", NATIVE_SWAPS, NATIVE_REJECTED,
                    "native tape:")
     print(f"PASS {len(NATIVE_SWAPS)} native transcript swaps translated, {len(NATIVE_REJECTED)} edits rejected")
+    order_controls(NATIVE_VALUES_MODULE, repo / NATIVE_SOURCE, "native_values", NATIVE_VALUE_SWAPS,
+                   NATIVE_VALUE_REJECTED, "native values:")
+    print(f"PASS {len(NATIVE_VALUE_SWAPS)} swap of native values translated, {len(NATIVE_VALUE_REJECTED)} edits rejected")
 
 
 FINAL_READ = "final_poly: host.final_poly.iter().map(|c| c.read(builder)).collect(),"
