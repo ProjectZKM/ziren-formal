@@ -1,7 +1,7 @@
 # Row tests of the Picus extraction
 
 Every theorem about the core machine starts from the Lean modules that the
-[pinned Picus extractor](https://github.com/ProjectZKM/Ziren/tree/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/fv/picus)
+[pinned Picus extractor](https://github.com/ProjectZKM/Ziren/tree/bf38a7e3c4427674ecac294372bd715228900a91/crates/fv/picus)
 writes. This target compares those modules with the Rust `eval` of each chip on
 real rows and on perturbed rows. It is a test. It gives evidence for the
 extraction on the rows listed below and proves nothing about other rows.

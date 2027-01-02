@@ -9,10 +9,10 @@ public import Projects.Ziren.ZkmRecursionCore.Spec.Machine
 The fraction of one lookup at the leaves of the GKR circuit.
 
 Both verifiers call
-[`Lookup::eval`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/lookup/lookup.rs#L161-L187)
+[`Lookup::eval`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/lookup/lookup.rs#L178-L204)
 at every leaf
-([native](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L2659-L2667),
-[recursive](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/logup_gkr.rs#L410-L423)).
+([native](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/shard_level/verifier.rs#L2690-L2698),
+[recursive](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/circuit/src/logup_gkr.rs#L410-L423)).
 The native one computes with field values and the recursive one emits operations. `Lookup`
 and its value are a reviewed hand model of the native computation. `Term` and `Step` are the
 emitted operations as the [extractor](../extractor/lookups.rs) prints them.

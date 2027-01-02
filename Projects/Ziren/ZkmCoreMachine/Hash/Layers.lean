@@ -4,8 +4,8 @@ import Mathlib.Tactic
 
 A reviewed hand model of the layer maps that the layered sumchecks of the shard use for the
 rounds of Keccak-f. It is not extracted. All references are to
-[`crates/pcs/src/keccak_layers/mod.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/keccak_layers/mod.rs)
-at Ziren 0d7c47dc. `check.py` compares the digests of the pinned line ranges (`LAYERS`).
+[`crates/pcs/src/keccak_layers/mod.rs`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/keccak_layers/mod.rs)
+at Ziren bf38a7e3. `check.py` compares the digests of the pinned line ranges (`LAYERS`).
 
 * `RC` and `R`: the round constants and rotation offsets, L85-L119.
 * `bit`, `parity`, `rcBit`: L121-L137.

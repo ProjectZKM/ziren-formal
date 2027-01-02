@@ -1,6 +1,6 @@
 # Normalize commit projection and assertions
 
-The target is [`verify_core_jagged` at 0d7c47d](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/machine/core_jagged.rs#L112-L555). A successful single-shard invocation publishes one fragment. Its Core program counters delimit the fragment. The next shard is the successor of the input shard. The execution shard advances only for a CPU fragment.
+The target is [`verify_core_jagged` at bf38a7e](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/circuit/src/machine/core_jagged.rs#L112-L558). A successful single-shard invocation publishes one fragment. Its Core program counters delimit the fragment. The next shard is the successor of the input shard. The execution shard advances only for a CPU fragment.
 
 ## Source correspondence
 
