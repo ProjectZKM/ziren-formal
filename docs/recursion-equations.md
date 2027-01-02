@@ -4,7 +4,7 @@ The recursive verifier folds the constraints of a chip as the native one does
 ([`folder_conforms`](../Claims/Conformance.lean)). This page states what is proved about the next
 step: that the program passes these values into the equations of LogUp, of the zerocheck and of the
 jagged reduction, and that these are the equations of the native verifier. All source references
-are to Ziren `0d7c47dcfb833e0b526dcb24a2374244f17e2d16`.
+are to Ziren `bf38a7e3c4427674ecac294372bd715228900a91`.
 
 ## Statement
 

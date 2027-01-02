@@ -3,9 +3,9 @@
 A [SYSCALL row](../Syscall/README.md) sends its call on the Syscall bus and, for a Linux call,
 the value that it leaves in `$v0` on the SyscallResult bus. This target proves the other side of
 both buses at the pinned revision. A row of the
-[SyscallCore and SyscallPrecompile chips](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/syscall/chip.rs#L248-L400)
+[SyscallCore and SyscallPrecompile chips](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/core/machine/src/syscall/chip.rs#L248-L400)
 passes one call unchanged between the buses of its shard and the buses between the shards. A row
-of the [SysLinux chip](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/syscall/precompiles/sys_linux/air.rs#L28-L235)
+of the [SysLinux chip](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/core/machine/src/syscall/precompiles/sys_linux/air.rs#L28-L235)
 performs one Linux call of a reviewed model of the executor. When the buses balance, each call
 reaches exactly one row with its own arguments, and each Linux call returns the value of the
 model.
@@ -69,7 +69,7 @@ checks.
 ## The model
 
 [Model.lean](Model.lean) is a reviewed hand model of the
-[Linux handlers](https://github.com/ProjectZKM/Ziren/tree/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/executor/src/syscalls/precompiles/sys_linux)
+[Linux handlers](https://github.com/ProjectZKM/Ziren/tree/bf38a7e3c4427674ecac294372bd715228900a91/crates/core/executor/src/syscalls/precompiles/sys_linux)
 of the pinned executor. It is not extracted. The check pins the digests of the handlers, of the
 map from calls to handlers, of the register numbers and of the constants.
 

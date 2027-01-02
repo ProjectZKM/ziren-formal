@@ -4,8 +4,8 @@ import Projects.Ziren.ZkmCoreMachine.Hash.Layers
 /-! # The layered Keccak verifier
 
 A reviewed hand model of `verify_with` in
-[`crates/pcs/src/keccak_layers/mod.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/keccak_layers/mod.rs#L470-L520)
-at Ziren 0d7c47dc, as a verifier that reads one challenge per step (`Protocol` in
+[`crates/pcs/src/keccak_layers/mod.rs`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/keccak_layers/mod.rs#L470-L520)
+at Ziren bf38a7e3, as a verifier that reads one challenge per step (`Protocol` in
 `Rounds.lean`). The layer maps are `Ziren.Hash.Layers.layerOut`.
 
 * Step 0 rejects a zero `high_scale(ζ) = Π_{18 ≤ k < N} (1 - ζ_k)` (L486-L489), samples
@@ -25,7 +25,7 @@ The shape checks of L483-L485 and of `check_keccak_layers_shape` are folded into
 message lengths. Observing the messages and values (L499-L501, L510-L512) is Fiat–Shamir
 and not modelled: each challenge is a fresh uniform element and the prover sees only the
 earlier ones. The in-circuit verifier
-[`crates/recursion/circuit/src/keccak_layers.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/keccak_layers.rs#L75-L132)
+[`crates/recursion/circuit/src/keccak_layers.rs`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/circuit/src/keccak_layers.rs#L75-L132)
 has the same steps in the same order. -/
 namespace Composition.Ziren.KeccakLayers
 open Composition.Ziren.Soundness Ziren.Hash.Layers Finset

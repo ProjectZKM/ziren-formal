@@ -10,9 +10,9 @@ public import Projects.Ziren.ZkmRecursionCore.Model.Fraction
 The equations of the shard verifier as a computation on numbered values.
 
 `zerocheck` and `logup` follow the arithmetic of the pinned recursive
-[zerocheck](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/zerocheck.rs#L296-L653)
+[zerocheck](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/circuit/src/zerocheck.rs#L296-L632)
 and
-[LogUp](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/logup_gkr.rs#L515-L693)
+[LogUp](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/circuit/src/logup_gkr.rs#L515-L693)
 verifiers on entries of a table in place of registers. An instance of `Arith` says what an
 operation and an assertion on entries are. The [checker](Checker.lean) looks each of them up in
 an extracted program, and the [generator](../../extractor/Equations.lean) finds the places to

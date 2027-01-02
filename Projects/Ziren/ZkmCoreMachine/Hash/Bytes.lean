@@ -5,7 +5,7 @@ import Projects.Ziren.ZkmRecursionCore.Spec.Machine
 /-! The byte table and the word operations of the hash chips.
 
 `ByteRow` is a reviewed hand model of the rows of the pinned
-[byte table](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/bytes/mod.rs#L45-L107)
+[byte table](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/core/machine/src/bytes/mod.rs#L45-L107)
 and range table. The [check](check.py) pins the source text. -/
 namespace Ziren.Hash
 open Spec.Ziren.Core

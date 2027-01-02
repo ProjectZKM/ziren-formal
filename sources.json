@@ -4,7 +4,7 @@
     "p3": "upstream"
   },
   "ProjectZKM/Ziren": {
-    "rev": "0d7c47dcfb833e0b526dcb24a2374244f17e2d16",
+    "rev": "bf38a7e3c4427674ecac294372bd715228900a91",
     "p3": "fork",
     "sha256": {
       "Cargo.lock": "5228264665dab397baab1bf976f3b2b1c4ac38368354e5e0fca7ed44af111336",
@@ -13,7 +13,7 @@
       "crates/prover/src/utils.rs": "89745f9dd602b51ef7e5789668e7f9d442c58e030dec7900728507ef7915bd55",
       "crates/recursion/circuit/src/machine/complete.rs": "f1903866ef939fe9d9ad01dc6f6bbd1dd291a122ac5103345b0b0d6adaeda278"
     },
-    "archive_sha256": "9710dd31d02616ad55ce9fe9db5bfa52f0b1832247ad4a7407eb1663f3cc29e7"
+    "archive_sha256": "fb994bce8611a9009b4669d84d3570c99f4416e72f5dff80d17d7abf498efe5f"
   },
   "ProjectZKM/ziren-metis": {
     "rev": "c81d3a277b15b63262e8b3759a43791074123791",
