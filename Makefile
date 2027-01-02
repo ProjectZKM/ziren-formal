@@ -476,7 +476,7 @@ check-recursion-machine-negative:
 check: check-folders
 check-folders: build
 	lake build +Claims.Conformance
-	python3 Projects/Ziren/ZkmRecursionCore/folders.py
+	lake env python3 Projects/Ziren/ZkmRecursionCore/folders.py
 
 # Derives the Picus relations of the row theorems from the exported constraints and lookups of the
 # core chips. The first target covers the instruction, system call and memory chips, the second
@@ -500,7 +500,7 @@ FOLDER_WORKERS ?= 4
 check-all: check-folders-all
 check-folders-all: build
 	lake build +Claims.Conformance
-	python3 Projects/Ziren/ZkmRecursionCore/folders.py --all --workers $(FOLDER_WORKERS)
+	lake env python3 Projects/Ziren/ZkmRecursionCore/folders.py --all --workers $(FOLDER_WORKERS)
 
 # Extracts recursion programs and proves in the kernel that they assert the equations of the native
 # shard verifier. The second target adds the large programs. The third one builds the probe eleven times.

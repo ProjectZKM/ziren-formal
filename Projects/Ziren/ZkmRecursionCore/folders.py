@@ -90,7 +90,8 @@ def check(directory, name, body):
     """Kernel check of one chip. Returns the axioms of its theorem."""
     path = directory / f"{name}.lean"
     path.write_text(CHIP.format(name=name, body=body))
-    result = subprocess.run(["lake", "env", "lean", path], cwd=ROOT, text=True, stdout=subprocess.PIPE,
+    # The Make targets set the Lake environment once. Lake reports the patched packages on each call.
+    result = subprocess.run(["lean", path], cwd=ROOT, text=True, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, env=dict(os.environ, LEAN_NUM_THREADS="1"))
     found = re.findall(r"'zkm_recursion_core\.core\.conforms' depends on axioms: \[([^\]]*)\]",
                        result.stdout)
