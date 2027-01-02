@@ -5,9 +5,17 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
-from check import GENERATED, HERE, ROOT, WORK, probe, render, require, toolchain, unpack_ziren
+from check import GENERATED, HERE, ROOT, WORK, model, probe, render, require, toolchain, unpack_ziren
 
 CHIPS = "crates/core/machine/src/syscall/precompiles/"
+# Changes of the zerocheck slot of the Keccak layers that the digests must report.
+SLOT = [
+    ("crates/pcs/src/keccak_layers/binding.rs", "let gamma: EF = challenger.sample_algebra_element();",
+     "let gamma: EF = EF::ONE;"),
+    ("crates/pcs/src/shard_level/verifier.rs", "zerocheck_sum_mod * lambda + b.claim,", "zerocheck_sum_mod * lambda,"),
+    ("crates/pcs/src/shard_level/verifier.rs", "if height >= 1 << keccak_layers::NUM_VARS {",
+     "if height > 1 << keccak_layers::NUM_VARS {"),
+]
 MODULES = HERE.relative_to(ROOT)
 # Rust file, original text, replacement, Lean module and the theorem that must fail. A
 # module that fails hides the modules that import it, so each change is checked alone.
@@ -100,11 +108,28 @@ def generate(repo, root):
         (root / MODULES / "Generated" / f"{name}.lean").write_text(text)
 
 
+def slot(repo):
+    """Every change of the slot is reported against its source file."""
+    for file, before, after in SLOT:
+        path = repo / file
+        original = path.read_text()
+        replace(path, before, after)
+        try:
+            model(repo)
+        except SystemExit as error:
+            require(f"Keccak layer source changed at {file}" in str(error), f"Unexpected report {error}")
+        else:
+            raise SystemExit(f"Accepted the change {after!r}")
+        path.write_text(original)
+        print(f"PASS the digests report {after!r}", flush=True)
+
+
 def main():
     toolchain()
     WORK.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=WORK) as sources, TemporaryDirectory(dir=WORK) as directory:
         repo, root = unpack_ziren(Path(sources)), Path(directory)
+        slot(repo)
         stage(root)
         for module, theorem, before, after in CLAIMS:
             path = root / MODULES / f"{module}.lean"
