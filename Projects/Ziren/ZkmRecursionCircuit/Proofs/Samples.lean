@@ -212,7 +212,8 @@ theorem bits_same {xs ys : List (List Bool)}
 abbrev SamePoint (rem : Nat) (a b : E × List E) : Prop :=
   a.1 = b.1 ∧ a.2.length = rem ∧ b.2.length = rem
 
-def pointEvents (v : E × List E) : List (Event E) := v.2.map Event.draw ++ [.absorb v.1]
+/-- The draws of one out-of-domain point. -/
+def pointEvents (v : E × List E) : List (Event E) := v.2.map Event.draw
 
 theorem points_pair {xs ys : List (E × List E)} {rem : Nat}
     (h : xs.map Prod.fst = ys.map Prod.fst) (hx : ∀ z ∈ xs, z.2.length = rem)
@@ -223,15 +224,23 @@ theorem points_pair {xs ys : List (E × List E)} {rem : Nat}
 
 theorem point_alike {rem : Nat} {a b : E × List E} (h : SamePoint rem a b) :
     Forall₂ Alike (pointEvents a) (pointEvents b) := by
-  obtain ⟨v, ha, hb⟩ := h
-  refine join ?_ (one v)
+  obtain ⟨_, ha, hb⟩ := h
+  unfold pointEvents
   rw [List.forall₂_map_left_iff, List.forall₂_map_right_iff]
   exact forall_index (ha.trans hb.symm) fun _ _ _ _ _ => trivial
 
-theorem point_same {a b : E × List E} (h : pointEvents a = pointEvents b) : a = b := by
-  obtain ⟨draws, last⟩ := List.append_inj' h rfl
-  have := List.map_injective_iff.mpr (fun x y (h : Event.draw x = Event.draw y) => by simpa using h) draws
-  exact Prod.ext (by simpa using last) this
+theorem point_same {rem : Nat} {a b : E × List E} (same : SamePoint rem a b)
+    (h : pointEvents a = pointEvents b) : a = b :=
+  Prod.ext same.1
+    (List.map_injective_iff.mpr (fun x y (h : Event.draw x = Event.draw y) => by simpa using h) h)
+
+theorem answers_alike {xs ys : List (E × List E)} (h : xs.map Prod.fst = ys.map Prod.fst) :
+    Forall₂ Alike (xs.map fun v => Event.absorb v.1) (ys.map fun v => Event.absorb v.1) := by
+  rw [List.forall₂_map_left_iff, List.forall₂_map_right_iff]
+  refine forall_index (by simpa using congrArg List.length h) fun i x y a b => ?_
+  have := congrArg (·[i]?) h
+  show x.1 = y.1
+  simpa [a, b] using this
 
 /-- Two layers read from the same proof entry, with shared grinding inputs. -/
 def SameLayer (a b : Layer E × WorkList) : Prop :=
@@ -246,9 +255,9 @@ theorem layer_alike {a b : Layer E × WorkList} (h : SameLayer a b) :
   have ho := Option.some.inj (x.answers.symm.trans y.answers)
   unfold layerEvents
   rw [← hw]
-  exact join (join (join (join (join (messages_alike hm) (one hr))
+  exact join (join (join (join (join (join (messages_alike hm) (one hr))
     (List.rel_flatMap (points_pair ho x.points y.points) fun _ _ => point_alike))
-    (one (a := .work _) rfl))
+    (answers_alike ho)) (one (a := .work _) rfl))
     (bits_alike (x.queries.trans y.queries.symm) x.domain y.domain))
     (one trivial)
 
@@ -265,12 +274,13 @@ theorem layer_same {a b : Layer E × WorkList} (h : SameLayer a b)
   obtain ⟨eq, rho⟩ := List.append_inj' eq rfl
   obtain ⟨eq, bits⟩ := List.append_inj' eq (by simp [x.queries, y.queries])
   obtain ⟨eq, _⟩ := List.append_inj' eq rfl
+  obtain ⟨eq, _⟩ := List.append_inj' eq (answers_alike ho).length_eq
   obtain ⟨eq, ood⟩ := List.append_inj' eq (by
     exact (List.rel_flatMap pp fun _ _ h => point_alike h).length_eq)
   obtain ⟨eq, _⟩ := List.append_inj' eq rfl
   have m := messages_same hm count eq
   have o := pairs_eq (blocks pp (fun _ _ h => (point_alike h).length_eq) ood)
-    fun _ _ h => point_same h.2
+    fun _ _ h => point_same h.1 h.2
   have i := bits_same bits
   obtain ⟨⟨a1, a2, a3, a4, ⟨a5, a6⟩, a7⟩, a8⟩ := a
   obtain ⟨⟨b1, b2, b3, b4, ⟨b5, b6⟩, b7⟩, b8⟩ := b

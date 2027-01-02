@@ -57,6 +57,7 @@ def transcript_controls(repo):
         path = Path(directory) / "verifier.rs"
         path.write_text(mutate(source, "observations"))
         require(extract_whir(path, "whir_events") == expected, "Lost WHIR observation order")
+        ood_controls(source, baseline, path)
         # Each Rust mutation must change only its corresponding Lean constant.
         for case, name, before, after in [
             ("pow-start", "powStart", 0, 7),
@@ -86,6 +87,41 @@ def transcript_controls(repo):
                 raise AssertionError(f"Accepted a changed WHIR transcript in {case}")
     print("PASS WHIR observation order and four witness parameters translated, "
           f"{len(unsupported)} unsupported edits rejected")
+
+
+OOD_POINTS = """            for _ in 0..ood_answers.len() {
+                let pt: Vec<Ext<C::F, C::EF>> =
+                    (0..rem).map(|_| challenger.sample_ext(builder)).collect();
+                ood_points.push(pt);
+            }
+"""
+OOD_ANSWERS = """            for ans in ood_answers.iter() {
+                observe_ext_element::<C, FC>(builder, challenger, *ans);
+            }
+"""
+OOD_ALTERNATING = """            for ans in ood_answers.iter() {
+                let pt: Vec<Ext<C::F, C::EF>> =
+                    (0..rem).map(|_| challenger.sample_ext(builder)).collect();
+                observe_ext_element::<C, FC>(builder, challenger, *ans);
+                ood_points.push(pt);
+            }
+"""
+
+
+def ood_controls(source, baseline, path):
+    """The answers before the points change the order. An answer after each point is rejected."""
+    require(source.count(OOD_POINTS + OOD_ANSWERS) == 1, "Cannot identify the out-of-domain step")
+    path.write_text(source.replace(OOD_POINTS + OOD_ANSWERS, OOD_ANSWERS + OOD_POINTS))
+    require(extract_whir(path, "whir_events") == baseline.replace(".points, .answers", ".answers, .points"),
+            "Lost order of the out-of-domain step")
+    path.write_text(source.replace(OOD_POINTS + OOD_ANSWERS, OOD_ALTERNATING))
+    try:
+        extract_whir(path, "whir_events", stderr=subprocess.PIPE)
+    except subprocess.CalledProcessError as err:
+        require("WHIR transcript:" in err.stderr, "Unexpected WHIR diagnostic for alternating samples")
+    else:
+        raise AssertionError("Accepted alternating out-of-domain points and answers")
+    print("PASS out-of-domain points before all answers, swapped loops translated, alternation rejected")
 
 
 # Source text, replacement, and the only definition whose value may change.
