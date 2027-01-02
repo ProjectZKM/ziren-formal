@@ -56,7 +56,9 @@ def position(kind, send, scope, origin, boundary):
             if indexed(name) is not None:
                 return base + indexed(name), True
         return 0, False
-    prefix = f"{kind.lower()}_{'send' if send else 'recv'}"
+    # The extractor has one name for both kinds of a call.
+    name = "syscall" if kind == "SyscallHalves" else kind.lower()
+    prefix = f"{name}_{'send' if send else 'recv'}"
     return indexed(prefix), indexed(prefix) is not None
 
 

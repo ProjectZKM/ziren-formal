@@ -542,6 +542,17 @@ impl Asm {
         self.word(0x0000_000c);
     }
 
+    /// Commit the eight words of both digests, which the executor requires before a halt.
+    fn commit(&mut self) {
+        for (code, seed) in [(SyscallCode::COMMIT, 11), (SyscallCode::COMMIT_DEFERRED_PROOFS, 12)] {
+            for (i, w) in words(seed, 8).into_iter().enumerate() {
+                // An element of the deferred digest is below the modulus.
+                let w = if code == SyscallCode::COMMIT { w } else { w % 0x7f00_0001 };
+                self.syscall(code as u32, i as u32, w);
+            }
+        }
+    }
+
     fn program(self) -> Program {
         let instructions =
             self.0.iter().map(|w| Instruction::decode_from(*w).expect("decode")).collect();
@@ -762,16 +773,18 @@ fn linux() -> Program {
         (SyscallCode::SYS_OPEN, 1, 1),
         (SyscallCode::SYS_CLOSE, 1, 1),
         (SyscallCode::SYS_RT_SIGACTION, 1, 1),
-        (SyscallCode::SYS_EXT_GROUP, 0, 0),
     ] {
         asm.syscall(code as u32, a0, a1);
     }
+    asm.commit();
+    asm.syscall(SyscallCode::SYS_EXT_GROUP as u32, 0, 0);
     asm.program()
 }
 
 fn halt() -> Program {
     let mut asm = Asm::default();
     asm.li(9, 7);
+    asm.commit();
     asm.syscall(SyscallCode::HALT as u32, 0, 0);
     asm.program()
 }

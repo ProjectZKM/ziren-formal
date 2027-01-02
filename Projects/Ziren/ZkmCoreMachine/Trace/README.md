@@ -48,7 +48,8 @@ machine words and decodes them with the executor's decoder. They cover the
 register and immediate ALU forms, the shifts, multiplication and division with
 `hi` and `lo`, the conditional moves, `ext`, `ins`, `seb`, `seh`, `wsbh`, `clz`,
 `clo`, `teq`, every branch taken and not taken, the four jump forms, all loads
-and stores, a memory image, thirteen Linux syscalls, `HALT` and every
+and stores, a memory image, thirteen Linux syscalls, the commits
+of both digests, `HALT` and every
 precompile. `shard_records` produces the shards of the proving pipeline, and
 each included chip traces them with its own `generate_trace` and
 `generate_preprocessed_trace`. Each field and curve precompile runs on three
