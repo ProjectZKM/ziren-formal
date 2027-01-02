@@ -2,7 +2,8 @@
 
 This target proves results of syscall rows of the pinned core machine. The rows of seven
 [256-bit word chips](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/u256_word/mod.rs)
-write the result of their operation on the words they read. The addition and multiplication
+write the result of their operation on the words they read. So do the rows of the two
+[256-bit shift chips](#256-bit-shifts). The addition and multiplication
 rows of the two base field chips and the rows of the four quadratic extension chips of the
 [field tower](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/syscall/precompiles/fptower/mod.rs)
 write the reduced result. All their rows, with the base field subtraction, are also proved on
@@ -23,6 +24,7 @@ make check-vm-precompile
 make check-vm-precompile-fields
 make check-vm-precompile-curves
 make check-vm-precompile-tower
+make check-vm-precompile-shifts
 make check-vm-precompile-negative
 ```
 
@@ -38,7 +40,8 @@ the proofs and audits all 73 public theorems. Use `--write` when reviewing an up
 
 The second target is part of `make check-all` and covers the [field rows](#field-operations).
 The third is also part of it and covers the [products and curve rows](#256-bit-products-and-curve-rows).
-So is the fourth, which covers the [field tower on its messages](#field-tower-rows-on-their-messages).
+So is the fourth, which covers the [field tower on its messages](#field-tower-rows-on-their-messages),
+and the fifth, which covers the [shifts](#256-bit-shifts).
 
 The last target is part of `make check-all`. [negative.py](negative.py) changes the Rust AIR
 at four sites, reruns the extractor for each and requires the named module or theorem to fail.
@@ -53,7 +56,9 @@ alters two certificates and seven statements. For the field tower it changes the
 three sites, one of them in the subtraction, and requires the certificate search to refuse the
 row. It receives a subtraction under the number of a multiplication and moves the clock of a
 written element, which fail the theorems on the accesses. It alters a certificate and six
-statements.
+statements. For the shifts it changes two sums of the Rust rows, which the certificate search
+refuses, moves the clock, which fails the theorem on the accesses, and alters the check of a
+certificate and four statements.
 
 ## 256-bit word operations
 
@@ -97,6 +102,33 @@ the columns of a written word and omit its constant limbs, so the comparison, co
 results are complete only on the messages.
 [Word256](Word256.lean) and [Borrow256](Borrow256.lean) hold the 256-bit value, carry and
 borrow lemmas.
+
+## 256-bit shifts
+
+The theorems of [ShiftBus](ShiftBus.lean) hold for every row that satisfies the extracted relation
+of its operation and have no other premise. `x` and `y` are as above, and `y` is the amount.
+
+| Theorem | Operation | New value of `x` |
+|---|---|---|
+| `u256_shl_bus` | `U256_SHL` | `x <<< y` modulo 2²⁵⁶ |
+| `u256_shr_bus` | `U256_SHR` | `x >>> y` with zero fill |
+| `u256_sar_bus` | `U256_SAR` | `x >>> y` with the sign bit of `x` as fill |
+
+The operations are those of Lean's bit vectors. The amount is the full 256-bit value of `y` and is
+not reduced. For `y ≥ 256` the first two results are zero and the third is zero or 2²⁵⁶ - 1. The
+chip does not range-check the bytes of its result. The theorems prove that they are bytes.
+`u256_shift_slots` states the syscall number, the addresses of both slots as in `u256_slots`, and
+that every write carries the shard of the call and its clock plus one. `y` is written back
+unchanged. The range of the two pointers is not restated. Determinism of the three operations is
+in the [second batch](../Legacy/Batch/second.md).
+
+The relations have 337 and 361 variables and no readable form. The proofs use the row type and the
+certificates of the [curve rows](#256-bit-products-and-curve-rows). [shifts.py](shifts.py) finds,
+for each equation of the Rust `eval`, the extracted equations that add up to it.
+[ShiftCheck](ShiftCheck.lean) checks them in the kernel, derives the one-hot amounts and the split
+of every byte, and [ShiftDigits](ShiftDigits.lean) computes the value of the shifted digits. The
+three generated row modules are not kept in the repository. The audit covers the 98 public theorems
+of the committed modules. Use `check.py --shifts --write` when reviewing an update.
 
 ## Field operations
 
@@ -287,5 +319,4 @@ generated modules they use.
 - **Registration.** The rows, the relations and their proofs are generated in the check and are
   not modules of this library. Their theorems are in the audits of this directory and not in
   `claims.toml`, `tests/Audit.lean` or `Claims/`.
-- **Not covered.** U256Shl and U256Shr have more than 255 columns and no readable form. Their
-  results are not proved here. Neither are the hash rows.
+- **Not covered.** The hash rows are not covered here. They are in [Hash](../Hash/README.md).
