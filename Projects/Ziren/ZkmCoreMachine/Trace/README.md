@@ -154,12 +154,12 @@ with seed 20261231.
 | Modules with a real row | 159 of 160 |
 | Real rows | 5,257 |
 | Perturbed rows | 40,704 |
-| Perturbed rows rejected by both sides | 31,700 |
-| Perturbed rows accepted by both sides | 9,004 |
+| Perturbed rows rejected by both sides | 31,727 |
+| Perturbed rows accepted by both sides | 8,977 |
 | All-zero rows, accepted by both sides | 32, 24 |
-| Constraint values compared | 12,780,915 |
+| Constraint values compared | 12,782,711 |
 | Byte lookups compared | 6,451,291 |
-| Port values compared | 4,307,315 |
+| Port values compared | 4,308,662 |
 | Rows whose committed lookup columns differ from the messages of `eval` | 0 |
 | Disagreements | 0 |
 
@@ -171,8 +171,8 @@ rows, and
 `Bls12381Decompress`, `Secp256k1Decompress`, `Poseidon2Permute`,
 `ShaCompressControl`, `ShaExtendControl` and `U256XU2048Mul` have one.
 
-On 241 perturbed rows the Lean conjuncts of a byte lookup differ from table
-membership: 383 lookups with a multiplicity that is not a bit and 328 `Range`
+On 243 perturbed rows the Lean conjuncts of a byte lookup differ from table
+membership: 390 lookups with a multiplicity that is not a bit and 328 `Range`
 lookups of `U256Shl` and `U256Shr` whose width flags are not one-hot. An
 `assert_zero` rejects each of these rows, so both sides reject them.
 
