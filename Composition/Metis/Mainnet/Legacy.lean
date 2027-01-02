@@ -143,7 +143,7 @@ def withdrawal (w : Tx) : Bool := withdrawalAtNonce w 0x1a7d2
 theorem same_delta (d : Lock) (m : Relay) (checked : linkBalances d m = true) :
     d.tx.totalAfter + m.tx.totalBefore = d.tx.totalBefore + m.tx.totalAfter ∧
     d.tx.totalAfter + d.recordedBefore = d.tx.totalBefore + d.recordedAfter := by
-  simp only [linkBalances, Bool.and_eq_true, beq_iff_eq] at checked
+  simp only [linkBalances, Bool.and_eq_true, Nat.beq_eq_true_eq] at checked
   obtain ⟨⟨⟨⟨⟨⟨_, escrow⟩, recorded⟩, _⟩, _⟩, minted⟩, _⟩ := checked
   rw [escrow, minted, recorded]
   exact ⟨Nat.add_right_comm _ _ _ |>.trans (Nat.add_assoc _ _ _),
@@ -151,7 +151,7 @@ theorem same_delta (d : Lock) (m : Relay) (checked : linkBalances d m = true) :
 
 theorem burn_delta (w : Tx) (checked : withdrawal w = true) :
     w.balanceBefore = w.balanceAfter + burned w ∧ w.totalBefore = w.totalAfter + burned w := by
-  simp only [withdrawal, withdrawalAtNonce, Bool.and_eq_true, beq_iff_eq] at checked
+  simp only [withdrawal, withdrawalAtNonce, Bool.and_eq_true, Nat.beq_eq_true_eq] at checked
   exact ⟨checked.1.2, checked.2⟩
 
 end Metis.Mainnet.Legacy
