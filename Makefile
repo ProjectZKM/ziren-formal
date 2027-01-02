@@ -503,7 +503,7 @@ check-folders-all: build
 	lake env python3 Projects/Ziren/ZkmRecursionCore/folders.py --all --workers $(FOLDER_WORKERS)
 
 # Extracts recursion programs and proves in the kernel that they assert the equations of the native
-# shard verifier. The second target adds the large programs. The third one builds the probe eleven times.
+# shard verifier. The second target adds every other program shape. The third one builds the probe fifteen times.
 .PHONY: check-recursion-equations check-recursion-equations-all check-recursion-equations-negative
 check: check-recursion-equations
 check-recursion-equations: build

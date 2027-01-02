@@ -20,6 +20,7 @@ structure Valued (e : Env) (v : Nat → E) : Prop where
   quot : ∀ {x y i j}, e.trace.fact 6 x y i = true → e.trace.reads i j = true →
     v y * v (e.trace.node i) = v x
   limb : ∀ {x i}, e.trace.fact 9 x x i = true → ∀ b : Nat, v x = b → v (e.trace.node i) = b
+  split : ∀ {x p}, e.trace.splits x p = true → ∀ b : Nat, v x = b → v (e.trace.splitOut p) = b
 
 /-- Every result of the computation has the property. -/
 def Sound (x : Look e α) (P : α → Prop) : Prop := ∀ s a s', x s = some (a, s') → P a
@@ -141,13 +142,27 @@ theorem sound_quot (x y : Nat) :
 
 theorem sound_limb (x : Nat) :
     Sound (Arith.limb x : Look e Nat) fun c => ∀ b : Nat, v x = b → v c = b := by
-  refine Sound.next fun n a eq => ?_
-  split at eq
-  · rename_i r
-    rw [force_eq] at eq
-    cases eq
-    exact h.limb r
-  · exact absurd eq (by simp)
+  intro s c s' eq
+  change Look.bind (Look.next some) _ s = _ at eq
+  rw [Look.bind] at eq
+  cases hn : (Look.next some s : Option (Nat × Nat)) with
+  | none => rw [hn] at eq; exact absurd eq (by simp)
+  | some r =>
+    obtain ⟨hh, s1⟩ := r
+    rw [hn] at eq
+    simp only at eq
+    cases f : e.trace.fact 9 x x hh
+    · simp only [f, Look.bind, Look.splitHints] at eq
+      generalize hp : (⟨hh, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ : Trace.Split) = p at eq
+      cases g : e.trace.splits x p
+      · simp only [g] at eq
+        exact absurd eq (by simp)
+      · simp only [g, Look.pure, Option.some.injEq, Prod.mk.injEq] at eq
+        rw [← eq.1]
+        exact h.split g
+    · simp only [f, force_eq, Look.pure, Option.some.injEq, Prod.mk.injEq] at eq
+      rw [← eq.1]
+      exact h.limb f
 
 end
 

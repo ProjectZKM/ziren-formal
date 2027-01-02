@@ -28,6 +28,10 @@ structure Gen where
   limbs : Std.HashMap Nat Nat := {}
   /-- An operation that reads the entry. -/
   readers : Std.HashMap Nat Nat := {}
+  /-- The last assertion of equality in the extension by the node of its right operand. -/
+  asserted : Std.HashMap Nat Nat := {}
+  /-- The additions in the base field by the entries of their operands. -/
+  sums : Std.HashMap (Nat × Nat) Nat := {}
   /-- Entries of the assertions, quotients and readers that the equations use. -/
   used : Std.HashSet Nat := {}
   /-- The entry of each operation. -/
@@ -209,13 +213,20 @@ def record (o : Op) : M Unit := do
     let i ← push x y n 0 word
     define i
     modify fun s => { s with limbs := s.limbs.insert nx i }
+  | 10 => do
+    let n ← put (1, o.dst.getD 0, 0)
+    define (← push x y n 0 word)
   | 7 | 8 => do
     let i ← push x y 0 0 word
     modify fun s => { s with facts := s.facts.insertIfNew (c, nx, ny) i }
+    -- The last assertion, for a value that the program splits more than once.
+    if o.form = 29 then modify fun s => { s with asserted := s.asserted.insert ny i }
   | _ => do
     let n ← apply c nx ny
     let r ← rule c nx ny n
-    define (← push x y n r word)
+    let i ← push x y n r word
+    define i
+    if o.form = 5 then modify fun s => { s with sums := s.sums.insertIfNew (x, y) i }
 
 /-! The reader that leaves hints -/
 
@@ -271,7 +282,46 @@ instance : Arith M where
     | some i =>
       use i
       return (← get).ops[i]!.2.2.1
-    | none => throw s!"the program does not split {← show' x}"
+    | none =>
+      -- Without the coordinate instruction: the assertion that `x` is the sum of its coordinates
+      -- times base field values, and the additions that read these values in the base field.
+      let err := s!"the program does not split {← show' x}"
+      let s ← get
+      let some q := s.asserted[x]? | throw err
+      let form (i : Nat) := s.ops[i]!.2.2.2.2 % 64
+      let left (i : Nat) := s.ops[i]!.1
+      let right (i : Nat) := s.ops[i]!.2.1
+      let skip (i : Nat) : Nat := Id.run do
+        let mut i := i
+        for _ in [0:8] do
+          if form i = 8 then i := left i
+        return i
+      let mut a := skip (left q)
+      let mut adds := #[]
+      let mut ms := #[]
+      for _ in [0:5] do
+        unless form a = 7 do throw err
+        adds := adds.push a
+        ms := ms.push (right a)
+        a := skip (left a)
+      let sums' := adds.reverse.toList
+      let products := ms.reverse.toList
+      let ks := (products.drop 1).map left
+      -- The first product is with one and the others with the coordinates in order.
+      unless (← val s.ops[left products[0]!]!.2.2.1) == some 1 do throw err
+      for (k, i) in ks.zipIdx do
+        unless form k = 37 && (← val s.ops[left k]!.2.2.1) == some (i + 1) do throw err
+      let felts := (products.map right).toArray
+      let pairs := [(felts[0]!, felts[1]!), (felts[2]!, felts[3]!), (felts[4]!, felts[4]!)]
+      let mut ss := #[]
+      for pair in pairs do
+        match s.sums[pair]? with
+        | some i => ss := ss.push i
+        | none => throw err
+      use q
+      for i in sums' ++ products ++ ks do hint i
+      for i in ss do use i
+      return s.ops[felts[0]!]!.2.2.1
   guard b := unless b do throw "a shape of the proof does not fit"
 
 def reading (x : M α) : M (α × Array Nat) := do
@@ -298,6 +348,13 @@ def parse (line : String) : Except String (Option Op) := do
     let d :: _ := ds | throw s!"cannot read {line}"
     unless ds == (List.range 5).map (d + ·) do throw s!"coordinates in other registers: {line}"
     return some ⟨36, some d, .inl (← nat x), .inl (← nat x)⟩
+  -- A coordinate of the extension after the first.
+  if line.startsWith ".ImmE " then
+    let clean := line.map fun c => if c = '⟨' || c = '⟩' || c = ',' then ' ' else c
+    if let [_, d, "0", a, b, c, f] := words clean then
+      let cs := [a, b, c, f]
+      if cs.count "1" == 1 && cs.count "0" == 3 then
+        return some ⟨37, some (← nat d), .inr (1, cs.idxOf "1" + 1), .inr (1, cs.idxOf "1" + 1)⟩
   let clean := line.map fun c => if c = '⟨' || c = '⟩' || c = ',' then ' ' else c
   match words clean with
   | [] => return none
@@ -642,7 +699,7 @@ def certify (input : Input) (full : Bool) : Except String String := do
   -- An observed height is computed by the program, so it is no input.
   let inputs := { registers with heights := [] }
   let data := Std.HashSet.ofList (inputs.items ++ digits.flatten)
-  let split := ops.any fun o => o.form = 36
+  let split := ops.any fun o => o.form = 36 || o.form = 37
   let registers := if split then registers else { registers with heights := [] }
   let job (ops : Array Op) (full : Bool) : M String := do
     let _ ← putConst 0

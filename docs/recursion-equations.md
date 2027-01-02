@@ -63,20 +63,55 @@ it that the quotient is constrained.
 The [probe](../Projects/Ziren/ZkmRecursionCore/extractor/equations.rs) builds the programs of the pinned
 prover on dummy proofs. [`tools/Equations.lean`](../tools/Equations.lean) finds the steps in the
 operations and writes the certificate. The kernel checks it in a module outside this library,
-because the certificates take 1 to 12 MB. The module ends in the theorem `native` for its program.
+because the certificates take 1 to 55 MB. The module ends in the theorem `native` for its program.
 
-| Shard proof | Chips | Default check |
-| --- | --- | --- |
-| Normalize, global memory shard | 6 chips of the core machine | yes |
-| Normalize, instruction shard | 40 chips of the core machine | no |
-| Compress with one proof | 9 chips of the recursion machine | yes |
-| Compress with two proofs, both children | the same | no |
-| Shrink | the same | no |
-
-`make check-recursion-equations` runs the default check and `make check-recursion-equations-all` runs all.
+`make check-recursion-equations` checks the Normalize program of the global memory shard and Compress
+with one proof. `make check-recursion-equations-all` checks every program in the table of
+[shapes](#shapes-of-the-prover) below.
 [`Equations.json`](../Projects/Ziren/ZkmRecursionCore/Generated/Equations.json) pins the digests of the
-operations, the registers and the tables. For Compress with one or two proofs and for Shrink the check
-also compares four ranges with the digests of the [replayed programs](recursion-lowering.md#whole-programs).
+operations, the registers and the tables. For Compress with one to three proofs of the first class and
+for Shrink the check also compares four ranges with the digests of the
+[replayed programs](recursion-lowering.md#whole-programs). Every certificate reads the heights.
+
+### Shapes of the prover
+
+The prover builds a verifying key for each shape that [`ZKMProofShape::generate_all`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/prover/src/shapes.rs#L534-L546)
+enumerates. The probe cuts the enumeration of the Normalize classes and of the global rounds from
+the pinned source and writes every shape.
+[`Shapes.json`](../Projects/Ziren/ZkmRecursionCore/Generated/Shapes.json) pins the list by its digest
+and counts it. The shapes of the recursion machine are the tuples of the pin classes of the children,
+`3` classes and one to `3` children, which the check reads from the constants of the prover.
+
+| Shape | Admitted | With a certificate |
+| --- | --- | --- |
+| Compose, one to three children | 39 tuples of classes | all 39, every child |
+| Compose that closes the tree | 3 classes | all 3 |
+| Deferred, one to three proofs | 39 tuples of classes | all 39, every proof |
+| Shrink | the root class | yes, with the heights |
+| Normalize | 41,547 classes of 14 chip sets | one class of each of 13 chip sets |
+| Global round | 282 shapes | none |
+
+The Normalize program of a class is built on a dummy shard with 32 rows per chip, and `Shapes.json`
+records whether its class is one that the prover enumerates. The blocks of the three rounds of a
+class enter the program, so the other classes of a chip set have programs without a certificate.
+Three kinds of shapes are not covered:
+
+- **The other Normalize classes.** They are built from the same verifier with other blocks of the
+  three rounds. Their certificates are as large as the one of their chip set, up to a million entries,
+  and are not made.
+- **The shard with the Keccak worker chip.** The verifier runs the layered sumchecks of this chip
+  and binds their claims in the zerocheck. The steps in `Verifier.lean` have neither, so the search
+  stops in LogUp. The [layered verifier](../Composition/Ziren/KeccakLayers/Verifier.lean) is modelled
+  on its own and is not connected to the certificates.
+- **The global rounds.** Their proofs hold global lookups, which the model of LogUp excludes.
+
+Shrink splits an extension value into limbs without the coordinate instruction: it asserts that
+the value is the sum of the limbs times the coordinates and [binds](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/compiler/src/circuit/builder.rs#L254-L277)
+each limb to a base field value by an addition. The checker accepts this as a split of the
+heights, and [`fact_split`](../Projects/Ziren/ZkmRecursionCore/Proofs/Equations/Trace.lean) proves that
+the first limb is then the base coordinate of the value. The negative check changes the builder in
+four ways, each of which leaves a limb unbound or in the wrong coordinate, and requires that
+Shrink then has no certificate.
 
 ## The values that both verifiers observe
 
@@ -105,8 +140,8 @@ All other steps are still read with one interpretation.
 2. **The two links of the reduction.** `Reduced` is stated for every final evaluation of the inner
    sumcheck and every opening. The [prefix-sum evaluation](../Claims/Shard.lean) and WHIR supply them.
 3. **The program.** The rows must carry the compiled program, and the compiler model must return it. This
-   is [replayed](recursion-lowering.md#whole-programs) for Compress and Shrink, and it is not replayed for
-   Normalize.
+   is [replayed](recursion-lowering.md#whole-programs) for Shrink and for Compress with one to three
+   children of the first class. It is not replayed for the other programs.
 4. **The rows.** That they satisfy the chips and balance is the conclusion of the proof system for the
    parent. Acceptance of a parent proof gives it only through the soundness of its own openings.
 5. **The registers.** A [record](../Projects/Ziren/ZkmRecursionCore/extractor/equations_log.rs) compiled into
@@ -115,11 +150,10 @@ All other steps are still read with one interpretation.
 6. **The preprocessed heights and the committed columns.** The equations read the openings of a proof. Their
    relation to the commitments is the subject of the opening.
 
-Not covered: other chip sets of a core shard and other shapes of a child, a shard with the
-Keccak worker chip, whose layered sumchecks add a claim to the zerocheck, the zero-knowledge shards,
-and the outer circuit. The heights are read for Normalize and Compress. The digest of the public
-values of a core shard is the sum of the signed fractions of its six public lookups, which the
-program computes and the probe reads from the pinned `eval_public_values`.
+Not covered: the shapes [listed above](#shapes-of-the-prover), the zero-knowledge shards and the outer
+circuit. The digest of the public values of a core shard is the sum of the signed fractions of its
+six public lookups, which the program computes and the probe reads from the pinned
+`eval_public_values`.
 
 For the recursion machine the chips are given by tables. The [terms](../Projects/Ziren/ZkmRecursionCore/Generated/Folded.lean)
 of [`folded_air`](../Claims/Conformance.lean) are exported from the same functions, and no theorem

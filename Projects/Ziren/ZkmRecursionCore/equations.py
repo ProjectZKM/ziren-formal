@@ -1,5 +1,5 @@
-"""Prove that the Normalize, Compose and Shrink programs assert the equations of the native shard
-verifier.
+"""Prove that the Normalize, Compose, Deferred and Shrink programs assert the equations of the native
+shard verifier.
 
 The pinned Rust builds each program on a dummy proof. The probe writes the operations of LogUp, of the
 zerocheck and of the jagged reduction and the registers of the proof. tools/Equations.lean finds
@@ -9,10 +9,12 @@ megabytes and are not committed. Generated/Equations.json pins the digests of th
 the registers and of the tables.
 
 The default run checks one Normalize program and one child of a Compose program. With --all it
-checks every program in PROGRAMS."""
+checks every program in PROGRAMS. Each run compares the shapes that the prover enumerates with
+Generated/Shapes.json."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
+from itertools import product
 import json
 import os
 from pathlib import Path
@@ -29,6 +31,7 @@ from sources import CIRCUIT, ROOT, WORK, require
 from check import toolchain
 
 PINS = MODULE / "Generated/Equations.json"
+SHAPES = MODULE / "Generated/Shapes.json"
 SEGMENTS = MODULE / "Generated/Programs.json"
 FOLDERS = MODULE / "Generated/Folders.json"
 AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
@@ -41,16 +44,71 @@ NORMALIZE = {
                     "MovCond Mul Program Range ShiftLeft ShiftLeftImm ShiftRight ShiftRightImm StoreNarrow "
                     "StoreWord SyscallCore SyscallInstrs SyscallPrecompile U256AddSub U256Bitwise "
                     "U256Compare U256Copy U256RevCopy U256Set U256Shl U256Shr U256Swap",
+    "image": "AddSub AddSubImm Bitwise BitwiseImm Branch Byte CloClz DivRem Jump LoadNarrow LoadWord Lt "
+             "LtImm MemoryBump MemoryImage MemoryLocal MemoryProgram MemoryUnaligned MiscInstrs MovCond Mul "
+             "Program Range ShiftLeft ShiftLeftImm ShiftRight ShiftRightImm StoreNarrow StoreWord SyscallCore "
+             "SyscallInstrs SyscallPrecompile U256AddSub U256Bitwise U256Compare U256Copy U256RevCopy U256Set "
+             "U256Shl U256Shr U256Swap",
+    "first": "AddSub AddSubImm Bitwise BitwiseImm Branch Byte CloClz DivRem Jump LoadNarrow LoadWord Lt "
+             "LtImm MemoryBump MemoryGlobalFinalize MemoryGlobalInit MemoryImage MemoryLocal MemoryProgram "
+             "MemoryUnaligned MiscInstrs MovCond Mul Program Range ShiftLeft ShiftLeftImm ShiftRight "
+             "ShiftRightImm StoreNarrow StoreWord SyscallCore SyscallInstrs SyscallPrecompile U256AddSub "
+             "U256Bitwise U256Compare U256Copy U256RevCopy U256Set U256Shl U256Shr U256Swap",
+    "bls12381": "Bls12381AddAssign Bls12381Decompress Bls12381DoubleAssign Bls12381FpOpAssign "
+                "Bls12831Fp2AddSubAssign Bls12831Fp2MulAssign Byte MemoryLocal MemoryProgram Program Range "
+                "SyscallCore SyscallPrecompile",
+    "bn254": "Bn254AddAssign Bn254DoubleAssign Bn254Fp2AddSubAssign Bn254Fp2MulAssign Bn254FpOpAssign Byte "
+             "MemoryLocal MemoryProgram Program Range SyscallCore SyscallPrecompile",
+    "ed25519": "Byte EdAddAssign EdDecompress MemoryLocal MemoryProgram Program Range SyscallCore SyscallPrecompile",
+    "keccak": "Byte KeccakSponge KeccakSpongeControl MemoryLocal MemoryProgram Program Range SyscallCore "
+              "SyscallPrecompile",
+    "poseidon2": "Byte MemoryLocal MemoryProgram Poseidon2Permute Program Range SyscallCore SyscallPrecompile",
+    "secp256k1": "Byte MemoryLocal MemoryProgram Program Range Secp256k1AddAssign Secp256k1Decompress "
+                 "Secp256k1DoubleAssign SyscallCore SyscallPrecompile",
+    "secp256r1": "Byte MemoryLocal MemoryProgram Program Range Secp256r1AddAssign Secp256r1Decompress "
+                 "Secp256r1DoubleAssign SyscallCore SyscallPrecompile",
+    "sha": "Byte MemoryLocal MemoryProgram Program Range ShaCompress ShaCompressControl ShaExtend "
+           "ShaExtendControl SyscallCore SyscallPrecompile",
+    "linux": "Byte MemoryLocal MemoryProgram Program Range SysLinux SyscallCore SyscallPrecompile",
+    "u256x2048": "Byte MemoryLocal MemoryProgram Program Range SyscallCore SyscallPrecompile U256XU2048Mul "
+                 "Uint256MulMod",
 }
 # Shard proof, machine of its chips, and whether the default run checks it.
 PROGRAMS = {
     "memory.1": ("core", True),
     "instructions.1": ("core", False),
+    "image.1": ("core", False),
+    "first.1": ("core", False),
+    "bls12381.1": ("core", False),
+    "bn254.1": ("core", False),
+    "ed25519.1": ("core", False),
+    "poseidon2.1": ("core", False),
+    "secp256k1.1": ("core", False),
+    "secp256r1.1": ("core", False),
+    "sha.1": ("core", False),
+    "linux.1": ("core", False),
+    "u256x2048.1": ("core", False),
     "compose1.1": ("compress", True),
     "compose2.1": ("compress", False),
     "compose2.2": ("compress", False),
+    "compose3.1": ("compress", False),
+    "compose3.2": ("compress", False),
+    "compose3.3": ("compress", False),
     "shrink.1": ("compress", False),
 }
+# The chip sets whose Normalize program has no certificate, and why.
+UNCHECKED = {"keccak": "the verifier runs the layered sumchecks of the Keccak worker chip, which the model "
+                       "of the verifier does not contain"}
+# The pin classes of a child of the recursion machine, and the most children of one program.
+CLASSES, ARITY = 3, 3
+for arity in range(1, ARITY + 1):
+    for shape in product(range(CLASSES), repeat=arity):
+        tag = "".join(map(str, shape))
+        for kind in ["compose", "deferred"] + (["root"] if arity == 1 else []):
+            if kind == "compose" and not any(shape):
+                continue
+            for child in range(1, arity + 1):
+                PROGRAMS[f"{kind}_{tag}.{child}"] = ("compress", False)
 PARTS = ["start", "logup", "zero", "jagged", "roles"]
 SOURCE = Path(CIRCUIT.directory) / "src"
 NAME = "formal-equations"
@@ -148,7 +206,42 @@ RECORDS = [
 ]
 
 
+PROVER_SHAPES = "crates/prover/src/shapes.rs"
+# The parts of the enumeration of the prover, from a text to the one before the next text, and the
+# changes that make them functions of their own.
+ENUMERATION = [("const LOG_STACK: usize", "/// Which prover sets a program's key up"),
+               ("    pub fn generate_global_rounds(", "    /// The normalize (leaf) shapes"),
+               ("    pub fn generate_normalize(", "    /// The class of a real core shard"),
+               ("    pub fn normalize_class(", "    pub fn dummy_vk_map(")]
+OWN = [("-> Vec<Self> {\n        let families", "-> Vec<ZKMGlobalRoundShape> {\n        let families"),
+       (".map(|rounds| Self::GlobalRound(shape(rounds))),", ".map(shape),"),
+       ("-> Vec<Self> {\n        let dims", "-> Vec<Vec<(String, usize)>> {\n        let dims"),
+       ("out.push(Self::Normalize(OrderedShape { inner: rows }));", "out.push(rows);")]
+
+
+def enumeration(repo):
+    """The enumeration of the Normalize classes and of the global rounds of the pinned prover."""
+    text = (repo / PROVER_SHAPES).read_text()
+    parts = []
+    for start, stop in ENUMERATION:
+        require(text.count(start) == 1 and text.count(stop) == 1, f"Cannot find {start.strip()} in the prover")
+        parts.append(text[text.index(start):text.index(stop)])
+    out = "\n".join(parts)
+    for before, after in OWN:
+        require(out.count(before) == 1, f"Cannot change {before!r} in the enumeration")
+        out = out.replace(before, after)
+    return out
+
+
+# The constants of the pinned prover that fix the shapes of the recursion machine.
+CONSTANTS = [("crates/prover/src/lib.rs", rf"pub const REDUCE_BATCH_SIZE: usize = {ARITY};"),
+             ("crates/pcs/src/jagged.rs", rf"pub const RECURSION_PIN_CLASSES: [RecursionPins; {CLASSES}] = ["),
+             ("crates/pcs/src/jagged.rs", "pub const ROOT_CLASS: usize = 0;")]
+
+
 def install(repo):
+    for file, text in CONSTANTS:
+        require((repo / file).read_text().count(text) == 1, f"The prover has changed {text}")
     for file, before, after in RECORDS:
         path = repo / SOURCE / file
         text = path.read_text()
@@ -160,6 +253,8 @@ def install(repo):
     shutil.copyfile(HERE / "equations.rs", folder / "main.rs")
     shutil.copyfile(HERE / "print.rs", folder / "print.rs")
     shutil.copyfile(HERE / "stream.rs", folder / "folders/stream.rs")
+    shutil.copyfile(HERE / "shapes.rs", folder / "shapes.rs")
+    (folder / "enumeration.rs").write_text(enumeration(repo))
     text = (HERE / "folders.rs").read_text()
     for before, after in [("\nfn folder<", "\npub fn folder<")]:
         require(text.count(before) == 1, "Unexpected folder exporter")
@@ -176,10 +271,11 @@ def extract(repo, names):
     programs = sorted({name.split(".")[0] for name in names})
     arguments = [f"{p}={NORMALIZE[p].replace(' ', ',')}" if p in NORMALIZE else p for p in programs]
     # The verifier is changed by the records, so no other check can reuse this build.
-    env = dict(os.environ, CARGO_TARGET_DIR=str(WORK / "equations-target"), CARGO_PROFILE_DEV_DEBUG="0")
+    env = dict(os.environ, CARGO_TARGET_DIR=str(WORK / "equations-target"), CARGO_PROFILE_DEV_DEBUG="0",
+               EQUATION_THREADS=os.environ.get("EQUATION_THREADS", "4"))
     with log.open("w") as stream:
         result = subprocess.run(["cargo", "run", "--locked", "-p", CIRCUIT.package, "--no-default-features",
-                                 "--bin", NAME, "--", str(OUT), "sets", "tables", *arguments],
+                                 "--bin", NAME, "--", str(OUT), "sets", "tables", "shapes", *arguments],
                                 cwd=repo, env=env, stderr=stream, stdout=subprocess.PIPE, text=True)
     require(result.returncode == 0, f"Ziren extraction failed. See {log}")
     sets = {line for line in result.stdout.splitlines() if line}
@@ -188,6 +284,35 @@ def extract(repo, names):
     for line in log.read_text().splitlines():
         if line.startswith("PASS ") and not line.startswith("PASS the native"):
             print(line, flush=True)
+
+
+def shapes():
+    """The shapes of the programs that the prover enumerates, and which of them are checked: each
+    Normalize class by its chip set, the global rounds, and the shapes of the recursion machine by
+    the pin classes of their children."""
+    names = {" ".join(sorted(chips.split())): name for name, chips in NORMALIZE.items()}
+    normalize = {}
+    globals_ = 0
+    for line in lines(OUT / "shapes"):
+        tag, *rest = line.split()
+        if tag == "global":
+            globals_ += 1
+            continue
+        chips, *blocks = rest
+        name = names[" ".join(sorted(chips.split(",")))]
+        entry = normalize.setdefault(name, {"classes": [], "checked": None})
+        if tag == "normalize":
+            entry["classes"].append([int(b) for b in blocks])
+        else:
+            entry["checked"] = [int(b) for b in blocks]
+    require(normalize.keys() == NORMALIZE.keys(), "The prover has other chip sets")
+    tuples = {arity: CLASSES ** arity for arity in range(1, ARITY + 1)}
+    return {"normalize": {n: {"classes": len(e["classes"]), "checked": e["checked"],
+                              "admitted": e["checked"] in e["classes"], "proved": f"{n}.1" in PROGRAMS}
+                          for n, e in sorted(normalize.items())},
+            "global rounds": globals_,
+            "compose": sum(tuples.values()), "root": tuples[1], "deferred": sum(tuples.values()), "shrink": 1,
+            "sha256": digest(OUT / "shapes")}
 
 
 def lines(path):
@@ -214,7 +339,10 @@ def pins(name):
 def check_segments(name):
     """The operations of Compose and Shrink are those of the programs that programs.py replays."""
     program, child = name.split(".")
-    pinned = json.loads((ROOT / SEGMENTS).read_text())[program]["segments"]
+    programs = json.loads((ROOT / SEGMENTS).read_text())
+    if program not in programs:
+        return
+    pinned = programs[program]["segments"]
 
     def same(key, operations):
         text = "".join(f"{line}\n" for line in operations)
@@ -243,7 +371,8 @@ FORMS = {3: lambda d, x, y: f".ImmF {d} {x}", 4: lambda d, x, y: f".ImmE {d} {E(
          31: lambda d, x, y: f".AssertNeE {x} {y}", 32: lambda d, x, y: f".AssertNeEI {x} {E(y)}",
          33: lambda d, x, y: f".DivEIN {d} {E(x)} {y}", 34: lambda d, x, y: f".AssertEqF {x} {y}",
          35: lambda d, x, y: f".AssertEqFI {x} {y}",
-         36: lambda d, x, y: f".CircuitV2Ext2Felt ![{', '.join(str(d + i) for i in range(5))}] {x}"}
+         36: lambda d, x, y: f".CircuitV2Ext2Felt ![{', '.join(str(d + i) for i in range(5))}] {x}",
+         37: lambda d, x, y: ".ImmE {} ⟨{}⟩".format(d, ", ".join("1" if i == x else "0" for i in range(5)))}
 for number, name in {5: "AddF", 6: "AddFI", 7: "AddE", 9: "AddEF", 10: "AddEFI", 12: "SubF", 13: "SubFI",
                      15: "SubE", 18: "SubEF", 19: "SubEFI", 20: "MulF", 21: "MulFI", 22: "MulE", 24: "MulEF",
                      25: "MulEFI", 28: "DivE"}.items():
@@ -364,6 +493,7 @@ def check(name):
     body, failure = certify(name)
     require(failure is None, f"The program of {name} lacks an equation\n{failure}")
     check_trace(name, body)
+    require("\ntheorem heights : certificate.Heights where" in body, f"The program of {name} does not read the heights")
     output, passed = prove(name, body)
     require(passed, f"The kernel rejects the certificate of {name}\n{output[:4000]}")
     return body
@@ -386,6 +516,11 @@ def main(args):
     for name in names:
         require(stored.get(name) == found[name], f"The program of {name} changed. Review it with --all --write.")
     require(stored.keys() == PROGRAMS.keys(), "Stale digests. Review them with --all --write.")
+    enumerated = shapes()
+    if args.write:
+        (ROOT / SHAPES).write_text(json.dumps(enumerated, indent=1, sort_keys=True) + "\n")
+    require(json.loads((ROOT / SHAPES).read_text()) == enumerated, "The prover has other shapes. Review them with --all --write.")
+    print(f"PASS the prover enumerates the shapes in {SHAPES.name}", flush=True)
     print(f"PASS the operations, registers and tables of {len(names)} shard proofs have the stored digests", flush=True)
     folders = json.loads((ROOT / FOLDERS).read_text())
     for name in names:

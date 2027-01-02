@@ -1,4 +1,4 @@
-//! Build Normalize, Compose and Shrink programs on dummy proofs with the recorded verifier,
+//! Build Normalize, Compose, Deferred and Shrink programs on dummy proofs with the recorded verifier,
 //! and write for each shard proof that a program verifies the builder operations of the
 //! LogUp and zerocheck phases, the registers that these phases read, and the tables of the
 //! constraint folding of every chip.
@@ -22,9 +22,9 @@ use zkm_primitives::types::RecursionProgramType;
 use zkm_recursion_circuit::{
     formal_log::take,
     machine::{
-        verify_compress_jagged, verify_core_jagged, verify_wrap_jagged, PublicValuesOutputDigest,
-        ZKMCompressWithVkeyShape, ZKMCompressWitnessValues, ZKMCoreWitnessValues,
-        ZKMWrapWitnessValues,
+        verify_compress_jagged, verify_core_jagged, verify_deferred_jagged, verify_wrap_jagged,
+        PublicValuesOutputDigest, ZKMCompressWithVkeyShape, ZKMCompressWitnessValues,
+        ZKMCoreWitnessValues, ZKMDeferredShape, ZKMDeferredWitnessValues, ZKMWrapWitnessValues,
     },
     witness::Witnessable,
 };
@@ -38,9 +38,13 @@ use zkm_recursion_core::{
 
 mod folders;
 mod print;
+mod shapes;
 use print::{operation, Op, F};
 
 type Air = RecursionAir<F, 3>;
+
+/// The rows of each chip of the core shard that a Normalize program verifies.
+const ROWS: usize = 32;
 
 fn flat<'a>(ops: &'a [Op], out: &mut Vec<&'a Op>) {
     for op in ops {
@@ -136,9 +140,31 @@ fn children(arity: usize) -> ZKMCompressWithVkeyShape {
     }
 }
 
+/// The children of the pin classes `classes`, each at the dummy shape of its class, as the prover
+/// enumerates them.
+fn classes(classes: &[usize]) -> ZKMCompressWithVkeyShape {
+    let config = RecursionShapeConfig::<F, Air>::default();
+    let all: Vec<OrderedShape> =
+        config.get_all_shape_combinations(1).map(|mut v| v.pop().unwrap()).collect();
+    let mut shapes: Vec<OrderedShape> = classes.iter().map(|c| all[*c].clone()).collect();
+    for s in shapes.iter_mut() {
+        s.inner.sort();
+    }
+    ZKMCompressWithVkeyShape {
+        compress_shape: shapes.into(),
+        merkle_tree_height: VK_MERKLE_TREE_HEIGHT,
+    }
+}
+
 fn compose(dir: &Path, arity: usize) {
+    compose_shape(dir, &format!("compose{arity}"), &children(arity), false);
+}
+
+/// Compose, or with `root` the compose that closes the tree, whose flag is set.
+fn compose_shape(dir: &Path, name: &str, shape: &ZKMCompressWithVkeyShape, root: bool) {
     let machine = Air::compress_machine(KoalaBearPoseidon2::default());
-    let input = ZKMCompressWitnessValues::dummy::<Air>(&machine, &children(arity));
+    let mut input = ZKMCompressWitnessValues::dummy::<Air>(&machine, shape);
+    input.is_complete = root;
     let mut b = Builder::<InnerConfig>::new(RecursionProgramType::Compress);
     let variable = input.read(&mut b);
     take();
@@ -146,7 +172,21 @@ fn compose(dir: &Path, arity: usize) {
     verify_compress_jagged::<InnerConfig, KoalaBearPoseidon2, Air>(
         &mut b, variable, &machine, true, PublicValuesOutputDigest::Reduce, rows,
     );
-    emit(dir, &format!("compose{arity}"), b);
+    emit(dir, name, b);
+}
+
+fn deferred(dir: &Path, name: &str, shape: &ZKMCompressWithVkeyShape) {
+    let machine = Air::compress_machine(KoalaBearPoseidon2Compress::default());
+    let shape = ZKMDeferredShape::new(shape.compress_shape.clone(), VK_MERKLE_TREE_HEIGHT);
+    let input = ZKMDeferredWitnessValues::dummy::<Air>(&machine, &shape);
+    let mut b = Builder::<InnerConfig>::new(RecursionProgramType::Deferred);
+    let variable = input.read(&mut b);
+    take();
+    let rows = machine.max_log_row_count();
+    verify_deferred_jagged::<InnerConfig, KoalaBearPoseidon2Compress, Air>(
+        &mut b, variable, &machine, rows, true,
+    );
+    emit(dir, name, b);
 }
 
 fn shrink(dir: &Path) {
@@ -164,7 +204,7 @@ fn shrink(dir: &Path) {
 
 fn normalize(dir: &Path, name: &str, chips: &[String]) {
     let machine = MipsAir::<F>::machine(KoalaBearPoseidon2::default());
-    let rows: Vec<(String, usize)> = chips.iter().map(|c| (c.clone(), 32)).collect();
+    let rows: Vec<(String, usize)> = chips.iter().map(|c| (c.clone(), ROWS)).collect();
     let input = ZKMCoreWitnessValues::dummy_rows(&machine, &rows, false);
     let mut b = Builder::<InnerConfig>::new(RecursionProgramType::Core);
     let variable = input.read(&mut b);
@@ -316,29 +356,68 @@ fn tables(dir: &Path) {
     }
 }
 
+/// Build one program. `compose_012` is Compose over children of the pin classes 0, 1 and 2,
+/// `root_0` the compose that closes the tree over one child, `deferred_012` the Deferred program.
+fn program(dir: &Path, name: &str) {
+    let digits = |x: &str| -> Vec<usize> {
+        x.chars().map(|c| c.to_digit(10).expect("a pin class") as usize).collect()
+    };
+    match name {
+        "compose1" => compose(dir, 1),
+        "compose2" => compose(dir, 2),
+        "compose3" => compose(dir, 3),
+        "shrink" => shrink(dir),
+        _ if name.starts_with("compose_") => {
+            compose_shape(dir, name, &classes(&digits(&name[8..])), false)
+        }
+        _ if name.starts_with("root_") => compose_shape(dir, name, &classes(&digits(&name[5..])), true),
+        _ if name.starts_with("deferred_") => deferred(dir, name, &classes(&digits(&name[9..]))),
+        _ => {
+            let (name, chips) = name.split_once('=').expect("a program");
+            let chips: Vec<String> = chips.split(',').map(str::to_string).collect();
+            normalize(dir, name, &chips);
+        }
+    }
+}
+
 fn run() {
     let args: Vec<String> = std::env::args().collect();
     let dir = Path::new(&args[1]);
+    let mut programs = vec![];
     for name in &args[2..] {
         match name.as_str() {
             "tables" => tables(dir),
+            "shapes" => shapes::write(&dir.join("shapes"), ROWS),
             "sets" => {
                 let core = MipsAir::<KoalaBear>::machine(KoalaBearPoseidon2::default());
                 for set in ShardClusters::<KoalaBear>::new().committed_chip_sets(&core) {
                     println!("{}", set.into_iter().collect::<Vec<_>>().join(" "));
                 }
             }
-            "compose1" => compose(dir, 1),
-            "compose2" => compose(dir, 2),
-            "compose3" => compose(dir, 3),
-            "shrink" => shrink(dir),
-            _ => {
-                let (name, chips) = name.split_once('=').expect("a program");
-                let chips: Vec<String> = chips.split(',').map(str::to_string).collect();
-                normalize(dir, name, &chips);
-            }
+            _ => programs.push(name.clone()),
         }
     }
+    // The records are kept per thread, so the programs are built in parallel.
+    let next = std::sync::Mutex::new(0);
+    let workers = std::env::var("EQUATION_THREADS").ok().and_then(|x| x.parse().ok()).unwrap_or(4);
+    std::thread::scope(|scope| {
+        for _ in 0..workers {
+            std::thread::Builder::new()
+                .stack_size(1 << 30)
+                .spawn_scoped(scope, || loop {
+                    let i = {
+                        let mut next = next.lock().unwrap();
+                        *next += 1;
+                        *next - 1
+                    };
+                    match programs.get(i) {
+                        Some(name) => program(dir, name),
+                        None => break,
+                    }
+                })
+                .unwrap();
+        }
+    });
 }
 
 /// The terms of a large chip are deep.
