@@ -84,6 +84,8 @@ check-composition: build
 	lake build +Claims.Composition
 	lake env python3 Composition/check.py
 	python3 Composition/Ziren/Normalize/check.py
+	python3 tools/ark_schedules.py
+	python3 tools/ark_stripes.py
 
 .PHONY: check-settlement check-settlement-native
 check-settlement: build
@@ -454,11 +456,6 @@ check-vm-determinism:
 	lake env python3 $(LEGACY_BATCH)/current.py $(DETERMINISM_ARGS) --timeout $(DETERMINISM_TIMEOUT) $(DETERMINISM_LIMITS) --run-file $(DETERMINISM_RUN)
 	python3 $(LEGACY_BATCH)/split_test.py "$$(cat $(DETERMINISM_RUN))"
 	lake env python3 $(LEGACY_BATCH)/replay.py "$$(cat $(DETERMINISM_RUN))" $(DETERMINISM_ARGS)
-
-.PHONY: check-arklib
-check: check-arklib
-check-arklib:
-	python3 tools/arklib_bridge.py
 
 .PHONY: check-recursion-machine check-recursion-machine-negative
 check: check-recursion-machine

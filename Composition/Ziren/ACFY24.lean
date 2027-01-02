@@ -15,7 +15,7 @@ This file states the part of those parameters that does not mention the field, a
   `Shape.level ⟨k, k' + c', n⟩ s t rest'`, where `rest'` mirrors `rest`.
 
 ArkLib encodes `c = k' + c'` in the index of `level`; here it is `Chained`.
-`tools/arklib_bridge.py` pins the ArkLib text this mirror follows. Nothing here is a soundness
+`Composition/Ziren/Ark/Params.lean` builds the real ArkLib parameters from it. Nothing here is a soundness
 statement: the field-level conditions and the soundness theorem stay on the ArkLib side.
 -/
 
