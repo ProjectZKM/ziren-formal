@@ -1,9 +1,11 @@
 """Require the intended theorem to reject each change of a recursion chip or of its compiler."""
+import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from check import ROOT, WORK, probe, render, require, toolchain, unpack_ziren
 from folders import DRIVER as CORE, check as check_chip, sections
@@ -197,6 +199,14 @@ def stage(root):
     (root / ".lake/packages").symlink_to(ROOT / ".lake/packages", target_is_directory=True)
 
 
+def kernel_check(directory, name, body):
+    """The check of folders.py in the environment that its Make targets set. The builds of the
+    altered copies must not see this environment, so it is set for this call only."""
+    path = subprocess.check_output(["lake", "env", "printenv", "LEAN_PATH"], cwd=ROOT, text=True).strip()
+    with patch.dict(os.environ, LEAN_PATH=path):
+        check_chip(directory, name, body)
+
+
 def main():
     toolchain()
     WORK.mkdir(exist_ok=True)
@@ -266,9 +276,9 @@ def main():
         path.write_text(original)
         print("PASS altered table of the wrap machine rejected by the check of its chip", flush=True)
         name = TABLES[2]
-        check_chip(Path(directory), name, core[name])
+        kernel_check(Path(directory), name, core[name])
         try:
-            check_chip(Path(directory), name, altered(core[name]))
+            kernel_check(Path(directory), name, altered(core[name]))
         except SystemExit as error:
             require("folder_checked" in str(error) or "error" in str(error), f"Unexpected failure {error}")
         else:
