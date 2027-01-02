@@ -41,6 +41,11 @@ def install_fold(machine, *, record, capture=False, isolated=False):
     folder.mkdir(exist_ok=True)
     for name in ["builder_ir.rs", "sponge.rs"]:
         shutil.copyfile(RUST / name, folder / name)
+    # The loop calls this private function. The driver compiles the loop in another module.
+    source = machine / "compress_jagged.rs"
+    text, private = source.read_text(), "\nfn assert_digests_kept_without_execution<"
+    if private in text:
+        source.write_text(text.replace(private, private.replace("fn", "pub(crate) fn")))
     args = ["cargo", "run", "--quiet", "--locked", "--manifest-path",
             str(ROOT / "Projects/Ziren/ZkmRecursionCircuit/extractor/ir/Cargo.toml"), "--", str(machine), str(RUST / "fold.rs")]
     if record:

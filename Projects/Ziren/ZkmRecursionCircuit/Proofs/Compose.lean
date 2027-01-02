@@ -29,6 +29,13 @@ private theorem challenge (x : F) (a b : Digest F) :
     (∀ i, x * (a i - b i) = 0) ↔ (x ≠ 0 → a = b) := by
   by_cases hx : x = 0 <;> simp [hx, sub_eq_zero, funext_iff]
 
+private theorem kept {n : Nat} (e : F) (x y : Fin n → F) :
+    (∀ i, (1 - e + 0) * (x i - y i) = 0) ↔ (e ≠ 1 → x = y) := by
+  rw [add_zero]
+  by_cases h : e = 1
+  · simp [h]
+  · simp [h, sub_eq_zero, sub_ne_zero.mpr (Ne.symm h), funext_iff]
+
 variable (k d source : Digest F) (flag : F)
 
 private theorem first_iff (b : Summary F) : firstChecks k d source b ↔ First k d source b := by
@@ -43,10 +50,10 @@ private theorem step_iff (a b : Summary F) (ha : Bit a.execution) :
     stepChecks k d source a b ↔ Adjacent k d source a b := by
   unfold stepChecks Adjacent
   simp only [BuilderIR.check, Gate.map, Gate.holds, compareMap, Expr.eval, id_eq, Nat.cast_one, Nat.cast_zero]
-  rw [sticky, sticky, challenge, gate, bit_iff]
+  rw [sticky, sticky, kept, kept, challenge, gate, bit_iff]
   by_cases hb : Bit b.execution
   · rcases ha with ha | ha <;> rcases hb with hb | hb <;>
-      simp [ha, hb, Bit, funext_iff, sub_eq_zero]
+      simp [ha, hb, Bit, funext_iff, sub_eq_zero, and_assoc]
   · simp [hb, funext_iff]
 
 variable [DecidableEq F]
