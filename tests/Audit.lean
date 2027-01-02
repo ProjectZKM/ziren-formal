@@ -382,6 +382,14 @@ import Claims
 #print axioms Formal.native_zerocheck
 #print axioms Formal.native_transcript
 #print axioms Formal.native_order
+#print axioms Formal.asserted_equations
+#print axioms Formal.asserted_native
+#print axioms Formal.asserted_heights
+#print axioms Formal.program_checks
+#print axioms Formal.child_accepted
+#print axioms Formal.child_evaluated
+#print axioms Formal.native_values
+#print axioms Formal.native_round
 #print axioms Formal.hash_messages
 #print axioms Formal.hash_pointers
 #print axioms Formal.hash_history

@@ -476,6 +476,22 @@ check-folders-all: build
 	lake build +Claims.Conformance
 	python3 Projects/Ziren/ZkmRecursionCore/folders.py --all --workers $(FOLDER_WORKERS)
 
+# Extracts recursion programs and proves in the kernel that they assert the equations of the native
+# shard verifier. The second target adds the large programs. The third one builds the probe eleven times.
+.PHONY: check-recursion-equations check-recursion-equations-all check-recursion-equations-negative
+check: check-recursion-equations
+check-recursion-equations: build
+	lake build +Claims.Equations
+	python3 Projects/Ziren/ZkmRecursionCore/equations.py
+
+EQUATION_WORKERS ?= 2
+check-all: check-recursion-equations-all check-recursion-equations-negative
+check-recursion-equations-all: build
+	lake build +Claims.Equations
+	python3 Projects/Ziren/ZkmRecursionCore/equations.py --all --workers $(EQUATION_WORKERS)
+check-recursion-equations-negative: build
+	python3 Projects/Ziren/ZkmRecursionCore/equations_negative.py
+
 # A test that the recursion programs cover the chips of the native machine.
 .PHONY: check-chip-sets
 check-all: check-chip-sets
