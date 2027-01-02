@@ -5,7 +5,8 @@ This target proves results of syscall rows of the pinned core machine. The rows 
 write the result of their operation on the words they read. The addition and multiplication
 rows of the two base field chips and the rows of the four quadratic extension chips of the
 [field tower](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/syscall/precompiles/fptower/mod.rs)
-write the reduced result. The rows of the
+write the reduced result. All their rows, with the base field subtraction, are also proved on
+their [messages](#field-tower-rows-on-their-messages). The rows of the
 [256-bit products](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/syscall/precompiles/uint256/air.rs)
 and of the [Weierstrass](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/syscall/precompiles/weierstrass/mod.rs)
 and [Ed25519](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src/syscall/precompiles/edwards/mod.rs)
@@ -21,6 +22,7 @@ Run these targets with the [VM prerequisites](../README.md#reproduction).
 make check-vm-precompile
 make check-vm-precompile-fields
 make check-vm-precompile-curves
+make check-vm-precompile-tower
 make check-vm-precompile-negative
 ```
 
@@ -36,8 +38,9 @@ the proofs and audits all 73 public theorems. Use `--write` when reviewing an up
 
 The second target is part of `make check-all` and covers the [field rows](#field-operations).
 The third is also part of it and covers the [products and curve rows](#256-bit-products-and-curve-rows).
+So is the fourth, which covers the [field tower on its messages](#field-tower-rows-on-their-messages).
 
-The fourth target is part of `make check-all`. [negative.py](negative.py) changes the Rust AIR
+The last target is part of `make check-all`. [negative.py](negative.py) changes the Rust AIR
 at four sites, reruns the extractor for each and requires the named module or theorem to fail.
 Three changes alter a constraint and fail the link of the readable form. The fourth moves the
 comparison flag to another byte and fails the result theorem on the messages. It then alters
@@ -46,7 +49,11 @@ changes the Rust rows at four sites, two of them in the extension chips, and req
 proof generator to refuse each. It then alters three generated statements. For the products and
 curve rows it changes the Rust rows at seven sites and requires the certificate search to refuse
 the chip. It moves the clock of an `ED_ADD` write, which fails the theorem on the accesses, and
-alters two certificates and seven statements.
+alters two certificates and seven statements. For the field tower it changes the Rust rows at
+three sites, one of them in the subtraction, and requires the certificate search to refuse the
+row. It receives a subtraction under the number of a multiplication and moves the clock of a
+written element, which fail the theorems on the accesses. It alters a certificate and six
+statements.
 
 ## 256-bit word operations
 
@@ -129,6 +136,52 @@ and are not kept in the repository. A product row holds four base field products
 intermediate results, a subtraction and an addition. Only the two written components are
 compared with the modulus, and the theorem combines the six identities.
 
+## Field tower rows on their messages
+
+The theorems of [TowerBus](TowerBus.lean) hold for every row that satisfies the extracted relation
+of its operation. Those of an extension addition or subtraction also assume the syscall number of
+the call, which selects the operation. `num n i ms` is the integer value of the `n` words of the
+messages `ms` from position `i` on.
+
+| Theorems, for `bn254` and `bls12381` | New value of `x` |
+|---|---|
+| `*_fp_add_bus`, `*_fp_sub_bus`, `*_fp_mul_bus` | `(x + y) mod p`, `(x - y) mod p` and `(x * y) mod p` |
+| `*_fp2_add_bus`, `*_fp2_sub_bus` | The same sum and difference in each of the two components |
+| `*_fp2_mul_bus` | `(x0 y0 - x1 y1) mod p` and `(x0 y1 + x1 y0) mod p` |
+
+**Subtraction.** A base field chip marks its addition and multiplication flags as selectors and
+leaves the subtraction flag unmarked. The extractor therefore writes no relation for a
+subtraction. [subtraction.rs](src/subtraction.rs) is compiled into the temporary copy of the
+extractor as an example. It adds the flag to the list of selectors and calls the library of the
+extractor with its default options, and [check.py](check.py) pins the digests of the two
+relations. The Rust `eval` states a subtraction as the addition `r + y = x + c p`, where the
+result `r` takes the place of an operand.
+
+**What a row guarantees for unreduced operands.** The operands are any integers of 32 or 48 bytes.
+
+- The written element is the representative in `[0, p)`, also when `x` or `y` is not reduced and
+  when `x < y`.
+- The carry `c` is not negative, so a subtraction row exists only if `x < y + p`. `*_fp_sub_operands`
+  and `*_fp2_sub_operands` state this bound. For reduced operands it always holds. A call with
+  `x ≥ y + p` has no row.
+- No row states that an operand is reduced, and `y` is written back as it was read.
+- The theorems do not state that a row exists when the bound holds.
+
+**Accesses.** `*_slots` gives the call `[shard, clk, id, x, y]` with its syscall number, and the
+address, shard and clock of every word. The result carries the clock of the call plus one and `y`
+the clock of the call. `y` is written back unchanged, every written limb is a byte, and both
+pointers are in range as [below](#256-bit-products-and-curve-rows).
+
+**Determinism.** `*_deterministic` states that two rows of a relation with the same call and the
+same previous states have the same new states. It follows from the results and the accesses.
+
+**Method.** [tower.py](tower.py) uses the checker and the certificates of the
+[curve rows](#256-bit-products-and-curve-rows), and [TowerRow](TowerRow.lean) derives the
+statements. The ten generated row modules have between 240 and 980 lines and are not kept in the
+repository. The [messages](TowerMessages.lean) are, and the check compares them with the driver
+output. The audit covers the 120 public theorems of the committed modules. Use
+`check.py --tower --write` when reviewing an update.
+
 ## 256-bit products and curve rows
 
 The theorems of [Uint256Bus](Uint256Bus.lean), [WeierstrassBus](WeierstrassBus.lean) and
@@ -210,8 +263,8 @@ generated modules they use.
   of `x` in a `U256_COPY`, `U256_REVCOPY` or `U256_SET` row, which the row overwrites without
   using it. The conclusions therefore include the byte bounds of the written words.
 - **Addresses.** A pointer is four times one column plus 65536 times another, and the row
-  range-checks it. The range is restated only for the products and curve rows. The executor rejects a call whose slots are
-  unaligned, outside the permitted region or overlapping. That no row exists for overlapping
+  range-checks it. The range is restated only for the products, curve and field tower rows. The
+  executor rejects a call whose slots are unaligned, outside the permitted region or overlapping. That no row exists for overlapping
   slots follows from the timestamps of the Memory bus and is not proved here.
 - **Executor.** We compared each operation with
   [u256_word.rs](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/executor/src/syscalls/u256_word.rs)
@@ -224,12 +277,15 @@ generated modules they use.
 - **Row type.** The rows of the product and curve chips have up to 3,500 columns. The check
   declares such a row as a function from column numbers to the field and keeps the text of the
   constraints.
-- **Field rows.** The field theorems are stated on the ports of the raw relation. These list
-  every limb read and written. The messages and addresses of the field chips are not extracted
-  here. Neither are their syscall numbers, except the one that the raw port of an extension
-  addition and subtraction row carries.
-- **Base field subtraction.** The extractor specializes a base field row by the addition and
-  the multiplication selector only. A row with the subtraction selector has no extracted
-  relation, so `BN254_FP_SUB` and `BLS12381_FP_SUB` are not covered.
+- **Field rows.** The theorems of the section on [field operations](#field-operations) are stated
+  on the ports of the raw relation. These list every limb read and written, and no address,
+  clock or syscall number except the one of an extension addition and subtraction row. The
+  theorems on the messages have all of them.
+- **Base field subtraction.** The extractor itself writes no relation for a row with the
+  subtraction flag. The one used here comes from its library with that flag added to the list of
+  selectors, and is trusted as the others are.
+- **Registration.** The rows, the relations and their proofs are generated in the check and are
+  not modules of this library. Their theorems are in the audits of this directory and not in
+  `claims.toml`, `tests/Audit.lean` or `Claims/`.
 - **Not covered.** U256Shl and U256Shr have more than 255 columns and no readable form. Their
   results are not proved here. Neither are the hash rows.
