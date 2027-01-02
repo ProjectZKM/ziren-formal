@@ -176,6 +176,9 @@ def recipes(root, catalogs):
         if name != "core":
             add("recursion-"+name, CORE, f"Generated/{name.title()}.json", common+extras,
                 generator=f"{CORE}/{script}.py", kind="snapshot")
+    add("recursion-equations", CORE, "Generated/Equations.json",
+        [*common, CORE+"/Generated/Programs.json", CORE+"/Generated/Folders.json", "tools/Equations.lean"],
+        generator=f"{CORE}/equations.py", kind="snapshot")
     return jobs
 
 
