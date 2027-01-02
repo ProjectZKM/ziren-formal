@@ -36,6 +36,7 @@ public import Composition.Ziren.Ark.ZirenVerifier
 public import Composition.Ziren.Ark.SeqAt
 public import Composition.Ziren.Ark.ShrinkStripes
 public import Composition.Ziren.Ark.SpecTranscript
+public import Composition.Ziren.Ark.StripeBound
 
 open Spec.Ziren Spec.Ziren.Whir Composition.Ziren.ACFY24 Composition.Ziren.Ark
 open Whir Whir.ACFY24 Domain FiberChart Interactive Interactive.Choreo Interaction OracleComp OracleSpec PFunctor CompPoly
@@ -1058,9 +1059,10 @@ example : Layout.challengeBits [.claims 3, .batch 14, .foldPre, .foldMsg, .foldC
 
 /-- **The `λ` node of an opening of the verified caller.** For a grouped opening (`Grouped o`:
     round `r` contributes `r.stripes` claims) whose rounds at stacking height `h` have total
-    area at most `544 · 2^h` (core) or `1024 · 2^h` (shrink), the `λ` node over the opening's
-    claims meets the per-node target with the schedule's `batchPow`. The area bound is the
-    bound the pinned Ziren verifier admits; here it is a hypothesis on natural numbers. -/
+    area at most `544 · 2^h` (core), `1024 · 2^h` (shrink) or `768 · 2^h` (compress), the `λ`
+    node over the opening's claims meets the per-node target with the schedule's `batchPow`.
+    The area bound is a hypothesis on natural numbers here; `checked_batch_nodes` derives
+    `768 · 2^21` from the layout checks of the recursive verifier. -/
 public theorem opening_batch_node (o : Spec.Ziren.Jagged.Opening E) (g : Spec.Ziren.Jagged.Grouped o)
     (h : ℕ) :
     ((o.rounds.map (Spec.Ziren.Jagged.Layout.area h)).sum ≤ 544 * 2 ^ h →
@@ -1068,15 +1070,88 @@ public theorem opening_batch_node (o : Spec.Ziren.Jagged.Opening E) (g : Spec.Zi
         Generated.core.batchPow) ∧
     ((o.rounds.map (Spec.Ziren.Jagged.Layout.area h)).sum ≤ 1024 * 2 ^ h →
       NodeBound.Good (Layout.lambdaError 20 (o.stack.batches.flatten.length - 1))
-        Generated.shrink.batchPow) :=
-  ⟨Stripes.core_opening_good o g h, Stripes.shrink_opening_good o g h⟩
+        Generated.shrink.batchPow) ∧
+    ((o.rounds.map (Spec.Ziren.Jagged.Layout.area h)).sum ≤ 768 * 2 ^ h →
+      ∀ (En : ProductEncoding KoalaBear.Ext5 19 (Fin (2 ^ 24))) {l : ℕ},
+        l + 1 = o.stack.batches.flatten.length →
+        ∀ (w : EvaluableWeight KoalaBear.Ext5 (2 + 19)) (cs : Fin (l + 1) → KoalaBear.Ext5)
+          (U : Fin (l + 1) → Fin (2 ^ 24) → Fin (2 ^ 2) → KoalaBear.Ext5),
+          ¬ Composition.Ziren.Soundness.BatchRel (BatchSound.encL En.toEvaluableCode 2)
+            (BatchSound.valL w) 3460189 cs U →
+          ∀ S : Finset KoalaBear.Ext5, (∀ x ∈ S, Composition.Ziren.Soundness.OneRel
+            (BatchSound.encL En.toEvaluableCode 2) (BatchSound.valL w) 3460189
+            (∑ j : Fin (l + 1), x ^ (j : ℕ) * cs j)
+            (Composition.Ziren.Soundness.combineRows U x)) →
+          NodeBound.Good ((S.card : ENNReal) / Fintype.card KoalaBear.Ext5)
+            Generated.compress.batchPow) :=
+  ⟨Stripes.core_opening_good o g h, Stripes.shrink_opening_good o g h,
+    fun area En _ hl w cs U hbad S hS =>
+      StripeBound.compress_opening_good o g h area En hl w cs U hbad S hS⟩
 
 /-- **The `λ` node at the stripe counts of the pinned verifier**, with no hypothesis: up to 544
-    stripes for core (32 preprocessed and 512 main) and up to 1024 for shrink. -/
+    stripes for core (32 preprocessed and 512 main), up to 1024 for shrink, and up to 768 for
+    compress (`3 · 2^29` committed cells at stacking height 21). -/
 public theorem batch_node_counts :
     (∀ l < 544, NodeBound.Good (Layout.lambdaError 19 l) Generated.core.batchPow) ∧
-    (∀ l < 1024, NodeBound.Good (Layout.lambdaError 20 l) Generated.shrink.batchPow) :=
-  ⟨Stripes.core_batch_node, Stripes.shrink_batch_node⟩
+    (∀ l < 1024, NodeBound.Good (Layout.lambdaError 20 l) Generated.shrink.batchPow) ∧
+    (∀ (En : ProductEncoding KoalaBear.Ext5 19 (Fin (2 ^ 24))), ∀ l < 768,
+      ∀ (w : EvaluableWeight KoalaBear.Ext5 (2 + 19)) (cs : Fin (l + 1) → KoalaBear.Ext5)
+        (U : Fin (l + 1) → Fin (2 ^ 24) → Fin (2 ^ 2) → KoalaBear.Ext5),
+        ¬ Composition.Ziren.Soundness.BatchRel (BatchSound.encL En.toEvaluableCode 2)
+          (BatchSound.valL w) 3460189 cs U →
+        ∀ S : Finset KoalaBear.Ext5, (∀ x ∈ S, Composition.Ziren.Soundness.OneRel
+          (BatchSound.encL En.toEvaluableCode 2) (BatchSound.valL w) 3460189
+          (∑ j : Fin (l + 1), x ^ (j : ℕ) * cs j)
+          (Composition.Ziren.Soundness.combineRows U x)) →
+        NodeBound.Good ((S.card : ENNReal) / Fintype.card KoalaBear.Ext5)
+          Generated.compress.batchPow) :=
+  ⟨Stripes.core_batch_node, Stripes.shrink_batch_node, StripeBound.compress_batch_node⟩
+
+/-- **The committed area from the layout checks.** Under the layout checks of the recursive
+    verifier (`Soundness.LayoutChecks`), with `3 · 2^29 + 2^ρ < p` for the row cube and a
+    committed area below `p`, the committed area is below `3 · 2^29`: the last bit row is the
+    sum of the heights, which is the committed area, and the start bound keeps every row below
+    `3 · 2^29`. -/
+public theorem checked_area {chip : Bool} {ρ N n : ℕ} {rounds : List Spec.Ziren.Jagged.Layout}
+    {bs : List (List Spec.Ziren.Jagged.Base)}
+    (c : Composition.Ziren.Soundness.LayoutChecks chip ρ N rounds bs)
+    (dim : Spec.Ziren.Jagged.Dimensions n bs) (cube : 3 * 2 ^ 29 + 2 ^ ρ < KoalaBear.fieldSize)
+    (areaP : (rounds.map (Spec.Ziren.Jagged.Layout.area N)).sum < KoalaBear.fieldSize) :
+    (rounds.map (Spec.Ziren.Jagged.Layout.area N)).sum < 3 * 2 ^ 29 :=
+  StripeBound.area_of_checks c dim cube areaP
+
+/-- **The `λ` node of a checked opening, core, shrink and compress.** An opening that passes
+    `ChecksOpening` at the stacking height 21 of the pinned Ziren, with bit rows of one width,
+    `3 · 2^29 + 2^ρ < p` for the row cube and a committed area below `p`, has fewer than 768
+    stripes, and its `λ` node meets the per-node target with the `batchPow` of each of the
+    three schedules. -/
+public theorem checked_batch_nodes {F : Type} [Field F] {n : ℕ} (cfg : Spec.Ziren.Jagged.Config F)
+    (ω : F) (o : Spec.Ziren.Jagged.Opening F) (row : List F)
+    (checks : Spec.Ziren.Jagged.ChecksOpening cfg ω o row) (g : Spec.Ziren.Jagged.Grouped o)
+    (dim : Spec.Ziren.Jagged.Dimensions n o.bits)
+    (cube : 3 * 2 ^ 29 + 2 ^ row.length < KoalaBear.fieldSize)
+    (areaP : (o.rounds.map (Spec.Ziren.Jagged.Layout.area o.stack.height)).sum <
+      KoalaBear.fieldSize)
+    (height : o.stack.height = 21) :
+    o.stack.batches.flatten.length < 768 ∧
+    NodeBound.Good (Layout.lambdaError 19 (o.stack.batches.flatten.length - 1))
+      Generated.core.batchPow ∧
+    NodeBound.Good (Layout.lambdaError 20 (o.stack.batches.flatten.length - 1))
+      Generated.shrink.batchPow ∧
+    ∀ (En : ProductEncoding KoalaBear.Ext5 19 (Fin (2 ^ 24))) {l : ℕ},
+      l + 1 = o.stack.batches.flatten.length →
+      ∀ (w : EvaluableWeight KoalaBear.Ext5 (2 + 19)) (cs : Fin (l + 1) → KoalaBear.Ext5)
+        (U : Fin (l + 1) → Fin (2 ^ 24) → Fin (2 ^ 2) → KoalaBear.Ext5),
+        ¬ Composition.Ziren.Soundness.BatchRel (BatchSound.encL En.toEvaluableCode 2)
+          (BatchSound.valL w) 3460189 cs U →
+        ∀ S : Finset KoalaBear.Ext5, (∀ x ∈ S, Composition.Ziren.Soundness.OneRel
+          (BatchSound.encL En.toEvaluableCode 2) (BatchSound.valL w) 3460189
+          (∑ j : Fin (l + 1), x ^ (j : ℕ) * cs j)
+          (Composition.Ziren.Soundness.combineRows U x)) →
+        NodeBound.Good ((S.card : ENNReal) / Fintype.card KoalaBear.Ext5)
+          Generated.compress.batchPow :=
+  ⟨StripeBound.checked_stripes cfg ω o row checks g dim cube areaP height,
+    StripeBound.checked_nodes cfg ω o row checks g dim cube areaP height⟩
 
 /-! Two rounds of 32 and 512 stripes at height 21 have 544 stripes and meet the area bound. A
     round of 545 stripes does not. -/
