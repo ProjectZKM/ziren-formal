@@ -40,6 +40,8 @@ PROJECTS = {
 GROUP = {**{k:k for k in (*ADAPTERS, *COMMANDS)}, **{k:"projects" for k in PROJECTS},
          "hash-sample": "hash"}
 BUILD = {"recursion-programs": "Fast", "recursion-folders": "Folder"}
+# Producers that the Makefile runs in the Lake environment, because they compile Lean files.
+LAKE_ENV = {"recursion-folders"}
 
 
 def emit(group):
@@ -172,7 +174,7 @@ def execute(stage, group, log):
         run([sys.executable, "-B", "-c",
              "import sys; from tools.generated.rebuild import emit; emit(sys.argv[1])", group])
     else:
-        run([sys.executable, "-B", *COMMANDS[group]])
+        run([*(["lake", "env"] if group in LAKE_ENV else []), sys.executable, "-B", *COMMANDS[group]])
 
 
 def rebuild(root, manifest, producers=(), *, cache=None, out=None):
