@@ -147,9 +147,10 @@ bit `k` of `n`, zero past the last row. The LogUp openings of the output limbs, 
 and the slot all read it with this order: `Points are LSB first` in the layers, and the
 zerocheck compares both the GKR point and `r_K` as `eq#(low 4 coordinates, r₀)` times `eq` of
 the reversed remaining coordinates (`recompute_zerocheck_rlc_eval_host`, `final_value` in
-`binding.rs`), the slot padded with zeros. The layers read the first 18 coordinates; the
-shard verifier rejects a chip of `2^18` rows or more, so the rows above have the weight
-`high_scale(ζ)` (`cubeExt_pad`), which the verifier requires to be nonzero. The columns are
+`binding.rs`), the slot padded with zeros. The layers read the first 18 coordinates. The
+shard verifier rejects a chip of `2^18` rows or more, so every row lies in those coordinates,
+and the opening over the whole cube is `high_scale(ζ)` times the extension over them
+(`cubeExt_pad`). The verifier requires `high_scale(ζ)` to be nonzero. The columns are
 those of the extraction: `columns.rs` asserts that the state bits, flags and output limbs
 start at columns 0, 1600 and 1606. Padding rows are rows of the table like the others: a row
 without a flag is not claimed, and a row past the end is zero, which the layers map to zero.
