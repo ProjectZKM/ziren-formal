@@ -178,8 +178,9 @@ theorem poseidon2Wide_padding (φ : Base →+* K) (a : K) (v : Nat → K) :
     folded.Poseidon2Wide.padding a v =
       fold a (chips.Poseidon2Wide.constraints (fun _ => 0) (fun _ => 0) v) := by
   rw [zero_constraints φ]
-  simp only [folded.Poseidon2Wide.padding, folded.Poseidon2Wide.zeroRow, fold, List.map,
-    List.foldl, Nat.cast_ofNat, Nat.cast_zero]
+  -- `simp only` exceeds the recursion limit when it unfolds the padding value itself.
+  unfold folded.Poseidon2Wide.padding folded.Poseidon2Wide.zeroRow fold
+  simp only [List.map, List.foldl, Nat.cast_ofNat, Nat.cast_zero]
   ring
 
 /-- The recursive verifier computes the native folding of the constraints of every chip. -/
