@@ -39,7 +39,12 @@ PROJECTS = {
 }
 GROUP = {**{k:k for k in (*ADAPTERS, *COMMANDS)}, **{k:"projects" for k in PROJECTS},
          "hash-sample": "hash"}
-BUILD = {"recursion-programs": "Fast", "recursion-folders": "Folder"}
+# The Lean module each producer needs built in the staged tree, as the `build` dependency of its
+# Make target provides.
+BUILD = {"recursion-programs": "Projects.Ziren.ZkmRecursionCore.Proofs.Fast",
+         "recursion-folders": "Projects.Ziren.ZkmRecursionCore.Proofs.Folder",
+         "recursion-equations": "Projects.Ziren.ZkmRecursionCore.Model.Equations.Shard "
+                                "Projects.Ziren.ZkmRecursionCore.Proofs.Equations.Shard"}
 # Producers that the Makefile runs in the Lake environment, because they compile Lean files.
 LAKE_ENV = {"recursion-folders"}
 
@@ -169,7 +174,7 @@ def execute(stage, group, log):
         subprocess.run(cmd, cwd=stage, check=True, env=env, stdout=log, stderr=subprocess.STDOUT)
 
     if group in BUILD:
-        run(["lake", "build", "+Projects.Ziren.ZkmRecursionCore.Proofs."+BUILD[group]])
+        run(["lake", "build", *("+"+m for m in BUILD[group].split())])
     if group in ADAPTERS:
         run([sys.executable, "-B", "-c",
              "import sys; from tools.generated.rebuild import emit; emit(sys.argv[1])", group])
