@@ -211,8 +211,33 @@ theorem quiet {{p m v : Nat → F}} {zero} {binders} :
 """, [f"Ziren.Agreement.{source}.quiet"]
 
 
-def agreement(source, target, chip, folder, plans, zeros=None):
-    """Every module of one extracted file, and the rows without a selector."""
+def cases(source, hints, modules, others, main):
+    """The theorem that lists the cases of a row. `others` are the values of modules in other
+    files and of rows without a module."""
+    known = ["quiet_hints.env", *(f"{x}.relation.env" for x in modules),
+             *(items(f"({i}, {c})" for i, c in sorted(env.items())) for env in others)]
+    listed = items(known, ",\n      ")
+    return f"""
+def cases_hints : Cases where
+  layout := ⟨{main[0]}, {main[1]}, {PUBLICS}⟩
+  depth := {hints.depth}
+  bits := {items(f'({i}, {k}, {c})' for i, k, c in hints.bits)}
+  roots := {items(map(str, hints.roots))}
+  allowed := {listed}
+
+theorem cases_checked : cases_hints.Checked chip := ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
+
+/-- The selector columns of a row have the values of a quiet row, of a module of this file or
+of the lists at the end. -/
+theorem cases {{p m v : Nat → F}} (zero : ∀ x ∈ chip.folder.constraints p m v, x = 0) :
+    ∃ env ∈ {listed},
+      ∀ d ∈ env, m d.1 = (d.2 : F) :=
+  cases_hints.sound cases_checked zero
+""", f"Ziren.Agreement.{source}.cases"
+
+
+def agreement(source, target, chip, folder, plans, zeros=None, hints=None, others=()):
+    """Every module of one extracted file, the rows without a selector and the cases of a row."""
     texts, names = [], []
     if zeros:
         text, found = quiet(source, zeros, chip, (folder.main, max(folder.preprocessed, 1)))
@@ -222,6 +247,11 @@ def agreement(source, target, chip, folder, plans, zeros=None):
         text, found = module(x, x.name, plan, chip, target, (folder.main, max(folder.preprocessed, 1)))
         texts.append(text)
         names += found
+    if hints:
+        text, found = cases(source, hints, [x.name for x, _ in plans if x.name != "top"], others,
+                            (folder.main, max(folder.preprocessed, 1)))
+        texts.append(text)
+        names.append(found)
     return (f"""import {MACHINE}.Agreement.Reify
 import Exported.{target}
 import ZirenDet.Chips.{source}

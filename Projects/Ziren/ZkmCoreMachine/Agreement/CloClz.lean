@@ -21,8 +21,8 @@ private theorem digit {x : F} (h : x * (x - 1) = 0) : ∃ n : Nat, n ≤ 1 ∧ x
 
 /-- `is_bb_zero` is zero on a row with `is_real` zero. -/
 theorem bb_zero {p m v : Nat → F} (zero : ∀ x ∈ chip.folder.constraints p m v, x = 0)
-    (h_is_clz : m 64 = 0) (h_is_real : m 65 = 0) : m 10 = 0 := by
-  have chosen := quiet_chosen h_is_clz h_is_real
+    (h_is_real : m 65 = 0) : m 10 = 0 := by
+  have chosen := quiet_chosen h_is_real
   have at' (k : Nat) (t : Term) (h : vanishes chip quiet_hints [] t [(.root k, .num 1)] = true) :=
     quiet_hints.constraint zero chosen k t h
   have flag : m 10 * (m 10 - ((1 : Nat) : F)) = 0 := at' 21 (bit 10) (by kernel_rfl)
@@ -64,12 +64,12 @@ theorem bb_zero {p m v : Nat → F} (zero : ∀ x ∈ chip.folder.constraints p 
   simp only [modulus] at small
   omega
 
-/-- A row of CloClz with `is_real` and `is_clz` zero takes part in no lookup. -/
+/-- A row of CloClz with `is_real` zero takes part in no lookup. -/
 theorem quiet {p m v : Nat → F} (zero : ∀ x ∈ chip.folder.constraints p m v, x = 0)
-    (h_is_clz : m 64 = 0) (h_is_real : m 65 = 0) : ∀ l ∈ chip.lookups, l.mult.value p m v = 0 :=
-  quiet_assuming zero h_is_clz h_is_real fun t ht e => by
+    (h_is_real : m 65 = 0) : ∀ l ∈ chip.lookups, l.mult.value p m v = 0 :=
+  quiet_assuming zero h_is_real fun t ht e => by
     rw [List.mem_singleton.mp ht]
-    exact bb_zero zero h_is_clz h_is_real
+    exact bb_zero zero h_is_real
 
 end Ziren.Agreement.CloClz
 

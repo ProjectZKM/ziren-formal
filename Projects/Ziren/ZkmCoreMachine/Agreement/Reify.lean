@@ -1,5 +1,5 @@
 import Projects.Ziren.ZkmCoreMachine.Agreement.Table
-import Projects.Ziren.ZkmCoreMachine.Agreement.Checker.Quiet
+import Projects.Ziren.ZkmCoreMachine.Agreement.Checker.Cases
 import Lean
 
 /-!

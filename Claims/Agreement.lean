@@ -1,6 +1,6 @@
 module
 
-public import Projects.Ziren.ZkmCoreMachine.Agreement.Checker.Quiet
+public import Projects.Ziren.ZkmCoreMachine.Agreement.Checker.Cases
 
 /-! Claims that the relations of the row theorems follow from the chips that the verifiers
 evaluate. The instances for the chips of the core machine are checked outside this library by
@@ -43,5 +43,13 @@ public theorem quiet_rows {c : Chip} {q : Quiet} (checked : q.Checked c) {p m v 
     (assumed : ∀ t ∈ q.assumed, Zero (q.values p m v) t) :
     ∀ l ∈ c.lookups, l.mult.value p m v = 0 :=
   Quiet.sound checked zero chosen assumed
+
+/-- Let the hints `q` pass the check against the exported chip `c`. On a row on which every
+exported constraint is zero, the selector columns have the values of one of the lists that
+`q` allows. -/
+public theorem row_cases {c : Chip} {q : Cases} (checked : q.Checked c) {p m v : Nat → F}
+    (zero : ∀ x ∈ c.folder.constraints p m v, x = 0) :
+    ∃ env ∈ q.allowed, ∀ d ∈ env, m d.1 = (d.2 : F) :=
+  Cases.sound checked zero
 
 end Formal

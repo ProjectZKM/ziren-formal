@@ -1,6 +1,8 @@
-"""Find why a row without a selector takes part in no lookup.
+"""Find why a row without a selector takes part in no lookup, and which values the constraints
+leave for the selector columns.
 
-Not trusted. `Quiet.Checked` tests the result in Lean."""
+Not trusted. `Quiet.Checked` and `Cases.Checked` test the results in Lean."""
+from itertools import product
 from types import SimpleNamespace
 
 from reasons import Search
@@ -11,6 +13,14 @@ SMALL = 80
 # is_bb_zero of CloClz. The constraints make 31 - 32 a sum of eight bits with weights when it
 # is one on such a row. CloClz.lean proves that it is zero.
 ASSUMED = {"CloClz": [("var", 10)]}
+
+# Rows of the base field chips that subtract. The extractor has no module for them.
+UNCOVERED = {"Bn254FpOpAssign": {0: 1, 3: 0, 4: 1, 5: 0}, "Bls12381FpOpAssign": {0: 1, 3: 0, 4: 1, 5: 0}}
+# The selectors of ShaCompress are products of other columns, which the case analysis does not
+# read.
+DERIVED = {"ShaCompress"}
+# The search needs no conjuncts here.
+NONE = SimpleNamespace(name="top", selector=None, variables=[], conjuncts=[])
 
 
 def polynomial(t):
@@ -48,11 +58,10 @@ def term(p):
 
 class Zeros:
     def __init__(self, folder, chip, name):
-        self.env = {i: 0 for i in chip.selectors.values()}
-        if chip.real is not None:
-            self.env[chip.real] = 0
-        search = Search(folder, chip, SimpleNamespace(name="top", selector=None, variables=[],
-                                                      conjuncts=[]), self.env)
+        # Without an `is_real` column a row is real when a selector is set.
+        self.env = ({i: 0 for i in chip.selectors.values()} if chip.real is None else
+                    {chip.real: 0})
+        search = Search(folder, chip, NONE, self.env)
         self.search, self.depth = search, search.depth
         self.assumed = ASSUMED.get(name, [])
         # The number of the zero term of each variable.
@@ -140,3 +149,40 @@ class Zeros:
 def quiet(folder, chip, name):
     """The hints for a chip with selector columns, or none for the other chips."""
     return Zeros(folder, chip, name) if chip.selectors or chip.real is not None else None
+
+
+class Cases:
+    """The values of the selector columns. `envs` are those of the modules of the chip."""
+
+    def __init__(self, folder, chip, name, zeros, envs):
+        extra = UNCOVERED.get(name, {})
+        columns = sorted({*chip.selectors.values(), *zeros.env, *extra})
+        search = zeros.search
+        self.depth, self.bits, self.extra = search.depth, [], extra
+        plain = Search(folder, chip, NONE, {})
+        rows = {}
+        for k, root in enumerate(folder.roots):
+            # Only constraints on these columns alone can exclude an assignment.
+            t = plain.terms[root]
+            if (root not in plain.cuts and "entry" not in str(t) and size(t) <= SMALL and
+                    variables(t, set()) <= set(columns)):
+                rows[k] = polynomial(t)
+        for i in columns:
+            bit = {(i, i): 1, (i,): MODULUS - 1}
+            k = next((k for k, p in rows.items() if p == bit), None)
+            require(k is not None, f"Selector column {i} of {name} has no Boolean constraint")
+            self.bits.append((i, k, 1))
+        self.roots = []
+        known = [zeros.env, *envs, *([extra] if extra else [])]
+        for values in product((0, 1), repeat=len(columns)):
+            env = dict(zip(columns, values))
+            if any(x.items() <= env.items() for x in known):
+                continue
+            root = next((k for k in [*self.roots, *rows] if self.value(rows[k], env)), None)
+            require(root is not None, f"A row of {name} can have the selectors {env}")
+            if root not in self.roots:
+                self.roots.append(root)
+
+    @staticmethod
+    def value(p, env):
+        return sum(c * all(env[i] for i in m) for m, c in p.items()) % MODULUS

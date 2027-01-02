@@ -8,8 +8,8 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
-from agreement import (CHIPS, HERE, MACHINE, SHARED, ROOT, WORK, alu, extract, lean, plan, prepare,
-                       quiet, relation, require, writer)
+from agreement import (CHIPS, HERE, MACHINE, SHARED, ROOT, WORK, agreement_text, alu, extract, lean,
+                       plan, prepare, relation, require, writer)
 
 RAW, EXPORT, HINTS, MESSAGES = "relation", "export", "hints", "messages"
 # Chip, changed file, original text, replacement and the theorem that must fail.
@@ -38,6 +38,8 @@ CHANGES = [
     ("AddSub", HINTS, "env := [(4, 1), (5, 0)]", "env := [(4, 0), (5, 1)]", "AddSub_is_add.checked"),
     ("Bitwise", HINTS, "((.flag 4 0), (.num 1))", "((.flag 4 1), (.num 1))", "Bitwise_is_and.checked"),
     ("Bitwise", HINTS, "zeros := [⟨(.var 2)", "zeros := [⟨(.var 13)", "quiet_checked"),
+    ("Bitwise", HINTS, "allowed := [quiet_hints.env,\n      Bitwise_is_and.relation.env,",
+     "allowed := [quiet_hints.env,", "cases_checked"),
     # A message of the row theorems names another column.
     ("AddSub", MESSAGES, "[w.v0, 0, w.v9, w.v10,", "[w.v0, 0, w.v9, w.v11,", "AddSub_is_add_fetch_link"),
     ("AddSub", MESSAGES, "[w.v6, w.v26, w.v10,", "[w.v6, w.v21, w.v10,",
@@ -64,7 +66,7 @@ def files(name, found, sources, chips, change=(None,) * 3):
     kind, old, new = change
     target, chip, folder, rows = found[name]
     step = (ROOT / f"{STEP}.lean").read_text()
-    text, _ = writer.agreement(name, target, chip, folder, rows, quiet.quiet(folder, chip, target))
+    text, _ = agreement_text(name, found)
     plans = {(name, x.name): (target, p) for x, p in rows}
     out = {CHIPS / name: relation(name, sources[name]),
            Path(f"Exported/{name}"): writer.exported(target, folder, chip),
