@@ -257,7 +257,7 @@ The tables of the wrap machine are [committed](Projects/Ziren/ZkmRecursionCore/G
 - `AddAssign`, `DoubleAssign` and `Decompress` of Secp256k1, Secp256r1 and Bls12381, and `AddAssign` and `DoubleAssign` of Bn254
 - `FpOpAssign`, `Fp2AddSubAssign` and `Fp2MulAssign` of Bn254 and Bls12381
 
-What the tables say rests on the exporter: it interns equal terms, drops operations on which the result does not depend, and packs the rest. As for the recursion chips, the order of the constraints in the native fold is a hand model, and the recorded operations are compared with the pinned native functions on eight random rows of each chip. That comparison is a test. The symbolic constraints are not related here to the constraints that Picus extracts from the same chips. [`emitted_zerocheck`](Claims/Conformance.lean) replaces the evaluations of a list of chips in the zerocheck equations. The chips are a hypothesis, and the additional claim of the Keccak worker chip is outside the statement.
+What the tables say rests on the exporter: it interns equal terms, drops operations on which the result does not depend, and packs the rest. As for the recursion chips, the order of the constraints in the native fold is a hand model, and the recorded operations are compared with the pinned native functions on eight random rows of each chip. That comparison is a test. The [comparison with the Picus relations](#constraints-of-the-row-theorems) derives the relations that the row theorems start from out of these tables. [`emitted_zerocheck`](Claims/Conformance.lean) replaces the evaluations of a list of chips in the zerocheck equations. The chips are a hypothesis, and the additional claim of the Keccak worker chip is outside the statement.
 
 ### Lookup fractions
 
@@ -320,6 +320,10 @@ Hax extraction targets `thumbv7em-none-eabi` to select portable scalar paths. On
 ## Ziren ALU rows
 
 The [ALU proofs](Projects/Ziren/ZkmCoreMachine/Alu/README.md) cover the register forms of SLT, SLTU, AND, OR, XOR, NOR and SLL. They trust the pinned Picus extractor for selector specialization, port identification and translation of the Rust AIR. The checker replaces four opaque byte relations with membership in the extracted Byte table. The proofs use the byte bounds that Picus attaches to register reads. Balanced buses, sound lookups and program fetch must justify those bounds, table membership and the opcode, register indices and register-zero flag. The existence theorems choose one frame for each operand pair and leave trace generation open.
+
+## Constraints of the row theorems
+
+The [comparison of the two exports](Projects/Ziren/ZkmCoreMachine/Agreement/README.md) proves for 161 extracted modules of the 69 core chips with constraints that a row that satisfies the constraint tables of the [folder export](#chips-of-the-core-and-wrap-machines) and the exported lookups satisfies the Picus relation, with the same columns. So the translation of constraints and lookups by the extractor is no longer trusted for a theorem whose relation is one of these modules. The selector values of the module stay a premise. So do four facts of the buses: active Byte lookups are in the table, the words that an active Memory access consumes hold bytes, the argument halves of an active SyscallResult message are below 2^16, and the flags of an active Program tuple are zero or one. [`extracted_relation`](Claims/Agreement.lean) is the general statement. Its instances are generated, checked by the kernel and audited outside this library. They rest on the two drivers that print the tables and the lookups of the machine. The KeccakSponge layer relation is not a constraint and is not derived.
 
 ## Ziren memory bus
 

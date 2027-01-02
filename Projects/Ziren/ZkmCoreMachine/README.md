@@ -20,6 +20,8 @@ The default `make check` requires `make check-vm`. Each target below also runs i
 | `check-vm-lookup` | [Lookup](Lookup/README.md) byte and range tables, registers and selected interactions, and their balance premises from the lookup check | 35 |
 | `check-vm-forms` | [Readable constraints](Forms/README.md) of all extracted chips, their links to the raw extraction and the AddSub and ALU theorems on named columns | 22 |
 
+`make check-vm-agreement` derives the [extracted relations](Agreement/README.md) from the constraints and lookups that the recursive and the native verifier evaluate. It covers 96 modules of the instruction, system call and memory chips, the ports of these modules and the messages that the step, system call and receiver theorems read, with 597 generated theorems. `make check-vm-agreement-all` covers all 161 modules. The general statement is in [Claims/Agreement.lean](../../../Claims/Agreement.lean).
+
 `make check-core-balance` extracts the shapes of all lookups of the machine and proves that [unbalanced lookups](Balance/README.md) pass the local and the cross-shard lookup check on few challenges. Its claims are in [Claims/CoreBalance.lean](../../../Claims/CoreBalance.lean).
 
 `check-vm-decode` checks the [executor decoder and the Program table](Decode/README.md). The decoder is extracted with Hax and proved against the decoder of the MIPS model on all 2^32 words, with the two classes of words on which they differ. A model of the Program chip's trace generator then gives the table premise of single-step theorems. Its six claims are exported in [Claims/Decode.lean](../../../Claims/Decode.lean), and the check audits 138 declarations. These modules are part of the Lake build.
