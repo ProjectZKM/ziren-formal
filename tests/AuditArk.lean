@@ -72,6 +72,7 @@ import Claims.Ark
 #print axioms Formal.ziren_verifier_accepts_iff
 #print axioms Formal.ziren_verifier_knowledge_sound
 #print axioms Formal.ziren_verifier_sound
+#print axioms Formal.ziren_verifier_accepts_sound
 #print axioms Formal.whir_fiatShamir_nodeBits_at
 #print axioms Formal.compress_seq_fiatShamir_grinding
 #print axioms Formal.shrink_stripe_count
