@@ -18,22 +18,21 @@ of the recursive verifier on the layout (`LayoutChecks`, a part of `ChecksOpenin
 * the bit rows are Boolean (`PrefixRows` and, on the chip path, `Digits`).
 
 The passage to natural numbers is the statement that no prefix sum wraps around the modulus
-`p = 2^31 - 2^24 + 1`. With rows of `n` bits and a row cube of `2^ρ` it holds when
-`2^n + 2^ρ ≤ p` (`nowrap`): a Boolean row of `n` bits has a value below `2^n`, so adding one
-height to it stays below `p`, and the next row is again below `2^n`. This forces `n ≤ 30`.
-
-For rows of 31 bits or more (`prefix_wide`, `layout_geometry_wide`, `checked_count_wide`) the
-premise `nowrap` is replaced by `hsum`: the heights sum to less than `p` as natural numbers.
-`hsum` is a premise; it is not derived from the checks here.
+`p = 2^31 - 2^24 + 1`. It follows from the checks by induction over the columns. Every row has a
+value below `3 * 2^29`: a Boolean row of at most 30 bits is below `2^30`, and for a longer row the
+verifier asserts that the bits above bit 30 are zero and that bits 30 and 29 are not both set
+(`StartBound`). Every height is at most `2^ρ`. So adding one height to a row stays below
+`3 * 2^29 + 2^ρ < p`, and the next row is again below `3 * 2^29`.
 
 Numeric premises that remain, all about the shape of the proof and not about its values:
 
 * `dim`: every bit row has length `n`;
 * `hbits`: `n ≤ max ρ m + 1`, so the branching program reads every bit;
-* `nowrap`: `2^n + 2^ρ ≤ p`;
-* `area`, `areaP`: the committed area of all rounds is at most `2^m` and below `p`.
+* `cube`: `3 * 2^29 + 2^ρ < p`, which the recursion asserts when it builds the program;
+* `area`, `areaP`: the committed area of all rounds is at most `2^m` and below `p`. The recursion
+  asserts an area below `3 * 2^29` when it builds the program.
 
-`nowrap_core` and `nowrap_recursion` discharge `nowrap` for the pinned row cubes, and
+`cube_core` and `cube_recursion` discharge `cube` for the pinned row cubes, and
 `area_recursion` the area premises for a recursion proof of the largest pinned class.
 -/
 
@@ -124,15 +123,6 @@ theorem val_step (T T' : ℕ) (h : Base) (hT' : T' < KoalaBear.fieldSize)
     exact e
   have := congrArg ZMod.val e'
   rwa [ZMod.val_natCast_of_lt hT', ZMod.val_natCast_of_lt hsum] at this
-
-theorem bits_le_30 {n ρ : ℕ} (nowrap : 2 ^ n + 2 ^ ρ ≤ KoalaBear.fieldSize) : n ≤ 30 := by
-  by_contra h
-  have h1 : (2 : ℕ) ^ 31 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide) (by omega)
-  have h2 : 0 < 2 ^ ρ := by positivity
-  have h3 : KoalaBear.fieldSize = 2130706433 := rfl
-  have h4 : (2 : ℕ) ^ 31 = 2147483648 := by decide
-  rw [h3] at nowrap
-  omega
 
 /-! ## Boolean rows -/
 
@@ -243,16 +233,16 @@ theorem prefixRow_of_boolean (c : Bool) (b : List Base) (len : b.length ≤ 30)
 
 /-! ## The prefix scan in natural numbers -/
 
-/-- **No wrap-around.** Boolean rows of `n` bits whose values are the field prefix sums of
-    heights of at most `2^ρ` have the natural prefix sums of the heights as values, when
-    `2^n + 2^ρ ≤ p`. -/
-theorem walk_exact {n ρ : ℕ} (nowrap : 2 ^ n + 2 ^ ρ ≤ KoalaBear.fieldSize) (H : List Base)
+/-- **No wrap-around.** Boolean rows with values below `B` whose values are the field prefix sums
+    of heights of at most `2^ρ` have the natural prefix sums of the heights as values, when
+    `B + 2^ρ ≤ p`. -/
+theorem walk_exact {B ρ : ℕ} (room : B + 2 ^ ρ ≤ KoalaBear.fieldSize) (H : List Base)
     (init : List (List Base)) (lst : List Base)
     (bool : ∀ b ∈ init ++ [lst], ∀ x ∈ b, x = 0 ∨ x = 1)
-    (len : ∀ b ∈ init ++ [lst], b.length = n) (small : ∀ x ∈ H, x.val ≤ 2 ^ ρ)
+    (below : ∀ b ∈ init ++ [lst], bitsVal (boolRow b) < B) (small : ∀ x ∈ H, x.val ≤ 2 ^ ρ)
     (hoff : init.map msb = offsets 0 H) (hlast : msb lst = H.sum) :
     init.length = H.length ∧ ∀ k, k ≤ H.length →
-      bitsVal (boolRow ((init ++ [lst]).getD k [])) < 2 ^ n ∧
+      bitsVal (boolRow ((init ++ [lst]).getD k [])) < B ∧
       bitsVal (boolRow ((init ++ [lst]).getD k [])) = ((H.map ZMod.val).take k).sum := by
   rw [offsets_eq] at hoff
   have hlen : init.length = H.length := by
@@ -280,11 +270,9 @@ theorem walk_exact {n ρ : ℕ} (nowrap : 2 ^ n + 2 ^ ρ ≤ KoalaBear.fieldSize
       (bitsVal (boolRow ((init ++ [lst]).getD k [])) : Base) = (H.take k).sum := by
     intro k hk
     rw [← msb_boolRow _ (bool _ (mem k hk)), field k hk]
-  have ltT : ∀ k, k ≤ H.length → bitsVal (boolRow ((init ++ [lst]).getD k [])) < 2 ^ n := by
-    intro k hk
-    have := bitsVal_lt (boolRow ((init ++ [lst]).getD k []))
-    rwa [boolRow_length, len _ (mem k hk)] at this
-  have pn : 2 ^ n ≤ KoalaBear.fieldSize := le_trans (Nat.le_add_right _ _) nowrap
+  have ltT : ∀ k, k ≤ H.length → bitsVal (boolRow ((init ++ [lst]).getD k [])) < B :=
+    fun k hk => below _ (mem k hk)
+  have pn : B ≤ KoalaBear.fieldSize := le_trans (Nat.le_add_right _ _) room
   refine ⟨hlen, fun k => ?_⟩
   induction k with
   | zero =>
@@ -307,7 +295,7 @@ theorem walk_exact {n ρ : ℕ} (nowrap : 2 ^ n + 2 ^ ρ ≤ KoalaBear.fieldSize
     rw [step, (ih lt.le).2, sum_take_succ (H.map ZMod.val) k (by simpa using lt)]
     simp
 
-/-! ## Rows of 31 bits or more -/
+/-! ## The value of a row -/
 
 theorem bitsVal_append (a b : List Bool) :
     bitsVal (a ++ b) = bitsVal a + 2 ^ a.length * bitsVal b := by
@@ -324,28 +312,16 @@ theorem bitsVal_false (l : List Bool) (h : ∀ x ∈ l, x = false) : bitsVal l =
     rw [bitsVal, ih fun y hy => h y (List.mem_cons_of_mem _ hy), h x (by simp)]
     rfl
 
-theorem bitsVal_gap (l : List Bool) (h : false ∈ l) : bitsVal l + 1 < 2 ^ l.length := by
-  induction l with
-  | nil => simp at h
-  | cons x xs ih =>
-    rw [bitsVal, List.length_cons, pow_succ]
-    have hx : x.toNat ≤ 1 := by cases x <;> decide
-    rcases List.mem_cons.mp h with e | h'
-    · have h0 : x.toNat = 0 := by rw [← e]; rfl
-      have := bitsVal_lt xs
-      omega
-    · have := ih h'
-      omega
-
-/-- A row of 31 bits or more that passes the lift is Boolean and its value is below the
-    modulus: the bits above the low 31 are zero and the low 31 are a canonical
-    decomposition. -/
-theorem row_canonical {c : Bool} (b : List Base) (len : 30 < b.length) (r : PrefixRow c b) :
-    (∀ x ∈ b, x = 0 ∨ x = 1) ∧ bitsVal (boolRow b) < KoalaBear.fieldSize := by
+/-- A row of 31 bits or more that passes the lift and the prefix scan is Boolean and its value is
+    below `3 * 2^29`. -/
+theorem row_wide {c : Bool} (b : List Base) (len : 30 < b.length) (r : PrefixRow c b)
+    (s : StartBound b) :
+    (∀ x ∈ b, x = 0 ∨ x = 1) ∧ bitsVal (boolRow b) < 3 * 2 ^ 29 := by
   obtain ⟨hi, r⟩ := r
   have nl : ¬ b.length ≤ 30 := by omega
   simp only [nl, ↓reduceIte] at r
-  obtain ⟨bool, guard⟩ := r
+  obtain ⟨bool, -⟩ := r
+  obtain ⟨-, top⟩ := s len
   have split : b = b.take (b.length - 31) ++ b.drop (b.length - 31) :=
     (List.take_append_drop _ b).symm
   have bl : ∀ x ∈ b, x = 0 ∨ x = 1 := by
@@ -368,97 +344,56 @@ theorem row_canonical {c : Bool} (b : List Base) (len : 30 < b.length) (r : Pref
   have ll : (lowBits b).length = 31 := by
     rw [lowBits, List.length_reverse, List.length_drop]
     omega
-  have sp : (lowBits b).map (fun x => decide (x = 1)) =
-      ((lowBits b).take 24).map (fun x => decide (x = 1)) ++
-      ((lowBits b).drop 24).map (fun x => decide (x = 1)) := by
-    rw [← List.map_append, List.take_append_drop]
-  have l1 : (((lowBits b).take 24).map fun x => decide (x = 1)).length = 24 := by
-    simp [ll]
-  have l2 : (((lowBits b).drop 24).map fun x => decide (x = 1)).length = 7 := by
-    simp [ll]
-  have v1 := bitsVal_lt (((lowBits b).take 24).map fun x => decide (x = 1))
-  have v2 := bitsVal_lt (((lowBits b).drop 24).map fun x => decide (x = 1))
+  rw [e, bitsVal_append, z, mul_zero, add_zero]
+  generalize lowBits b = l at ll top
+  have sp : l = l.take 29 ++ [l.getD 29 0, l.getD 30 0] := by
+    have d : l.drop 29 = [l.getD 29 0, l.getD 30 0] := by
+      rw [List.drop_eq_getElem_cons (show 29 < l.length by omega),
+        List.drop_eq_getElem_cons (show 29 + 1 < l.length by omega),
+        List.drop_eq_nil_of_le (show l.length ≤ 29 + 1 + 1 by omega)]
+      simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (show 29 < l.length by omega),
+        List.getElem?_eq_getElem (show 30 < l.length by omega)]
+    conv_lhs => rw [← List.take_append_drop 29 l, d]
+  have l1 : ((l.take 29).map fun x => decide (x = 1)).length = 29 := by simp [ll]
+  have v1 := bitsVal_lt ((l.take 29).map fun x => decide (x = 1))
   rw [l1] at v1
-  rw [l2] at v2
-  rw [e, bitsVal_append, z, mul_zero, add_zero, sp, bitsVal_append, l1]
-  have e24 : (2 : ℕ) ^ 24 = 16777216 := by norm_num
-  have e7 : (2 : ℕ) ^ 7 = 128 := by norm_num
-  have hp : KoalaBear.fieldSize = 2130706433 := rfl
-  refine lt_of_lt_of_le ?_ (le_of_eq hp.symm)
-  rw [e24]
-  rw [e24] at v1
-  rw [e7] at v2
-  rcases guard with g | ⟨y, hy, y0⟩
-  · have z1 : bitsVal (((lowBits b).take 24).map fun x => decide (x = 1)) = 0 := by
-      refine bitsVal_false _ fun x hx => ?_
-      obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
-      rw [g y hy]
-      simp
-    omega
-  · have gap := bitsVal_gap (((lowBits b).drop 24).map fun x => decide (x = 1))
-      (List.mem_map.mpr ⟨y, hy, by rw [y0]; simp⟩)
-    rw [l2, e7] at gap
-    omega
+  rw [sp, List.map_append, bitsVal_append, l1]
+  have v2 : bitsVal ([l.getD 29 0, l.getD 30 0].map fun x => decide (x = 1)) ≤ 2 := by
+    have n01 : ¬ (0 : Base) = 1 := by decide
+    have two : ∀ p q : Bool, p = false ∨ q = false → bitsVal [p, q] ≤ 2 := by decide
+    refine two _ _ ?_
+    rcases top with h | h
+    · exact Or.inr (by rw [h]; exact decide_eq_false n01)
+    · exact Or.inl (by rw [h]; exact decide_eq_false n01)
+  have e29 : (2 : ℕ) ^ 29 = 536870912 := by norm_num
+  rw [e29] at v1 ⊢
+  omega
 
-/-- The prefix scan for rows whose values are below the modulus, when the heights sum to less
-    than the modulus as natural numbers. -/
-theorem walk_wide (H : List Base) (init : List (List Base)) (lst : List Base)
-    (bool : ∀ b ∈ init ++ [lst], ∀ x ∈ b, x = 0 ∨ x = 1)
-    (canon : ∀ b ∈ init ++ [lst], bitsVal (boolRow b) < KoalaBear.fieldSize)
-    (total : (H.map ZMod.val).sum < KoalaBear.fieldSize)
-    (hoff : init.map msb = offsets 0 H) (hlast : msb lst = H.sum) :
-    init.length = H.length ∧ ∀ k, k ≤ H.length →
-      bitsVal (boolRow ((init ++ [lst]).getD k [])) = ((H.map ZMod.val).take k).sum := by
-  rw [offsets_eq] at hoff
-  have hlen : init.length = H.length := by
-    have := congrArg List.length hoff
-    simpa using this
-  have mem : ∀ k, k ≤ H.length → (init ++ [lst]).getD k [] ∈ init ++ [lst] := by
-    intro k hk
-    have lt : k < (init ++ [lst]).length := by simp; omega
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem lt, Option.getD_some]
-    exact List.getElem_mem lt
-  have field : ∀ k, k ≤ H.length → msb ((init ++ [lst]).getD k []) = (H.take k).sum := by
-    intro k hk
-    rcases Nat.lt_or_eq_of_le hk with lt | e
-    · have hk' : k < init.length := by omega
-      have e1 := List.getElem_of_eq hoff (by simpa using hk' : k < (init.map msb).length)
-      simp only [List.getElem_map, List.getElem_range, zero_add] at e1
-      rw [List.getD_eq_getElem?_getD, List.getElem?_append_left hk',
-        List.getElem?_eq_getElem hk', Option.getD_some]
-      exact e1
-    · have g : (init ++ [lst]).getD k [] = lst := by
-        rw [e, ← hlen]
-        simp [List.getD_eq_getElem?_getD]
-      rw [g, hlast, e, List.take_length]
-  have castT : ∀ k, k ≤ H.length →
-      (bitsVal (boolRow ((init ++ [lst]).getD k [])) : Base) = (H.take k).sum := by
-    intro k hk
-    rw [← msb_boolRow _ (bool _ (mem k hk)), field k hk]
-  have ltT : ∀ k, k ≤ H.length →
-      bitsVal (boolRow ((init ++ [lst]).getD k [])) < KoalaBear.fieldSize :=
-    fun k hk => canon _ (mem k hk)
-  refine ⟨hlen, fun k => ?_⟩
-  induction k with
-  | zero =>
-    intro hk
-    have h0 := castT 0 hk
-    rw [List.take_zero, List.sum_nil] at h0
-    have := congrArg ZMod.val h0
-    rw [ZMod.val_natCast_of_lt (ltT 0 hk), ZMod.val_zero] at this
-    simpa using this
-  | succ k ih =>
-    intro hk
-    have lt : k < H.length := hk
-    have e := castT (k + 1) hk
-    rw [sum_take_succ H k lt, ← castT k lt.le] at e
-    have lt' : k < (H.map ZMod.val).length := by simpa using lt
-    have s1 := sum_take_succ (H.map ZMod.val) k lt'
-    have s2 := List.sum_take_add_sum_drop (H.map ZMod.val) (k + 1)
-    have g : (H.map ZMod.val)[k] = (H[k]).val := by simp
-    have ihk := ih lt.le
-    have step := val_step _ _ (H[k]) (ltT (k + 1) hk) (by omega) e
-    rw [step, ihk, s1, g]
+/-- Every row that passes the lift, the prefix scan and, on the chip path, the chip is Boolean and
+    its value is below `3 * 2^29`. -/
+theorem rows_below {chip : Bool} {n : ℕ} {bs : List (List Base)} (dim : Dimensions n bs)
+    (rows : PrefixRows chip bs) (starts : ∀ b ∈ bs, StartBound b)
+    (digits : chip = true → Digits bs) :
+    (∀ b ∈ bs, ∀ x ∈ b, x = 0 ∨ x = 1) ∧ ∀ b ∈ bs, bitsVal (boolRow b) < 3 * 2 ^ 29 := by
+  by_cases hn : n ≤ 30
+  · refine ⟨rows_boolean hn dim rows digits, fun b hb => ?_⟩
+    have lt := bitsVal_lt (boolRow b)
+    rw [boolRow_length, dim.2 b hb] at lt
+    have le : (2 : ℕ) ^ n ≤ 2 ^ 30 := Nat.pow_le_pow_right (by decide) hn
+    have : (2 : ℕ) ^ 30 ≤ 3 * 2 ^ 29 := by norm_num
+    omega
+  · have both : ∀ b ∈ bs, (∀ x ∈ b, x = 0 ∨ x = 1) ∧ bitsVal (boolRow b) < 3 * 2 ^ 29 := by
+      intro b hb
+      have len : 30 < b.length := by rw [dim.2 b hb]; omega
+      rcases eq_nil_or_snoc bs with e | ⟨init, lst, e⟩
+      · rw [e] at hb
+        cases hb
+      · rw [e] at hb
+        rcases List.mem_append.mp hb with hi | hl
+        · exact row_wide b len (rows.1 b (by rw [e]; simpa using hi)) (starts b (by rw [e]; exact hb))
+        · rw [List.mem_singleton.mp hl] at len ⊢
+          exact row_wide lst len (rows.2 lst (by rw [e]; simp)) (starts lst (by rw [e]; simp))
+    exact ⟨fun b hb => (both b hb).1, fun b hb => (both b hb).2⟩
 
 /-! ## The checks of the recursive verifier on the layout -/
 
@@ -470,15 +405,16 @@ structure LayoutChecks (chip : Bool) (ρ N : ℕ) (rounds : List Layout)
   offsets : rounds.flatMap Layout.offsets = bs.dropLast.map msb
   aligned : Aligned N 0 rounds (msb (bs.getLastD []))
   rows : PrefixRows chip bs
+  starts : ∀ b ∈ bs, StartBound b
   digits : chip = true → Digits bs
   nonempty : bs ≠ []
 
 theorem LayoutChecks.of_opening {E : Type} [Field E] {cfg : Config E} {ω : E} {o : Opening E}
     {row : List E} (h : ChecksOpening cfg ω o row) :
     LayoutChecks cfg.chip row.length o.stack.height o.rounds o.bits := by
-  obtain ⟨-, hh, -, off, al, rows, inner⟩ := h
+  obtain ⟨-, hh, -, off, al, rows, starts, inner⟩ := h
   obtain ⟨blen, -, -, dig, -⟩ := inner
-  exact ⟨hh, off, al, rows, dig, by intro e; rw [e] at blen; simp at blen⟩
+  exact ⟨hh, off, al, rows, starts, dig, by intro e; rw [e] at blen; simp at blen⟩
 
 /-- The heights of all columns as natural numbers, in column order. -/
 def heightsOf (rounds : List Layout) : List ℕ := (rounds.flatMap Layout.heights).map ZMod.val
@@ -493,19 +429,19 @@ theorem heights_le (ρ : ℕ) (r : Layout) (h : Heights ρ r) : ∀ x ∈ r.heig
     exact hg g hg'
   · exact hp x hx
 
-/-- **The prefix sums as natural numbers.** Under the layout checks and `2^n + 2^ρ ≤ p` the
+/-- **The prefix sums as natural numbers.** Under the layout checks and `3 * 2^29 + 2^ρ < p` the
     bit rows are Boolean, there is one row more than columns, every height is at most `2^ρ`,
     row `k` is the sum of the first `k` heights, and the heights sum to the committed area. -/
 theorem prefix_exact {chip : Bool} {ρ N n : ℕ} {rounds : List Layout} {bs : List (List Base)}
     (c : LayoutChecks chip ρ N rounds bs) (dim : Dimensions n bs)
-    (nowrap : 2 ^ n + 2 ^ ρ ≤ KoalaBear.fieldSize)
+    (cube : 3 * 2 ^ 29 + 2 ^ ρ < KoalaBear.fieldSize)
     (areaP : (rounds.map (Layout.area N)).sum < KoalaBear.fieldSize) :
     (∀ b ∈ bs, ∀ x ∈ b, x = 0 ∨ x = 1) ∧ bs.length = (heightsOf rounds).length + 1 ∧
     (∀ x ∈ heightsOf rounds, x ≤ 2 ^ ρ) ∧
     (∀ k, k ≤ (heightsOf rounds).length →
       bitsVal (boolRow (bs.getD k [])) = ((heightsOf rounds).take k).sum) ∧
     (heightsOf rounds).sum = (rounds.map (Layout.area N)).sum := by
-  have bool := rows_boolean (bits_le_30 nowrap) dim c.rows c.digits
+  obtain ⟨bool, below⟩ := rows_below dim c.rows c.starts c.digits
   obtain ⟨off, tot, ar⟩ := aligned_flat N rounds 0 _ c.aligned
   rw [zero_add] at tot ar
   have small : ∀ x ∈ rounds.flatMap Layout.heights, x.val ≤ 2 ^ ρ := by
@@ -519,7 +455,7 @@ theorem prefix_exact {chip : Bool} {ρ N n : ℕ} {rounds : List Layout} {bs : L
     have hl : (init ++ [lst]).getLastD [] = lst := by simp
     rw [hl] at tot ar
     rw [List.dropLast_concat, off] at hoffs
-    obtain ⟨hlen, key⟩ := walk_exact nowrap (rounds.flatMap Layout.heights) init lst bool dim.2
+    obtain ⟨hlen, key⟩ := walk_exact cube.le (rounds.flatMap Layout.heights) init lst bool below
       small hoffs.symm tot
     have hK : (heightsOf rounds).length = (rounds.flatMap Layout.heights).length := by
       simp [heightsOf]
@@ -530,7 +466,7 @@ theorem prefix_exact {chip : Bool} {ρ N n : ℕ} {rounds : List Layout} {bs : L
     · intro k hk
       exact (key k (by rwa [hK] at hk)).2
     · obtain ⟨lt, eq⟩ := key (rounds.flatMap Layout.heights).length le_rfl
-      have pn : 2 ^ n ≤ KoalaBear.fieldSize := le_trans (Nat.le_add_right _ _) nowrap
+      have pn : 3 * 2 ^ 29 ≤ KoalaBear.fieldSize := le_trans (Nat.le_add_right _ _) cube.le
       have full : (heightsOf rounds).sum =
           ((rounds.flatMap Layout.heights).map ZMod.val |>.take
             (rounds.flatMap Layout.heights).length).sum := by
@@ -543,58 +479,6 @@ theorem prefix_exact {chip : Bool} {ρ N n : ℕ} {rounds : List Layout} {bs : L
         rw [eq, ← List.map_take, cast_sum_val, List.take_length, ← tot, ar]
       have := congrArg ZMod.val c1
       rwa [ZMod.val_natCast_of_lt (lt_of_lt_of_le lt pn), ZMod.val_natCast_of_lt areaP] at this
-
-/-- **The prefix sums as natural numbers, for rows of 31 bits or more.** The conclusion of
-    `prefix_exact` under the premise `hsum` that the heights sum to less than the modulus as
-    natural numbers. This premise is not derived from the checks here. -/
-theorem prefix_wide {chip : Bool} {ρ N n : ℕ} {rounds : List Layout} {bs : List (List Base)}
-    (c : LayoutChecks chip ρ N rounds bs) (dim : Dimensions n bs) (wide : 30 < n)
-    (hsum : (heightsOf rounds).sum < KoalaBear.fieldSize)
-    (areaP : (rounds.map (Layout.area N)).sum < KoalaBear.fieldSize) :
-    (∀ b ∈ bs, ∀ x ∈ b, x = 0 ∨ x = 1) ∧ bs.length = (heightsOf rounds).length + 1 ∧
-    (∀ x ∈ heightsOf rounds, x ≤ 2 ^ ρ) ∧
-    (∀ k, k ≤ (heightsOf rounds).length →
-      bitsVal (boolRow (bs.getD k [])) = ((heightsOf rounds).take k).sum) ∧
-    (heightsOf rounds).sum = (rounds.map (Layout.area N)).sum := by
-  obtain ⟨off, tot, ar⟩ := aligned_flat N rounds 0 _ c.aligned
-  rw [zero_add] at tot ar
-  have small : ∀ x ∈ rounds.flatMap Layout.heights, x.val ≤ 2 ^ ρ := by
-    intro y hy
-    obtain ⟨r, hr, hy⟩ := List.mem_flatMap.mp hy
-    exact heights_le ρ r (c.heights r hr) y hy
-  have hoffs := c.offsets
-  have rows := c.rows
-  rcases eq_nil_or_snoc bs with e | ⟨init, lst, e⟩
-  · exact absurd e c.nonempty
-  · subst e
-    have hl : (init ++ [lst]).getLastD [] = lst := by simp
-    rw [hl] at tot ar
-    rw [List.dropLast_concat, off] at hoffs
-    have can : ∀ b ∈ init ++ [lst],
-        (∀ x ∈ b, x = 0 ∨ x = 1) ∧ bitsVal (boolRow b) < KoalaBear.fieldSize := by
-      intro b hb
-      have len : 30 < b.length := by rw [dim.2 b hb]; exact wide
-      rcases List.mem_append.mp hb with hi | hl
-      · exact row_canonical b len (rows.1 b (by simpa using hi))
-      · rw [List.mem_singleton.mp hl] at len ⊢
-        exact row_canonical lst len (rows.2 lst (by simp))
-    have bool : ∀ b ∈ init ++ [lst], ∀ x ∈ b, x = 0 ∨ x = 1 := fun b hb => (can b hb).1
-    obtain ⟨hlen, key⟩ := walk_wide (rounds.flatMap Layout.heights) init lst bool
-      (fun b hb => (can b hb).2) hsum hoffs.symm tot
-    have hK : (heightsOf rounds).length = (rounds.flatMap Layout.heights).length := by
-      simp [heightsOf]
-    refine ⟨bool, by simp [hK, hlen], ?_, ?_, ?_⟩
-    · intro x hx
-      obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
-      exact small y hy
-    · intro k hk
-      exact key k (by rwa [hK] at hk)
-    · have c1 : (((heightsOf rounds).sum : ℕ) : Base) =
-          (((rounds.map (Layout.area N)).sum : ℕ) : Base) := by
-        unfold heightsOf
-        rw [cast_sum_val, ← tot, ar]
-      have := congrArg ZMod.val c1
-      rwa [ZMod.val_natCast_of_lt hsum, ZMod.val_natCast_of_lt areaP] at this
 
 /-- `Geometry` from the prefix sums as natural numbers. -/
 theorem geometry_of_exact {F : Type} [Field F] {ρ N n m : ℕ} {rounds : List Layout}
@@ -653,29 +537,14 @@ theorem geometry_of_exact {F : Type} [Field F] {ρ N n m : ℕ} {rounds : List L
 theorem layout_geometry {F : Type} [Field F] {chip : Bool} {ρ N n m : ℕ} {rounds : List Layout}
     {bs : List (List Base)} (rowR : List F) (hρ : rowR.length = ρ) (h4 : 4 ≤ ρ)
     (c : LayoutChecks chip ρ N rounds bs) (dim : Dimensions n bs) (hbits : n ≤ max ρ m + 1)
-    (nowrap : 2 ^ n + 2 ^ ρ ≤ KoalaBear.fieldSize)
+    (cube : 3 * 2 ^ 29 + 2 ^ ρ < KoalaBear.fieldSize)
     (area : (rounds.map (Layout.area N)).sum ≤ 2 ^ m)
     (areaP : (rounds.map (Layout.area N)).sum < KoalaBear.fieldSize) :
     bitRows (bs.map boolRow) = bs ∧ bs.length = (heightsOf rounds).length + 1 ∧
     Geometry rowR (fun k => (bs.map boolRow).getD k []) (heightsOf rounds).length n m ∧
     ∀ k, k ≤ (heightsOf rounds).length →
       bitsVal ((bs.map boolRow).getD k []) = ((heightsOf rounds).take k).sum :=
-  geometry_of_exact rowR hρ h4 dim hbits area (prefix_exact c dim nowrap areaP)
-
-/-- The layout premise for rows of 31 bits or more, under the premise `hsum` that the heights
-    sum to less than the modulus as natural numbers. -/
-theorem layout_geometry_wide {F : Type} [Field F] {chip : Bool} {ρ N n m : ℕ}
-    {rounds : List Layout} {bs : List (List Base)} (rowR : List F) (hρ : rowR.length = ρ)
-    (h4 : 4 ≤ ρ) (c : LayoutChecks chip ρ N rounds bs) (dim : Dimensions n bs)
-    (hbits : n ≤ max ρ m + 1) (wide : 30 < n)
-    (hsum : (heightsOf rounds).sum < KoalaBear.fieldSize)
-    (area : (rounds.map (Layout.area N)).sum ≤ 2 ^ m)
-    (areaP : (rounds.map (Layout.area N)).sum < KoalaBear.fieldSize) :
-    bitRows (bs.map boolRow) = bs ∧ bs.length = (heightsOf rounds).length + 1 ∧
-    Geometry rowR (fun k => (bs.map boolRow).getD k []) (heightsOf rounds).length n m ∧
-    ∀ k, k ≤ (heightsOf rounds).length →
-      bitsVal ((bs.map boolRow).getD k []) = ((heightsOf rounds).take k).sum :=
-  geometry_of_exact rowR hρ h4 dim hbits area (prefix_wide c dim wide hsum areaP)
+  geometry_of_exact rowR hρ h4 dim hbits area (prefix_exact c dim cube areaP)
 
 /-! ## The column evaluations in terms of the heights -/
 
@@ -719,7 +588,7 @@ theorem checked_count_of [Fintype F] {κ m n : ℕ} (cfg : Config F) (ω : F) (o
   · obtain ⟨c0, h0⟩ := ex
     have lay := LayoutChecks.of_opening h0
     have lay : LayoutChecks cfg.chip row.length o.stack.height o.rounds o.bits := lay
-    obtain ⟨-, -, -, -, -, -, in0⟩ := h0
+    obtain ⟨-, -, -, -, -, -, -, in0⟩ := h0
     obtain ⟨blen, row4, -⟩ := in0
     have blen : o.bits.length = (entries o.columns).length + 1 := blen
     obtain ⟨hb, blen', geo, key⟩ := layout lay (by omega)
@@ -736,7 +605,7 @@ theorem checked_count_of [Fintype F] {κ m n : ℕ} (cfg : Config F) (ω : F) (o
       (inner_count cfg.cast cfg.chip ω (Stacked cfg.openBatches o.raw o.stack) row o.columns
         (o.bits.map boolRow) geo Q P fair p tr opened wrong')
     intro c hc
-    obtain ⟨-, -, -, -, -, -, hin⟩ := (mem_filter.mp hc).2
+    obtain ⟨-, -, -, -, -, -, -, hin⟩ := (mem_filter.mp hc).2
     refine mem_filter.mpr ⟨mem_univ _, ?_⟩
     rw [hb]
     exact hin
@@ -754,7 +623,7 @@ open scoped Classical in
     `ChecksOpening` on at most a `(κ + 2 * m + 4 * n) / |F|` fraction of the challenges. -/
 theorem checked_count [Fintype F] {κ m n : ℕ} (cfg : Config F) (ω : F) (o : Opening F)
     (row : List F) (dim : Dimensions n o.bits) (hbits : n ≤ max row.length m + 1)
-    (nowrap : 2 ^ n + 2 ^ row.length ≤ KoalaBear.fieldSize)
+    (cube : 3 * 2 ^ 29 + 2 ^ row.length < KoalaBear.fieldSize)
     (area : (o.rounds.map (Layout.area o.stack.height)).sum ≤ 2 ^ m)
     (areaP : (o.rounds.map (Layout.area o.stack.height)).sum < KoalaBear.fieldSize)
     (Q : ℕ → F) (P : Prover κ m n F) (fair : P.Fair)
@@ -766,48 +635,19 @@ theorem checked_count [Fintype F] {κ m n : ℕ} (cfg : Config F) (ω : F) (o : 
     #{c | ChecksOpening cfg ω { o with sumcheck := p c } row} * Fintype.card F ≤
       (κ + 2 * m + 2 * (n + n)) * Fintype.card F ^ (κ + m + (n + n)) :=
   checked_count_of cfg ω o row
-    (fun lay h4 => layout_geometry row.reverse (by simp) h4 lay dim hbits nowrap area areaP)
-    Q P fair p tr opened wrong
-
-open scoped Classical in
-/-- The bound of `checked_count` for prefix sums of 31 bits or more, under the premise `hsum`
-    that the heights carried by the opening sum to less than the modulus as natural numbers.
-    This premise is not derived from `ChecksOpening` here. -/
-theorem checked_count_wide [Fintype F] {κ m n : ℕ} (cfg : Config F) (ω : F) (o : Opening F)
-    (row : List F) (dim : Dimensions n o.bits) (hbits : n ≤ max row.length m + 1)
-    (wide : 30 < n) (hsum : (heightsOf o.rounds).sum < KoalaBear.fieldSize)
-    (area : (o.rounds.map (Layout.area o.stack.height)).sum ≤ 2 ^ m)
-    (areaP : (o.rounds.map (Layout.area o.stack.height)).sum < KoalaBear.fieldSize)
-    (Q : ℕ → F) (P : Prover κ m n F) (fair : P.Fair)
-    (p : (Fin κ → F) × (Fin m → F) × (Fin (n + n) → F) → Reduction F) (tr : Transcript P p)
-    (opened : ∀ c, Stacked cfg.openBatches o.raw o.stack (p c).outer.point (p c).expected →
-      (p c).expected = mle Q (p c).outer.point)
-    (wrong : ∃ k, k < (entries o.columns).length ∧
-      (entries o.columns).getD k 0 ≠ columnEval ω row.reverse (heightsOf o.rounds) Q k) :
-    #{c | ChecksOpening cfg ω { o with sumcheck := p c } row} * Fintype.card F ≤
-      (κ + 2 * m + 2 * (n + n)) * Fintype.card F ^ (κ + m + (n + n)) :=
-  checked_count_of cfg ω o row
-    (fun lay h4 =>
-      layout_geometry_wide row.reverse (by simp) h4 lay dim hbits wide hsum area areaP)
+    (fun lay h4 => layout_geometry row.reverse (by simp) h4 lay dim hbits cube area areaP)
     Q P fair p tr opened wrong
 
 /-! ## The pinned sizes -/
 
 open zkm_recursion_circuit.jagged in
-/-- Core shards: a row cube of `2^22` and prefix sums of at most 30 bits. -/
-theorem nowrap_core {n : ℕ} (hn : n ≤ 30) : 2 ^ n + 2 ^ coreRowLog ≤ KoalaBear.fieldSize := by
-  have h1 : (2 : ℕ) ^ n ≤ 2 ^ 30 := Nat.pow_le_pow_right (by decide) hn
-  have h2 : (2 : ℕ) ^ 30 + 2 ^ coreRowLog ≤ KoalaBear.fieldSize := by decide
-  omega
+/-- Core shards: a row cube of `2^22`. -/
+theorem cube_core : maxCells + 2 ^ coreRowLog < KoalaBear.fieldSize := by decide
 
 open zkm_recursion_circuit.jagged in
 /-- Recursion proofs, as the compress, shrink and wrap programs verify them: a row cube of
-    `2^20` and prefix sums of at most 30 bits. -/
-theorem nowrap_recursion {n : ℕ} (hn : n ≤ 30) :
-    2 ^ n + 2 ^ recursionRowLog ≤ KoalaBear.fieldSize := by
-  have h1 : (2 : ℕ) ^ n ≤ 2 ^ 30 := Nat.pow_le_pow_right (by decide) hn
-  have h2 : (2 : ℕ) ^ 30 + 2 ^ recursionRowLog ≤ KoalaBear.fieldSize := by decide
-  omega
+    `2^20`. -/
+theorem cube_recursion : maxCells + 2 ^ recursionRowLog < KoalaBear.fieldSize := by decide
 
 open zkm_recursion_circuit.jagged in
 /-- A recursion proof of the largest pinned class commits two rounds of `2^27` cells, in
@@ -816,7 +656,7 @@ open zkm_recursion_circuit.jagged in
 theorem area_recursion :
     2 * 2 ^ recursionRoundLog ≤ 2 ^ 28 ∧ 2 * 2 ^ recursionRoundLog < KoalaBear.fieldSize ∧
     2 * 2 ^ recursionRoundLog = 2 ^ (recursionRoundLog - stackingLog + 1) * 2 ^ stackingLog ∧
-    29 ≤ max recursionRowLog 28 + 1 ∧ 2 ^ 29 + 2 ^ recursionRowLog ≤ KoalaBear.fieldSize := by
+    29 ≤ max recursionRowLog 28 + 1 ∧ 2 * 2 ^ recursionRoundLog < maxCells := by
   decide
 
 /-! ## A layout with two columns of different heights -/
@@ -865,6 +705,7 @@ theorem exLayout : LayoutChecks false 5 2 [exRound] exBits where
   offsets := exOffsets
   aligned := exAligned
   rows := exRows
+  starts := fun b hb len => absurd (exBoolean b hb).1 (by omega)
   digits := by intro h; cases h
   nonempty := by simp [exBits]
 
@@ -893,7 +734,7 @@ def exProof (c : (Fin 1 → Base) × (Fin 2 → Base) × (Fin (3 + 3) → Base))
 theorem exPremises :
     LayoutChecks false exRow.length exOpening.stack.height exOpening.rounds exOpening.bits ∧
     Dimensions 3 exOpening.bits ∧ 3 ≤ max exRow.length 2 + 1 ∧
-    2 ^ 3 + 2 ^ exRow.length ≤ KoalaBear.fieldSize ∧
+    3 * 2 ^ 29 + 2 ^ exRow.length < KoalaBear.fieldSize ∧
     (exOpening.rounds.map (Layout.area exOpening.stack.height)).sum ≤ 2 ^ 2 ∧
     (exOpening.rounds.map (Layout.area exOpening.stack.height)).sum < KoalaBear.fieldSize ∧
     heightsOf exOpening.rounds = [3, 1] ∧

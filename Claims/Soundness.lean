@@ -150,20 +150,20 @@ omit [Fintype F] [DecidableEq F] in
 public theorem jagged_layout {chip : Bool} {ρ N n m : ℕ} {rounds : List Layout}
     {bs : List (List Base)} (rowR : List F) (hρ : rowR.length = ρ) (h4 : 4 ≤ ρ)
     (c : LayoutChecks chip ρ N rounds bs) (dim : Dimensions n bs) (hbits : n ≤ max ρ m + 1)
-    (nowrap : 2 ^ n + 2 ^ ρ ≤ KoalaBear.fieldSize)
+    (cube : 3 * 2 ^ 29 + 2 ^ ρ < KoalaBear.fieldSize)
     (area : (rounds.map (Layout.area N)).sum ≤ 2 ^ m)
     (areaP : (rounds.map (Layout.area N)).sum < KoalaBear.fieldSize) :
     bitRows (bs.map boolRow) = bs ∧ bs.length = (heightsOf rounds).length + 1 ∧
     Geometry rowR (fun k => (bs.map boolRow).getD k []) (heightsOf rounds).length n m ∧
     ∀ k, k ≤ (heightsOf rounds).length →
       bitsVal ((bs.map boolRow).getD k []) = ((heightsOf rounds).take k).sum :=
-  layout_geometry rowR hρ h4 c dim hbits nowrap area areaP
+  layout_geometry rowR hρ h4 c dim hbits cube area areaP
 
 omit [DecidableEq F] in
 open scoped Classical in
 public theorem jagged_verifier_checked {κ m n : ℕ} (cfg : Config F) (ω : F) (o : Opening F)
     (row : List F) (dim : Dimensions n o.bits) (hbits : n ≤ max row.length m + 1)
-    (nowrap : 2 ^ n + 2 ^ row.length ≤ KoalaBear.fieldSize)
+    (cube : 3 * 2 ^ 29 + 2 ^ row.length < KoalaBear.fieldSize)
     (area : (o.rounds.map (Layout.area o.stack.height)).sum ≤ 2 ^ m)
     (areaP : (o.rounds.map (Layout.area o.stack.height)).sum < KoalaBear.fieldSize)
     (Q : ℕ → F) (P : Prover κ m n F) (fair : P.Fair)
@@ -174,42 +174,12 @@ public theorem jagged_verifier_checked {κ m n : ℕ} (cfg : Config F) (ω : F) 
       (entries o.columns).getD k 0 ≠ columnEval ω row.reverse (heightsOf o.rounds) Q k) :
     #{c | ChecksOpening cfg ω { o with sumcheck := p c } row} * Fintype.card F ≤
       (κ + 2 * m + 2 * (n + n)) * Fintype.card F ^ (κ + m + (n + n)) :=
-  checked_count cfg ω o row dim hbits nowrap area areaP Q P fair p tr opened wrong
-
-omit [Fintype F] [DecidableEq F] in
-public theorem jagged_layout_wide {chip : Bool} {ρ N n m : ℕ} {rounds : List Layout}
-    {bs : List (List Base)} (rowR : List F) (hρ : rowR.length = ρ) (h4 : 4 ≤ ρ)
-    (c : LayoutChecks chip ρ N rounds bs) (dim : Dimensions n bs) (hbits : n ≤ max ρ m + 1)
-    (wide : 30 < n) (hsum : (heightsOf rounds).sum < KoalaBear.fieldSize)
-    (area : (rounds.map (Layout.area N)).sum ≤ 2 ^ m)
-    (areaP : (rounds.map (Layout.area N)).sum < KoalaBear.fieldSize) :
-    bitRows (bs.map boolRow) = bs ∧ bs.length = (heightsOf rounds).length + 1 ∧
-    Geometry rowR (fun k => (bs.map boolRow).getD k []) (heightsOf rounds).length n m ∧
-    ∀ k, k ≤ (heightsOf rounds).length →
-      bitsVal ((bs.map boolRow).getD k []) = ((heightsOf rounds).take k).sum :=
-  layout_geometry_wide rowR hρ h4 c dim hbits wide hsum area areaP
-
-omit [DecidableEq F] in
-open scoped Classical in
-public theorem jagged_verifier_wide {κ m n : ℕ} (cfg : Config F) (ω : F) (o : Opening F)
-    (row : List F) (dim : Dimensions n o.bits) (hbits : n ≤ max row.length m + 1)
-    (wide : 30 < n) (hsum : (heightsOf o.rounds).sum < KoalaBear.fieldSize)
-    (area : (o.rounds.map (Layout.area o.stack.height)).sum ≤ 2 ^ m)
-    (areaP : (o.rounds.map (Layout.area o.stack.height)).sum < KoalaBear.fieldSize)
-    (Q : ℕ → F) (P : Prover κ m n F) (fair : P.Fair)
-    (p : (Fin κ → F) × (Fin m → F) × (Fin (n + n) → F) → Reduction F) (tr : Transcript P p)
-    (opened : ∀ c, Stacked cfg.openBatches o.raw o.stack (p c).outer.point (p c).expected →
-      (p c).expected = mle Q (p c).outer.point)
-    (wrong : ∃ k, k < (entries o.columns).length ∧
-      (entries o.columns).getD k 0 ≠ columnEval ω row.reverse (heightsOf o.rounds) Q k) :
-    #{c | ChecksOpening cfg ω { o with sumcheck := p c } row} * Fintype.card F ≤
-      (κ + 2 * m + 2 * (n + n)) * Fintype.card F ^ (κ + m + (n + n)) :=
-  checked_count_wide cfg ω o row dim hbits wide hsum area areaP Q P fair p tr opened wrong
+  checked_count cfg ω o row dim hbits cube area areaP Q P fair p tr opened wrong
 
 public theorem jagged_layout_example :
     LayoutChecks false exRow.length exOpening.stack.height exOpening.rounds exOpening.bits ∧
     Dimensions 3 exOpening.bits ∧ 3 ≤ max exRow.length 2 + 1 ∧
-    2 ^ 3 + 2 ^ exRow.length ≤ KoalaBear.fieldSize ∧
+    3 * 2 ^ 29 + 2 ^ exRow.length < KoalaBear.fieldSize ∧
     (exOpening.rounds.map (Layout.area exOpening.stack.height)).sum ≤ 2 ^ 2 ∧
     (exOpening.rounds.map (Layout.area exOpening.stack.height)).sum < KoalaBear.fieldSize ∧
     heightsOf exOpening.rounds = [3, 1] ∧

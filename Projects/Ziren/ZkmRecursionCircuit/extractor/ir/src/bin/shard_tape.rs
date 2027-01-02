@@ -304,6 +304,8 @@ fn main() {
     let phases = flat(helper(&shard, "verify_shard", &[
         Form("forhinglobal.iter().flat_map(|g|g.h_star.iter())", "", &[]),
         Form("observe_shard_prologue::<C,FC>(builder,challenger,self.max_log_row_count,public_values,preceding_commitments,main_commitment,chip_height_bits,None);", "prologue", &[]),
+        // Only the BN254 ring observes the main commitment itself. See `check_shard_callers`.
+        Form("ifHV::observes_main_commitment(){...", "", &[]),
         Form("letglobal_sum=verify_logup_gkr::<C,SC,A,FC,EVPV>(builder,chip_metadata,logup_gkr_proof,shard_chips,opened_values,public_values,self.max_log_row_count,challenger,eval_public_values_fn,global);", "logup", &[]),
         Form("letkeccak=...", "", &[]),
         Form("ShardZerocheckVerifier::<C,SC,A>::verify_zerocheck::<FC>(builder,shard_chips,opened_values,&logup_gkr_proof.logup_evaluations,zerocheck_proof,self.max_log_row_count,public_values,challenger,keccak.as_ref());", "zerocheck", &[]),
