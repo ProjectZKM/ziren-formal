@@ -1,4 +1,5 @@
 import Claims.Arithmetic
+import Claims.Agreement
 import Claims.Bitcoin
 import Claims.Gates
 import Claims.Builder

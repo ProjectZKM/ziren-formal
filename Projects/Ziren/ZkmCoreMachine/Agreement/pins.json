@@ -1,0 +1,1474 @@
+{
+ "AddSub": {
+  "lookups": "bb7633767f84f1133fb317671893fbeaf40211f3abf6f20f05dbc9158b988ca1",
+  "modules": {
+   "AddSub_is_add": {
+    "bound": 9,
+    "defined": 3,
+    "memory": 12,
+    "root": 14
+   },
+   "AddSub_is_sub": {
+    "bound": 9,
+    "defined": 3,
+    "memory": 12,
+    "root": 14
+   },
+   "top": {
+    "root": 20
+   }
+  }
+ },
+ "AddSubImm": {
+  "lookups": "5e218f245e9725a14e34eb88d74c6c5abf5d8b604374b82d21c3e5b99e1c44ff",
+  "modules": {
+   "AddSubImm_is_add": {
+    "bound": 8,
+    "defined": 3,
+    "memory": 8,
+    "root": 14
+   },
+   "AddSubImm_is_sub": {
+    "bound": 8,
+    "defined": 3,
+    "memory": 8,
+    "root": 14
+   },
+   "top": {
+    "root": 19
+   }
+  }
+ },
+ "Bitwise": {
+  "lookups": "d22d00b4276e1e591eefd46a45e8cad612db80c64b7041cb2607e59a58c0893d",
+  "modules": {
+   "Bitwise_is_and": {
+    "bound": 21,
+    "defined": 3,
+    "memory": 12,
+    "root": 5,
+    "table": 4
+   },
+   "Bitwise_is_nor": {
+    "bound": 21,
+    "defined": 3,
+    "memory": 12,
+    "root": 5,
+    "table": 4
+   },
+   "Bitwise_is_or": {
+    "bound": 21,
+    "defined": 3,
+    "memory": 12,
+    "root": 5,
+    "table": 4
+   },
+   "Bitwise_is_xor": {
+    "bound": 21,
+    "defined": 3,
+    "memory": 12,
+    "root": 5,
+    "table": 4
+   },
+   "top": {
+    "root": 13
+   }
+  }
+ },
+ "BitwiseImm": {
+  "lookups": "75646efd776f491bf9d4f3d803d04bb9ac51d5e78a494811a7c79f29bee4993c",
+  "modules": {
+   "BitwiseImm_is_and": {
+    "bound": 20,
+    "defined": 3,
+    "memory": 8,
+    "root": 5,
+    "table": 4
+   },
+   "BitwiseImm_is_or": {
+    "bound": 20,
+    "defined": 3,
+    "memory": 8,
+    "root": 5,
+    "table": 4
+   },
+   "BitwiseImm_is_xor": {
+    "bound": 20,
+    "defined": 3,
+    "memory": 8,
+    "root": 5,
+    "table": 4
+   },
+   "top": {
+    "root": 11
+   }
+  }
+ },
+ "Bls12381AddAssign": {
+  "lookups": "b3675ae74aee924eda72bccaabad9ec12989e9f7b2b6505ff0a97ee1f9e23033",
+  "modules": {
+   "Bls12381AddAssign": {
+    "below": 2,
+    "bound": 2104,
+    "defined": 713,
+    "memory": 384,
+    "root": 1392
+   }
+  }
+ },
+ "Bls12381Decompress": {
+  "lookups": "33a31dd7d7b4b93ff2df96e56e78c19b583f9078284cf14b1e8da6eaf1e56bf4",
+  "modules": {
+   "Bls12381Decompress": {
+    "below": 5,
+    "bound": 1300,
+    "defined": 463,
+    "high1": 1,
+    "identity": 1,
+    "low1": 1,
+    "memory": 192,
+    "root": 1244
+   }
+  }
+ },
+ "Bls12381DoubleAssign": {
+  "lookups": "8b6a6635e570898d8d6b3ab1957e02c1fc88c5fa3a1a50e146caa650c29cf1f1",
+  "modules": {
+   "Bls12381DoubleAssign": {
+    "below": 2,
+    "bound": 2432,
+    "defined": 803,
+    "memory": 192,
+    "root": 1508
+   }
+  }
+ },
+ "Bls12381FpOpAssign": {
+  "lookups": "ad5585e5712c2737a19905ba5f049779ac84a6bbeedd74cdbb857c04f681a5be",
+  "modules": {
+   "Bls12381FpOpAssign_is_add": {
+    "below": 1,
+    "bound": 296,
+    "defined": 157,
+    "memory": 192,
+    "root": 320
+   },
+   "Bls12381FpOpAssign_is_mul": {
+    "below": 1,
+    "bound": 296,
+    "defined": 157,
+    "memory": 192,
+    "root": 320
+   },
+   "top": {
+    "defined": 112,
+    "root": 346
+   }
+  }
+ },
+ "Bls12831Fp2AddSubAssign": {
+  "lookups": "d419e800ca3de28b7c14f892af12c663449a8c81f0aebfde5a37c0659623a49b",
+  "modules": {
+   "Bls12831Fp2AddSubAssign": {
+    "below": 2,
+    "bound": 584,
+    "defined": 181,
+    "memory": 384,
+    "root": 633
+   }
+  }
+ },
+ "Bls12831Fp2MulAssign": {
+  "lookups": "b2b39a4f1a63860b67a7013dc4d2bc33ff86bdd9108d26dfd44e9d7cba59eb3e",
+  "modules": {
+   "Bls12831Fp2MulAssign": {
+    "below": 2,
+    "bound": 1344,
+    "defined": 566,
+    "memory": 384,
+    "root": 1012
+   }
+  }
+ },
+ "Bn254AddAssign": {
+  "lookups": "157a1a5d794b33aed021d05cb1a0b79ad5880ae6d140d7d4ac917d1437168e27",
+  "modules": {
+   "Bn254AddAssign": {
+    "below": 2,
+    "bound": 1400,
+    "defined": 243,
+    "memory": 256,
+    "root": 928
+   }
+  }
+ },
+ "Bn254DoubleAssign": {
+  "lookups": "0ff102c4497d7f34aee2d4f817b823a5248ccc6a27b18050f8bb27cb50017089",
+  "modules": {
+   "Bn254DoubleAssign": {
+    "below": 2,
+    "bound": 1616,
+    "defined": 255,
+    "memory": 128,
+    "root": 1004
+   }
+  }
+ },
+ "Bn254Fp2AddSubAssign": {
+  "lookups": "bee0a53bf85ab43dc478c5b3ec9731b2f00f5715df9d6c88e179b9604ef46b81",
+  "modules": {
+   "Bn254Fp2AddSubAssign": {
+    "below": 2,
+    "bound": 392,
+    "defined": 87,
+    "memory": 256,
+    "root": 425
+   }
+  }
+ },
+ "Bn254Fp2MulAssign": {
+  "lookups": "bb0f5d087c0cfc4ef0faf57577f91162bf4f09257f03901f013544e7c3bbf9d3",
+  "modules": {
+   "Bn254Fp2MulAssign": {
+    "below": 2,
+    "bound": 896,
+    "defined": 220,
+    "memory": 256,
+    "root": 676
+   }
+  }
+ },
+ "Bn254FpOpAssign": {
+  "lookups": "8cca5cea9bd4c74b2b71715dc6b24ecf8a6f321322c5a7693838a825394910f9",
+  "modules": {
+   "Bn254FpOpAssign_is_add": {
+    "below": 1,
+    "bound": 200,
+    "defined": 73,
+    "memory": 128,
+    "root": 216
+   },
+   "Bn254FpOpAssign_is_mul": {
+    "below": 1,
+    "bound": 200,
+    "defined": 73,
+    "memory": 128,
+    "root": 216
+   },
+   "top": {
+    "defined": 44,
+    "root": 234
+   }
+  }
+ },
+ "Branch": {
+  "lookups": "fd2ed2d43093b33f47f329c05d101cfdca3afd1a7bf10c51a48e2f69a46506b8",
+  "modules": {
+   "Branch_is_beq": {
+    "bound": 14,
+    "defined": 5,
+    "less": 2,
+    "memory": 8,
+    "root": 29
+   },
+   "Branch_is_bgez": {
+    "bit": 1,
+    "bound": 14,
+    "defined": 5,
+    "identity": 1,
+    "less": 2,
+    "low": 1,
+    "memory": 8,
+    "root": 30
+   },
+   "Branch_is_bgtz": {
+    "bit": 1,
+    "bound": 14,
+    "defined": 5,
+    "identity": 1,
+    "less": 2,
+    "low": 1,
+    "memory": 8,
+    "root": 30
+   },
+   "Branch_is_blez": {
+    "bit": 1,
+    "bound": 14,
+    "defined": 5,
+    "identity": 1,
+    "less": 2,
+    "low": 1,
+    "memory": 8,
+    "root": 30
+   },
+   "Branch_is_bltz": {
+    "bit": 1,
+    "bound": 14,
+    "defined": 5,
+    "identity": 1,
+    "less": 2,
+    "low": 1,
+    "memory": 8,
+    "root": 30
+   },
+   "Branch_is_bne": {
+    "bound": 14,
+    "defined": 5,
+    "less": 2,
+    "memory": 8,
+    "root": 29
+   },
+   "top": {
+    "root": 52
+   }
+  }
+ },
+ "Byte": {
+  "lookups": "fe8d22cd82cceb999db1e9ca1ab3890233589dbb2adcfa04234fcd39e68b2d1a"
+ },
+ "CloClz": {
+  "lookups": "af56814b0b0344c7ba0c73fd67d8d8666d17b3ad6e5fb44498f19fc48b06e6f0",
+  "modules": {
+   "CloClz_is_clz": {
+    "bit": 1,
+    "bound": 45,
+    "defined": 3,
+    "identity": 1,
+    "less": 1,
+    "low": 1,
+    "memory": 8,
+    "root": 93,
+    "table": 8
+   },
+   "top": {
+    "root": 102
+   }
+  }
+ },
+ "CloClzClo": {
+  "modules": {
+   "CloClzClo_is_clo": {
+    "bit": 1,
+    "bound": 45,
+    "defined": 3,
+    "identity": 1,
+    "less": 1,
+    "low": 1,
+    "memory": 8,
+    "root": 93,
+    "table": 8
+   }
+  }
+ },
+ "DivRem": {
+  "lookups": "5d7cf4b19d040518fde5236a3470f17a445fefd6b433b13cbfe2998f77a9a6a6",
+  "modules": {
+   "DivRem_is_div": {
+    "bit": 6,
+    "bound": 69,
+    "compare": 1,
+    "defined": 3,
+    "high7": 2,
+    "identity": 7,
+    "low": 5,
+    "low7": 2,
+    "memory": 20,
+    "root": 181
+   },
+   "DivRem_is_divu": {
+    "bit": 6,
+    "bound": 69,
+    "compare": 1,
+    "defined": 3,
+    "high7": 2,
+    "identity": 7,
+    "low": 5,
+    "low7": 2,
+    "memory": 20,
+    "root": 181
+   },
+   "DivRem_is_mod": {
+    "bit": 6,
+    "bound": 63,
+    "compare": 1,
+    "defined": 3,
+    "high7": 2,
+    "identity": 7,
+    "low": 5,
+    "low7": 2,
+    "memory": 12,
+    "root": 174
+   },
+   "DivRem_is_modu": {
+    "bit": 6,
+    "bound": 63,
+    "compare": 1,
+    "defined": 3,
+    "high7": 2,
+    "identity": 7,
+    "low": 5,
+    "low7": 2,
+    "memory": 12,
+    "root": 174
+   },
+   "top": {
+    "root": 199
+   }
+  }
+ },
+ "EdAddAssign": {
+  "lookups": "87c372a2860572b0fe79b00acc388aa816cfec553ecc7ab23db4d095fd7e14a5",
+  "modules": {
+   "EdAddAssign": {
+    "below": 2,
+    "bound": 1148,
+    "defined": 381,
+    "memory": 256,
+    "root": 802
+   }
+  }
+ },
+ "EdDecompress": {
+  "lookups": "8f417fd115bab9b8772ee71ee30d2d7f09cf6062c2af2affa0ae6ba1d5e32687",
+  "modules": {
+   "EdDecompress": {
+    "below": 3,
+    "bound": 990,
+    "defined": 197,
+    "high1": 1,
+    "identity": 1,
+    "low1": 1,
+    "memory": 128,
+    "root": 759
+   }
+  }
+ },
+ "Jump": {
+  "lookups": "9ac00ff15f66cd8c97efc7e5cf5b2752f2c938cc5b612c81d6ccf1d0ab24e39e",
+  "modules": {
+   "Jump_is_jump": {
+    "bound": 12,
+    "defined": 25,
+    "less": 3,
+    "memory": 12,
+    "root": 29
+   },
+   "Jump_is_jumpdirect": {
+    "bound": 20,
+    "defined": 25,
+    "less": 3,
+    "memory": 12,
+    "root": 29
+   },
+   "Jump_is_jumpi": {
+    "bound": 12,
+    "defined": 25,
+    "less": 3,
+    "memory": 12,
+    "root": 29
+   },
+   "top": {
+    "root": 44
+   }
+  }
+ },
+ "KeccakSponge": {
+  "lookups": "0fd4aa62c7fb6103df76a78195b7e633d7916d77a350641548d4d03b810db36d",
+  "modules": {
+   "KeccakSponge_flags_0": {
+    "defined": 100,
+    "root": 1600
+   },
+   "KeccakSponge_flags_1": {
+    "defined": 100,
+    "root": 1600
+   },
+   "KeccakSponge_flags_2": {
+    "defined": 100,
+    "root": 1600
+   },
+   "KeccakSponge_flags_3": {
+    "defined": 100,
+    "root": 1600
+   },
+   "KeccakSponge_flags_4": {
+    "defined": 100,
+    "root": 1600
+   },
+   "KeccakSponge_flags_5": {
+    "defined": 100,
+    "root": 1600
+   },
+   "top": {
+    "root": 1607
+   }
+  }
+ },
+ "KeccakSpongeControl": {
+  "lookups": "8aac0a4741dbcdda7cc5a998fad965e26538ca37ca7d0075e9c40f5b24a5b06b",
+  "modules": {
+   "KeccakSpongeControl": {
+    "bound": 466,
+    "defined": 656,
+    "less": 1,
+    "memory": 569,
+    "root": 451,
+    "table": 144
+   }
+  }
+ },
+ "LoadNarrow": {
+  "lookups": "6951f083f25d678c85dd25b720dad484294a62f1995a99206b62b2996deb8d21",
+  "modules": {
+   "LoadNarrow_is_lb": {
+    "below": 1,
+    "bit": 1,
+    "bound": 14,
+    "defined": 5,
+    "identity": 1,
+    "less": 1,
+    "low": 1,
+    "memory": 12,
+    "root": 35,
+    "table": 1
+   },
+   "LoadNarrow_is_lbu": {
+    "below": 1,
+    "bound": 14,
+    "defined": 5,
+    "less": 1,
+    "memory": 12,
+    "root": 35,
+    "table": 1
+   },
+   "LoadNarrow_is_lh": {
+    "below": 1,
+    "bit": 1,
+    "bound": 14,
+    "defined": 5,
+    "identity": 1,
+    "less": 1,
+    "low": 1,
+    "memory": 12,
+    "root": 36,
+    "table": 1
+   },
+   "LoadNarrow_is_lhu": {
+    "below": 1,
+    "bound": 14,
+    "defined": 5,
+    "less": 1,
+    "memory": 12,
+    "root": 36,
+    "table": 1
+   },
+   "top": {
+    "root": 49
+   }
+  }
+ },
+ "LoadWord": {
+  "lookups": "e1276cdd666e6ff6d2586568f706347818ea170bc2626b11fdc6eca815ddd757",
+  "modules": {
+   "LoadWord_is_ll": {
+    "below": 1,
+    "bound": 14,
+    "defined": 5,
+    "less": 1,
+    "memory": 12,
+    "root": 23,
+    "table": 1
+   },
+   "LoadWord_is_lw": {
+    "below": 1,
+    "bound": 14,
+    "defined": 5,
+    "less": 1,
+    "memory": 12,
+    "root": 23,
+    "table": 1
+   },
+   "top": {
+    "root": 32
+   }
+  }
+ },
+ "Lt": {
+  "lookups": "757abf010f983336ab86afaadef9c673e05542bdd9df79a110bba7a06a03174c",
+  "modules": {
+   "Lt_is_slt": {
+    "bit": 1,
+    "bound": 13,
+    "compare": 1,
+    "defined": 3,
+    "high7": 2,
+    "identity": 2,
+    "low7": 2,
+    "memory": 14,
+    "root": 33
+   },
+   "Lt_is_sltu": {
+    "bit": 1,
+    "bound": 13,
+    "compare": 1,
+    "defined": 3,
+    "high7": 2,
+    "identity": 2,
+    "low7": 2,
+    "memory": 14,
+    "root": 33
+   },
+   "top": {
+    "root": 39
+   }
+  }
+ },
+ "LtImm": {
+  "lookups": "3eb7edc8625bd11f570bc57beeea9c4509286204b0d08378324457f02592b10d",
+  "modules": {
+   "LtImm_is_slt": {
+    "bit": 1,
+    "bound": 13,
+    "compare": 1,
+    "defined": 3,
+    "high7": 2,
+    "identity": 2,
+    "low7": 2,
+    "memory": 9,
+    "root": 33
+   },
+   "LtImm_is_sltu": {
+    "bit": 1,
+    "bound": 13,
+    "compare": 1,
+    "defined": 3,
+    "high7": 2,
+    "identity": 2,
+    "low7": 2,
+    "memory": 9,
+    "root": 33
+   },
+   "top": {
+    "root": 38
+   }
+  }
+ },
+ "MemoryBump": {
+  "lookups": "5e4e0d07d29d83a4c2a9baf23be7511606f101bc4c97e90373cd893dce628740",
+  "modules": {
+   "MemoryBump": {
+    "bound": 6,
+    "less": 1,
+    "memory": 8,
+    "root": 3
+   }
+  }
+ },
+ "MemoryGlobalFinalize": {
+  "lookups": "ea231488b5580e096dd8711f4a8d8060b1190f5c0a54fd8f2c28b2fb66cabb7f",
+  "modules": {
+   "MemoryGlobalFinalize": {
+    "bound": 8,
+    "defined": 2,
+    "root": 16
+   }
+  }
+ },
+ "MemoryGlobalInit": {
+  "lookups": "153eb7aac49650a7fa4f96ba7fe3e65fe758bfefbedb00b7eef3c81f93e9b4e2",
+  "modules": {
+   "MemoryGlobalInit": {
+    "bound": 10,
+    "defined": 2,
+    "root": 22
+   }
+  }
+ },
+ "MemoryImage": {
+  "lookups": "f02af67206ae053e006e12bc738565fa54ee3075ee307dab2478547cde0eaa50",
+  "modules": {
+   "MemoryImage": {
+    "defined": 10,
+    "root": 1
+   }
+  }
+ },
+ "MemoryLocal": {
+  "lookups": "726ef4d25fcff8a45b8436b6984b28f613e5886e2a67d2641f71980e7ba56347",
+  "modules": {
+   "MemoryLocal": {
+    "bound": 32,
+    "defined": 112,
+    "root": 12
+   }
+  }
+ },
+ "MemoryProgram": {
+  "lookups": "c472caf1a46749b44060dcc5e9ad2ef3c0f6bf02bbfa09c4589f0ab7857d723d",
+  "modules": {
+   "MemoryProgram": {
+    "defined": 5,
+    "root": 6
+   }
+  }
+ },
+ "MemoryUnaligned": {
+  "lookups": "8ab283f0d21ba94acbc2dc5b37f0d8582f5580421025122c1c53b1cf06655848",
+  "modules": {
+   "MemoryUnaligned_is_lwl": {
+    "below": 1,
+    "bound": 14,
+    "defined": 5,
+    "less": 1,
+    "memory": 12,
+    "root": 40,
+    "table": 1
+   },
+   "MemoryUnaligned_is_lwr": {
+    "below": 1,
+    "bound": 14,
+    "defined": 5,
+    "less": 1,
+    "memory": 12,
+    "root": 40,
+    "table": 1
+   },
+   "MemoryUnaligned_is_swl": {
+    "below": 1,
+    "bound": 14,
+    "defined": 5,
+    "less": 1,
+    "memory": 12,
+    "root": 44,
+    "table": 1
+   },
+   "MemoryUnaligned_is_swr": {
+    "below": 1,
+    "bound": 14,
+    "defined": 5,
+    "less": 1,
+    "memory": 12,
+    "root": 44,
+    "table": 1
+   },
+   "top": {
+    "root": 63
+   }
+  }
+ },
+ "MiscInstrs": {
+  "lookups": "6c540f138d7f4a51cad67e28a8e589776ef8116f4d870d3a91da77b5704b8ea5",
+  "modules": {
+   "MiscInstrs_is_ext": {
+    "bit": 1,
+    "bound": 52,
+    "defined": 24,
+    "identity": 1,
+    "less": 1,
+    "low": 1,
+    "memory": 12,
+    "root": 498,
+    "table": 8
+   },
+   "MiscInstrs_is_ins": {
+    "below": 1,
+    "bit": 4,
+    "bound": 162,
+    "defined": 24,
+    "identity": 4,
+    "less": 1,
+    "low": 4,
+    "memory": 12,
+    "root": 511,
+    "table": 32
+   },
+   "MiscInstrs_is_madd": {
+    "bit": 2,
+    "bound": 55,
+    "defined": 24,
+    "identity": 2,
+    "low": 2,
+    "memory": 20,
+    "root": 520
+   },
+   "MiscInstrs_is_maddu": {
+    "bit": 2,
+    "bound": 55,
+    "defined": 24,
+    "identity": 2,
+    "low": 2,
+    "memory": 20,
+    "root": 520
+   },
+   "MiscInstrs_is_msub": {
+    "bit": 2,
+    "bound": 55,
+    "defined": 24,
+    "identity": 2,
+    "low": 2,
+    "memory": 20,
+    "root": 520
+   },
+   "MiscInstrs_is_msubu": {
+    "bit": 2,
+    "bound": 55,
+    "defined": 24,
+    "identity": 2,
+    "low": 2,
+    "memory": 20,
+    "root": 520
+   },
+   "MiscInstrs_is_sext": {
+    "bit": 1,
+    "bound": 9,
+    "defined": 24,
+    "identity": 1,
+    "low": 1,
+    "memory": 12,
+    "root": 498
+   },
+   "MiscInstrs_is_teq": {
+    "bound": 9,
+    "defined": 24,
+    "memory": 12,
+    "root": 512
+   },
+   "top": {
+    "defined": 1,
+    "root": 626
+   }
+  }
+ },
+ "MovCond": {
+  "lookups": "890616eef604dd9809a320aaf657d99f2a7f82b2edb654a2da378090dd92c19e",
+  "modules": {
+   "MovCond_is_meq": {
+    "bound": 9,
+    "defined": 23,
+    "memory": 12,
+    "root": 28
+   },
+   "MovCond_is_mne": {
+    "bound": 9,
+    "defined": 23,
+    "memory": 12,
+    "root": 28
+   },
+   "MovCond_is_wsbh": {
+    "bound": 9,
+    "defined": 23,
+    "memory": 12,
+    "root": 27
+   },
+   "top": {
+    "root": 39
+   }
+  }
+ },
+ "Mul": {
+  "lookups": "15a4e365ee097de68c858c1086695ea33389fa7e81ed84c9add8599edd99add7",
+  "modules": {
+   "Mul_is_mul": {
+    "bit": 2,
+    "bound": 31,
+    "defined": 11,
+    "identity": 2,
+    "low": 2,
+    "memory": 20,
+    "root": 38
+   },
+   "Mul_is_mult": {
+    "bit": 2,
+    "bound": 31,
+    "defined": 11,
+    "identity": 2,
+    "low": 2,
+    "memory": 20,
+    "root": 38
+   },
+   "Mul_is_multu": {
+    "bit": 2,
+    "bound": 31,
+    "defined": 11,
+    "identity": 2,
+    "low": 2,
+    "memory": 20,
+    "root": 38
+   },
+   "top": {
+    "root": 52
+   }
+  }
+ },
+ "Poseidon2Permute": {
+  "lookups": "6075ca88944f1d18d2b64a5a272748fc19bde2674706b301ae2ed797508ba4fb",
+  "modules": {
+   "Poseidon2Permute": {
+    "bound": 143,
+    "defined": 361,
+    "less": 34,
+    "memory": 128,
+    "root": 502
+   }
+  }
+ },
+ "Program": {
+  "lookups": "2cd179c7ef35cf836bc29e00a1865e489d69d1c65706f11c6ec0fc532e432639"
+ },
+ "Range": {
+  "lookups": "7aceada440b7516a5cbad8ece7168962ecaf020760ed67d2719c78cb7d474fe5"
+ },
+ "Secp256k1AddAssign": {
+  "lookups": "8b185bc94766b7f8476d4a6be7f27497cc85c22f4d959fb9cba0ec41544832d2",
+  "modules": {
+   "Secp256k1AddAssign": {
+    "below": 2,
+    "bound": 1400,
+    "defined": 243,
+    "memory": 256,
+    "root": 928
+   }
+  }
+ },
+ "Secp256k1Decompress": {
+  "lookups": "e20021f7b0a6a54febbd9338fe271aa7c098b5980ed3af7a456d00962227410e",
+  "modules": {
+   "Secp256k1Decompress": {
+    "below": 3,
+    "bound": 864,
+    "defined": 161,
+    "high1": 1,
+    "identity": 1,
+    "low1": 1,
+    "memory": 128,
+    "root": 696
+   }
+  }
+ },
+ "Secp256k1DoubleAssign": {
+  "lookups": "9b0f92f619a659f8a6f8416ee6aad5ff104ccc2f5554efa2ed6c4330619a8e86",
+  "modules": {
+   "Secp256k1DoubleAssign": {
+    "below": 2,
+    "bound": 1616,
+    "defined": 255,
+    "memory": 128,
+    "root": 1004
+   }
+  }
+ },
+ "Secp256r1AddAssign": {
+  "lookups": "981d424877b3f171e5dc0784bb92d3da20ed155c5558a6f350f120e734db37f4",
+  "modules": {
+   "Secp256r1AddAssign": {
+    "below": 2,
+    "bound": 1400,
+    "defined": 158,
+    "memory": 256,
+    "root": 928
+   }
+  }
+ },
+ "Secp256r1Decompress": {
+  "lookups": "d60d376e7cfedcc4b3e3141421079afed042fca7eb0869255766acf08be5f825",
+  "modules": {
+   "Secp256r1Decompress": {
+    "below": 3,
+    "bound": 864,
+    "defined": 109,
+    "high1": 1,
+    "identity": 1,
+    "low1": 1,
+    "memory": 128,
+    "root": 696
+   }
+  }
+ },
+ "Secp256r1DoubleAssign": {
+  "lookups": "0cc4feb3d3bd24f152dec54c8c74bfac336854f7470a98483d5407f2de24da89",
+  "modules": {
+   "Secp256r1DoubleAssign": {
+    "below": 2,
+    "bound": 1616,
+    "defined": 152,
+    "memory": 128,
+    "root": 1004
+   }
+  }
+ },
+ "ShaCompress": {
+  "lookups": "30928e1441105fea498074463430c25a463ea6db0758ef0b50813e0b614304f5",
+  "modules": {
+   "ShaCompress_is_compression": {
+    "bound": 214,
+    "defined": 1,
+    "memory": 8,
+    "root": 360,
+    "table": 72
+   },
+   "ShaCompress_is_finalize": {
+    "bound": 14,
+    "defined": 1,
+    "memory": 12,
+    "root": 320
+   },
+   "ShaCompress_is_initialize": {
+    "bound": 6,
+    "defined": 1,
+    "memory": 8,
+    "root": 372
+   },
+   "top": {
+    "root": 445
+   }
+  }
+ },
+ "ShaCompressControl": {
+  "lookups": "5d8c2db061c444cdbb8121ff16cb25e09a5a4ff704dc7ad0398b8ea65a9c1175",
+  "modules": {
+   "ShaCompressControl": {
+    "bound": 8,
+    "root": 4
+   }
+  }
+ },
+ "ShaExtend": {
+  "lookups": "ce9afd8b35e69dd9aa97710ebdfcee98754e551757439b1e81233edd9df3abec",
+  "modules": {
+   "ShaExtend": {
+    "bound": 74,
+    "defined": 11,
+    "memory": 48,
+    "root": 71,
+    "table": 40
+   }
+  }
+ },
+ "ShaExtendControl": {
+  "lookups": "6db7071fca7aa50c2efa08b51c7e33b62f48a3b1914b941c464fdc87724f710f",
+  "modules": {
+   "ShaExtendControl": {
+    "bound": 4,
+    "root": 2
+   }
+  }
+ },
+ "ShiftLeft": {
+  "lookups": "0528ddcfcf50c63f5f8c5d145020420065d230f70a0489cde54ba1a415d4cab6",
+  "modules": {
+   "ShiftLeft": {
+    "bound": 17,
+    "defined": 3,
+    "memory": 12,
+    "root": 67
+   }
+  }
+ },
+ "ShiftLeftImm": {
+  "lookups": "7bd412ce56cedfbe20b516b8642bdad7d413a4f38f070946efdcfb795a6e48f2",
+  "modules": {
+   "ShiftLeftImm": {
+    "bound": 16,
+    "defined": 3,
+    "memory": 8,
+    "root": 40
+   }
+  }
+ },
+ "ShiftRight": {
+  "lookups": "24a43ed176e945908ff3c7e36ab0efe9152bcf04ffeac6a280a8ea6c562b0e14",
+  "modules": {
+   "ShiftRight_is_ror": {
+    "bit": 1,
+    "bound": 41,
+    "defined": 3,
+    "identity": 1,
+    "low": 1,
+    "memory": 12,
+    "root": 78,
+    "table": 8
+   },
+   "ShiftRight_is_sra": {
+    "bit": 1,
+    "bound": 41,
+    "defined": 3,
+    "identity": 1,
+    "low": 1,
+    "memory": 12,
+    "root": 78,
+    "table": 8
+   },
+   "ShiftRight_is_srl": {
+    "bit": 1,
+    "bound": 41,
+    "defined": 3,
+    "identity": 1,
+    "low": 1,
+    "memory": 12,
+    "root": 78,
+    "table": 8
+   },
+   "top": {
+    "root": 86
+   }
+  }
+ },
+ "ShiftRightImm": {
+  "lookups": "1e2b6244905d12cf646053cfad6a3a91bd08b0dde4a94f207a44445868625868",
+  "modules": {
+   "ShiftRightImm_is_ror": {
+    "bit": 1,
+    "bound": 40,
+    "defined": 3,
+    "identity": 1,
+    "low": 1,
+    "memory": 8,
+    "root": 78,
+    "table": 8
+   },
+   "ShiftRightImm_is_sra": {
+    "bit": 1,
+    "bound": 40,
+    "defined": 3,
+    "identity": 1,
+    "low": 1,
+    "memory": 8,
+    "root": 78,
+    "table": 8
+   },
+   "ShiftRightImm_is_srl": {
+    "bit": 1,
+    "bound": 40,
+    "defined": 3,
+    "identity": 1,
+    "low": 1,
+    "memory": 8,
+    "root": 78,
+    "table": 8
+   },
+   "top": {
+    "root": 85
+   }
+  }
+ },
+ "StoreNarrow": {
+  "lookups": "717a96b443dfd1b25b6548c7424f1fecbff20d33070aa91547b29ea445f616ca",
+  "modules": {
+   "StoreNarrow_is_sb": {
+    "below": 1,
+    "bound": 14,
+    "defined": 5,
+    "less": 1,
+    "memory": 12,
+    "root": 34,
+    "table": 1
+   },
+   "StoreNarrow_is_sh": {
+    "below": 1,
+    "bound": 14,
+    "defined": 5,
+    "less": 1,
+    "memory": 12,
+    "root": 35,
+    "table": 1
+   },
+   "top": {
+    "root": 48
+   }
+  }
+ },
+ "StoreWord": {
+  "lookups": "6c3da6cd12b1c02c0e38a5a06dd417d83b410d5700e72c91d79344359a412009",
+  "modules": {
+   "StoreWord_is_sc": {
+    "below": 1,
+    "bound": 14,
+    "defined": 5,
+    "less": 1,
+    "memory": 12,
+    "root": 27,
+    "table": 1
+   },
+   "StoreWord_is_sw": {
+    "below": 1,
+    "bound": 14,
+    "defined": 5,
+    "less": 1,
+    "memory": 12,
+    "root": 27,
+    "table": 1
+   },
+   "top": {
+    "root": 44
+   }
+  }
+ },
+ "SysLinux": {
+  "lookups": "da55f045a8de59bbbd2852682179edd9deb0f82cd34a7851a1d8167a5acbf945",
+  "modules": {
+   "SysLinux": {
+    "bit": 2,
+    "bound": 72,
+    "compare": 2,
+    "defined": 32,
+    "less": 5,
+    "memory": 37,
+    "result": 4,
+    "root": 277
+   }
+  }
+ },
+ "SyscallCore": {
+  "lookups": "b3add9f5e1dfe10edf901bcf0e589d780e1ed31fa4b664cc4496ebc43bf818ee",
+  "modules": {
+   "SyscallCore": {
+    "bound": 4,
+    "defined": 8,
+    "result": 4,
+    "root": 3
+   }
+  }
+ },
+ "SyscallInstrs": {
+  "lookups": "ca512f8ed62801c42efc0114209bdf0280202704ef89886d9d423e031d55f2e7",
+  "modules": {
+   "SyscallInstrs": {
+    "bound": 12,
+    "defined": 23,
+    "less": 2,
+    "memory": 13,
+    "result": 4,
+    "root": 106
+   }
+  }
+ },
+ "SyscallPrecompile": {
+  "lookups": "d875ca5cf43e09b18161685fc155636d60945633575225fa03a3975d0c0112ca",
+  "modules": {
+   "SyscallPrecompile": {
+    "bound": 4,
+    "defined": 10,
+    "result": 4,
+    "root": 3
+   }
+  }
+ },
+ "U256AddSub": {
+  "lookups": "7db90a1e1d4d9583d79a01bca83b6fd8a98bf97363a58f82eb00e7ab6a179c46",
+  "modules": {
+   "U256AddSub_is_add": {
+    "bound": 72,
+    "defined": 34,
+    "memory": 64,
+    "root": 82
+   },
+   "U256AddSub_is_sub": {
+    "bound": 72,
+    "defined": 34,
+    "memory": 64,
+    "root": 82
+   },
+   "top": {
+    "root": 117
+   }
+  }
+ },
+ "U256Bitwise": {
+  "lookups": "74ccd1fc819b98424e8806dba78e89127f21071b0d6e6ea2adeb3102ba192d9e",
+  "modules": {
+   "U256Bitwise_is_and": {
+    "bound": 72,
+    "defined": 34,
+    "memory": 128,
+    "root": 50,
+    "table": 32
+   },
+   "U256Bitwise_is_not": {
+    "bound": 20,
+    "defined": 18,
+    "memory": 32,
+    "root": 58
+   },
+   "U256Bitwise_is_or": {
+    "bound": 72,
+    "defined": 34,
+    "memory": 128,
+    "root": 50,
+    "table": 32
+   },
+   "U256Bitwise_is_xor": {
+    "bound": 72,
+    "defined": 34,
+    "memory": 128,
+    "root": 50,
+    "table": 32
+   },
+   "top": {
+    "root": 103
+   }
+  }
+ },
+ "U256Compare": {
+  "lookups": "61a3b0ae1c219dc3f02406ef6bf13da13b11445cfffd22431b5993488f46b4e3",
+  "modules": {
+   "U256Compare_is_eq": {
+    "bound": 56,
+    "defined": 34,
+    "memory": 64,
+    "root": 86
+   },
+   "U256Compare_is_gt": {
+    "bound": 56,
+    "defined": 34,
+    "memory": 64,
+    "root": 85
+   },
+   "U256Compare_is_iszero": {
+    "bound": 36,
+    "defined": 18,
+    "memory": 32,
+    "root": 94
+   },
+   "U256Compare_is_lt": {
+    "bound": 56,
+    "defined": 34,
+    "memory": 64,
+    "root": 85
+   },
+   "U256Compare_is_sgt": {
+    "bit": 2,
+    "bound": 56,
+    "defined": 34,
+    "identity": 2,
+    "low": 2,
+    "memory": 64,
+    "root": 85
+   },
+   "U256Compare_is_slt": {
+    "bit": 2,
+    "bound": 56,
+    "defined": 34,
+    "identity": 2,
+    "low": 2,
+    "memory": 64,
+    "root": 85
+   },
+   "top": {
+    "root": 143
+   }
+  }
+ },
+ "U256Copy": {
+  "lookups": "7ed9144fb68bc4b6ab0ee3b89873a5e4bb95e65e978a8c045bae0a7ff24b5357",
+  "modules": {
+   "U256Copy": {
+    "bound": 40,
+    "defined": 34,
+    "memory": 64,
+    "root": 50
+   }
+  }
+ },
+ "U256RevCopy": {
+  "lookups": "b54011dfd67a4a50b2d181e33fb5b9c307ee8c485492fb83922573033b139512",
+  "modules": {
+   "U256RevCopy": {
+    "bound": 40,
+    "defined": 34,
+    "memory": 64,
+    "root": 50
+   }
+  }
+ },
+ "U256Set": {
+  "lookups": "ff7cfc6bd0c3ee5df3a2e13e374e43992f2041df850c2d05f33408d8db4aadab",
+  "modules": {
+   "U256Set": {
+    "bound": 24,
+    "defined": 19,
+    "memory": 32,
+    "root": 25
+   }
+  }
+ },
+ "U256Shl": {
+  "lookups": "4ec03b9c9781009505aa1c5e5ea7d723105fa2efd6d211902302895849b2a04d",
+  "modules": {
+   "U256Shl_is_plain": {
+    "bound": 72,
+    "defined": 46,
+    "memory": 64,
+    "root": 161,
+    "select": 256
+   },
+   "top": {
+    "defined": 12,
+    "root": 181
+   }
+  }
+ },
+ "U256Shr": {
+  "lookups": "afbb78c07ae740abcbe0eac5c4f187c87d11000954b1fa62ca05c11d1b8b32f0",
+  "modules": {
+   "U256Shr_is_plain": {
+    "bit": 1,
+    "bound": 72,
+    "defined": 67,
+    "identity": 1,
+    "low": 1,
+    "memory": 64,
+    "root": 162,
+    "select": 256
+   },
+   "U256Shr_is_sar": {
+    "bit": 1,
+    "bound": 72,
+    "defined": 67,
+    "identity": 1,
+    "low": 1,
+    "memory": 64,
+    "root": 162,
+    "select": 256
+   },
+   "top": {
+    "defined": 33,
+    "root": 181
+   }
+  }
+ },
+ "U256Swap": {
+  "lookups": "d4251ed09b7f1dbb58e4350f68583b4fc9ae541973fead9f5f90a4e8b50fe224",
+  "modules": {
+   "U256Swap": {
+    "bound": 40,
+    "defined": 34,
+    "memory": 64,
+    "root": 50
+   }
+  }
+ },
+ "U256XU2048Mul": {
+  "lookups": "d6a16d07d98fa5cf5465b29639015385d595aea20ed312122c99984bf62b5f4e",
+  "modules": {
+   "U256XU2048Mul": {
+    "bound": 1614,
+    "defined": 327,
+    "less": 2,
+    "memory": 1168,
+    "root": 1254
+   }
+  }
+ },
+ "Uint256MulMod": {
+  "lookups": "5f739e07eb8d5dd35823ea211f5c26b263e11985bf36f52bde8c7c9a39d2c6c9",
+  "modules": {
+   "Uint256MulMod": {
+    "below": 1,
+    "bound": 217,
+    "defined": 115,
+    "memory": 192,
+    "root": 243
+   }
+  }
+ }
+}

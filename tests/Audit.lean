@@ -373,6 +373,9 @@ import Claims
 #print axioms Formal.folded_air
 #print axioms Formal.folder_conforms
 #print axioms Formal.wrap_folders
+#print axioms Formal.extracted_relation
+#print axioms Formal.extracted_messages
+#print axioms Formal.extracted_columns
 #print axioms Formal.emitted_zerocheck
 #print axioms Formal.lookup_fraction
 #print axioms Formal.chip_lookups

@@ -28,7 +28,8 @@ globs = ["Projects.BitVMNode.+", "Projects.BitVML2Contracts.+", "Projects.ZkmFle
          "Projects.Ziren.ZkmProver.+", "Projects.Ziren.ZkmRecursionCircuit.+",
          "Projects.Ziren.ZkmRecursionCore.+", "Projects.Ziren.ZkmRecursionGnark.+",
          "Projects.Ziren.ZkmCoreMachine.Balance.+", "Projects.Ziren.ZkmCoreMachine.Poseidon2.+",
-         "Projects.Ziren.ZkmCoreMachine.Decode.+", "Projects.Ziren.ZkmCoreMachine.Hash.+"]
+         "Projects.Ziren.ZkmCoreMachine.Decode.+", "Projects.Ziren.ZkmCoreMachine.Hash.+",
+         "Projects.Ziren.ZkmCoreMachine.Agreement.Checker.+"]
 
 # Kernel evaluation of the premises of the hash precompile claims on a generated trace. It
 # takes minutes and is built by make check-hash-precompiles-sample only.
