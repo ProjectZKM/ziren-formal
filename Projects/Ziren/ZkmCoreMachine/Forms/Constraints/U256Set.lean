@@ -214,9 +214,9 @@ def memory_send__1 (row : U256SetCols) (aux : Aux) : Prop :=
   (((row.x 7).prev_value 2)).val ≤ 255 ∧
   (((row.x 7).prev_value 3)).val ≤ 255
 
-/-- Facts and ports the extractor derives from the Syscall receives. -/
-def syscall_receive (row : U256SetCols) (aux : Aux) : Prop :=
-  -- u256_word/mod.rs:149: builder.receive_syscall_halves(
+/-- Facts and ports the extractor derives from the SyscallHalves receives. -/
+def syscall_halves_receive (row : U256SetCols) (aux : Aux) : Prop :=
+  -- u256_word/mod.rs:150: builder.receive_syscall_halves(
   (aux.syscall_recv_3 - (row.x_ptr.word * (4 : F))) = 0 ∧
   (aux.syscall_recv_5 - ((row.value 0) + ((row.value 1) * (256 : F)))) = 0 ∧
   (aux.syscall_recv_6 - ((row.value 2) + ((row.value 3) * (256 : F)))) = 0
@@ -242,7 +242,7 @@ structure Constraints (row : U256SetCols) (aux : Aux) : Prop where
   byte_send : Group.byte_send row aux
   memory_send__0 : Group.memory_send__0 row aux
   memory_send__1 : Group.memory_send__1 row aux
-  syscall_receive : Group.syscall_receive row aux
+  syscall_halves_receive : Group.syscall_halves_receive row aux
   memory_receive : Group.memory_receive row aux
 
 def in_mem_read_0_addr (row : U256SetCols) (aux : Aux) : F := aux.mem_read_0_addr

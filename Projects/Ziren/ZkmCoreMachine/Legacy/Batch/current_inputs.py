@@ -15,7 +15,7 @@ from vm import zirendet
 
 # SHA-256 of the sorted filename -> file SHA-256 mapping for all 72 files.
 # A stage supplied for reuse cannot override the scripts or the fixed scanner.
-DERIVED = "c082ade5ba64366989355f9ffbb27d6b23ddbb861ca2466aa8f6a2d5c659d44c"
+DERIVED = "acc23e76ebcf34a8b40b92191562b2d94a112dd9596a8d972c4e7f0f90cf9867"
 
 
 def verify_sources(directory):

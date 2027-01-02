@@ -11,41 +11,41 @@ import ZirenDet.Chips.Bls12381FpOpAssignSub
 namespace ZirenDet.Bridge.Precompile
 open ZirenDet
 
-/-- `SyscallCode::BN254_FP_ADD.syscall_id()`. -/
-def BN254_FP_ADD : F := 38
+/-- `SyscallCode::BN254_FP_ADD.lookup_id()`. -/
+def BN254_FP_ADD : F := 65574
 
-/-- `SyscallCode::BN254_FP_SUB.syscall_id()`. -/
-def BN254_FP_SUB : F := 39
+/-- `SyscallCode::BN254_FP_SUB.lookup_id()`. -/
+def BN254_FP_SUB : F := 65575
 
-/-- `SyscallCode::BN254_FP_MUL.syscall_id()`. -/
-def BN254_FP_MUL : F := 40
+/-- `SyscallCode::BN254_FP_MUL.lookup_id()`. -/
+def BN254_FP_MUL : F := 65576
 
-/-- `SyscallCode::BN254_FP2_ADD.syscall_id()`. -/
-def BN254_FP2_ADD : F := 41
+/-- `SyscallCode::BN254_FP2_ADD.lookup_id()`. -/
+def BN254_FP2_ADD : F := 65577
 
-/-- `SyscallCode::BN254_FP2_SUB.syscall_id()`. -/
-def BN254_FP2_SUB : F := 42
+/-- `SyscallCode::BN254_FP2_SUB.lookup_id()`. -/
+def BN254_FP2_SUB : F := 65578
 
-/-- `SyscallCode::BN254_FP2_MUL.syscall_id()`. -/
-def BN254_FP2_MUL : F := 43
+/-- `SyscallCode::BN254_FP2_MUL.lookup_id()`. -/
+def BN254_FP2_MUL : F := 65579
 
-/-- `SyscallCode::BLS12381_FP_ADD.syscall_id()`. -/
-def BLS12381_FP_ADD : F := 32
+/-- `SyscallCode::BLS12381_FP_ADD.lookup_id()`. -/
+def BLS12381_FP_ADD : F := 65568
 
-/-- `SyscallCode::BLS12381_FP_SUB.syscall_id()`. -/
-def BLS12381_FP_SUB : F := 33
+/-- `SyscallCode::BLS12381_FP_SUB.lookup_id()`. -/
+def BLS12381_FP_SUB : F := 65569
 
-/-- `SyscallCode::BLS12381_FP_MUL.syscall_id()`. -/
-def BLS12381_FP_MUL : F := 34
+/-- `SyscallCode::BLS12381_FP_MUL.lookup_id()`. -/
+def BLS12381_FP_MUL : F := 65570
 
-/-- `SyscallCode::BLS12381_FP2_ADD.syscall_id()`. -/
-def BLS12381_FP2_ADD : F := 35
+/-- `SyscallCode::BLS12381_FP2_ADD.lookup_id()`. -/
+def BLS12381_FP2_ADD : F := 65571
 
-/-- `SyscallCode::BLS12381_FP2_SUB.syscall_id()`. -/
-def BLS12381_FP2_SUB : F := 36
+/-- `SyscallCode::BLS12381_FP2_SUB.lookup_id()`. -/
+def BLS12381_FP2_SUB : F := 65572
 
-/-- `SyscallCode::BLS12381_FP2_MUL.syscall_id()`. -/
-def BLS12381_FP2_MUL : F := 37
+/-- `SyscallCode::BLS12381_FP2_MUL.lookup_id()`. -/
+def BLS12381_FP2_MUL : F := 65573
 
 /-- The syscall message the `Bn254FpOpAssign_is_add` row receives, with its multiplicity:
 `[shard, clk, id, a0, a1]`. -/

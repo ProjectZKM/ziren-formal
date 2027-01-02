@@ -835,7 +835,7 @@
     },
     "SyscallInstrs.SyscallInstrs": {
       "archive_ports": [33, 27],
-      "changed_origins": ["inputs"],
+      "changed_origins": ["inputs", "outputs"],
       "mode": "current",
       "relink": "unmapped",
       "trial": "timeout"

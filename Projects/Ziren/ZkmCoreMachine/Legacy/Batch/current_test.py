@@ -3,6 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
+import counted
 import current
 
 
@@ -29,6 +30,21 @@ class ReplayTests(unittest.TestCase):
                         body.replace("picus_safe", "try"), body.replace("sorry", "sorryAx")]:
             with self.subTest(script=invalid), self.assertRaises(ValueError):
                 current.strict(invalid)
+
+    def test_replaced_steps_occur_once(self):
+        lemma = "theorem {} {{x : F}}\n    (c : P) :\n    {} := by\n  first | a | fail\n\n"
+        use = "          have e : {} := by first | exact {} c d | (a; fail)\n"
+        goals = ["y71 = x71", "x71 = (0 : F)"]
+        body = "".join(lemma.format(n, g) for n, g in zip(["st668", "st669"], goals))
+        uses = "".join(use.format(g, n) for n, g in zip(["st668", "st669"], goals))
+        proved = counted.prove(body + uses)
+        self.assertNotIn("st66", proved)
+        self.assertEqual(proved.count(counted.LEMMAS), 1)
+        self.assertIn("have e : y71 = x71 := counted_flags c99 c106 c33 d33\n", proved)
+        self.assertIn("have e : x71 = (0 : F) := counted_flag c99 c106 c33\n", proved)
+        for changed in [body, uses, body + uses + uses, body + uses + "  exact st668 c\n"]:
+            with self.subTest(text=changed), self.assertRaises(ValueError):
+                counted.prove(changed)
 
     def test_source_set_is_pinned(self):
         with TemporaryDirectory() as tmp:

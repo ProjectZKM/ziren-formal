@@ -16,7 +16,7 @@ The target needs Cargo and the pinned Lean environment. It is part of `make chec
 
 The [probe](src/probe.rs) runs as an example of the pinned `zkm-picus` crate. It builds
 `MipsAir::machine` and prints the kind, scope, direction and number of values of each of
-the 23,460 lookups of the 72 chips. It also drives `eval_public_values` with a recording
+the 23,462 lookups of the 72 chips. It also drives `eval_public_values` with a recording
 builder and prints the six lookups of the public values of a shard. It asserts that no
 shard proof holds a global lookup and that every deferred lookup is global.
 
@@ -24,7 +24,8 @@ The [check](check.py) renders [Shape.lean](Shape.lean) from this output and comp
 with the committed file:
 
 - `uniform` lists each pair of a scope and a kind in which every lookup has one number of
-  values. Eleven of the thirteen pairs in use are listed.
+  values. Fourteen of the fifteen pairs in use are listed. The other one is the local kind
+  PrecompileChain of the hash chips.
 - `publicLookups` lists the lookups of the public values.
 - `globalSeedDim` is the value of `global_beta_seed_dim`.
 
@@ -72,7 +73,8 @@ from the table.
   proof are those of declared lookups is part of the assumption on the sum.
 - **Kinds with several lengths.** The fingerprint reads a missing value as zero. For a
   kind that is not in `uniform` the check enforces the balance of the padded messages
-  only. [`balance_kind`](../../../../Claims/Balance.lean) gives the balance of a message
+  only. The messages of PrecompileChain start with a constant that fixes their number of values,
+  which these theorems do not use. [`balance_kind`](../../../../Claims/Balance.lean) gives the balance of a message
   under the premise that every entry of its kind in the check has its number of values.
 - **The sum.** The theorems concern the fractions of all rows. That the outputs accepted
   by the verifier are their sums is assumed, as is the equality of the cross-shard

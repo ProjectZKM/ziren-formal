@@ -10,53 +10,53 @@ import ZirenDet.Chips.U256Swap
 namespace ZirenDet.Bridge.Precompile
 open ZirenDet
 
-/-- `SyscallCode::U256_COPY.syscall_id()`. -/
-def U256_COPY : F := 64
+/-- `SyscallCode::U256_COPY.lookup_id()`. -/
+def U256_COPY : F := 65600
 
-/-- `SyscallCode::U256_SWAP.syscall_id()`. -/
-def U256_SWAP : F := 65
+/-- `SyscallCode::U256_SWAP.lookup_id()`. -/
+def U256_SWAP : F := 65601
 
-/-- `SyscallCode::U256_SET.syscall_id()`. -/
-def U256_SET : F := 66
+/-- `SyscallCode::U256_SET.lookup_id()`. -/
+def U256_SET : F := 65602
 
-/-- `SyscallCode::U256_REVCOPY.syscall_id()`. -/
-def U256_REVCOPY : F := 67
+/-- `SyscallCode::U256_REVCOPY.lookup_id()`. -/
+def U256_REVCOPY : F := 65603
 
-/-- `SyscallCode::U256_ADD.syscall_id()`. -/
-def U256_ADD : F := 68
+/-- `SyscallCode::U256_ADD.lookup_id()`. -/
+def U256_ADD : F := 65604
 
-/-- `SyscallCode::U256_SUB.syscall_id()`. -/
-def U256_SUB : F := 69
+/-- `SyscallCode::U256_SUB.lookup_id()`. -/
+def U256_SUB : F := 65605
 
-/-- `SyscallCode::U256_AND.syscall_id()`. -/
-def U256_AND : F := 70
+/-- `SyscallCode::U256_AND.lookup_id()`. -/
+def U256_AND : F := 65606
 
-/-- `SyscallCode::U256_OR.syscall_id()`. -/
-def U256_OR : F := 71
+/-- `SyscallCode::U256_OR.lookup_id()`. -/
+def U256_OR : F := 65607
 
-/-- `SyscallCode::U256_XOR.syscall_id()`. -/
-def U256_XOR : F := 72
+/-- `SyscallCode::U256_XOR.lookup_id()`. -/
+def U256_XOR : F := 65608
 
-/-- `SyscallCode::U256_NOT.syscall_id()`. -/
-def U256_NOT : F := 73
+/-- `SyscallCode::U256_NOT.lookup_id()`. -/
+def U256_NOT : F := 65609
 
-/-- `SyscallCode::U256_LT.syscall_id()`. -/
-def U256_LT : F := 74
+/-- `SyscallCode::U256_LT.lookup_id()`. -/
+def U256_LT : F := 65610
 
-/-- `SyscallCode::U256_GT.syscall_id()`. -/
-def U256_GT : F := 75
+/-- `SyscallCode::U256_GT.lookup_id()`. -/
+def U256_GT : F := 65611
 
-/-- `SyscallCode::U256_SLT.syscall_id()`. -/
-def U256_SLT : F := 76
+/-- `SyscallCode::U256_SLT.lookup_id()`. -/
+def U256_SLT : F := 65612
 
-/-- `SyscallCode::U256_SGT.syscall_id()`. -/
-def U256_SGT : F := 77
+/-- `SyscallCode::U256_SGT.lookup_id()`. -/
+def U256_SGT : F := 65613
 
-/-- `SyscallCode::U256_EQ.syscall_id()`. -/
-def U256_EQ : F := 78
+/-- `SyscallCode::U256_EQ.lookup_id()`. -/
+def U256_EQ : F := 65614
 
-/-- `SyscallCode::U256_ISZERO.syscall_id()`. -/
-def U256_ISZERO : F := 79
+/-- `SyscallCode::U256_ISZERO.lookup_id()`. -/
+def U256_ISZERO : F := 65615
 
 /-- The syscall message the `U256AddSub_is_add` row receives, with its multiplicity:
 `[shard, clk, id, a0 low, a0 high, a1 low, a1 high, 0]`. -/
