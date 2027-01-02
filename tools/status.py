@@ -11,14 +11,20 @@ def audit():
     config = tomllib.loads((ROOT / "claims.toml").read_text())
     claims = config["claims"]
     allowed = set(config["allowed_axioms"])
-    result = subprocess.run(["lake", "env", "lean", "tests/Audit.lean"],
-                            cwd=ROOT, text=True, stdout=subprocess.PIPE)
-    print(result.stdout, end="")
-    result.check_returncode()
-    entries = re.findall(r"^'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)$",
-                         result.stdout, re.MULTILINE)
+    # The ArkLib claims import CompPoly's `KoalaBear.Ext5`, which cannot share an environment
+    # with Plonky3-lean's KoalaBear extension, so they are audited in a separate file.
+    entries = []
+    for audit_file in ("tests/Audit.lean", "tests/AuditArk.lean"):
+        result = subprocess.run(["lake", "env", "lean", audit_file],
+                                cwd=ROOT, text=True, stdout=subprocess.PIPE)
+        print(result.stdout, end="")
+        result.check_returncode()
+        entries += re.findall(r"^'([^']+)' depends on axioms: \[([^\]]*)\]$",
+                              result.stdout, re.MULTILINE)
+        entries += [(name, "") for name in re.findall(
+            r"^'([^']+)' does not depend on any axioms$", result.stdout, re.MULTILINE)]
     require(len(entries) == len(claims) and set(dict(entries)) == set(claims),
-            "Check that tests/Audit.lean covers exactly the claims in claims.toml")
+            "Check that tests/Audit.lean and tests/AuditArk.lean cover exactly the claims in claims.toml")
     rows = []
     for name, axioms in entries:
         extra = {a.strip() for a in axioms.split(",") if a.strip()} - allowed

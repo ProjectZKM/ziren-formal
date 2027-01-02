@@ -51,6 +51,8 @@ globs = ["Composition.+"]
 
 [[lean_lib]]
 name = "Claims"
+# `Claims.Ark` cannot be imported by `Claims`; see tools/status.py.
+roots = ["Claims", "Claims.Ark"]
 
 [[lean_lib]]
 name = "Projects"

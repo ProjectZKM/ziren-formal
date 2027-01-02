@@ -1,5 +1,6 @@
 import Projects.BitcoinStarkVerifier.WhirGc.Proofs
 import Projects.Plonky3.P3Monty31.Proofs
+import Plonky3Lean.Proofs.Field.KoalaBear.Constants
 
 /-! Cross-implementation agreement for canonical and Montgomery representations. -/
 open Aeneas Aeneas.Std CoreModels
@@ -50,5 +51,13 @@ theorem canonical_agreement (op : KbOp) (a b : Std.U32)
   refine ⟨r, v, er, by rw [canonicalOp, ex, bind_ok, ey, bind_ok, ez, bind_ok, ev], ?_, hv⟩
   have eq := congrArg ZMod.val (he.trans hvz.symm)
   simpa only [ZMod.val_natCast, Nat.mod_eq_of_lt hr, Nat.mod_eq_of_lt hv] using eq
+
+/-- **The two-adic generator table.** Plonky3's KoalaBear `TWO_ADIC_GENERATORS` is CompPoly's
+    `KoalaBear.twoAdicGenerators`, entry for entry. `Formal.ziren_gen_order` proves the orders of
+    that table in `KoalaBear.Ext5`. -/
+theorem koalabear_two_adic_table :
+    TwoAdicParams.TWO_ADIC_GENERATORS ⦃ s => (∀ y ∈ s.val, Canonical y) ∧
+      s.val.map Plonky3Lean.Spec.KoalaBear.toField = KoalaBear.twoAdicGenerators ⦄ :=
+  TwoAdicParams.TWO_ADIC_GENERATORS.eq_twoAdicGenerators
 
 end Formal

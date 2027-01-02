@@ -4,6 +4,10 @@ public import Composition.Ziren.Soundness.Sumcheck
 public import Composition.Ziren.Soundness.Stack
 public import Composition.Ziren.Soundness.Ood
 public import Composition.Ziren.Soundness.Lambda
+public import Composition.Ziren.Soundness.Poly
+public import Composition.Ziren.Soundness.Model
+public import Composition.Ziren.Soundness.Grind
+public import Composition.Ziren.Soundness.MultiCommit
 public import Composition.Ziren.Soundness.Reduction
 public import Composition.Ziren.Soundness.Layout
 
@@ -77,6 +81,110 @@ public theorem lambda_batching (cs ts : List F) (len : cs.length = ts.length) (n
     #{x | powers x 0 cs = powers x 0 ts} ≤ cs.length - 1 :=
   lambda_count cs ts len ne
 
+open scoped Classical in
+public theorem sumcheck_poly_sound (n d : Nat) (p : MvPolynomial (Fin (n + 1)) F)
+    (deg : ∀ i, p.degreeOf i ≤ d) (msg : Fin (n + 1) → (Fin (n + 1) → F) → List F)
+    (indep : ∀ i r x, msg i (Function.update r i x) = msg i r)
+    (len : ∀ i r, (msg i r).length ≤ d + 1) (claim : F) (wrong : claim ≠ cube p) :
+    #{r | RoundEquations (MvPolynomial.eval r p) claim
+      (List.ofFn fun i => (⟨msg i r, r i⟩ : Round F))} ≤ (n + 1) * d * Fintype.card F ^ n :=
+  sumcheck_poly n d p deg msg indep len claim wrong
+
+open scoped Classical in
+public theorem sumcheck_product_sound (n : Nat) (f w : MvPolynomial (Fin (n + 1)) F)
+    (hf : ∀ i, f.degreeOf i ≤ 1) (hw : ∀ i, w.degreeOf i ≤ 1)
+    (msg : Fin (n + 1) → (Fin (n + 1) → F) → List F)
+    (indep : ∀ i r x, msg i (Function.update r i x) = msg i r)
+    (len : ∀ i r, (msg i r).length ≤ 3) (claim : F) (wrong : claim ≠ cube (f * w)) :
+    #{r | RoundEquations (MvPolynomial.eval r (f * w)) claim
+      (List.ofFn fun i => (⟨msg i r, r i⟩ : Round F))} ≤ (n + 1) * 2 * Fintype.card F ^ n :=
+  sumcheck_product n f w hf hw msg indep len claim wrong
+
+open scoped Classical in
+public theorem sumcheck_zerocheck_sound (n : Nat) (eq c : MvPolynomial (Fin (n + 1)) F)
+    (heq : ∀ i, eq.degreeOf i ≤ 1) (hc : ∀ i, c.degreeOf i ≤ 3)
+    (msg : Fin (n + 1) → (Fin (n + 1) → F) → List F)
+    (indep : ∀ i r x, msg i (Function.update r i x) = msg i r)
+    (len : ∀ i r, (msg i r).length ≤ 5) (claim : F) (wrong : claim ≠ cube (eq * c)) :
+    #{r | RoundEquations (MvPolynomial.eval r (eq * c)) claim
+      (List.ofFn fun i => (⟨msg i r, r i⟩ : Round F))} ≤ (n + 1) * 4 * Fintype.card F ^ n :=
+  sumcheck_zerocheck n eq c heq hc msg indep len claim wrong
+
+public theorem model_squeeze_uniform {X Y : Type} [Fintype X] [DecidableEq X] [Fintype Y]
+    [DecidableEq Y] (x : X) (v : Y) :
+    #{ρ : X → Y | ρ x = v} = Fintype.card Y ^ (Fintype.card X - 1) :=
+  squeeze_uniform x v
+
+public theorem model_capacity_collision {X Y : Type} [Fintype X] [DecidableEq X] [Fintype Y]
+    [DecidableEq Y] [Nonempty Y] (T : Finset X) :
+    #{σ : X → Y | ∃ a ∈ T, ∃ b ∈ T, a ≠ b ∧ σ a = σ b} ≤
+      (#T).choose 2 * Fintype.card Y ^ (Fintype.card X - 1) :=
+  capacity_collision T
+
+public theorem model_capacity_koalabear {X Y : Type} [Fintype X] [DecidableEq X] [Fintype Y]
+    [DecidableEq Y] [Nonempty X] [Nonempty Y] (card : Fintype.card Y = 2130706433 ^ 8)
+    (T : Finset X) :
+    #{σ : X → Y | ∃ a ∈ T, ∃ b ∈ T, a ≠ b ∧ σ a = σ b} * 2 ^ 247 ≤
+      (#T).choose 2 * Fintype.card Y ^ Fintype.card X :=
+  capacity_collision_koalabear card T
+
+public theorem model_merkle_extract (H : Spec.Ziren.HashWords Spec.Ziren.Jagged.Base)
+    (C : Spec.Ziren.CompressPair Spec.Ziren.Jagged.Base) (bits : List Bool)
+    (path path' : List (Spec.Ziren.Digest Spec.Ziren.Jagged.Base))
+    (w w' : List Spec.Ziren.Jagged.Base) (root : Spec.Ziren.Digest Spec.Ziren.Jagged.Base)
+    (h : Spec.Ziren.Whir.Authenticated H C bits path w root)
+    (h' : Spec.Ziren.Whir.Authenticated H C bits path' w' root) (ne : w ≠ w') :
+    (∃ u u', u ≠ u' ∧ H u = H u') ∨ ∃ x y x' y', (x, y) ≠ (x', y') ∧ C x y = C x' y' :=
+  merkle_extract H C bits path path' w w' root h h' ne
+
+public theorem model_grind {X : Type} [Fintype X] [DecidableEq X] (k bits : Nat) (W : Finset X) :
+    #{g : X → Fin (2 ^ k) | ∃ w ∈ W, (g w).val < 2 ^ (k - bits)} ≤
+      #W * (2 ^ (k - bits) * (2 ^ k) ^ (Fintype.card X - 1)) :=
+  grind_count k bits W
+
+/-- **Adaptive grinding.** In the lazy-sampling model of `Q` fresh oracle answers, a prover that
+    aims each query at a round, wins at a query when its challenge is bad for that round and its
+    work value has the round's `b r` top bits zero, and has at most `bad r` bad challenges in round
+    `r`, wins on at most `Q · max_r (bad r · 2 ^ (w - b r)) · |answers| ^ (Q - 1)` answer vectors:
+    probability at most `Q · max_r (ε_r · 2 ^ (-b r))`. -/
+public theorem grind_rounds {C ι : Type} [Fintype C] [DecidableEq C] {Q w : ℕ} (b : ι → ℕ)
+    (Bad : ι → Finset C) (bad : ι → ℕ) (hbad : ∀ r, #(Bad r) ≤ bad r)
+    (r : Fin Q → (Fin Q → C × Fin (2 ^ w)) → ι)
+    (hr : ∀ i ω ω', (∀ j, j ≠ i → ω j = ω' j) → r i ω = r i ω') (m : ℕ)
+    (hm : ∀ s, bad s * 2 ^ (w - b s) ≤ m) :
+    #{ω : Fin Q → C × Fin (2 ^ w) |
+        ∃ i, (ω i).1 ∈ Bad (r i ω) ∧ (ω i).2.val < 2 ^ (w - b (r i ω))} ≤
+      Q * (m * Fintype.card (C × Fin (2 ^ w)) ^ (Q - 1)) :=
+  Grind.grinding b Bad bad hbad r hr m hm
+
+/-- **Adaptive union bound** over `Q` lazily sampled answers. -/
+public theorem grind_adaptive_union {α : Type} [Fintype α] [DecidableEq α] {Q : ℕ}
+    (S : Fin Q → (Fin Q → α) → Finset α) (hS : Grind.Ignores S) (m : ℕ)
+    (hm : ∀ i ω, #(S i ω) ≤ m) :
+    #{ω : Fin Q → α | ∃ i, ω i ∈ S i ω} ≤ Q * (m * Fintype.card α ^ (Q - 1)) :=
+  Grind.adaptive_union S hS m hm
+
+/-- The bound is attained: one query, one bad challenge among two, no grinding. -/
+example : #{ω : Fin 1 → Fin 2 | ∃ i, ω i ∈ ({0} : Finset (Fin 2))} = 1 := by decide
+
+/-- **Multi-commitment step.** If some stripe claim is false, the pairs `(λ, ω)` that are accepted
+    number at most `(#stripes - 1)·|Ω| + |F|·e`. Here `e` bounds the single-word verifier's
+    accepting outcomes whenever the combined claim is false. -/
+public theorem multi_commit_union {F Ω : Type} [Field F] [Fintype F] [DecidableEq F] [Fintype Ω]
+    (cs ts : List F) (len : cs.length = ts.length) (ne : cs ≠ ts)
+    (accept : F → Ω → Prop) [∀ l ω, Decidable (accept l ω)] (e : ℕ)
+    (single : ∀ l, Spec.Ziren.powers l 0 cs ≠ Spec.Ziren.powers l 0 ts → #{ω | accept l ω} ≤ e) :
+    #{p : F × Ω | accept p.1 p.2} ≤ (cs.length - 1) * Fintype.card Ω + Fintype.card F * e :=
+  Composition.Ziren.Soundness.multi_commit_union cs ts len ne accept e single
+
+/-- The hypotheses are satisfiable: a verifier that rejects everything. -/
+example : #{p : ZMod 2 × Fin 1 | False} ≤ ([(0 : ZMod 2), 1].length - 1) * 1 + 2 * 0 :=
+  multi_commit_union [0, 1] [1, 1] rfl (by decide) (fun _ _ => False) 0 (fun _ _ => by simp)
+
+/-- The `λ` term is needed: with an accept-all verifier and `e = 0`, the single-word hypothesis
+    fails at `λ = 0`, where `[0, 1]` and `[1, 1]` batch to different values. -/
+example : Spec.Ziren.powers (0 : ZMod 2) 0 [0, 1] ≠ Spec.Ziren.powers 0 0 [1, 1] := by
+  simp [Spec.Ziren.powers]
 public theorem jagged_indicator_pairs {E : Type} [Field E] (ω : E) (row zs : List E)
     (cur nxt : List Bool) (hrow : 4 ≤ row.length)
     (hc : cur.length ≤ max row.length zs.length + 1)
