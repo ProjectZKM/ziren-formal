@@ -116,10 +116,25 @@ def packages(root, stage, *, build):
         commit = git(source, "rev-parse", "HEAD")
         if commit != pkg["rev"]:
             raise ValueError(f"Wrong revision in {source}: {commit}, expected {pkg['rev']}")
-        git(source, "diff", "--quiet", "HEAD", "--")
+        # A package with a recorded Lean v4.37.0 patch (tools/deps.py) may differ from its pin by
+        # exactly that patch, which the clean copy then gets too. Any other change is refused.
+        patch = root/"tools/lean437"/f"{name}.patch"
+        changes = ["diff", "--no-color", "--no-ext-diff", "--full-index", "HEAD"]
+        if patch.is_file():
+            status = git(source, "status", "--porcelain", "--untracked-files=all").splitlines()
+            if any(not line.startswith("M ") and not line.startswith(" M") for line in status):
+                raise ValueError(f"{source} has staged, deleted or untracked files")
+            if git(source, *changes) not in ("", patch.read_text().strip()):
+                raise ValueError(f"{source} differs from its pin plus {patch.relative_to(root)}")
+        else:
+            git(source, "diff", "--quiet", "HEAD", "--")
         git(stage, "clone", "--local", "--no-hardlinks", "--no-checkout", source, dest)
         git(dest, "remote", "set-url", "origin", pkg["url"])
         git(dest, "checkout", "--detach", commit)
+        if patch.is_file():
+            git(dest, "apply", str(patch))
+            if git(dest, *changes) != patch.read_text().strip():
+                raise ValueError(f"{patch.relative_to(root)} did not apply exactly to {dest}")
         # Reuse only external package builds. No formal-project .olean is staged.
         artifacts = Path(".lake/build")
         if build and (source/artifacts).is_dir():
