@@ -56,7 +56,7 @@ SPV specialization is also a separate obligation.
 
 ## Reproduction
 
-Run the focused examples and axiom inspection with Lean 4.35.
+Run the focused examples and axiom inspection with Lean v4.37.0.
 
 ```sh
 lake build +Claims.GoatBridge +Composition.BitVM.Execution.Fixture
