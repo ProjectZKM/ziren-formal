@@ -154,3 +154,18 @@ obligation. Without matching audit evidence its status is `unverified`.
 A generated solver report cannot attest a separate Lean run. Source
 locations identify the reviewed implementation and confer no production
 coverage.
+
+### Project status
+
+Run `./zf status` for the registry overview or `./zf status ziren --assumptions`
+for a project's pins, properties, commands and premises. Use `--pending` to
+hide completed obligations and `--json` for a machine-readable snapshot.
+`--watch` refreshes the evidence every ten seconds. With JSON it emits one
+object per line. Interrupt it with Ctrl-C.
+
+The denominator counts registered properties. It does not estimate source
+coverage. An unregistered project has no denominator. Evidence states
+distinguish missing reports, unfinished runs, invalid results and stale
+inputs. A passed property has the evidence required for its registered
+scope. Production correspondence remains unknown. Status reads the local
+registry and reports without invoking any verification targets.

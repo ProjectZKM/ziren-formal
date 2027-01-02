@@ -174,6 +174,48 @@ class ProjectCLI(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)["revision"], REV)
 
+    def test_status_overview_and_assumptions(self):
+        data = self.call("status")
+        rows = {p["id"]: p for p in data["projects"]}
+        self.assertEqual(set(rows), {p["id"] for p in self.call("projects")["projects"]})
+        self.assertEqual(rows["goat"]["passed"], 2)
+        self.assertEqual(rows["fleet"]["status"], "unregistered")
+        self.assertIsNone(rows["fleet"]["outstanding"])
+        selected = self.call("status", "goat", "--assumptions")["projects"][0]
+        self.assertTrue(all(p["assumptions"] for p in selected["properties"]))
+        self.assertFalse(self.call("status", "goat", "--pending")["projects"])
+        self.call("status", "no-such-project", code=2)
+
+    def test_status_does_not_inherit_pass(self):
+        for marker in ("pending", "failed", "stale", "unverified"):
+            write(self.path, {"status": marker})
+            p = self.call("status", "metis", "--pending")["projects"][0]
+            self.assertEqual((p["status"], p["passed"], p["outstanding"]), (marker, 0, 2))
+            self.assertTrue(all("axioms" not in item for item in p["properties"]))
+        self.path.unlink()
+        p = self.call("status", "hyperliquid")["projects"][0]
+        self.assertEqual(p["passed"], 0)
+        self.assertIn(p["status"], ("unverified", "missing"))
+
+    def test_watch_reads_again_without_writing(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from tools.reports import zf, status
+        args = SimpleNamespace(root=self.root, project="goat", pending=False,
+                               assumptions=True, watch=True, json=True)
+        stream = StringIO()
+        def update(_):
+            if json.loads(self.path.read_text()).get("status") == "pending":
+                raise KeyboardInterrupt
+            write(self.path, {"status": "pending"})
+        with patch.dict("os.environ", SHA=REV), patch.object(status.time, "sleep", side_effect=update), redirect_stdout(stream):
+            self.assertEqual(status.watch(args, zf.inventory), 130)
+        states = [json.loads(line)["projects"][0]["status"] for line in stream.getvalue().splitlines()]
+        self.assertEqual(states, ["passed", "pending"])
+        self.assertEqual(json.loads(self.path.read_text()), {"status": "pending"})
+
     def test_invalid_lookup(self):
         self.call("property", "goat.not_registered", code=2)
         self.call("trace", "--certificate", "c"*64, code=2)
