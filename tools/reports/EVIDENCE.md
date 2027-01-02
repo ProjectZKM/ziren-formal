@@ -169,3 +169,48 @@ distinguish missing reports, unfinished runs, invalid results and stale
 inputs. A passed property has the evidence required for its registered
 scope. Production correspondence remains unknown. Status reads the local
 registry and reports without invoking any verification targets.
+
+### Acceptance attempts
+
+Use `./zf status --runs /path/to/runs.json` to read local snapshots.
+Only `--remote HOST` opts in to SSH. For example, run
+`./zf status ziren --runs /path/to/runs.json --remote HOST --watch --json`.
+The remote host needs Python 3. The reader requires a known SSH host key,
+uses batch mode and disables forwarding. The directory is absolute on the
+selected host. Keep this machine-specific manifest outside the checkout.
+
+```json
+{
+  "schema_version": 1,
+  "directory": "/srv/acceptance/logs",
+  "tasks": [
+    {
+      "id": "replay",
+      "revision": "4df73fd6f03ee56a6bef686c9d7f12fd60c63ed7",
+      "start": "2027-01-01T17:21:27Z",
+      "project": "ziren",
+      "command": "lake env python3 -u Projects/Ziren/ZkmCoreMachine/Execution/replay.py"
+    }
+  ]
+}
+```
+
+Assign a unique file prefix to each attempt. A task with `project: null`
+belongs to the whole repository. Use the UTC time, full revision and
+command from lines 1, 2 and 4 of `ID.start`. Include `plan_sha256` for a
+multi-command job, computed over the expected newline-terminated `ID.plan`.
+The reader matches the ordered sequential command echoes in `ID.log`.
+Only reaching the following command counts a started command as finished.
+This requires a serial, fail-fast Make recipe. The last command also needs
+a complete plan, `ID.end`, `ID.rc` and a consistent GNU time exit status
+in `ID.time`. A stop receipt `ID.intentional-stop` contains the reason, stop
+time, original start and revision on separate lines.
+
+Unfinished means the exit receipt is absent. It does not imply a live
+process. Local elapsed time stops at the last file update. Remote elapsed
+time runs to the observation time. Disconnection yields stale records.
+Historical runs retain their own revisions and never certify a different
+checkout. Only the latest matching successful audit for a clean checkout
+can supply a property's allowed axiom set. The receipt directory and host
+are trusted evidence sources. This format checks consistency and records
+the log digest. It provides no independent authentication of the runner.

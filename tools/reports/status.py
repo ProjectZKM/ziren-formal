@@ -2,6 +2,7 @@
 from collections import Counter
 from datetime import datetime, timezone
 import json
+from pathlib import Path
 import time
 
 from . import contract as c
@@ -9,6 +10,8 @@ from . import contract as c
 
 def arguments(parser):
     parser.add_argument("project", nargs="?")
+    parser.add_argument("--runs", type=Path, help="explicit receipt manifest")
+    parser.add_argument("--remote", help="read the manifest directory over SSH on this host")
     parser.add_argument("--watch", action="store_true", help="refresh every ten seconds")
     parser.add_argument("--pending", action="store_true", help="show outstanding obligations only")
     parser.add_argument("--assumptions", action="store_true", help="include the premises for each property")
@@ -18,6 +21,10 @@ def snapshot(args, bundle):
     root = args.root.resolve()
     projects, components = c.discover(root/"registry", c.read(root/"sources.json"))
     c.require(args.project is None or args.project in projects, f"Unknown project {args.project}")
+    from . import runs
+    receipts, host = getattr(args, "runs", None), getattr(args, "remote", None)
+    c.require(not host or receipts, "--remote requires --runs")
+    tasks = runs.attach(root, receipts, host, args.project, bundle) if receipts else []
     rows = []
     for key, project in sorted(projects.items()):
         if args.project and args.project != key:
@@ -39,6 +46,8 @@ def snapshot(args, bundle):
                         model=p["model"], fingerprint=p["fingerprint"])
             if status == "passed":
                 item["axioms"] = claims
+                if "receipt" in group:
+                    item["receipt"] = group["receipt"]
             if args.assumptions:
                 item["assumptions"] = p["assumptions"]
             obligations.append(item)
@@ -62,11 +71,19 @@ def snapshot(args, bundle):
                          counts=dict(counts), properties=obligations, sources=c.pins(project, components)))
     return dict(schema_version=1, observed_at=datetime.now(timezone.utc).isoformat(),
                 origin="local", solver_revision=bundle["revision"], problems=bundle["problems"],
-                projects=rows)
+                projects=rows, remote=host, tasks=[r for r in tasks
+                    if not args.pending or r["status"] != "passed"])
 
 
 def display(data, details):
     print("Local evidence", data["observed_at"], "solver revision", data["solver_revision"] or "unknown")
+    for t in data["tasks"]:
+        progress = f"{t.get('completed', 0)}/{t.get('planned') or '?'} finished"
+        print(t["origin"], t["id"], t["revision"], t["status"], progress,
+              "exit", t.get("exit_code"), "elapsed", t.get("elapsed_seconds"), "s",
+              "updated", t.get("updated", "unknown"))
+        if t.get("reason") or t.get("stage"):
+            print(" ", t.get("reason") or t["stage"])
     for msg in data["problems"]:
         print("  Solver evidence", msg)
     for project in data["projects"]:
