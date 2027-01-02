@@ -94,7 +94,8 @@ theorem delivered_and_refunded_le {a d r : K → E → Bool} {log : List E}
     | nil => rfl
     | cons k ks ih =>
       simp only [volume, List.map_cons, List.sum_cons, split_count roles, Nat.add_mul] at *
-      omega
+      rw [ih]
+      exact Nat.add_add_add_comm _ _ _ _
   rw [← split]
   exact volume_le h units keys
 
@@ -106,7 +107,7 @@ theorem prior_authorization {a s : K → E → Bool} {log : List E} {e : E} {k :
   apply List.countP_pos_iff.mp
   have h := backed k
   simp [end_, distinct] at h
-  omega
+  exact Nat.lt_of_lt_of_le (Nat.succ_pos _) h
 
 /-- Apply a per-command safety proof to an observed execution, including
 failed transactions and rollback of successful subcalls. -/
