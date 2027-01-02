@@ -402,9 +402,7 @@ def same (known : List (Nat × Nat)) (x : Term) : Term → Bool :=
       | .var j => Nat.beq i j
       | _ => false)
     (fun i t => match t with
-      | .var j => match find known j with
-        | some k => Nat.beq k i
-        | none => false
+      | .var j => known.any fun d => Nat.beq d.1 j && Nat.beq d.2 i
       | _ => false)
     (fun _ _ f g t => match t with
       | .add a b => f a && g b
@@ -459,14 +457,11 @@ theorem same_value {known : List (Nat × Nat)} {e s : Nat → F} (e' : Nat → F
   | entry i =>
     cases y with
     | var j =>
-      change (match find known j with
-        | some k => Nat.beq k i
-        | none => false) = true at h
-      split at h
-      · rename_i k hf
-        have := hk _ (find_mem hf)
-        rw [value_entry, value_var, this, Nat.eq_of_beq_eq_true h]
-      · exact absurd h (by simp)
+      obtain ⟨d, hd, e⟩ := List.any_eq_true.mp
+        (h : (known.any fun d => Nat.beq d.1 j && Nat.beq d.2 i) = true)
+      rw [Bool.and_eq_true] at e
+      rw [value_entry, value_var, ← Nat.eq_of_beq_eq_true e.1, ← Nat.eq_of_beq_eq_true e.2]
+      exact (hk d hd).symm
     | _ => exact absurd h (by simp [same])
   | add a b iha ihb =>
     cases y with

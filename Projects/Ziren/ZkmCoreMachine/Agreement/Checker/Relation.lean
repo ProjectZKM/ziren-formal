@@ -105,10 +105,11 @@ def Conjunct.Holds (T : Nat → Nat → Nat → Nat → Nat → Prop) (s : Nat �
   | .shift a r b c => T 5 (a.at s).val (r.at s).val (b.at s).val (c.at s).val
 
 /-- A variable that the extractor added. It has the value of a term in the earlier variables.
-`entry` is the entry of the symbolic table that this term was lowered from, if any. -/
+`entries` are the entries of the symbolic table that are lowered to this term. Two entries can
+agree once the selector columns have their values. -/
 structure Definition where
   name : Nat
-  entry : Option Nat
+  entries : List Nat
   term : Term
 
 /-- A summand of an identity: a term that vanishes on the row, times a factor. -/
@@ -232,13 +233,13 @@ def definition (defs : List Definition) (i : Nat) : Option Term :=
 
 /-- The variables of the entries. -/
 def named (defs : List Definition) : List (Nat × Nat) :=
-  defs.filterMap fun d => d.entry.map fun i => (d.name, i)
+  defs.flatMap fun d => d.entries.map fun i => (d.name, i)
 
 /-- The polynomials of the other definitions. -/
 def polys (defs : List Definition) : Known → Known :=
-  List.rec id (fun d _ r l => match d.entry with
-    | some _ => r l
-    | none => r ((d.name, expand l d.term) :: l)) defs
+  List.rec id (fun d _ r l => match d.entries with
+    | [] => r ((d.name, expand l d.term) :: l)
+    | _ :: _ => r l) defs
 
 section
 variable (c : Chip) (r : Relation)
@@ -254,9 +255,9 @@ def entryTerm (i : Nat) : Term :=
 
 /-- Each term of a named entry comes from it, with the names of the earlier ones. -/
 def entriesCheck (defs : List Definition) : List (Nat × Nat) → Bool :=
-  List.rec (fun _ => true) (fun d _ rest l => match d.entry with
-    | none => rest l
-    | some i => same l (entryTerm c r i) d.term && rest ((d.name, i) :: l)) defs
+  List.rec (fun _ => true) (fun d _ rest l =>
+    (d.entries.all fun i => same l (entryTerm c r i) d.term) &&
+      rest ((d.entries.map fun i => (d.name, i)) ++ l)) defs
 
 /-- An affine form under the assignment. -/
 def affineTerm (a : Affine) : Option Term :=

@@ -46,7 +46,8 @@ the hints and of the messages.
 | Theorem | Statement |
 |---|---|
 | `link`, one for each module | A row that satisfies the exported chip satisfies the extracted relation. |
-| `quiet`, one for each chip with selectors | A row whose selector and `is_real` columns are zero takes part in no lookup: every multiplicity is zero by the constraints. It needs no premise on the buses. For CloClz the reason is a range argument and has a [proof by hand](CloClz.lean). |
+| `quiet`, one for each chip with selectors | A row that is not real takes part in no lookup: every multiplicity is zero by the constraints. Not real means `is_real` zero, or all selectors zero in a chip without that column. For CloClz the reason is a range argument and has a [proof by hand](CloClz.lean). |
+| `cases`, one for each chip with selectors except ShaCompress | The constraints leave only these values for the selector columns: those of a `quiet` row, of one of the modules, or of a subtraction row in the two base field chips. |
 | `inputs_link`, `outputs_link` | The ports of the module are the named entries of the exported messages, times their multiplicity, or columns. |
 | `<definition>_link` | The tuples that the [step](../Step/README.md), [system call](../Syscall/README.md), [receiver](../Receivers/README.md) and [precompile](../Precompile/README.md) theorems read on the Program, State, Memory, Syscall and SyscallResult buses are all messages of the exported chip on that bus, with their multiplicities. Messages whose multiplicity is zero in the module are left out, and `Relation.idle` states that they are zero. |
 | `add_row` ([Addition.lean](Addition.lean)) | An ADD row of the exported AddSub chip writes the wrapping sum of the words it reads, unless the destination is register zero. It composes `link` with the [AddSub](../AddSub/README.md) theorem and shows how the other row theorems use the comparison. |
@@ -79,13 +80,13 @@ tuple is zero or one.
   of an active Program tuple are zero or one. `byte_premise` gives the first one for a balanced
   Byte bus. The others are facts of the memory argument, of the sender of the message and of
   the Program table. They are not derived here.
-- `link` concerns a row whose selector and `is_real` columns have the values of the module, and
-  `quiet` a row where they are all zero. The `top` module is compared with the constraints
-  alone, without a premise on the lookups or the selectors. Its
-  [selector statements](../Legacy/Batch/transfer.md) say which selectors a row can have. That
-  every row falls under one of these cases is not stated here. The base field chips
-  `Bn254FpOpAssign` and `Bls12381FpOpAssign` have a subtraction column that the extractor does
-  not treat as a selector, so a subtraction row has no module.
+- `link` concerns a row whose selector and `is_real` columns have the values of the module.
+  `cases` and `quiet` show that other rows do not use the buses, with two exceptions. The
+  extractor has no module for a subtraction row of `Bn254FpOpAssign` and
+  `Bls12381FpOpAssign`, and the selectors of ShaCompress are products of other columns, which
+  the case analysis does not read. `quiet`, `cases` and the comparison of the `top` module
+  need the constraints only. MemoryLocal, MemoryImage and MemoryProgram have no selector, and
+  their `link` covers every row.
 - Only the direction from the exported chip to the relation is proved.
 - No chip reads the next row: both drivers stop at such a column. The public values are the
   input `v` of both exports.
