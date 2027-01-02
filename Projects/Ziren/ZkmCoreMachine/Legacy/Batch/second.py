@@ -225,7 +225,7 @@ def compile_lemmas(build):
         path = module.with_suffix(".lean")
         (build / path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / path, build / path)
-        proc = subprocess.run(["lean", "-j1", "-o", module.with_suffix(".olean"), path], cwd=build,
+        proc = subprocess.run(["lean", "-j1", "-DElab.async=false", "-o", module.with_suffix(".olean"), path], cwd=build,
                               env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         require(not proc.returncode and not current.UNSOUND.search(proc.stdout),
                 f"Failed to build {module}\n{proc.stdout}")
@@ -272,7 +272,7 @@ def validate(document):
 def reaudit(job):
     """Audit an object that an interrupted or overloaded run has already compiled."""
     folder, row, _ = job
-    result = subprocess.run(["lean", "-j1", "Check.lean"], cwd=folder, text=True, timeout=AUDIT_SECONDS,
+    result = subprocess.run(["lean", "-j1", "-DElab.async=false", "Check.lean"], cwd=folder, text=True, timeout=AUDIT_SECONDS,
                             env=dict(os.environ, LEAN_PATH=os.pathsep.join((str(folder), os.environ["LEAN_PATH"]))),
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     require(not result.returncode, f"Audit failed for {row['name']}\n{result.stdout[:300]}")
@@ -303,7 +303,7 @@ def start(args):
     """Authenticate the sources and build the support library for one run."""
     os.environ["LEAN_NUM_THREADS"] = "1"
     version = subprocess.check_output(["lean", "--version"], text=True)
-    require("version 4.35.0," in version, "Run in the pinned Lake environment")
+    require("version 4.37.0," in version, "Run in the pinned Lake environment")
     args.output.mkdir(parents=True, exist_ok=True)
     root = args.resume.resolve() if args.resume else Path(tempfile.mkdtemp(dir=args.output.resolve(), prefix="run-"))
     print("Replay directory", root, flush=True)

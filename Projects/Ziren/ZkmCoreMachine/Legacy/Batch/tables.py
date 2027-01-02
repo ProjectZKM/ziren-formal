@@ -83,7 +83,7 @@ def discharge(folder, row):
     env = dict(os.environ, LEAN_PATH=os.pathsep.join((str(folder), str(root), os.environ["LEAN_PATH"])))
     require(digest((folder / "Table.lean").read_text()) == row["table_sha256"], f"Changed input for {name}")
     for args in (["-o", "Table.olean", "Table.lean"], ["TableCheck.lean"]):
-        proc = subprocess.run(["lean", "-j1", *args], cwd=folder, env=env, text=True, timeout=second.AUDIT_SECONDS,
+        proc = subprocess.run(["lean", "-j1", "-DElab.async=false", *args], cwd=folder, env=env, text=True, timeout=second.AUDIT_SECONDS,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         require(not proc.returncode and not current.UNSOUND.search(proc.stdout),
                 f"Failed {name}\n{proc.stdout[:400]}")
