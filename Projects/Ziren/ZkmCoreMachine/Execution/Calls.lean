@@ -17,7 +17,7 @@ theorem receiver_sound {xs : List (Access F (List F) ℕ)} {init : List (Cell F 
     (reads : ∀ l ∈ s.linux, ∀ m ∈ active (linuxSends l), Origin xs init Step.busTime m.2
       (fun a v => ∀ n ∈ [6, 7, 34, 35], a = ((n : ℕ) : F) → Encodes v (regs l n)))
     (words : ∀ m ∈ s.words, m.length = 8 ∧ m.getD 7 0 = 0)
-    (chips : ∀ m ∈ s.chips, m.length = 5 ∧ (m.getD 2 0).val < 256) :
+    (chips : ∀ m ∈ s.chips, m.length = 5 ∧ (m.getD 2 0).val % 65536 < 256) :
     s.Sound T regs :=
   ⟨calls, core, tables, fun l hl => ⟨linux l hl, linux_reads history (reads l hl)⟩, words, chips⟩
 
