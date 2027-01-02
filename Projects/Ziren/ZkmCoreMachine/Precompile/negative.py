@@ -8,12 +8,13 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 import curves
+import shifts
 import tower
 from check import (ALU, CHIPS_DIR, CURVE_CHIPS, FIELD_SHARED, FIELDS, HERE, INVENTORY, LINKED,
-                   MACHINE, PROOFS, WORK, bus_messages, compile, compile_curves, compile_tower,
-                   curve_base, curve_messages, extract, field_proof, field_proofs, field_relation,
-                   generate, lean, prepare, prepare_tower, relation, render, require, row_relation,
-                   subtractions, tower_messages)
+                   MACHINE, PROOFS, WORK, bus_messages, compile, compile_curves, compile_shifts,
+                   compile_tower, curve_base, curve_messages, extract, field_proof, field_proofs,
+                   field_relation, generate, lean, prepare, prepare_shifts, prepare_tower, relation,
+                   render, require, row_relation, subtractions, tower_messages)
 
 RUST = Path("crates/core/machine/src/u256_word")
 FORMS = MACHINE / "Forms"
@@ -157,6 +158,25 @@ TOWER_PROOF = [
      "(hreads : Bn254FpOpAssign_is_sub_reads w = Bn254FpOpAssign_is_sub_reads w')",
      "(hreads : Bn254FpOpAssign_is_sub_reads w = Bn254FpOpAssign_is_sub_reads w)"),
     ("TowerBus", "bn254_fp2_sub_bus", "_reads w) -\n", "_reads w) +\n"),
+]
+
+
+# Changes of the Rust shift rows that the certificate search must refuse, each in the operation
+# named last. One build covers both.
+SHIFT_SOURCE = [
+    ("local.byte_shift[j] * shifted(k - j)", "local.byte_shift[j] * shifted(j)", "U256ShlRow"),
+    ("moved + big_fill.clone()", "moved + fill_byte.clone()", "U256SarRow"),
+]
+# This change keeps the shifts and moves the clock of the accesses.
+SHIFT_CLOCK = ("let ts = call.clk + AB::Expr::ONE;", "let ts = call.clk + AB::Expr::TWO;")
+# An altered certificate and altered statements: module, theorem, original text, replacement.
+SHIFT_PROOF = [
+    ("U256ShrRow", "ok", "rightOk rows", "leftOk rows"),
+    ("ShiftBus", "u256_shl_bus", "<<<", ">>>"),
+    ("ShiftBus", "u256_shr_bus", "slot (odds", "slot (evens"),
+    ("ShiftBus", "u256_sar_bus", ".sshiftRight", ".ushiftRight"),
+    ("ShiftBus", "u256_sar_bus", "odds (wordsOf (U256Shr_is_sar_writes",
+     "evens (wordsOf (U256Shr_is_sar_writes"),
 ]
 
 
@@ -399,6 +419,64 @@ def tower_rows(stage):
         print(f"PASS source mutation rejected by {theorem}", flush=True)
 
 
+def shift_rows(stage):
+    """The certificate search refuses a changed shift, and Lean refuses a moved clock, an altered
+    certificate and an altered statement."""
+    repo = ALU.unpack(stage)
+    path = repo / RUST / "shift.rs"
+    original = path.read_text()
+
+    def relations(name, mutations=()):
+        text = original
+        for before, after, *_ in mutations:
+            text = once(text, before, after, path)
+        path.write_text(text)
+        scratch = stage / name
+        scratch.mkdir()
+        sources = extract(scratch, repo, [*ALU.CHIPS, *shifts.CHIPS])
+        messages = render(bus_messages(scratch, repo, shifts.CHIPS),
+                          {name: sources[name] for name in shifts.CHIPS})
+        path.write_text(original)
+        shutil.rmtree(scratch)
+        return sources, messages
+
+    sources, _ = relations("original")
+    changed, _ = relations("changed", SHIFT_SOURCE)
+    for *_, name in SHIFT_SOURCE:
+        try:
+            shifts.row(changed[shifts.ROWS[name][0]], name)
+        except SystemExit as refusal:
+            print(f"PASS {name} source mutation refused: {refusal}", flush=True)
+        else:
+            raise SystemExit(f"Lost mutation of {name}")
+    (stage / CHIPS_DIR).mkdir(parents=True)
+    shutil.copyfile(ALU.zirendet() / "ZirenDet/Basic.lean", stage / "ZirenDet/Basic.lean")
+    rows = shifts.modules(sources)
+    env = prepare_shifts(stage, sources, rows)
+    compile_shifts(stage, env, rows)
+    for module, theorem, before, after in SHIFT_PROOF:
+        source = stage / PROOFS / f"{module}.lean"
+        text = source.read_text()
+        low, high = extent(text, theorem)
+        lines = text.splitlines(keepends=True)
+        body = "".join(lines[low - 1:high])
+        require(before in body, f"No mutation site in {theorem}")
+        source.write_text("".join(lines[:low - 1]) + body.replace(before, after, 1) +
+                          "".join(lines[high:]))
+        reject(stage, env, PROOFS / module, theorem, first=True)
+        source.write_text(text)
+        print(f"PASS altered proof rejected by {theorem}", flush=True)
+    moved, messages = relations("moved", [SHIFT_CLOCK])
+    rows = shifts.modules(moved)
+    prepare_shifts(stage, moved, rows)
+    (stage / PROOFS / "ShiftMessages.lean").write_text(messages)
+    for module in [*(CHIPS_DIR / name for name in shifts.CHIPS), PROOFS / "ShiftMessages",
+                   *(PROOFS / name for name in rows)]:
+        lean(stage, env, module)
+    reject(stage, env, PROOFS / "ShiftBus", "u256_shift_slots", first=False)
+    print("PASS clock mutation rejected by u256_shift_slots", flush=True)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fields", action="store_true", help="test the field rows instead")
@@ -406,6 +484,8 @@ if __name__ == "__main__":
                         help="test the product and curve rows instead")
     parser.add_argument("--tower", action="store_true",
                         help="test the field tower rows on their messages instead")
+    parser.add_argument("--shifts", action="store_true",
+                        help="test the 256-bit shift rows instead")
     args = parser.parse_args()
     WORK.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=WORK) as directory:
@@ -415,5 +495,7 @@ if __name__ == "__main__":
             curve_rows(Path(directory))
         elif args.tower:
             tower_rows(Path(directory))
+        elif args.shifts:
+            shift_rows(Path(directory))
         else:
             main(Path(directory), 8)

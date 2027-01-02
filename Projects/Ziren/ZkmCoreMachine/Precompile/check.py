@@ -2,7 +2,8 @@
 
 The default run covers the 256-bit word rows. `--fields` covers the base field rows instead,
 whose generated proofs take longer to compile. `--curves` covers the 256-bit products and the
-curve rows. `--tower` covers all field tower rows on their messages."""
+curve rows. `--tower` covers all field tower rows on their messages, and
+`--shifts` the 256-bit shifts."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
@@ -21,6 +22,7 @@ sys.path.insert(0, str(HERE.parents[3] / "tools"))
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 import curves
+import shifts
 import tower
 from fieldop import render as field_proofs, render_extension, render_product
 from messages import render
@@ -108,6 +110,9 @@ TOWER_CLAIMS = [f"{field.lower()}_{name}" for field in tower.FIELDS for name in 
     "fp2_sub_operands", "fp2_mul_bus",
     *(f"{row}_{kind}" for row in ("fp_add", "fp_sub", "fp_mul", "fp2_add_sub", "fp2_mul")
       for kind in ("slots", "deterministic")))]
+# The 256-bit shift rows, whose relations are too wide for a readable form.
+SHIFT_SHARED = ["RowCheck", "RowData", "CurveRow", "ShiftDigits", "ShiftCheck"]
+SHIFT_CLAIMS = ["u256_shl_bus", "u256_shr_bus", "u256_sar_bus", "u256_shift_slots"]
 PRIMES = [Path("ZirenDet/Proof/Pratt"), Path("ZirenDet/Proof/Primes")]
 
 
@@ -485,6 +490,56 @@ def check_tower(stage, workers, write):
     print(f"PASS {len(rows)} field tower rows, {len(expected)} theorems")
 
 
+def prepare_shifts(stage, sources, rows):
+    """Stage the relations, the shared modules, the messages, the rows and the statements."""
+    env = ALU.prepare(stage, ALU.relations(sources))
+    for name in shifts.CHIPS:
+        (stage / CHIPS_DIR / f"{name}.lean").write_text(row_relation(name, sources[name]))
+    (stage / PROOFS).mkdir(parents=True, exist_ok=True)
+    for module in [*FIELD_SHARED, *SHIFT_SHARED, "ShiftMessages", "ShiftBus", "ShiftAudit"]:
+        shutil.copyfile(HERE / f"{module}.lean", stage / PROOFS / f"{module}.lean")
+    for module, text in rows.items():
+        require(not re.search(r"\b(sorry|admit|axiom|opaque|native_decide|unsafe)\b", text),
+                f"Unexpected declaration in {module}")
+        (stage / PROOFS / f"{module}.lean").write_text(text)
+    return env
+
+
+def compile_shifts(stage, env, rows):
+    """Build the shared modules, the relations, the messages, the rows and the statements."""
+    ALU.compile(stage, env, [*ALU.BASE, ALU.PROOFS / "Word",
+                             *(PROOFS / name for name in [*FIELD_SHARED, *SHIFT_SHARED]),
+                             *(CHIPS_DIR / name for name in shifts.CHIPS),
+                             *(PROOFS / name for name in ["ShiftMessages", *rows, "ShiftBus"])])
+
+
+def check_shifts(stage, write):
+    """Generate and audit the proofs of the 256-bit shift rows."""
+    repo = ALU.unpack(stage)
+    sources = extract(stage, repo, [*ALU.CHIPS, *shifts.CHIPS])
+    for name, text in sources.items():
+        digest = ALU.CHIPS[name][0] if name in ALU.CHIPS else INVENTORY[name]["sha256"]
+        actual = sha256(text.encode()).hexdigest()
+        require(actual == digest, f"Review the new {name} output, SHA256 {actual}")
+    text = render(bus_messages(stage, repo, shifts.CHIPS),
+                  {name: sources[name] for name in shifts.CHIPS})
+    path = HERE / "ShiftMessages.lean"
+    if write:
+        path.write_text(text)
+    require(path.read_text() == text, "Unexpected ShiftMessages. Review it with --shifts --write.")
+    rows = shifts.modules(sources)
+    expected = declared({name: (HERE / f"{name}.lean").read_text()
+                         for name in [*SHIFT_SHARED, "ShiftBus"]})
+    for claim in SHIFT_CLAIMS:
+        require(f"ZirenDet.Bridge.Precompile.{claim}" in expected, f"Missing theorem {claim}")
+    print(f"PASS AIR digests and messages of {len(shifts.CHIPS)} shift chips, and certificates "
+          "for their equations", flush=True)
+    env = prepare_shifts(stage, sources, rows)
+    compile_shifts(stage, env, rows)
+    audit(stage, env, PROOFS / "ShiftAudit.lean", expected)
+    print(f"PASS {len(rows)} shift operations, {len(expected)} theorems")
+
+
 def check(stage, workers, write):
     repo = ALU.unpack(stage)
     sources, messages = generate(stage, repo)
@@ -520,6 +575,8 @@ if __name__ == "__main__":
                         help="check the 256-bit product and curve rows instead")
     parser.add_argument("--tower", action="store_true",
                         help="check the field tower rows on their messages instead")
+    parser.add_argument("--shifts", action="store_true",
+                        help="check the 256-bit shift rows instead")
     args = parser.parse_args()
     WORK.mkdir(exist_ok=True)
 
@@ -530,6 +587,8 @@ if __name__ == "__main__":
             check_curves(stage, args.workers, args.write)
         elif args.tower:
             check_tower(stage, args.workers, args.write)
+        elif args.shifts:
+            check_shifts(stage, args.write)
         else:
             check(stage, args.workers, args.write)
 
