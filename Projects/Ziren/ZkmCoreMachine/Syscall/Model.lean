@@ -7,11 +7,12 @@ constrains. Sources at the pinned revision, all under `crates/core/executor/src`
 * `instruction.rs`, line 486: the decoder lowers SYSCALL to the opcode with `$v0`, `$a0` and
   `$a1` as its three register operands.
 * `opcode.rs`, line 59: the opcode is 30.
-* `syscalls/code.rs`, lines 8 to 19 and 361 to 381: the bytes of a code are two identifier
+* `syscalls/code.rs`, lines 8 to 19 and 361 to 392: the bytes of a code are two identifier
   bytes, the table byte and the cycle byte.
-* `executor.rs`, lines 2251 to 2330: the call reads the code from `$v0` and the arguments from
-  `$a0` and `$a1`, writes `$v0` and continues at `pc + 4`, or at zero after a halt.
-* `syscalls/context.rs`, lines 63 and 64, `syscalls/halt.rs`, `syscalls/commit.rs`,
+* `executor.rs`, lines 2266 to 2352: the call reads the code from `$v0` and the arguments from
+  `$a0` and `$a1`, writes `$v0` and continues at the pending next program counter, or at zero
+  after a halt. It refuses a halt in the delay slot of a taken branch or jump.
+* `syscalls/context.rs`, lines 109 and 110, `syscalls/halt.rs`, `syscalls/commit.rs`,
   `syscalls/deferred.rs` and `syscalls/unconstrained.rs`: the calls named in the theorems. -/
 
 namespace ZirenDet.Syscall
@@ -33,6 +34,13 @@ def tableByte (c : Isa.W) : ℕ := c.toNat / 65536 % 256
 
 /-- The cycle byte of a syscall code. -/
 def cycles (c : Isa.W) : ℕ := c.toNat / 16777216
+
+/-- The value that the Syscall tuple carries for a code: the identifier and, above its 16 bits, the
+cycle byte. It is `SyscallCode::lookup_id` of the executor. -/
+def lookupId (c : Isa.W) : ℕ := ident c + 65536 * cycles c
+
+/-- The codes of the ten calls that the SyscallInstrs chip handles without another chip. -/
+def localCodes : List ℕ := [0, 2, 3, 4, 16, 26, 27, 240, 241, 242]
 
 /-- A Linux call has a nonzero second identifier byte. -/
 def Linux (c : Isa.W) : Prop := 256 ≤ ident c
@@ -63,6 +71,11 @@ def Performs (s s' : Isa.State) (state : List F) (sends receives : List (F × Li
   At s' state ∧ Accesses s' 2 4 5 sends receives ∧
     (∀ n : ℕ, n < 34 → n ≠ 2 → register s' n = register s n) ∧
     s'.mem = s.mem ∧ s'.trapped = s.trapped
+
+theorem code_parts (c : Isa.W) :
+    c.toNat = ident c + 65536 * tableByte c + 16777216 * cycles c := by
+  unfold ident tableByte cycles
+  omega
 
 theorem after_fields (s : Isa.State) (r : Isa.W) :
     (after s r).pc = target s ∧ (after s r).nextPc = target s + 4 ∧

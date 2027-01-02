@@ -69,8 +69,9 @@ fn main() {
                 LookupKind::Program => "program",
                 LookupKind::State => "state",
                 LookupKind::Memory => "memory",
-                LookupKind::Syscall => "syscall",
+                LookupKind::SyscallHalves => "syscall",
                 LookupKind::SyscallResult => "result",
+                LookupKind::CommitChain => "chain",
                 LookupKind::Byte => continue,
                 _ => panic!("unexpected interaction of {CHIP}"),
             };

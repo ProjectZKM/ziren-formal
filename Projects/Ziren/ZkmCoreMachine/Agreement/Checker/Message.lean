@@ -30,7 +30,7 @@ def Chip.bus (c : Chip) (sent shared : Bool) (kind : Nat) : List Lookup :=
   c.lookups.filter (onBus sent shared kind)
 
 /-- The messages of a row on one bus. Byte has the kind 4, Memory 1, Program 2, Syscall 6,
-SyscallResult 8 and State 9. -/
+SyscallHalves 15, SyscallResult 8, State 9 and CommitChain 16. -/
 def Chip.messages (c : Chip) (sent shared : Bool) (kind : Nat) (p m v : Nat → F) :
     List (F × List F) :=
   (c.bus sent shared kind).map fun l => l.message p m v
