@@ -172,21 +172,34 @@ theorem funded {s : Scope} {h : History} {a : Accounts}
     rw [← split_count roles]
     exact once run k
 
+/-- Distinct images make the map injective on the list. The proof avoids list indices, whose
+lemmas depend on `Classical.choice` on Lean v4.37.0. -/
+private theorem eq_of_map_nodup {α β : Type} {f : α → β} {l : List α} (distinct : (l.map f).Nodup)
+    {x y : α} (hx : x ∈ l) (hy : y ∈ l) (same : f x = f y) : x = y := by
+  induction l with
+  | nil => cases hx
+  | cons a l ih =>
+    rw [List.map_cons, List.nodup_cons] at distinct
+    cases hx with
+    | head =>
+      cases hy with
+      | head => rfl
+      | tail _ hy => exact absurd (same ▸ List.mem_map_of_mem hy) distinct.1
+    | tail _ hx =>
+      cases hy with
+      | head => exact absurd (same ▸ List.mem_map_of_mem hx) distinct.1
+      | tail _ hy => exact ih distinct.2 hx hy
+
 /-- A source nonce in this scope determines one full key, including
 sender, amount and both payees. The same nonce may exist on the other side. -/
 theorem bound_identity {s : Scope} {k : Key} (scope : admissible s = true) (mem : k ∈ s.keys) :
     k.asset.mappingCommitment = s.pair.commitment ∧
     k.domain = (if inbound k then s.inbound else s.outbound) ∧
     ∀ k' ∈ s.keys, k'.domain = k.domain → k'.nonce = k.nonce → k' = k := by
-  simp only [admissible, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, beq_iff_eq] at scope
+  simp only [admissible, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at scope
   obtain ⟨⟨⟨_, unique⟩, allowed⟩, _⟩ := scope
-  refine ⟨(allowed k mem).1, (allowed k mem).2, ?_⟩
+  refine ⟨Nat.eq_of_beq_eq_true (allowed k mem).1, eq_of_beq (allowed k mem).2, ?_⟩
   intro k' mem' dom nonce
-  obtain ⟨i, hi, hkey⟩ := List.mem_iff_getElem.mp mem
-  obtain ⟨j, hj, hkey'⟩ := List.mem_iff_getElem.mp mem'
-  have same := (unique.getElem_inj (i := i) (j := j)
-    (hi := by simpa using hi) (hj := by simpa using hj)).mp (by simp [hkey, hkey', dom, nonce])
-  subst j
-  exact hkey'.symm.trans hkey
+  exact eq_of_map_nodup unique mem' mem (Prod.ext dom nonce)
 
 end Metis.ERC20.Principal
