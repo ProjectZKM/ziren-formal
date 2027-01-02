@@ -152,11 +152,11 @@ times. -/
 theorem coeff_card' {q : ℕ} (f : ℕ → F) {c : ℕ} (hc : c < q) (ne : f c ≠ 0) :
     #{x | ∑ i ∈ range q, f i * x ^ i = 0} ≤ q - 1 := by
   let p : F[X] := ∑ i ∈ range q, C (f i) * X ^ i
-  have ev : ∀ x, p.eval x = ∑ i ∈ range q, f i * x ^ i := fun x => by simp [p, eval_finset_sum]
+  have ev : ∀ x, p.eval x = ∑ i ∈ range q, f i * x ^ i := fun x => by simp [p, eval_finsetSum]
   have hp : p ≠ 0 := by
     intro e
     have := congrArg (fun p : F[X] => p.coeff c) e
-    simp only [p, finset_sum_coeff, coeff_C_mul_X_pow, coeff_zero] at this
+    simp only [p, finsetSum_coeff, coeff_C_mul_X_pow, coeff_zero] at this
     rw [sum_eq_single c (fun b _ hb => if_neg (fun h => hb h.symm)) (by simp [hc])] at this
     exact ne (by simpa using this)
   calc _ = #{x | p.eval x = 0} := by simp only [ev]
