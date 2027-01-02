@@ -376,6 +376,7 @@ import Claims
 #print axioms Formal.extracted_relation
 #print axioms Formal.extracted_messages
 #print axioms Formal.extracted_columns
+#print axioms Formal.quiet_rows
 #print axioms Formal.emitted_zerocheck
 #print axioms Formal.lookup_fraction
 #print axioms Formal.chip_lookups

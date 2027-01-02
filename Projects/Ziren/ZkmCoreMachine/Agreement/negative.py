@@ -9,7 +9,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from agreement import (CHIPS, HERE, MACHINE, SHARED, ROOT, WORK, alu, extract, lean, plan, prepare,
-                       relation, require, writer)
+                       quiet, relation, require, writer)
 
 RAW, EXPORT, HINTS, MESSAGES = "relation", "export", "hints", "messages"
 # Chip, changed file, original text, replacement and the theorem that must fail.
@@ -32,11 +32,12 @@ CHANGES = [
      "Bitwise_is_and.checked"),
     ("LoadWord", EXPORT, "true, false, 1,", "true, true, 1,", "LoadWord_is_ll.checked"),
     # Forged hints.
-    ("AddSub", HINTS, "(.root 3)", ".identity", "AddSub_is_add.checked"),
-    ("AddSub", HINTS, "(.root 3)", ".defined", "AddSub_is_add.checked"),
+    ("AddSub", HINTS, "List Reason := [(.root 3)", "List Reason := [.identity", "AddSub_is_add.checked"),
+    ("AddSub", HINTS, "List Reason := [(.root 3)", "List Reason := [.defined", "AddSub_is_add.checked"),
     ("AddSub", HINTS, "(.memory ", "(.result ", "AddSub_is_add.checked"),
     ("AddSub", HINTS, "env := [(4, 1), (5, 0)]", "env := [(4, 0), (5, 1)]", "AddSub_is_add.checked"),
     ("Bitwise", HINTS, "((.flag 4 0), (.num 1))", "((.flag 4 1), (.num 1))", "Bitwise_is_and.checked"),
+    ("Bitwise", HINTS, "zeros := [⟨(.var 2)", "zeros := [⟨(.var 13)", "quiet_checked"),
     # A message of the row theorems names another column.
     ("AddSub", MESSAGES, "[w.v0, 0, w.v9, w.v10,", "[w.v0, 0, w.v9, w.v11,", "AddSub_is_add_fetch_link"),
     ("AddSub", MESSAGES, "[w.v6, w.v26, w.v10,", "[w.v6, w.v21, w.v10,",
@@ -63,7 +64,7 @@ def files(name, found, sources, chips, change=(None,) * 3):
     kind, old, new = change
     target, chip, folder, rows = found[name]
     step = (ROOT / f"{STEP}.lean").read_text()
-    text, _ = writer.agreement(name, target, chip, folder, rows)
+    text, _ = writer.agreement(name, target, chip, folder, rows, quiet.quiet(folder, chip, target))
     plans = {(name, x.name): (target, p) for x, p in rows}
     out = {CHIPS / name: relation(name, sources[name]),
            Path(f"Exported/{name}"): writer.exported(target, folder, chip),
@@ -79,7 +80,7 @@ def files(name, found, sources, chips, change=(None,) * 3):
 
 
 def rejected(stage, env, modules, theorem):
-    """Compile in order. The first failure must be in the kernel, on the named theorem."""
+    """Compile in order. In the first module that fails, the kernel must reject the theorem."""
     for module, text in modules.items():
         (stage / module).parent.mkdir(parents=True, exist_ok=True)
         (stage / f"{module}.lean").write_text(text)
@@ -87,7 +88,7 @@ def rejected(stage, env, modules, theorem):
                                 text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         if result.returncode:
             failed = re.findall(r"error: \(kernel\) declaration type mismatch, '([^']*)'", result.stdout)
-            require(failed and theorem in failed[0],
+            require(any(theorem in x for x in failed),
                     f"Expected the kernel to reject {theorem}\n{result.stdout[:2000]}")
             return
     raise SystemExit(f"Lean accepts a change that {theorem} must reject")

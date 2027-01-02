@@ -65,6 +65,14 @@ structure Row (T : Nat → Nat → Nat → Nat → Nat → Prop) (c : Chip) (p m
   program : ∀ l ∈ c.lookups, l.sent = true → l.shared = false → l.kind = 2 →
     l.mult.value p m v ≠ 0 → ∀ a ∈ l.values.drop 11, a.value p m v = 0 ∨ a.value p m v = 1
 
+/-- The constraints alone. -/
+def Chip.bare (c : Chip) : Chip := ⟨c.folder, []⟩
+
+theorem Row.bare {T : Nat → Nat → Nat → Nat → Nat → Prop} {c : Chip} {p m v : Nat → F}
+    (h : ∀ x ∈ c.folder.constraints p m v, x = 0) : Row T c.bare p m v :=
+  ⟨h, fun _ h => absurd h List.not_mem_nil, fun _ h => absurd h List.not_mem_nil,
+    fun _ h => absurd h List.not_mem_nil, fun _ h => absurd h List.not_mem_nil⟩
+
 /-! ### The extracted relation -/
 
 /-- A conjunct of an extracted relation. -/
