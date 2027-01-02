@@ -34,7 +34,7 @@ make check-vm-agreement-negative
 
 The first target is part of `make check` and covers the instruction, system call and memory
 chips. The second one covers all 69 chips with constraints and, like the third, is part of
-`make check-all`. It audits 556 theorems on the 161 modules and 442 on the messages, and takes
+`make check-all`. It audits 562 theorems on the 163 modules and 481 on the messages, and takes
 about an hour of processor time and up to 7 GB for each worker. Each run regenerates both exports from the pinned Ziren archive, compares
 the relations with the digests of the [readable forms](../Forms/inventory.json), the
 constraint tables with those of the [folder check](../../ZkmRecursionCore/Generated/Folders.json)
@@ -48,7 +48,7 @@ the hints and of the messages.
 |---|---|
 | `link`, one for each module | A row that satisfies the exported chip satisfies the extracted relation. |
 | `quiet`, one for each chip with selectors | A row that is not real takes part in no lookup: every multiplicity is zero by the constraints. Not real means `is_real` zero, or all selectors zero in a chip without that column. For CloClz the reason is a range argument and has a [proof by hand](CloClz.lean). |
-| `cases`, one for each chip with selectors except ShaCompress | The constraints leave only these values for the selector columns: those of a `quiet` row, of one of the modules, or of a subtraction row in the two base field chips. |
+| `cases`, one for each chip with selectors except ShaCompress | The constraints leave only these values for the selector columns: those of a `quiet` row or of one of the modules. |
 | `inputs_link`, `outputs_link` | The ports of the module are the named entries of the exported messages, times their multiplicity, or columns. |
 | `<definition>_link` | The tuples that the [step](../Step/README.md), [system call](../Syscall/README.md), [receiver](../Receivers/README.md) and [precompile](../Precompile/README.md) theorems read on the Program, State, Memory, Syscall and SyscallResult buses are all messages of the exported chip on that bus, with their multiplicities. Messages whose multiplicity is zero in the module are left out, and `Relation.idle` states that they are zero. |
 | `add_row` ([Addition.lean](Addition.lean)) | An ADD row of the exported AddSub chip writes the wrapping sum of the words it reads, unless the destination is register zero. It composes `link` with the [AddSub](../AddSub/README.md) theorem and shows how the other row theorems use the comparison. |
@@ -61,11 +61,11 @@ with the affine forms of the lookups as polynomials. Every conjunct needs one of
 
 | Conjuncts | Reason |
 |---:|---|
-| 43,643 | It is an exported constraint after the selector columns have their values. |
-| 9,359 | It defines a variable that the extractor added, for a large subterm or a port. The witness gives the variable this value. |
+| 44,175 | It is an exported constraint after the selector columns have their values. |
+| 9,587 | It defines a variable that the extractor added, for a large subterm or a port. The witness gives the variable this value. |
 | 80 | It is such a definition for the split of a byte, and an identity. |
-| 30,268 | It follows from a Byte lookup of the row, as a bound, a bit, a comparison or the table itself. 768 of them are ranges whose width a row selects by flags. |
-| 8,777 | It bounds a value word that the row consumes on the Memory bus. |
+| 30,766 | It follows from a Byte lookup of the row, as a bound, a bit, a comparison or the table itself. 768 of them are ranges whose width a row selects by flags. |
+| 9,097 | It bounds a value word that the row consumes on the Memory bus. |
 | 16 | It bounds an argument half of a SyscallResult message. |
 
 The extractor multiplies a lookup by its multiplicity. This is right only for a multiplicity
@@ -82,12 +82,13 @@ tuple is zero or one.
   Byte bus. The others are facts of the memory argument, of the sender of the message and of
   the Program table. They are not derived here.
 - `link` concerns a row whose selector and `is_real` columns have the values of the module.
-  `cases` and `quiet` show that other rows do not use the buses, with two exceptions. The
-  extractor has no module for a subtraction row of `Bn254FpOpAssign` and
-  `Bls12381FpOpAssign`, and the selectors of ShaCompress are products of other columns, which
-  the case analysis does not read. `quiet`, `cases` and the comparison of the `top` module
-  need the constraints only. MemoryLocal, MemoryImage and MemoryProgram have no selector, and
-  their `link` covers every row.
+  `cases` and `quiet` show that every other row takes part in no lookup. ShaCompress has no
+  `cases`, because its selectors are products of other columns, which the case analysis does
+  not read. `quiet`, `cases` and the comparison of the `top` module need the constraints only.
+  MemoryLocal, MemoryImage and MemoryProgram have no selector, and their `link` covers every
+  row.
+- Three modules come from drivers of other components that call the library of the extractor:
+  the CLO half of CloClz and the subtraction rows of the two base field chips.
 - Only the direction from the exported chip to the relation is proved.
 - No chip reads the next row: the driver of the constraint tables stops at such a column, and
   an affine form of a lookup cannot name one. The public values are the input `v` of both

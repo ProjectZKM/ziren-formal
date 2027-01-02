@@ -8,8 +8,8 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from agreement import (CLO, HERE, LIGHT, MESSAGES, PINS, PRECOMPILES, ROOT, WORK, alu, build, compare,
-                       digest, extract, folders, integer, plan, prepare, summary)
+from agreement import (EXTRA, HERE, LIGHT, MESSAGES, PINS, PRECOMPILES, ROOT, WORK, alu, build, compare,
+                       digest, extract, folders, plan, prepare, summary)
 
 
 def main(args):
@@ -18,7 +18,8 @@ def main(args):
         stage = Path(directory)
         sources, lookups, core = extract(stage, alu.unpack(stage))
         inventory = json.loads((HERE.parent / "Forms/inventory.json").read_text())
-        pinned = {n: x["sha256"] for n, x in inventory.items()} | {CLO: integer.CHIPS[CLO][0]}
+        pinned = ({n: x["sha256"] for n, x in inventory.items()} |
+                  {n: sha for n, (_, _, sha) in EXTRA.items()})
         compare(pinned, {n: digest(text) for n, text in sources.items()}, "extracted relations")
         compare(json.loads((ROOT / folders.PINS).read_text()), folders.pins(core), "constraint tables")
         chips, found = plan(sources, lookups, core)

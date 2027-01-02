@@ -79,7 +79,7 @@ def hypotheses(plan, chip):
     names = {i: s for s, i in chip.selectors.items()}
     if chip.real is not None:
         names[chip.real] = "is_real"
-    return [(f"h_{names[i]}", i, c) for i, c in sorted(plan.env.items())]
+    return [(f"h_{names.get(i, f'column_{i}')}", i, c) for i, c in sorted(plan.env.items())]
 
 
 def module(source, name, plan, chip, target, main):
@@ -161,7 +161,7 @@ theorem {side}_link {{p m v : Nat → F}} {binders} :
 """)
             theorems.append(f"{side}_link")
     out.append(f"end {name}")
-    return "\n".join(out), [f"Ziren.Agreement.{source.chip}.{name}.{t}" for t in theorems]
+    return "\n".join(out), [f"Ziren.Agreement.{source.file}.{name}.{t}" for t in theorems]
 
 
 def summands(parts):
@@ -212,8 +212,8 @@ theorem quiet {{p m v : Nat → F}} {zero} {binders} :
 
 
 def cases(source, hints, modules, others, main):
-    """The theorem that lists the cases of a row. `others` are the values of modules in other
-    files and of rows without a module."""
+    """The theorem that lists the cases of a row. `others` are the values of the modules in other
+    files."""
     known = ["quiet_hints.env", *(f"{x}.relation.env" for x in modules),
              *(items(f"({i}, {c})" for i, c in sorted(env.items())) for env in others)]
     listed = items(known, ",\n      ")
@@ -227,8 +227,8 @@ def cases_hints : Cases where
 
 theorem cases_checked : cases_hints.Checked chip := ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
 
-/-- The selector columns of a row have the values of a quiet row, of a module of this file or
-of the lists at the end. -/
+/-- The selector columns of a row have the values of a quiet row or of a module. A list of
+numbers at the end belongs to a module of another file. -/
 theorem cases {{p m v : Nat → F}} (zero : ∀ x ∈ chip.folder.constraints p m v, x = 0) :
     ∃ env ∈ {listed},
       ∀ d ∈ env, m d.1 = (d.2 : F) :=
@@ -280,11 +280,11 @@ def messages(path, text, plans, chips):
         bus = NAMED.get(name) or next((b for s, b in SUFFIXES.items() if name.endswith(s)), None)
         if bus is None:
             raise SystemExit(f"Unknown bus of {name} in {path}")
-        target, plan = plans[source, module]
-        used.add(source)
+        target, file, plan = plans[source, module]
+        used.add(file)
         hyps = hypotheses(plan, chips[target])
         binders = " ".join(f"({h} : m {i} = {c})" for h, i, c in hyps)
-        scope = f"{source}.{module}"
+        scope = f"{file}.{module}"
         shape = {"List F": "[(1, {})]", "F × List F": "[{}]"}.get(kind, "{}")
         place = f"{boolean(bus[0])} {boolean(bus[1])} {bus[2]}"
         if bus in plan.idle:

@@ -14,8 +14,6 @@ SMALL = 80
 # is one on such a row. CloClz.lean proves that it is zero.
 ASSUMED = {"CloClz": [("var", 10)]}
 
-# Rows of the base field chips that subtract. The extractor has no module for them.
-UNCOVERED = {"Bn254FpOpAssign": {0: 1, 3: 0, 4: 1, 5: 0}, "Bls12381FpOpAssign": {0: 1, 3: 0, 4: 1, 5: 0}}
 # The selectors of ShaCompress are products of other columns, which the case analysis does not
 # read.
 DERIVED = {"ShaCompress"}
@@ -155,10 +153,9 @@ class Cases:
     """The values of the selector columns. `envs` are those of the modules of the chip."""
 
     def __init__(self, folder, chip, name, zeros, envs):
-        extra = UNCOVERED.get(name, {})
-        columns = sorted({*chip.selectors.values(), *zeros.env, *extra})
+        columns = sorted({*chip.selectors.values(), *zeros.env, *(i for env in envs for i in env)})
         search = zeros.search
-        self.depth, self.bits, self.extra = search.depth, [], extra
+        self.depth, self.bits = search.depth, []
         plain = Search(folder, chip, NONE, {})
         rows = {}
         for k, root in enumerate(folder.roots):
@@ -173,7 +170,7 @@ class Cases:
             require(k is not None, f"Selector column {i} of {name} has no Boolean constraint")
             self.bits.append((i, k, 1))
         self.roots = []
-        known = [zeros.env, *envs, *([extra] if extra else [])]
+        known = [zeros.env, *envs]
         for values in product((0, 1), repeat=len(columns)):
             env = dict(zip(columns, values))
             if any(x.items() <= env.items() for x in known):

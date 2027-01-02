@@ -199,7 +199,9 @@ class Module:
     # The terms of each side of the interface, and the lookup field that each came from.
     ports: dict
     origins: dict
+    # The namespace and the file of the relation.
     chip: str = ""
+    file: str = ""
 
     @property
     def conjuncts(self):

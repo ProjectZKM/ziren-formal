@@ -30,6 +30,7 @@ def load(name, path):
 
 
 integer = load("integer_check", HERE.parent / "Integer/check.py")
+precompile = load("precompile_check", HERE.parent / "Precompile/check.py")
 alu = integer.alu
 
 MACHINE = HERE.parent.relative_to(ROOT)
@@ -40,6 +41,11 @@ PINS = HERE / "pins.json"
 TABLES = {"Byte", "Program", "Range"}
 # The CLO half of CloClz, which the Integer driver lowers with is_clz zero.
 CLO = "CloClzClo"
+# The modules that other drivers write, with the chip, the values of its columns and the digest.
+# The base field chips do not mark their subtraction column 4 as a selector.
+EXTRA = {CLO: ("CloClz", {64: 0, 65: 1}, integer.CHIPS[CLO][0]),
+         **{f"{name}Sub": (name, {0: 1, 3: 0, 4: 1, 5: 0}, digest)
+            for name, digest in precompile.TOWER_SUBTRACTION.items()}}
 # Chips of the default run.
 LIGHT = ["AddSub", "AddSubImm", "Bitwise", "BitwiseImm", "Lt", "LtImm", "ShiftLeft", "ShiftLeftImm",
          "ShiftRight", "ShiftRightImm", "Branch", "Jump", "LoadWord", "LoadNarrow", "StoreWord",
@@ -48,8 +54,9 @@ LIGHT = ["AddSub", "AddSubImm", "Bitwise", "BitwiseImm", "Lt", "LtImm", "ShiftLe
          "MemoryGlobalInit", "MemoryGlobalFinalize", "MemoryImage", "MemoryProgram"]
 # Files with the messages that the row theorems read.
 MESSAGES = ["Step/Extraction", "Syscall/Extraction", "Receivers/Extraction"]
-PRECOMPILES = ["Precompile/Extraction", "Precompile/UintMessages", "Precompile/EdwardsMessages",
-               "Precompile/WeierstrassMessages"]
+PRECOMPILES = [f"Precompile/{name}" for name in (
+    "Extraction", "UintMessages", "EdwardsMessages", "WeierstrassMessages", "TowerMessages",
+    "ShiftMessages")]
 SHARED = ["Lookup/Domain", "Lookup/Extraction", "Lookup/Bytes", "Lookup/Proofs", "Lookup/Interactions",
           "Agreement/Table", "Agreement/Reify"]
 # One row theorem carried over to the exported chip.
@@ -88,6 +95,7 @@ def extract(stage, repo):
     examples.mkdir(exist_ok=True)
     shutil.copyfile(HERE / "src/lookups.rs", examples / "agreement.rs")
     shutil.copyfile(HERE.parent / "Integer/src/driver.rs", examples / "integer.rs")
+    shutil.copyfile(HERE.parent / "Precompile/src/subtraction.rs", examples / "subtraction.rs")
     run = ["cargo", "run", "--locked", "--quiet", "-p", "zkm-picus"]
     raw, log = stage / "raw", WORK / "agreement.log"
     with log.open("w") as stream:
@@ -99,8 +107,11 @@ def extract(stage, repo):
 
         cargo("--", "--all", "--format", "lean", "--lean-out-dir", raw)
         cargo("--example", "integer", "--", raw, "CloClz")
+        cargo("--example", "subtraction", "--", stage / "subtraction", *precompile.TOWER_SUBTRACTION)
         lookups = cargo("--example", "agreement")
     sources = {path.stem: path.read_text() for path in sorted((raw / CHIPS).glob("*.lean"))}
+    sources |= {f"{path.stem}Sub": path.read_text()
+                for path in (stage / "subtraction" / CHIPS).glob("*.lean")}
     core, _ = folders.sections(folders.probe(repo, folders.DRIVER))
     return sources, lookups, core
 
@@ -117,17 +128,16 @@ def compare(stored, found, what):
 def plan(sources, lookups, core):
     """The reasons for every conjunct of every module."""
     chips = terms.chips(lookups)
-    require(chips.keys() == core.keys() == sources.keys() - {CLO}, "The exports name different chips")
+    require(chips.keys() == core.keys() == sources.keys() - EXTRA.keys(), "The exports name different chips")
     found = {}
     for source in sorted(sources.keys() - TABLES):
-        target = "CloClz" if source == CLO else source
+        target, env, _ = EXTRA.get(source, (source, None, None))
         chip, folder = chips[target], terms.Folder(core[target])
         require((chip.preprocessed, chip.main) == (folder.preprocessed, folder.main),
                 f"The exports of {target} have different widths")
         rows = []
         for x in terms.modules(relation(source, sources[source])):
-            x.chip = source
-            env = {chip.real: 1, chip.selectors["is_clz"]: 0} if source == CLO else None
+            x.chip, x.file = re.search(r"^namespace ZirenDet\.Chips\.(\w+)$", sources[source], re.M)[1], source
             p = reasons.Search(folder, chip, x, env).plan()
             require(not p.missing, f"No reason for {len(p.missing)} conjuncts of {x.name}, such as "
                     f"{[x.conjuncts[i] for i in p.missing[:1]]}"[:2000])
@@ -207,11 +217,9 @@ def agreement_text(source, found):
     zeros = quiet.quiet(folder, chip, target) if source == target else None
     hints, others = None, []
     if zeros and target not in quiet.DERIVED:
-        if target == "CloClz":
-            others = [p.env for _, p in found[CLO][3]]
+        others = [env for name, env, _ in EXTRA.values() if name == target]
         envs = [p.env for x, p in rows if x.name != "top"] + others
         hints = quiet.Cases(folder, chip, target, zeros, envs)
-        others = others + ([hints.extra] if hints.extra else [])
     return writer.agreement(source, target, chip, folder, rows, zeros, hints, others)
 
 
@@ -245,7 +253,8 @@ def build(stage, env, sources, chips, found, selected, messages, args):
     audit(output, ["Ziren.Agreement.AddSub.AddSub_is_add.add_row"])
     if "CloClz" in selected:
         audit(lean(stage, env, MACHINE / COUNTING, args.memory), ["Ziren.Agreement.CloClz.quiet"])
-    plans = {(source, x.name): (found[source][0], p) for source in selected for x, p in found[source][3]}
+    plans = {(x.chip, x.name): (found[source][0], source, p)
+             for source in selected for x, p in found[source][3]}
     total = 0
     if messages:
         lean(stage, env, alu.AIR.with_suffix(""), args.memory)
