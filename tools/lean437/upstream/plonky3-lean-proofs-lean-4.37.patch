@@ -1,0 +1,468 @@
+From bcc410cd747e22732d613c9542aa86d71a4f6fb0 Mon Sep 17 00:00:00 2001
+From: eigmax <81497928+eigmax@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 20:57:19 +0000
+Subject: [PATCH] Repair 24 proof modules for Lean v4.37.0 and Mathlib v4.37.0
+
+Part of a toolchain update, not usable alone: it needs Lean v4.37.0, Mathlib v4.37.0,
+CompPoly 565d0759 and an aeneas Lean library that builds on v4.37.0 while keeping the
+irreducible_def scalar bounds (U32.max_def and the like) that these proofs name.
+
+No statement changes. The repairs are
+- orderOf_eq_of_pow_and_pow_div_prime no longer takes 0 < n, and natDegree_X_pow_sub_C
+  takes its constant explicitly,
+- rw with a definition now leaves have-bindings in the goal, so a dsimp only follows,
+- step* normalises the PRIME and TWO_ADICITY constants before the final rewrite,
+- unused all_goals and try, which the warningAsError libraries reject,
+- Int.natCast_mod and String.le_trans renames, and one import Mathlib no longer provides.
+
+Each of the 24 modules compiles. With this patch lake build Plonky3Lean still fails in
+ten modules, and the modules that import them were not reached:
+  Plonky3Lean.Spec.UniStark, Proofs.MultiStark.Zerocheck, Proofs.Stir.PolyFold,
+  Proofs.Stir.Vanishing, ToCompPoly.Fields.Mersenne.Complex
+    (Polynomial and MvPolynomial are now abbreviations of AddMonoidAlgebra: p.vars, coeff
+    under open Polynomial and Polynomial.ext need rewriting)
+  Proofs.Field.Binary.Ghash, Proofs.Field.Binary.LinearTable
+    (CompPoly restructured BF128Ghash: verify_square_step_correct is gone and toQuot of
+    an element no longer reduces by rfl)
+  Proofs.Field.Binary.Conjugate, Proofs.Matrix.Interpolation
+    (FiniteField.X_pow_card_sub_X_* and Lagrange.eval_interpolate_not_at_node' changed
+    their arguments)
+  Proofs.Field.Goldilocks.Arith (step* leaves a different goal)
+---
+ Plonky3Lean/Lib/Scalar/U64.lean                |  2 +-
+ Plonky3Lean/Proofs/Air/SymbolicExt.lean        |  1 +
+ Plonky3Lean/Proofs/Challenger/Machine.lean     |  4 +++-
+ .../Proofs/Field/BabyBear/Constants.lean       |  3 +--
+ Plonky3Lean/Proofs/Field/Binary/Tower.lean     |  5 +++--
+ .../Proofs/Field/KoalaBear/Constants.lean      |  3 +--
+ Plonky3Lean/Proofs/Field/Monty31/Convert.lean  |  4 ++--
+ Plonky3Lean/Proofs/Field/Monty31/Inverse.lean  |  2 +-
+ .../Proofs/Field/Monty31/QuotientMap.lean      | 18 +++++++++---------
+ Plonky3Lean/Proofs/Hash/Keccak/Digest.lean     |  1 +
+ Plonky3Lean/Proofs/Hash/Sha256/P3.lean         |  2 +-
+ Plonky3Lean/Proofs/MultiStark/IndexedPlan.lean |  4 ++--
+ Plonky3Lean/Proofs/MultiStark/Verifier.lean    |  6 +++---
+ Plonky3Lean/Proofs/MultilinearUtil/Eval.lean   |  4 +++-
+ Plonky3Lean/Proofs/Stir/Horner.lean            |  2 +-
+ Plonky3Lean/Proofs/Word/Layout2.lean           |  2 +-
+ Plonky3Lean/Proofs/Word/Shift.lean             |  2 +-
+ ToCompPoly/Fields/BabyBear.lean                |  2 +-
+ ToCompPoly/Fields/Goldilocks.lean              |  2 +-
+ ToCompPoly/Fields/KoalaBear/Extension.lean     |  4 ++--
+ ToCompPoly/Fields/KoalaBear/Quintic.lean       |  2 +-
+ ToCompPoly/Fields/Mersenne.lean                |  2 +-
+ ToCompPoly/ToMathlib/Polynomial/CoeffList.lean |  4 +++-
+ ToCompPoly/ToMathlib/Polynomial/XPowSubC.lean  |  2 +-
+ 24 files changed, 45 insertions(+), 38 deletions(-)
+
+diff --git a/Plonky3Lean/Lib/Scalar/U64.lean b/Plonky3Lean/Lib/Scalar/U64.lean
+index 6d9ea3c..99fd543 100644
+--- a/Plonky3Lean/Lib/Scalar/U64.lean
++++ b/Plonky3Lean/Lib/Scalar/U64.lean
+@@ -99,7 +99,7 @@ theorem core.num.U64.wrapping_add_signed.spec (x : Std.U64) (y : Std.I64) :
+     CoreModels.rust_primitives.arithmetic.wrapping_add_u64, WP.spec_ok,
+     U64.wrapping_add_val_eq, size_u64, IScalar.hcast_val_eq, UScalarTy.U64_numBits_eq]
+   have h0 : (0 : ℤ) ≤ y.val % 2 ^ 64 := Int.emod_nonneg _ (by norm_num)
+-  rw [Int.natCast_mod, Nat.cast_add, Int.toNat_of_nonneg h0]
++  rw [Int.natCast_emod, Nat.cast_add, Int.toNat_of_nonneg h0]
+   push_cast
+   rw [Int.add_emod, Int.emod_emod_of_dvd _ (by norm_num), ← Int.add_emod]
+ 
+diff --git a/Plonky3Lean/Proofs/Air/SymbolicExt.lean b/Plonky3Lean/Proofs/Air/SymbolicExt.lean
+index 292c5a4..1db45e2 100644
+--- a/Plonky3Lean/Proofs/Air/SymbolicExt.lean
++++ b/Plonky3Lean/Proofs/Air/SymbolicExt.lean
+@@ -2,6 +2,7 @@ module
+ 
+ public import Plonky3Lean.Proofs.Air.Symbolic
+ public import CompPoly.Fields.BabyBear.Ext4
++public import Mathlib.RingTheory.MvPolynomial.Tower
+ 
+ @[expose] public section
+ 
+diff --git a/Plonky3Lean/Proofs/Challenger/Machine.lean b/Plonky3Lean/Proofs/Challenger/Machine.lean
+index 98ef043..9f77471 100644
+--- a/Plonky3Lean/Proofs/Challenger/Machine.lean
++++ b/Plonky3Lean/Proofs/Challenger/Machine.lean
+@@ -198,7 +198,9 @@ theorem sampleN_afterSamples (hr : 0 < r) (hrw : r < w)
+   | zero => intro j; rfl
+   | succ k ih =>
+     intro j
+-    rw [St.sampleN, sample_afterSamples hr hrw hf s₁ hs j, ih (j + 1), List.range'_succ,
++    rw [St.sampleN, sample_afterSamples hr hrw hf s₁ hs j]
++    dsimp only
++    rw [ih (j + 1), List.range'_succ,
+       List.map_cons, show j + 1 + k = j + (k + 1) by omega]
+ 
+ omit [AddMonoidWithOne F] in
+diff --git a/Plonky3Lean/Proofs/Field/BabyBear/Constants.lean b/Plonky3Lean/Proofs/Field/BabyBear/Constants.lean
+index 99518c8..ce5604c 100644
+--- a/Plonky3Lean/Proofs/Field/BabyBear/Constants.lean
++++ b/Plonky3Lean/Proofs/Field/BabyBear/Constants.lean
+@@ -174,8 +174,7 @@ theorem TwoAdicParams.ODD_FACTOR.spec :
+   have h15 : (UScalar.hcast IScalarTy.I32 i2).val = 15 := by
+     rw [UScalar.hcast_val_eq, i2_post]; decide
+   refine ⟨h15, ?_⟩
+-  rw [h15, baby_bear.BabyBearParameters.PRIME.eq_fieldSize,
+-    baby_bear.BabyBearParameters.TWO_ADICITY.eq_twoAdicity]
++  rw [h15]
+   decide
+ 
+ /-! ## The two remaining Poseidon length assertions -/
+diff --git a/Plonky3Lean/Proofs/Field/Binary/Tower.lean b/Plonky3Lean/Proofs/Field/Binary/Tower.lean
+index df97a71..eb27a6a 100644
+--- a/Plonky3Lean/Proofs/Field/Binary/Tower.lean
++++ b/Plonky3Lean/Proofs/Field/Binary/Tower.lean
+@@ -169,6 +169,7 @@ theorem karatsuba_eq (j a b a0 a1 b0 b1 : ℕ) (ha0 : a0 = (a &&& (2 ^ 2 ^ j - 1
+     towerMul (j + 1) a b := by
+   subst ha0 ha1 hb0 hb1
+   rw [towerMul]
++  dsimp only
+   ac_rfl
+ 
+ /-- Intermediate values of a level's arithmetic fit in the level below. -/
+@@ -207,7 +208,7 @@ theorem bf2_HALF_MASK : tower.BinaryField2.HALF_MASK ⦃ m => m.val = 2 ^ 2 ^ 0
+ theorem bf2_raw_from_repr_spec (r : Std.U8) : tower.BinaryField2.raw_from_repr r ⦃ x => x.val = r.val % 2 ^ 2 ^ 1 ⦄ := by
+   unfold tower.BinaryField2.raw_from_repr
+   step*
+-  all_goals simp only [*, UScalar.val_and, Nat.and_two_pow_sub_one_eq_mod]
++  simp only [*, UScalar.val_and, Nat.and_two_pow_sub_one_eq_mod]
+ 
+ @[step]
+ theorem bf2_from_repr_spec (r : Std.U8) : tower.BinaryField2.from_repr r ⦃ x => x.val = r.val % 2 ^ 2 ^ 1 ⦄ := by
+@@ -293,7 +294,7 @@ theorem bf4_HALF_MASK : tower.BinaryField4.HALF_MASK ⦃ m => m.val = 2 ^ 2 ^ 1
+ theorem bf4_raw_from_repr_spec (r : Std.U8) : tower.BinaryField4.raw_from_repr r ⦃ x => x.val = r.val % 2 ^ 2 ^ 2 ⦄ := by
+   unfold tower.BinaryField4.raw_from_repr
+   step*
+-  all_goals simp only [*, UScalar.val_and, Nat.and_two_pow_sub_one_eq_mod]
++  simp only [*, UScalar.val_and, Nat.and_two_pow_sub_one_eq_mod]
+ 
+ @[step]
+ theorem bf4_from_repr_spec (r : Std.U8) : tower.BinaryField4.from_repr r ⦃ x => x.val = r.val % 2 ^ 2 ^ 2 ⦄ := by
+diff --git a/Plonky3Lean/Proofs/Field/KoalaBear/Constants.lean b/Plonky3Lean/Proofs/Field/KoalaBear/Constants.lean
+index b395be6..146f352 100644
+--- a/Plonky3Lean/Proofs/Field/KoalaBear/Constants.lean
++++ b/Plonky3Lean/Proofs/Field/KoalaBear/Constants.lean
+@@ -171,8 +171,7 @@ theorem TwoAdicParams.ODD_FACTOR.spec :
+   have h127 : (UScalar.hcast IScalarTy.I32 i2).val = 127 := by
+     rw [UScalar.hcast_val_eq, i2_post]; decide
+   refine ⟨h127, ?_⟩
+-  rw [h127, koala_bear.KoalaBearParameters.PRIME.eq_fieldSize,
+-    koala_bear.KoalaBearParameters.TWO_ADICITY.eq_twoAdicity]
++  rw [h127]
+   decide
+ 
+ end Plonky3Lean.Proofs.P3KoalaBear
+diff --git a/Plonky3Lean/Proofs/Field/Monty31/Convert.lean b/Plonky3Lean/Proofs/Field/Monty31/Convert.lean
+index de88f16..369a883 100644
+--- a/Plonky3Lean/Proofs/Field/Monty31/Convert.lean
++++ b/Plonky3Lean/Proofs/Field/Monty31/Convert.lean
+@@ -70,7 +70,7 @@ theorem utils.to_monty_signed.spec (hv : Valid inst p mu) (x : Std.I32) :
+     rw [Int.emod_eq_of_lt hr0 (by omega)]
+     refine ⟨by omega, ?_⟩
+     rw [Int.toNat_of_nonneg hr0, hrv, h5mod]
+-  all_goals
++  focus
+     rename_i hlt
+     have hr0 : red.val < 0 := by scalar_tac
+     have hrv : red.val = Int.tmod i2.val i4.val := by rw [hred, i5_post]
+@@ -140,7 +140,7 @@ theorem utils.to_monty_64_signed.spec (hv : Valid inst p mu) (x : Std.I64) :
+     rw [Int.emod_eq_of_lt hr0 (by omega)]
+     refine ⟨by omega, ?_⟩
+     rw [Int.toNat_of_nonneg hr0, hrv, h5mod]
+-  all_goals
++  focus
+     rename_i hlt
+     have hr0 : red.val < 0 := by scalar_tac
+     have hrv : red.val = Int.tmod i2.val i4.val := by rw [hred, i5_post]
+diff --git a/Plonky3Lean/Proofs/Field/Monty31/Inverse.lean b/Plonky3Lean/Proofs/Field/Monty31/Inverse.lean
+index 30a2c29..02e939d 100644
+--- a/Plonky3Lean/Proofs/Field/Monty31/Inverse.lean
++++ b/Plonky3Lean/Proofs/Field/Monty31/Inverse.lean
+@@ -114,7 +114,7 @@ theorem monty_31.MontyField31.try_inverse.spec (hv : FieldValid inst p mu)
+     rw [IScalar.hcast_val_eq, UScalarTy.U64_numBits_eq,
+       Int.emod_eq_of_lt hs.le (by have := s.hBounds; simp at this; omega)]
+   step*
+-  all_goals have hsh := hshift shifted shifted_post
++  have hsh := hshift shifted shifted_post
+   have hexp : (UScalar.cast .U64 exp).val = 36 := by
+     rw [cast_u32_u64_val, exp_post, three_bits_post]
+   have hsum : ((IScalar.hcast .U64 sum).val : ℤ) = p.val * 2 ^ 30 + v.val := by
+diff --git a/Plonky3Lean/Proofs/Field/Monty31/QuotientMap.lean b/Plonky3Lean/Proofs/Field/Monty31/QuotientMap.lean
+index e10aa90..3290a00 100644
+--- a/Plonky3Lean/Proofs/Field/Monty31/QuotientMap.lean
++++ b/Plonky3Lean/Proofs/Field/Monty31/QuotientMap.lean
+@@ -121,9 +121,9 @@ theorem from_canonical_checked_i32.spec (hv : FieldValid inst p mu) (x : Std.I32
+     rw [Int.bmod_eq_of_le (by push_cast; omega) (by push_cast; omega)]
+     push_cast; omega
+   step*
+-  all_goals have hb := hhalf i1 i1_post
+-  all_goals rw [← bound_post] at hb
+-  all_goals simp only [IScalar.le_equiv, ge_iff_le, decide_eq_true_eq] at *
++  have hb := hhalf i1 i1_post
++  rw [← bound_post] at hb
++  simp only [IScalar.le_equiv, ge_iff_le, decide_eq_true_eq] at *
+   · refine ⟨fun _ _ => ⟨x, rfl, x_post ▸ ‹_ < p.val›, x_post ▸ x_post1⟩, fun h => ?_⟩
+     omega
+ 
+@@ -177,9 +177,9 @@ theorem from_canonical_checked_i64.spec (hv : FieldValid inst p mu) (x : Std.I64
+     rw [Int.bmod_eq_of_le (by push_cast; omega) (by push_cast; omega)]
+     push_cast; omega
+   step*
+-  all_goals have hb := hhalf i1 i1_post
+-  all_goals rw [← bound_post] at hb
+-  all_goals simp only [IScalar.le_equiv, ge_iff_le, decide_eq_true_eq] at *
++  have hb := hhalf i1 i1_post
++  rw [← bound_post] at hb
++  simp only [IScalar.le_equiv, ge_iff_le, decide_eq_true_eq] at *
+   · have hc : ∀ y : Std.I64, -2 ^ 31 ≤ y.val → y.val < 2 ^ 31 →
+         (IScalar.cast .I32 y).val = y.val := by
+       intro y h0 h1
+@@ -214,9 +214,9 @@ theorem from_canonical_checked_i128.spec (hv : FieldValid inst p mu) (x : Std.I1
+     rw [Int.bmod_eq_of_le (by push_cast; omega) (by push_cast; omega)]
+     push_cast; omega
+   step*
+-  all_goals have hb := hhalf i1 i1_post
+-  all_goals rw [← bound_post] at hb
+-  all_goals simp only [IScalar.le_equiv, ge_iff_le, decide_eq_true_eq] at *
++  have hb := hhalf i1 i1_post
++  rw [← bound_post] at hb
++  simp only [IScalar.le_equiv, ge_iff_le, decide_eq_true_eq] at *
+   · have hc : ∀ y : Std.I128, -2 ^ 31 ≤ y.val → y.val < 2 ^ 31 →
+         (IScalar.cast .I32 y).val = y.val := by
+       intro y h0 h1
+diff --git a/Plonky3Lean/Proofs/Hash/Keccak/Digest.lean b/Plonky3Lean/Proofs/Hash/Keccak/Digest.lean
+index 03288b7..359e76b 100644
+--- a/Plonky3Lean/Proofs/Hash/Keccak/Digest.lean
++++ b/Plonky3Lean/Proofs/Hash/Keccak/Digest.lean
+@@ -403,6 +403,7 @@ theorem digestOf_bv (input : Slice Std.U8) (len : ℕ) (d : Std.U8) (j : ℕ) (h
+     (digestOf input len d j).val.map UScalar.bv = spongeBytes d.bv (((bvs input).drop (j * len)).take len) := by
+   rw [digestOf, digestAt_bv _ (length_msgLanes _ _ _ _), msgLanes_bv _ _ _ _ hj,
+     spongeBytes]
++  dsimp only
+   have hM : (((bvs input).drop (j * len)).take len).length = len := by simp [bvs]; omega
+   rw [length_padBytes, hM, Nat.mul_div_cancel_left _ (by decide)]
+   rfl
+diff --git a/Plonky3Lean/Proofs/Hash/Sha256/P3.lean b/Plonky3Lean/Proofs/Hash/Sha256/P3.lean
+index b61122b..03e1c22 100644
+--- a/Plonky3Lean/Proofs/Hash/Sha256/P3.lean
++++ b/Plonky3Lean/Proofs/Hash/Sha256/P3.lean
+@@ -73,7 +73,7 @@ theorem copy_body (input : Std.Array (Std.Array Std.U8 32#usize) 2#usize) (k : 
+     fun a i hi => by
+       rw [List.getD_eq_getElem _ _ (by rw [hlen]; exact hi), getElem!_pos _ _ (by rw [hlen]; exact hi)]
+   split_ifs <;> first | omega | rfl | (subst_vars; rw [g _ _ (by omega)])
+-  all_goals rw [show 32 + k - 32 = k by omega]
++  rw [show 32 + k - 32 = k by omega]
+ 
+ theorem copy_done (input : Std.Array (Std.Array Std.U8 32#usize) 2#usize) (b : Std.Array Std.U8 64#usize) :
+     p3_sha256.hax_reshaped.compress_loop0.body input { start := usz 32, «end» := 32#usize } b =
+diff --git a/Plonky3Lean/Proofs/MultiStark/IndexedPlan.lean b/Plonky3Lean/Proofs/MultiStark/IndexedPlan.lean
+index 0ce6eb4..6074fb8 100644
+--- a/Plonky3Lean/Proofs/MultiStark/IndexedPlan.lean
++++ b/Plonky3Lean/Proofs/MultiStark/IndexedPlan.lean
+@@ -469,8 +469,8 @@ theorem acceptedPlan_sorted {bits : ℕ} {declared : List IndexedLookups} {nv :
+   have hnd : ((acceptedPlan declared nv).map (·.name)).Nodup := by
+     rw [acceptedPlan, (hperm.map _).nodup_iff, planOf_names]; exact h.names
+   have hs := List.pairwise_mergeSort (le := fun a b : IndexedTablePlan => decide (a.name ≤ b.name))
+-    (fun a b c h1 h2 => by simp only [decide_eq_true_eq] at *; exact String.le_trans h1 h2)
+-    (fun a b => by simp only [Bool.or_eq_true, decide_eq_true_eq]; exact String.le_total _ _)
++    (fun a b c h1 h2 => by simp only [decide_eq_true_eq] at *; exact Std.le_trans h1 h2)
++    (fun a b => by simp only [Bool.or_eq_true, decide_eq_true_eq]; exact Std.le_total)
+     (planOf nv (providers declared) (readsOf declared))
+   exact (hs.and (List.pairwise_map.1 hnd)).imp fun ⟨h1, h2⟩ =>
+     Std.lt_of_le_of_ne (of_decide_eq_true h1) h2
+diff --git a/Plonky3Lean/Proofs/MultiStark/Verifier.lean b/Plonky3Lean/Proofs/MultiStark/Verifier.lean
+index 7ad4af9..72b43d7 100644
+--- a/Plonky3Lean/Proofs/MultiStark/Verifier.lean
++++ b/Plonky3Lean/Proofs/MultiStark/Verifier.lean
+@@ -121,13 +121,13 @@ theorem checkAir_eq {red : ZerocheckReduction K} {e : Entry K} (he : AirOk red e
+   have h4 : (red.point.length < red.tau.length - h) = False := eq_false (by omega)
+   unfold checkAir term suffix
+   simp only [h1, h2, h3, h4, ne_eq, not_true_eq_false, ↓reduceIte]
+-  split_ifs <;> try rfl
++  split_ifs <;> rfl
+ 
+ theorem checkAir_ne_none {red : ZerocheckReduction K} {e : Entry K} (he : AirOk red e)
+     (hpt : red.point.length = red.tau.length) (bp : K) :
+     checkAir red e.1 e.2.1 e.2.2.1 e.2.2.2.1 e.2.2.2.2 bp ≠ none := by
+   rw [checkAir_eq he hpt]
+-  split_ifs with w1 w2 w3 w4 <;> try simp
++  split_ifs with w1 w2 w3 w4 <;> simp
+   obtain ⟨n, hn⟩ := Option.isSome_iff_exists.mp (next_row_isSome (not_not.mp w2).symm he.main_columns)
+   obtain ⟨q, hq⟩ := Option.isSome_iff_exists.mp
+     (next_row_isSome (not_not.mp w4).symm he.preprocessed_columns)
+@@ -315,7 +315,7 @@ theorem check_constraint_ne_none {airs : List (AirView K)} {pvs log_heights : Li
+     (hs : StatementOk airs pvs log_heights main prep red) (bus : Option (BusTerm K)) :
+     check_constraint airs pvs log_heights main prep red bus ≠ none := by
+   rw [check_constraint_eq hs]
+-  split_ifs <;> try simp
++  split_ifs <;> simp
+   have := accumulate_ne_none hs.point (entries airs pvs log_heights main prep) 0 1 hs.instances
+   rcases hacc : accumulate red (entries airs pvs log_heights main prep) 0 1 with _ | _ | ⟨g, ps⟩
+   · exact absurd hacc this
+diff --git a/Plonky3Lean/Proofs/MultilinearUtil/Eval.lean b/Plonky3Lean/Proofs/MultilinearUtil/Eval.lean
+index ec25237..99af164 100644
+--- a/Plonky3Lean/Proofs/MultilinearUtil/Eval.lean
++++ b/Plonky3Lean/Proofs/MultilinearUtil/Eval.lean
+@@ -110,7 +110,9 @@ theorem eval_rec_eq : ∀ (point : List B) (evals : List A), evals.length = 2 ^
+       rw [List.length_take, hh, h, hR, pow_succ]; omega
+     have hd : (evals.drop (evals.length / 2)).length = 2 ^ (x1 :: x2 :: x3 :: x4 :: sub).length := by
+       rw [List.length_drop, hh, h, hR, pow_succ]; omega
+-    rw [eval_multilinear_recursive, eval_rec_eq _ _ hl, eval_rec_eq _ _ hd]
++    rw [eval_multilinear_recursive]
++    dsimp only
++    rw [eval_rec_eq _ _ hl, eval_rec_eq _ _ hd]
+     simp only [Option.bind_eq_bind, Option.bind_some, Option.pure_def, Option.some.injEq]
+     rw [mle_cons (evals.map (algebraMap A B)) x, ← List.map_take, ← List.map_drop, ← hh]
+     ring
+diff --git a/Plonky3Lean/Proofs/Stir/Horner.lean b/Plonky3Lean/Proofs/Stir/Horner.lean
+index e772400..3977cc8 100644
+--- a/Plonky3Lean/Proofs/Stir/Horner.lean
++++ b/Plonky3Lean/Proofs/Stir/Horner.lean
+@@ -119,7 +119,7 @@ theorem eval_poly_parallel_eq {c : ℕ} (hc : 0 < c) (poly : List K) (point : K)
+ 
+ /-- Adding coefficient lists is the sum of the two polynomials. -/
+ theorem add_polys_eq (a b : List K) : coeffPoly (add_polys a b) = coeffPoly a + coeffPoly b := by
+-  refine Polynomial.ext fun i => ?_
++  ext i
+   rw [coeff_coeffPoly, coeff_add, coeff_coeffPoly, coeff_coeffPoly]
+   unfold add_polys
+   by_cases hi : i < max a.length b.length
+diff --git a/Plonky3Lean/Proofs/Word/Layout2.lean b/Plonky3Lean/Proofs/Word/Layout2.lean
+index e111194..9ef3cfd 100644
+--- a/Plonky3Lean/Proofs/Word/Layout2.lean
++++ b/Plonky3Lean/Proofs/Word/Layout2.lean
+@@ -214,7 +214,7 @@ theorem new_body_step (inst : word.Word W) (callsV : CoreModels.alloc.vec.Vec (c
+       CoreModels.core.result.Result.Insts.CoreOpsTry_traitFromResidualResultInfallibleE.from_residual,
+       CoreModels.core.convert.From.Blanket.from, bind_ok, RustM.ok.injEq, exists_eq_left',
+       StepOk, ne_eq, reduceCtorEq, not_false_eq_true, implies_true]
+-    all_goals (try split_ifs)
++    split_ifs
+     all_goals simp (config := { failIfUnchanged := false }) only [CoreModels.core.result.Result.Insts.CoreOpsTry_traitTryTResultInfallibleE.branch,
+       CoreModels.core.result.Result.Insts.CoreOpsTry_traitFromResidualResultInfallibleE.from_residual,
+       CoreModels.core.convert.From.Blanket.from, bind_ok, RustM.ok.injEq, exists_eq_left',
+diff --git a/Plonky3Lean/Proofs/Word/Shift.lean b/Plonky3Lean/Proofs/Word/Shift.lean
+index 77bb3be..d3b7755 100644
+--- a/Plonky3Lean/Proofs/Word/Shift.lean
++++ b/Plonky3Lean/Proofs/Word/Shift.lean
+@@ -50,7 +50,7 @@ theorem apply64_eq (s : shift.Shift word.Word64) (x : word.Word64) :
+       W64.lane32_left_eq, W64.lane32_right_eq, W64.lane32_arithmetic_right_eq,
+       W64.lane32_rotate_right_eq, panics64, opWidth, sem64, base, isLane, isRotate,
+       CoreModels.core.option.Option.expect, CoreModels.core.panicking.internal.panic] <;>
+-    (try split_ifs) <;> first | rfl | omega | simp
++    split_ifs <;> first | rfl | omega | simp
+ 
+ theorem bits32 : word.Word32.Insts.P3_wordWordWord.BITS = 32#u32 := by
+   unfold word.Word32.Insts.P3_wordWordWord.BITS; rfl
+diff --git a/ToCompPoly/Fields/BabyBear.lean b/ToCompPoly/Fields/BabyBear.lean
+index b7504b4..9722392 100644
+--- a/ToCompPoly/Fields/BabyBear.lean
++++ b/ToCompPoly/Fields/BabyBear.lean
+@@ -50,7 +50,7 @@ def generator : Field := 31
+ /-- `generator` has order `p - 1`. -/
+ theorem orderOf_generator : orderOf generator = fieldSize - 1 := by
+   show orderOf (31 : Field) = fieldSize - 1
+-  apply orderOf_eq_of_pow_and_pow_div_prime (by decide)
++  apply orderOf_eq_of_pow_and_pow_div_prime
+   · exact ZMod.pow_card_sub_one_eq_one (by decide)
+   · intro q hq hdvd
+     rcases prime_dvd_fieldSize_sub_one hq hdvd with rfl | rfl | rfl <;>
+diff --git a/ToCompPoly/Fields/Goldilocks.lean b/ToCompPoly/Fields/Goldilocks.lean
+index a8d9eaf..bff2267 100644
+--- a/ToCompPoly/Fields/Goldilocks.lean
++++ b/ToCompPoly/Fields/Goldilocks.lean
+@@ -74,7 +74,7 @@ def generator : Field := 7
+ /-- `generator` has order `p - 1`. -/
+ theorem orderOf_generator : orderOf generator = fieldSize - 1 := by
+   show orderOf (7 : Field) = fieldSize - 1
+-  apply orderOf_eq_of_pow_and_pow_div_prime (by decide)
++  apply orderOf_eq_of_pow_and_pow_div_prime
+   · exact ZMod.pow_card_sub_one_eq_one (by decide)
+   · intro q hq hdvd
+     rcases prime_dvd_fieldSize_sub_one hq hdvd with rfl | rfl | rfl | rfl | rfl | rfl <;>
+diff --git a/ToCompPoly/Fields/KoalaBear/Extension.lean b/ToCompPoly/Fields/KoalaBear/Extension.lean
+index 8eb2f04..873625d 100644
+--- a/ToCompPoly/Fields/KoalaBear/Extension.lean
++++ b/ToCompPoly/Fields/KoalaBear/Extension.lean
+@@ -171,7 +171,7 @@ The primes of `p ^ 4 - 1` are `2, 3, 5, 127, 283, 1254833, 453990990362758349`.
+ theorem orderOf_ext4Generator :
+     orderOf (ofCoeffs 4 ext4W ext4GeneratorCoeffs) = fieldSize ^ 4 - 1 := by
+   rw [ofCoeffs_eq_mk_toPoly]
+-  refine CoeffList.orderOf_mk_toPoly (monic_X_pow_sub_C _ (by norm_num)) natDegree_X_pow_sub_C
++  refine CoeffList.orderOf_mk_toPoly (monic_X_pow_sub_C _ (by norm_num)) (natDegree_X_pow_sub_C _)
+     (by norm_num) (mk_X_pow_eq 4 _) _
+     [(2, 26), (3, 1), (5, 1), (127, 1), (283, 1), (1254833, 1), (453990990362758349, 1)]
+     ?_ (by unfold fieldSize; norm_num) (by unfold fieldSize; norm_num)
+@@ -296,7 +296,7 @@ The primes of `p ^ 8 - 1` are those of `p ^ 4 - 1` and `17, 137, 260283155268050
+ theorem orderOf_ext8Generator :
+     orderOf (ofCoeffs 8 ext8W ext8GeneratorCoeffs) = fieldSize ^ 8 - 1 := by
+   rw [ofCoeffs_eq_mk_toPoly]
+-  refine CoeffList.orderOf_mk_toPoly (monic_X_pow_sub_C _ (by norm_num)) natDegree_X_pow_sub_C
++  refine CoeffList.orderOf_mk_toPoly (monic_X_pow_sub_C _ (by norm_num)) (natDegree_X_pow_sub_C _)
+     (by norm_num) (mk_X_pow_eq 8 _) _
+     [(2, 27), (3, 1), (5, 1), (17, 2), (127, 1), (137, 1), (283, 1), (1254833, 1),
+       (453990990362758349, 1), (260283155268050089696848485460377, 1)]
+diff --git a/ToCompPoly/Fields/KoalaBear/Quintic.lean b/ToCompPoly/Fields/KoalaBear/Quintic.lean
+index 1418465..c602469 100644
+--- a/ToCompPoly/Fields/KoalaBear/Quintic.lean
++++ b/ToCompPoly/Fields/KoalaBear/Quintic.lean
+@@ -49,7 +49,7 @@ theorem quinticPoly_natDegree : quinticPoly.natDegree = 5 := by
+   rw [quinticPoly_eq]
+   refine natDegree_eq_of_degree_eq_some ?_
+   rw [degree_sub_eq_left_of_degree_lt] <;> rw [degree_X_pow]
+-  all_goals exact_mod_cast degree_quinticReduction_lt
++  exact_mod_cast degree_quinticReduction_lt
+ 
+ theorem mk_X_pow_five :
+     AdjoinRoot.mk quinticPoly (X ^ 5) = AdjoinRoot.mk quinticPoly (CoeffList.toPoly quinticReduction) := by
+diff --git a/ToCompPoly/Fields/Mersenne.lean b/ToCompPoly/Fields/Mersenne.lean
+index ba4db4f..73d9da1 100644
+--- a/ToCompPoly/Fields/Mersenne.lean
++++ b/ToCompPoly/Fields/Mersenne.lean
+@@ -61,7 +61,7 @@ theorem orderOf_eq_of_powMod (b : ℕ) (hb : (b : Field) ≠ 0)
+     (h : ∀ q ∈ [2, 3, 7, 11, 31, 151, 331],
+       (Nat.powMod b ((fieldSize - 1) / q) fieldSize : Field) ≠ 1) :
+     orderOf (b : Field) = fieldSize - 1 := by
+-  apply orderOf_eq_of_pow_and_pow_div_prime (by decide)
++  apply orderOf_eq_of_pow_and_pow_div_prime
+   · exact ZMod.pow_card_sub_one_eq_one hb
+   · intro q hq hdvd
+     refine natCast_pow_ne_one b (h q ?_)
+diff --git a/ToCompPoly/ToMathlib/Polynomial/CoeffList.lean b/ToCompPoly/ToMathlib/Polynomial/CoeffList.lean
+index 2cc2e7b..f94b3cb 100644
+--- a/ToCompPoly/ToMathlib/Polynomial/CoeffList.lean
++++ b/ToCompPoly/ToMathlib/Polynomial/CoeffList.lean
+@@ -219,6 +219,8 @@ theorem toPoly_eq_of_getD (N : ℕ) {a b : List R} (ha : a.length ≤ N) (hb : b
+ 
+ /-! ## Multiplicative order -/
+ 
++-- Mathlib v4.37.0 no longer needs `0 < n` here; the hypothesis stays so the statement is unchanged.
++set_option linter.unusedVariables false in
+ /-- The order of an element is `n`, from the factorisation `n = Π q ^ k` and kernel-checkable powers.
+ 
+ The element `g` is given by its coefficients, and every power is computed by `powMod`.
+@@ -233,7 +235,7 @@ theorem orderOf_mk_toPoly [Nontrivial R] (hf : f.Monic) (hD : f.natDegree = D) (
+       ∃ i < D, (powMod D m g (n / q.1)).getD i 0 ≠ [(1 : R)].getD i 0) :
+     orderOf (AdjoinRoot.mk f (toPoly g)) = n := by
+   have h1 : AdjoinRoot.mk f (toPoly [(1 : R)]) = 1 := by simp
+-  refine orderOf_eq_of_pow_and_pow_div_prime hn0 ?_ ?_
++  refine orderOf_eq_of_pow_and_pow_div_prime ?_ ?_
+   · rw [← mk_toPoly_powMod hX g n hn256, ← h1,
+       toPoly_eq_of_getD D hpow.1 (by simpa using hD1) hpow.2]
+   · intro q hq hqn
+diff --git a/ToCompPoly/ToMathlib/Polynomial/XPowSubC.lean b/ToCompPoly/ToMathlib/Polynomial/XPowSubC.lean
+index 24685a5..8649121 100644
+--- a/ToCompPoly/ToMathlib/Polynomial/XPowSubC.lean
++++ b/ToCompPoly/ToMathlib/Polynomial/XPowSubC.lean
+@@ -39,7 +39,7 @@ theorem X_pow_sub_C_irreducible_of_gcd {q : ℕ} [hq : Fact q.Prime] {n ℓ : 
+     Irreducible (X ^ n - C a : (ZMod q)[X]) := by
+   set f : (ZMod q)[X] := X ^ n - C a with hf
+   have hf0 : f ≠ 0 := (monic_X_pow_sub_C a hn.ne').ne_zero
+-  have hfdeg : f.natDegree = n := natDegree_X_pow_sub_C
++  have hfdeg : f.natDegree = n := natDegree_X_pow_sub_C a
+   have hfu : ¬ IsUnit f := by
+     intro hu
+     have := natDegree_eq_zero_of_isUnit hu
+-- 
+2.43.0
+
