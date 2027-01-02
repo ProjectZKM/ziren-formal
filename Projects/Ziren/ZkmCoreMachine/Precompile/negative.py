@@ -8,10 +8,12 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 import curves
+import tower
 from check import (ALU, CHIPS_DIR, CURVE_CHIPS, FIELD_SHARED, FIELDS, HERE, INVENTORY, LINKED,
-                   MACHINE, PROOFS, WORK, bus_messages, compile, compile_curves, curve_base,
-                   curve_messages, extract, field_proof, field_proofs, field_relation, generate,
-                   lean, prepare, relation, render, require, row_relation)
+                   MACHINE, PROOFS, WORK, bus_messages, compile, compile_curves, compile_tower,
+                   curve_base, curve_messages, extract, field_proof, field_proofs, field_relation,
+                   generate, lean, prepare, prepare_tower, relation, render, require, row_relation,
+                   subtractions, tower_messages)
 
 RUST = Path("crates/core/machine/src/u256_word")
 FORMS = MACHINE / "Forms"
@@ -119,6 +121,42 @@ CURVE_PROOF = [
      "Doubles (curve secp256r1Modulus 0 7)"),
     ("WeierstrassBus", "bn254_add_slots", "(a, clk + 1, 16)", "(a, clk, 16)"),
     ("WeierstrassBus", "secp256k1_decompress_bus", "8 EvenOdd", "8 LowHigh"),
+]
+
+
+# Changes of the Rust field tower rows that the certificate search must refuse, each in the row
+# named last. The files differ, so one build covers all of them.
+TOWER_SOURCE = [
+    ("operations/field/field_op.rs",
+     "(is_add.clone() + is_mul.clone())\n            + p_a_param.clone() * is_sub.clone();",
+     "(is_add.clone() + is_mul.clone())\n            + p_b.clone() * is_sub.clone();", "FpSub"),
+    ("syscall/precompiles/fptower/fp2_addsub.rs",
+     "let q_y = limbs_from_prev_access(&local.y_access[num_words_field_element..]);",
+     "let q_y = limbs_from_prev_access(&local.y_access[0..num_words_field_element]);",
+     "Fp2AddSub"),
+    ("syscall/precompiles/fptower/fp2_mul.rs",
+     "local.c1_range.eval(builder, &local.c1.result, &p_modulus, local.is_real);",
+     "local.c1_range.eval(builder, &local.c1.carry, &p_modulus, local.is_real);", "Fp2Mul"),
+]
+# These changes keep the field operations. They receive a subtraction under the number of a
+# multiplication and move the clock of a written element, and fail the theorem on the accesses.
+TOWER_ACCESS = [
+    ("syscall/precompiles/fptower/fp.rs", "+ local.is_sub * sub_syscall_id",
+     "+ local.is_sub * mul_syscall_id", "bn254_fp_sub_slots"),
+    ("syscall/precompiles/fptower/fp2_addsub.rs", "local.clk + AB::F::from_u32(1),",
+     "local.clk + AB::F::from_u32(2),", "bn254_fp2_add_sub_slots"),
+]
+# Altered certificates and statements: module, theorem, original text, replacement.
+TOWER_PROOF = [
+    ("Bn254FpSubRow", "step", "(offset := 16384)", "(offset := 16385)"),
+    ("TowerBus", "bn254_fp_sub_bus", "_reads w) -\n", "_reads w) +\n"),
+    ("TowerBus", "bls12381_fp_sub_bus", "(bls12381P : ℤ)", "(bn254P : ℤ)"),
+    ("TowerBus", "bn254_fp_sub_operands", "+ (bn254P : ℤ)", "+ (bn254P : ℤ) - 1"),
+    ("TowerBus", "bn254_fp_sub_slots", "(x, clk + 1, 8)", "(x, clk, 8)"),
+    ("TowerBus", "bn254_fp_sub_deterministic",
+     "(hreads : Bn254FpOpAssign_is_sub_reads w = Bn254FpOpAssign_is_sub_reads w')",
+     "(hreads : Bn254FpOpAssign_is_sub_reads w = Bn254FpOpAssign_is_sub_reads w)"),
+    ("TowerBus", "bn254_fp2_sub_bus", "_reads w) -\n", "_reads w) +\n"),
 ]
 
 
@@ -296,11 +334,78 @@ def curve_rows(stage):
     print(f"PASS {chip} clock mutation rejected by ed_add_slots", flush=True)
 
 
+def tower_rows(stage):
+    """The certificate search refuses a changed row, and Lean refuses a changed number or clock,
+    an altered certificate and an altered statement."""
+    repo = ALU.unpack(stage)
+    root = repo / "crates/core/machine/src"
+
+    def relations(name, mutations=()):
+        """Relations and messages of the field tower with the given changes of the Rust rows."""
+        originals = {path: (root / path).read_text() for path, *_ in mutations}
+        for path, before, after, _ in mutations:
+            (root / path).write_text(once(originals[path], before, after, path))
+        scratch = stage / name
+        scratch.mkdir()
+        sources = extract(scratch, repo, [*ALU.CHIPS, *tower.CHIPS])
+        subtraction = subtractions(scratch, repo)
+        messages = tower_messages(bus_messages(scratch, repo, tower.CHIPS), sources, subtraction)
+        for path, text in originals.items():
+            (root / path).write_text(text)
+        shutil.rmtree(scratch)
+        return sources, subtraction, messages
+
+    sources, subtraction, _ = relations("original")
+    changed, without, _ = relations("changed", TOWER_SOURCE)
+    chip = "Bn254FpOpAssign"
+    searches = {
+        "FpSub": lambda: tower.base({"sub": without[chip]}, "Bn254", "sub"),
+        "Fp2AddSub": lambda: tower.add_sub(changed["Bn254Fp2AddSubAssign"], "Bn254"),
+        "Fp2Mul": lambda: tower.product(changed["Bn254Fp2MulAssign"], "Bn254")}
+    for *_, row in TOWER_SOURCE:
+        try:
+            searches[row]()
+        except SystemExit as refusal:
+            print(f"PASS {row} source mutation refused: {refusal}", flush=True)
+        else:
+            raise SystemExit(f"Lost mutation of {row}")
+    (stage / CHIPS_DIR).mkdir(parents=True)
+    shutil.copyfile(ALU.zirendet() / "ZirenDet/Basic.lean", stage / "ZirenDet/Basic.lean")
+    rows = tower.modules(sources, subtraction)
+    env = prepare_tower(stage, sources, subtraction, rows)
+    compile_tower(stage, env, 8, rows)
+    for module, theorem, before, after in TOWER_PROOF:
+        path = stage / PROOFS / f"{module}.lean"
+        original = path.read_text()
+        low, high = extent(original, theorem)
+        lines = original.splitlines(keepends=True)
+        body = "".join(lines[low - 1:high])
+        require(before in body, f"No mutation site in {theorem}")
+        path.write_text("".join(lines[:low - 1]) + body.replace(before, after, 1) +
+                        "".join(lines[high:]))
+        reject(stage, env, PROOFS / module, theorem, first=True)
+        path.write_text(original)
+        print(f"PASS altered proof rejected by {theorem}", flush=True)
+    moved, subtraction, messages = relations("moved", TOWER_ACCESS)
+    rows = tower.modules(moved, subtraction)
+    prepare_tower(stage, moved, subtraction, rows)
+    (stage / PROOFS / "TowerMessages.lean").write_text(messages)
+    for module in [*(CHIPS_DIR / name for name in tower.CHIPS),
+                   *(CHIPS_DIR / f"{name}Sub" for name in tower.SUBTRACTION),
+                   PROOFS / "TowerMessages", *(PROOFS / name for name in rows)]:
+        lean(stage, env, module)
+    for *_, theorem in TOWER_ACCESS:
+        reject(stage, env, PROOFS / "TowerBus", theorem, first=False)
+        print(f"PASS source mutation rejected by {theorem}", flush=True)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fields", action="store_true", help="test the field rows instead")
     parser.add_argument("--curves", action="store_true",
                         help="test the product and curve rows instead")
+    parser.add_argument("--tower", action="store_true",
+                        help="test the field tower rows on their messages instead")
     args = parser.parse_args()
     WORK.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=WORK) as directory:
@@ -308,5 +413,7 @@ if __name__ == "__main__":
             fields(Path(directory))
         elif args.curves:
             curve_rows(Path(directory))
+        elif args.tower:
+            tower_rows(Path(directory))
         else:
             main(Path(directory), 8)

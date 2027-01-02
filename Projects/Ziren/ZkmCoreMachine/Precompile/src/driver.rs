@@ -1,19 +1,32 @@
 //! Runs inside a temporary copy of the pinned `zkm-picus` crate as an example.
 //! It prints the Memory and Syscall messages of every module of the named chips after the
-//! selector specialization of the extractor, and the syscall numbers of the precompiles.
+//! selector specialization of the extractor, and the syscall numbers of the precompiles. A base
+//! field chip has an unmarked subtraction flag. Its module is the one of subtraction.rs.
 use std::collections::BTreeMap;
 
 use p3_air::{PairCol, VirtualPairCol};
 use p3_field::{PrimeCharacteristicRing, PrimeField32};
 use zkm_core_executor::syscalls::SyscallCode;
 use zkm_core_machine::MipsAir;
-use zkm_pcs::{air::LookupScope, LookupKind, MachineAir};
+use zkm_pcs::{air::LookupScope, MachineAir};
 use zkm_picus::{
     pcl::{set_field_modulus, Felt},
     picus_builder::build_selector_env,
 };
 
 const PRIME: u64 = 0x7f00_0001;
+
+/// The number in the syscall messages of a code. A later `SyscallCode` has a method of this name,
+/// which Rust prefers to the trait. Before that the messages carry `syscall_id`.
+trait MessageNumber {
+    fn lookup_id(self) -> u32;
+}
+
+impl MessageNumber for SyscallCode {
+    fn lookup_id(self) -> u32 {
+        self.syscall_id()
+    }
+}
 
 /// `constant;column*weight;...` after substituting the specialized columns.
 fn affine(e: &VirtualPairCol<Felt>, env: &BTreeMap<usize, u64>) -> String {
@@ -53,6 +66,9 @@ fn main() {
         SyscallCode::U256_SGT,
         SyscallCode::U256_EQ,
         SyscallCode::U256_ISZERO,
+        SyscallCode::U256_SHL,
+        SyscallCode::U256_SHR,
+        SyscallCode::U256_SAR,
         SyscallCode::UINT256_MUL,
         SyscallCode::U256XU2048_MUL,
         SyscallCode::ED_ADD,
@@ -68,8 +84,22 @@ fn main() {
         SyscallCode::BLS12381_ADD,
         SyscallCode::BLS12381_DOUBLE,
         SyscallCode::BLS12381_DECOMPRESS,
+        SyscallCode::BN254_FP_ADD,
+        SyscallCode::BN254_FP_SUB,
+        SyscallCode::BN254_FP_MUL,
+        SyscallCode::BN254_FP2_ADD,
+        SyscallCode::BN254_FP2_SUB,
+        SyscallCode::BN254_FP2_MUL,
+        SyscallCode::BLS12381_FP_ADD,
+        SyscallCode::BLS12381_FP_SUB,
+        SyscallCode::BLS12381_FP_MUL,
+        SyscallCode::BLS12381_FP2_ADD,
+        SyscallCode::BLS12381_FP2_SUB,
+        SyscallCode::BLS12381_FP2_MUL,
     ] {
-        println!("ID {code:?} {}", code.syscall_id());
+        let number = code.lookup_id();
+        let source = if number == code.syscall_id() { "syscall_id" } else { "lookup_id" };
+        println!("ID {code:?} {number} {source}");
     }
     let chips = MipsAir::<Felt>::chips();
     for name in &names {
@@ -77,9 +107,19 @@ fn main() {
         let info = chip.picus_info();
         let mut modules = Vec::new();
         for (column, selector) in &info.selector_indices {
-            assert!(chip.picus_selector_specialization_allowed(selector));
+            // The extractor writes no module for a selector value that the chip excludes.
+            if !chip.picus_selector_specialization_allowed(selector) {
+                continue;
+            }
             let env = build_selector_env(&info, Some(*column), true);
             modules.push((format!("{name}_{selector}"), env));
+        }
+        if name.ends_with("FpOpAssign") {
+            let mut info = info.clone();
+            assert!(info.selector_indices.iter().all(|(_, selector)| selector != "is_sub"));
+            let column = info.name_to_colrange["is_sub"].0;
+            info.selector_indices.push((column, "is_sub".to_string()));
+            modules.push((format!("{name}_is_sub"), build_selector_env(&info, Some(column), true)));
         }
         if modules.is_empty() {
             modules.push((name.clone(), build_selector_env(&info, None, true)));
@@ -87,10 +127,11 @@ fn main() {
         for (module, env) in modules {
             for (direction, lookups) in [("send", chip.sends()), ("receive", chip.receives())] {
                 for lookup in lookups {
-                    let kind = match lookup.kind {
-                        LookupKind::Memory => "memory",
-                        LookupKind::Syscall => "syscall",
-                        LookupKind::Byte => continue,
+                    // By name, since later versions have a kind for the calls in 16-bit halves.
+                    let kind = match lookup.kind.to_string().as_str() {
+                        "Memory" => "memory",
+                        "Syscall" | "SyscallHalves" => "syscall",
+                        "Byte" => continue,
                         _ => panic!("unexpected message of {name}"),
                     };
                     assert!(matches!(lookup.scope, LookupScope::Local));

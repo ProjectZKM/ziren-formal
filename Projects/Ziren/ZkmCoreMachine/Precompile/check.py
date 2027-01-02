@@ -2,7 +2,7 @@
 
 The default run covers the 256-bit word rows. `--fields` covers the base field rows instead,
 whose generated proofs take longer to compile. `--curves` covers the 256-bit products and the
-curve rows."""
+curve rows. `--tower` covers all field tower rows on their messages."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
@@ -21,6 +21,7 @@ sys.path.insert(0, str(HERE.parents[3] / "tools"))
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 import curves
+import tower
 from fieldop import render as field_proofs, render_extension, render_product
 from messages import render
 from sources import ROOT, WORK, require
@@ -71,7 +72,7 @@ FIELDS = {
                              "bls12381_fp2_mul"),
 }
 FIELD_SHARED = ["Word256", "FieldLimbs", "FieldRange"]
-FIELD_MODULES = [*FIELD_SHARED, "FieldOps", "Fp2Ops"]
+FIELD_MODULES = [*FIELD_SHARED, "FieldModuli", "FieldOps", "Fp2Ops"]
 # Product and curve rows: the messages of each group of chips are committed and regenerated. Each
 # generated row module belongs to one chip.
 CURVE_MESSAGES = {
@@ -95,6 +96,18 @@ CURVE_CLAIMS = ["uint256_mulmod", "u256x2048_mul", "ed_add", "ed_decompress",
                 *(f"{curve.lower()}_{kind}" for curve in curves.CURVES
                   for kind in ("add", "double")),
                 *(f"{curve.lower()}_decompress" for curve in curves.COMPRESSED)]
+# Field tower rows on their messages. The extractor writes no relation for the unmarked
+# subtraction flag of a base field chip. src/subtraction.rs extracts it, with this digest.
+TOWER_SUBTRACTION = {
+    "Bn254FpOpAssign": "baeb35164ad879dec5208382cb88bf868b254c8e4145e04778c0ff130dbfdf7f",
+    "Bls12381FpOpAssign": "69c0a91948b8b35583f64d6d31652d2f9df9b43bb69c9c4e77be6d1a76c00fe0",
+}
+TOWER_SHARED = ["RowCheck", "RowData", "CurveRow", "FieldModuli", "TowerRow"]
+TOWER_CLAIMS = [f"{field.lower()}_{name}" for field in tower.FIELDS for name in (
+    "fp_add_bus", "fp_sub_bus", "fp_sub_operands", "fp_mul_bus", "fp2_add_bus", "fp2_sub_bus",
+    "fp2_sub_operands", "fp2_mul_bus",
+    *(f"{row}_{kind}" for row in ("fp_add", "fp_sub", "fp_mul", "fp2_add_sub", "fp2_mul")
+      for kind in ("slots", "deterministic")))]
 PRIMES = [Path("ZirenDet/Proof/Pratt"), Path("ZirenDet/Proof/Primes")]
 
 
@@ -258,7 +271,7 @@ def check_fields(stage, workers):
     for module, text in proofs.items():
         (stage / PROOFS / f"{module}.lean").write_text(text)
     ALU.compile(stage, env, [*ALU.BASE, ALU.PROOFS / "Word",
-                             *(PROOFS / name for name in FIELD_SHARED)])
+                             *(PROOFS / name for name in [*FIELD_SHARED, "FieldModuli"])])
 
     def primes():
         for path in PRIMES:
@@ -296,7 +309,8 @@ def row_relation(name, text):
                 "".join(f"abbrev W.v{n} (w : W) : F := w.row {n}\n" for n in numbers))
 
     body, count = re.subn(rf"(structure W where\n)((?:{field})+)", columns, body)
-    require(count == 1, f"Unexpected row structure in {name}")
+    require(count == body.count("\nstructure W where\n") >= 1,
+            f"Unexpected row structure in {name}")
     return body
 
 
@@ -393,6 +407,84 @@ def check_curves(stage, workers, write):
     print(f"PASS {len(CURVE_CLAIMS)} product and curve operations, {len(expected)} theorems")
 
 
+def subtractions(stage, repo):
+    """The relations of the base field chips under the subtraction flag."""
+    driver = repo / "crates/fv/picus/examples/subtraction.rs"
+    driver.parent.mkdir(exist_ok=True)
+    shutil.copyfile(HERE / "src/subtraction.rs", driver)
+    out = stage / "subtraction"
+    out.mkdir()
+    subprocess.run([*RUN, "--example", "subtraction", "--", out, *tower.SUBTRACTION], cwd=repo,
+                   env=cargo(stage), check=True)
+    return {name: (out / CHIPS_DIR / f"{name}.lean").read_text() for name in tower.SUBTRACTION}
+
+
+def tower_messages(messages, sources, subtraction):
+    """The message module of the field tower chips."""
+    both = {name: sources[name] + subtraction.get(name, "") for name in tower.CHIPS}
+    return render(messages, both, [f"{name}Sub" for name in subtraction])
+
+
+def prepare_tower(stage, sources, subtraction, rows):
+    """Stage the relations, the shared modules, the messages, the rows and the statements."""
+    env = ALU.prepare(stage, ALU.relations(sources))
+    for name in tower.CHIPS:
+        (stage / CHIPS_DIR / f"{name}.lean").write_text(row_relation(name, sources[name]))
+    for name, text in subtraction.items():
+        (stage / CHIPS_DIR / f"{name}Sub.lean").write_text(row_relation(name, text))
+    (stage / PROOFS).mkdir(parents=True, exist_ok=True)
+    for module in [*FIELD_SHARED, *TOWER_SHARED, "TowerMessages", "TowerBus", "TowerAudit"]:
+        shutil.copyfile(HERE / f"{module}.lean", stage / PROOFS / f"{module}.lean")
+    for module, text in rows.items():
+        require(not re.search(r"\b(sorry|admit|axiom|opaque|native_decide|unsafe)\b", text),
+                f"Unexpected declaration in {module}")
+        (stage / PROOFS / f"{module}.lean").write_text(text)
+    return env
+
+
+def compile_tower(stage, env, workers, rows):
+    """Build the shared modules, the relations, the messages, the rows and the statements."""
+    ALU.compile(stage, env, [*ALU.BASE, ALU.PROOFS / "Word",
+                             *(PROOFS / name for name in [*FIELD_SHARED, *TOWER_SHARED])])
+    for batch in ([CHIPS_DIR / name for name in
+                   [*tower.CHIPS, *(f"{name}Sub" for name in tower.SUBTRACTION)]],
+                  [PROOFS / "TowerMessages"], [PROOFS / name for name in rows],
+                  [PROOFS / "TowerBus"]):
+        with ThreadPoolExecutor(workers) as pool:
+            list(pool.map(lambda module: lean(stage, env, module), batch))
+
+
+def check_tower(stage, workers, write):
+    """Generate and audit the proofs of the field tower rows on their messages."""
+    repo = ALU.unpack(stage)
+    sources = extract(stage, repo, [*ALU.CHIPS, *tower.CHIPS])
+    subtraction = subtractions(stage, repo)
+    for name, text in sources.items():
+        digest = ALU.CHIPS[name][0] if name in ALU.CHIPS else INVENTORY[name]["sha256"]
+        actual = sha256(text.encode()).hexdigest()
+        require(actual == digest, f"Review the new {name} output, SHA256 {actual}")
+    for name, text in subtraction.items():
+        actual = sha256(text.encode()).hexdigest()
+        require(actual == TOWER_SUBTRACTION[name],
+                f"Review the new subtraction relation of {name}, SHA256 {actual}")
+    text = tower_messages(bus_messages(stage, repo, tower.CHIPS), sources, subtraction)
+    path = HERE / "TowerMessages.lean"
+    if write:
+        path.write_text(text)
+    require(path.read_text() == text, "Unexpected TowerMessages. Review it with --tower --write.")
+    rows = tower.modules(sources, subtraction)
+    expected = declared({name: (HERE / f"{name}.lean").read_text()
+                         for name in [*TOWER_SHARED, "TowerBus"]})
+    for claim in TOWER_CLAIMS:
+        require(f"ZirenDet.Bridge.Precompile.{claim}" in expected, f"Missing theorem {claim}")
+    print(f"PASS AIR digests and messages of {len(tower.CHIPS)} field tower chips, and "
+          "certificates for their operations", flush=True)
+    env = prepare_tower(stage, sources, subtraction, rows)
+    compile_tower(stage, env, workers, rows)
+    audit(stage, env, PROOFS / "TowerAudit.lean", expected)
+    print(f"PASS {len(rows)} field tower rows, {len(expected)} theorems")
+
+
 def check(stage, workers, write):
     repo = ALU.unpack(stage)
     sources, messages = generate(stage, repo)
@@ -426,6 +518,8 @@ if __name__ == "__main__":
     parser.add_argument("--fields", action="store_true", help="check the field rows instead")
     parser.add_argument("--curves", action="store_true",
                         help="check the 256-bit product and curve rows instead")
+    parser.add_argument("--tower", action="store_true",
+                        help="check the field tower rows on their messages instead")
     args = parser.parse_args()
     WORK.mkdir(exist_ok=True)
 
@@ -434,6 +528,8 @@ if __name__ == "__main__":
             check_fields(stage, args.workers)
         elif args.curves:
             check_curves(stage, args.workers, args.write)
+        elif args.tower:
+            check_tower(stage, args.workers, args.write)
         else:
             check(stage, args.workers, args.write)
 

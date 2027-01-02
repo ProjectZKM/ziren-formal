@@ -17,7 +17,7 @@ BLS12381 = int("1a0111ea397fe69a4b1ba7b6434bacd764774b84f38512bf6730d2a0f6b0f624
                "b9feffffffffaaab", 16)
 ED25519 = 2 ** 255 - 19
 HEADER = """-- Generated from the pinned Ziren AIR by Precompile/check.py.
-import ZirenDet.Chips.{chip}
+import ZirenDet.Chips.{source}
 import Projects.Ziren.ZkmCoreMachine.Precompile.RowData
 import Projects.Ziren.ZkmCoreMachine.Precompile.{messages}
 {imports}
@@ -25,21 +25,24 @@ set_option autoImplicit false
 set_option maxRecDepth 100000
 set_option linter.style.longLine false
 
-row_data ZirenDet.Chips.{chip}.{chip}
+row_data ZirenDet.Chips.{chip}.{module}
 
 namespace ZirenDet.Bridge.Precompile.{label}
-open ZirenDet ZirenDet.Chips.{chip}.{chip} Rows
+open ZirenDet ZirenDet.Chips.{chip}.{module} Rows
 
 """
 
 
 class Chip:
-    """The columns, operands and checks of one row, collected as Lean declarations."""
+    """The columns, operands and checks of one row, collected as Lean declarations. The relation
+    is the one of `module` in the Lean file `source`, both named after the chip by default."""
 
-    def __init__(self, text, chip, label, size, modulus, offset, witness):
+    def __init__(self, text, chip, label, size, modulus, offset, witness, module=None,
+                 source=None):
         self.text, self.chip, self.label = text, chip, label
+        self.module, self.source = module or chip, source or chip
         self.size, self.offset, self.witness = size, offset, witness
-        self.relation = Relation(text, chip)
+        self.relation = Relation(text, self.module)
         self.rows = "rows"
         self.modulus = modulus
         self.operands, self.body, self.gadgets = {}, [], {}
@@ -78,7 +81,7 @@ class Chip:
 
     def fixed(self, values):
         """Continue on the relation with columns replaced by constants."""
-        self.relation = Relation(self.text, self.chip, values)
+        self.relation = Relation(self.text, self.module, values)
         self.rows = "rows"
         for column, value in values.items():
             self.rows = f"(fixed {column} {value} {self.rows})"
@@ -209,8 +212,9 @@ class Chip:
         m8, m16 = self.masks
         count = len(re.findall(r"^def out_mem_write_\d+_val ", self.relation.body, re.M))
         written = [self.relation.port(f"out_mem_write_{i}_val") for i in range(count)]
-        out = [HEADER.format(chip=self.chip, label=self.label, messages=messages, imports="".join(
-            f"import {name}\n" for name in imports))]
+        out = [HEADER.format(chip=self.chip, module=self.module, source=self.source,
+                             label=self.label, messages=messages,
+                             imports="".join(f"import {name}\n" for name in imports))]
         out += [f"def {name} : Opd := {operand(value)}" for name, value in self.operands.items()]
         if self.modulus:
             out += ["", f"theorem modulus_val (ρ : ℕ → F) : modulus.val ρ = (({self.modulus} : ℕ) "
@@ -224,7 +228,7 @@ class Chip:
                 f"theorem halves (w : W) (hw : constraints w) : Marked w.row {m16} 65535 :=",
                 "  halves_eq ▸ marked (sat w hw) 65535", "",
                 "theorem written_bytes (w : W) (hw : constraints w) :",
-                f"    ByteWords (wordsOf ({self.chip}_writes w)) :=",
+                f"    ByteWords (wordsOf ({self.module}_writes w)) :=",
                 f"  words_bytes (bytes w hw) {written} (by decide +kernel)", ""]
         return "\n".join([*out, *self.body, *tail,
                           f"end ZirenDet.Bridge.Precompile.{self.label}", ""])
