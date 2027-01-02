@@ -37,6 +37,7 @@ public import Composition.Ziren.Ark.SeqAt
 public import Composition.Ziren.Ark.ShrinkStripes
 public import Composition.Ziren.Ark.SpecTranscript
 public import Composition.Ziren.Ark.StripeBound
+public import Composition.Ziren.Ark.ZirenAccept
 
 open Spec.Ziren Spec.Ziren.Whir Composition.Ziren.ACFY24 Composition.Ziren.Ark
 open Whir Whir.ACFY24 Domain FiberChart Interactive Interactive.Choreo Interaction OracleComp OracleSpec PFunctor CompPoly
@@ -1668,6 +1669,19 @@ public theorem ziren_verifier_sound (h : Hashing KoalaBear.Ext5) :
       ZirenVerifier.Sound h Generated.compress Grind.Compress.cert Grind.Compress.S
         Grind.Compress.hF 38 :=
   ⟨ZirenVerifier.core h, ZirenVerifier.shrink h, ZirenVerifier.compress h⟩
+
+/-- **The Ziren-side verifier bound as a bound on acceptance.** With ArkLib's unit decoder, and the
+    terminal mode `.direct` of Ziren's schedules, where `whirOutRel` holds for every output, the
+    event of `ziren_verifier_sound` is "the prover's statement has no witness and the
+    Fiat–Shamir transform of the Ziren-side verifier with grinding accepts": at most
+    `(Q + 37) · 2^-128` for core and shrink and `(Q + 38) · 2^-128` for compress. -/
+public theorem ziren_verifier_accepts_sound (h : Hashing KoalaBear.Ext5) :
+    ZirenAccept.AcceptSound h Generated.core Grind.Core.cert Grind.Core.S Grind.Core.hF 37 ∧
+      ZirenAccept.AcceptSound h Generated.shrink Grind.Shrink.cert Grind.Shrink.S
+        Grind.Shrink.hF 37 ∧
+      ZirenAccept.AcceptSound h Generated.compress Grind.Compress.cert Grind.Compress.S
+        Grind.Compress.hF 38 :=
+  ⟨ZirenAccept.core h, ZirenAccept.shrink h, ZirenAccept.compress h⟩
 
 /-! The restriction is not vacuous in either direction. On the instance `Single.Tiny`, a plain
     transcript that encodes the honest schedule is accepted by Ziren's decision. A verifier

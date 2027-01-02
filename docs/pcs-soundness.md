@@ -1327,7 +1327,13 @@ It has no hypothesis other than a `Hashing` structure over `KoalaBear.Ext5`.
 5. **"No witness"** means that no message whose interleaved codeword agrees with the first word
    on at least `A` positions satisfies the claim (`whirInRel`). The statement, including `λ`
    and the first word, is chosen by the prover: the `λ` step is outside (14.17, 14.18).
-6. **"Valid output"** is ArkLib's `OutputJudgement.valid` for the decoder, as in 14.17.
+6. **"Valid output"** is ArkLib's `OutputJudgement.valid` for the decoder, as in 14.17. For
+   Ziren's schedules the terminal mode is `.direct`, where `whirOutRel` holds for every output,
+   and with ArkLib's unit decoder, which returns `()` on every accepted run, a valid output is
+   acceptance. `Formal.ziren_verifier_accepts_sound` states the bound in that form: the
+   probability that the prover's statement has no witness and the Fiat–Shamir transform of the
+   Ziren-side verifier with grinding accepts is at most `(Q + 37) · 2^-128` for core and shrink
+   and `(Q + 38) · 2^-128` for compress.
 
 ## 15. The jagged reduction
 
