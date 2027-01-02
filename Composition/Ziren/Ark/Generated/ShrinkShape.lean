@@ -6,7 +6,7 @@ module
 Do not edit. `python3 tools/ark_stripes.py --write` regenerates this file: the rows are
 the table of `shrink_shape()` in `crates/prover/src/wrap.rs`, the widths are printed by
 `tools/ark/dump_shrink_widths.rs` run against `zkm-recursion-core` at the pin.
-Ziren `bf38a7e3c4427674ecac294372bd715228900a91`, source digest `2dd6df09da6654c1c299c3a2bcf4b00eb0a28f8cf33b6bd5fc7cbe15fb3a9574`.
+Ziren `bf38a7e3c4427674ecac294372bd715228900a91`, source digest `42b47acdee49a34cf0c9eb07a4de09d43fb86679113e24d21ddb6aea683d39e2`.
 
 ```json
 {"main": 1, "name": "MemoryConst", "prep": 14, "rows": 524288}

@@ -1,42 +1,32 @@
 """Generate and check the WHIR schedules of the pinned Ziren as Lean `Config` values.
 
-`--write` extracts the pinned Ziren source into `.work/ark-schedules`, adds
-`tools/ark/dump_schedules.rs` as an example of `zkm-pcs`, runs it with the default
-environment (no `ZIREN_*` overrides) and renders
+Both modes unpack the digest-checked source archive of the pin into `.work/ark-schedules-*`.
+
+`--write` adds `tools/ark/dump_schedules.rs` to that tree as an example of `zkm-pcs`, runs it
+with the default environment (no `ZIREN_*` overrides) and renders
 `Composition/Ziren/Ark/Generated/Schedules.lean`. `--write --schedules FILE` renders from the
 output of the same example run elsewhere.
 
-Without arguments it checks that the generated file is the rendering of the JSON it records,
-and, when `ZIREN_CHECKOUT` names a Ziren git checkout, that the schedule source at the pin has the
-recorded digest.
+Every run checks that the generated file is the rendering of the JSON it records, and that the
+schedule source at the pin has the recorded digest.
 """
 import argparse
 from hashlib import sha256
 import json
-import os
 from pathlib import Path
-import subprocess
 
-ROOT = Path(__file__).resolve().parents[1]
+from ark.pinned import PIN, ROOT, require, run_example, ziren
+
 OUT = ROOT / "Composition/Ziren/Ark/Generated/Schedules.lean"
 DUMP = ROOT / "tools/ark/dump_schedules.rs"
-PIN = json.loads((ROOT / "sources.json").read_text())["ProjectZKM/Ziren"]["rev"]
-ZIREN = Path(os.environ["ZIREN_CHECKOUT"]) if os.environ.get("ZIREN_CHECKOUT") else None
-
-
-def checkout():
-    """The Ziren git checkout named by `ZIREN_CHECKOUT`, or stop."""
-    if ZIREN is None or not (ZIREN / ".git").exists():
-        raise SystemExit("set ZIREN_CHECKOUT to a Ziren git checkout that contains the pin " + PIN)
-    return ZIREN
 SOURCE_FILES = ["crates/pcs/src/whir/jagged.rs", "crates/pcs/src/whir/config.rs",
                 "crates/pcs/src/params.rs", "crates/pcs/src/jagged_pcs.rs"]
 
 
-def source_digest():
+def source_digest(repo):
     h = sha256()
     for path in SOURCE_FILES:
-        h.update(subprocess.check_output(["git", "-C", checkout(), "show", f"{PIN}:{path}"]))
+        h.update((repo / path).read_bytes())
     h.update(DUMP.read_bytes())
     return h.hexdigest()
 
@@ -89,40 +79,20 @@ def recorded():
     return [json.loads(line) for line in body.splitlines()], digest, text
 
 
-def run_dump():
-    work = ROOT / ".work/ark-schedules"
-    src = work / "src"
-    if not src.exists():
-        src.mkdir(parents=True)
-        archive = subprocess.Popen(["git", "-C", checkout(), "archive", PIN], stdout=subprocess.PIPE)
-        subprocess.run(["tar", "-x", "-C", src], stdin=archive.stdout, check=True)
-        archive.wait()
-    example = src / "crates/pcs/examples/dump_schedules.rs"
-    example.parent.mkdir(exist_ok=True)
-    example.write_bytes(DUMP.read_bytes())
-    env = {k: v for k, v in os.environ.items() if not k.startswith("ZIREN_")}
-    env["CARGO_TARGET_DIR"] = str(ROOT / ".work/cargo-target")
-    return subprocess.check_output(
-        ["cargo", "run", "--offline", "--locked", "-q", "-p", "zkm-pcs",
-         "--example", "dump_schedules"], cwd=src, env=env, text=True)
-
-
-def write(schedules_file):
-    out = Path(schedules_file).read_text() if schedules_file else run_dump()
+def write(repo, schedules_file):
+    out = (Path(schedules_file).read_text() if schedules_file
+           else run_example(repo, "crates/pcs", "zkm-pcs", DUMP))
     schedules = [json.loads(line) for line in out.splitlines() if line.strip()]
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(render(schedules, source_digest()))
+    OUT.write_text(render(schedules, source_digest(repo)))
 
 
-def check():
+def check(repo):
     schedules, digest, text = recorded()
-    if render(schedules, digest) != text:
-        raise SystemExit(f"{OUT} is not the rendering of its recorded schedules")
-    if ZIREN is not None and (ZIREN / ".git").exists():
-        if source_digest() != digest:
-            raise SystemExit("The schedule source at the pin changed; rerun with --write")
-    else:
-        print("skip source digest: ZIREN_CHECKOUT does not name a Ziren checkout")
+    require(render(schedules, digest) == text,
+            f"{OUT} is not the rendering of its recorded schedules")
+    require(source_digest(repo) == digest,
+            "The schedule source at the pin changed; rerun with --write")
     print("ark schedules OK")
 
 
@@ -131,6 +101,7 @@ if __name__ == "__main__":
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--schedules")
     args = parser.parse_args()
-    if args.write:
-        write(args.schedules)
-    check()
+    with ziren("schedules") as source:
+        if args.write:
+            write(source, args.schedules)
+        check(source)

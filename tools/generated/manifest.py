@@ -181,9 +181,10 @@ def recipes(root, catalogs):
         generator=f"{CORE}/equations.py", kind="snapshot")
     # The WHIR schedules and the shrink shape that the ArkLib claims are evaluated at.
     ark = "Composition/Ziren/Ark"
-    add("ark-schedules", ark, "Generated/Schedules.lean", ["tools/ark/dump_schedules.rs"],
+    pinned = [probe, "tools/ark/pinned.py"]
+    add("ark-schedules", ark, "Generated/Schedules.lean", [*pinned, "tools/ark/dump_schedules.rs"],
         generator="tools/ark_schedules.py")
-    add("ark-stripes", ark, "Generated/ShrinkShape.lean", ["tools/ark/dump_shrink_widths.rs"],
+    add("ark-stripes", ark, "Generated/ShrinkShape.lean", [*pinned, "tools/ark/dump_shrink_widths.rs"],
         generator="tools/ark_stripes.py")
     return jobs
 
