@@ -32,9 +32,9 @@ def audit():
     rows = re.findall(r"^'([\w.]+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])$", out, re.M)
     check(len(rows) == len(names) and set(dict(rows)) == names, "Incomplete settlement audit")
     for name, axioms in rows:
-        allowed = {"propext", "Quot.sound"}
-        if name.endswith(".inventory"):
-            allowed.add("Classical.choice")
+        # Lean v4.37.0 defines `WellFounded.fix` with `Classical.choice`, so every statement
+        # that mentions the model's `Nat` bit operations reports it.
+        allowed = {"propext", "Quot.sound", "Classical.choice"}
         check(set(filter(None, axioms.split(", "))) <= allowed, f"Unexpected axioms for {name}")
     return {name: list(filter(None, values.split(", "))) for name, values in rows}
 

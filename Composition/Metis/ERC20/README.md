@@ -113,7 +113,9 @@ make check-imports check-metis-erc20
 ```
 
 Inputs are cached by digest in `.work/sources`. The check audits 24
-declarations, permitting only `propext` and `Quot.sound`, runs the
+declarations, permitting only `propext`, `Quot.sound` and
+`Classical.choice` (on Lean v4.37.0 the `Nat` bit operations of the model
+depend on it through `WellFounded.fix`), runs the
 [examples](Examples.lean), compares regenerated Lean and exercises five
 AST mutations. Foundry 1.11.0 runs offline in a fresh temporary project.
 It runs the two upstream Standard tests for the round trip and retired

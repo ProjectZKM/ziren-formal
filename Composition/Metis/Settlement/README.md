@@ -51,8 +51,9 @@ cancellation on either fixture key the next successful payment consumes
 the debit, and repeating the refund fails with rollback. Kernel reduction
 checks the cardinality and the per-direction counts for the exact five-
 and seven-action experiments. The audit covers all 13 declarations.
-It permits `propext` and `Quot.sound`, plus `Classical.choice` for the
-schedule inventory.
+It permits `propext`, `Quot.sound` and `Classical.choice`. On Lean v4.37.0
+the model's `Nat` bit operations depend on `Classical.choice` through
+`WellFounded.fix`, so the audit no longer separates the schedule inventory.
 
 **Contracts.** [Settlement.t.sol](Settlement.t.sol) uses the same pinned
 [upstream fixture](../ERC20/README.md) as the standard transfer tests.
