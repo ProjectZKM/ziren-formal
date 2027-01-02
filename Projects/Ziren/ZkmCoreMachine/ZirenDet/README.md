@@ -44,7 +44,7 @@ inside `crates/fv/picus` that point at `crates/fv/lean4` are never used.
 
 Lake does not build this directory. The files stay outside the `Projects` globs of the
 [lakefile](../../../../lakefile.toml), as do the other machine components. Each check copies the
-modules it needs into a temporary directory and compiles them there with Lean 4.35.0.
+modules it needs into a temporary directory and compiles them there with Lean 4.37.0.
 The upstream `lean-toolchain` and `lakefile.toml` name Lean and Mathlib 4.33.1. They are kept
 for the record and are not used.
 

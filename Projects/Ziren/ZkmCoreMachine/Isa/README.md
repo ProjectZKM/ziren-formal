@@ -46,7 +46,7 @@ recomputes `decoded.json` in its last step.
    and that the files contain nothing else. Each `example` is renamed to a theorem so that
    its axioms can be printed. Statements and proofs stay as generated.
 4. It compiles the vendored `Isa.lean`, which imports nothing, and both files with Lean
-   4.35.0. `decide +kernel` makes the kernel evaluate the model. No compiled code is
+   4.37.0. `decide +kernel` makes the kernel evaluate the model. No compiled code is
    trusted, and `native_decide` does not occur. `#print axioms` must report only axioms of
    the [project list](../../../../claims.toml) for all 3045 theorems. The program examples
    use `propext` and `Quot.sound`, the decoding examples `propext`.

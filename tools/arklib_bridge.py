@@ -1,6 +1,6 @@
 """Check the ArkLib text that Composition/Ziren/ACFY24.lean mirrors.
 
-The two projects use different Lean toolchains and cannot be built together. This check pins
+The bridge mirrors ArkLib as text and does not import its soundness theorems. This check pins
 the source text of the ArkLib definitions and theorem statements the mirror follows, and scans
 the import closure of the ACFY24 instance for unchecked proofs. It reads an ArkLib checkout at
 $ARKLIB (default .work/arklib) and dependency checkouts under $ARKLIB_DEPS (default .work/deps).

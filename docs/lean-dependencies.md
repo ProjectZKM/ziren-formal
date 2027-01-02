@@ -52,7 +52,7 @@ the same file need not affect a claim. A changed proof term, generated helper or
 name can affect it even if the statement is equivalent. This comparison does
 not decide semantic equivalence.
 
-The reader assumes trusted up-to-date Lean 4.35 build artifacts and ordinary
+The reader assumes trusted up-to-date Lean 4.37 build artifacts and ordinary
 repository-root module paths. It does not establish which source produced an
 arbitrary supplied `.olean`. Modules outside the local source roots are terminal
 references. Their bodies, native implementations, tactics, build scripts and
