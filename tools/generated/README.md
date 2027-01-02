@@ -11,7 +11,7 @@ use and is not stored.
 | `generated` | 64 | Hax modules and import scaffolding, compiler output, extracted rules and recorded functions. Review the generating input and reproduce the bytes. |
 | `template` | 4 | Branch, Inner, KeyPaths and Programs combine hand-authored Lean with values from Rust. Review the [templates](../../Projects/Ziren/ZkmRecursionCircuit/extractor/rust/) and the substituted output. |
 | `mixed` | 1 | [Decode's Hax adapter](../../Projects/Ziren/ZkmCoreMachine/Decode/upstream.py) appends a handwritten model of `u32::overflowing_shl`. Review the model against Rust semantics. |
-| `snapshot` | 9 | Compiled, Emitted, Permutation, Ends, Members and Tails record particular programs or fragments. Folders.json, Programs.json and Equations.json retain the pinned regression digests. |
+| `snapshot` | 10 | Compiled, Emitted, Permutation, Ends, Members and Tails record particular programs or fragments. Folders.json, Programs.json, Equations.json and Circuit.json retain the pinned regression digests. |
 | `sample` | 1 | [HashSample](../../Projects/Ziren/ZkmCoreMachine/Hash/README.md#restoring-the-sample-module) is restored on demand by `make check-hash-precompiles-sample`. |
 
 `automatic` denotes eligibility for presentation as generated content. The

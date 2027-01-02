@@ -659,6 +659,18 @@ check-all: check-wrap-outer-negative
 check-wrap-outer-negative:
 	python3 Projects/Ziren/ZkmRecursionGnark/negative.py
 
+# Builds the whole outer circuit on a dummy proof. Takes about five minutes.
+.PHONY: check-outer-circuit check-outer-circuit-negative
+check: check-outer-circuit
+check-outer-circuit: build
+	lake build +Claims.OuterCircuit
+	python3 Projects/Ziren/ZkmRecursionGnark/circuit.py
+
+check-all: check-outer-circuit-negative
+check-outer-circuit-negative: build
+	lake build +Claims.OuterCircuit
+	python3 Projects/Ziren/ZkmRecursionGnark/circuit_negative.py
+
 # Extracts the whole Shrink and Compose programs from the pinned source and
 # replays them through the compiler model. Takes about twenty minutes and 7 GB.
 .PHONY: check-recursion-programs

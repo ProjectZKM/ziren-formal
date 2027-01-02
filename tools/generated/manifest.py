@@ -180,6 +180,10 @@ def recipes(root, catalogs):
     add("recursion-equations", CORE, "Generated/Equations.json",
         [*common, CORE+"/Generated/Programs.json", CORE+"/Generated/Folders.json", "tools/Equations.lean"],
         generator=f"{CORE}/equations.py", kind="snapshot")
+    base = "Projects/Ziren/ZkmRecursionGnark"
+    add("outer-circuit", base, "Generated/Circuit.json",
+        [*common, CORE+"/equations.py", base+"/extractor/outer.rs", base+"/extractor/print.rs",
+         "tools/Equations.lean", "tools/OuterCircuit.lean"], generator=base+"/circuit.py", kind="snapshot")
     return jobs
 
 

@@ -4,7 +4,7 @@ use p3_field::{
     extension::QuinticTrinomialExtensionField, BasedVectorSpace, PrimeField, PrimeField32,
 };
 use p3_koala_bear::KoalaBear;
-use zkm_recursion_compiler::{config::OuterConfig, ir::DslIr};
+use zkm_recursion_compiler::{config::OuterConfig, constraints::Constraint, ir::DslIr};
 
 pub type N = Bn254;
 pub type F = KoalaBear;
@@ -151,4 +151,26 @@ pub fn operation(op: &Op, out: &mut Vec<String>) {
         _ => panic!("operation outside the model {op:?}"),
     };
     out.push(line);
+}
+
+/// One string of a constraint: a name with its kind, or a decimal number.
+fn arg(s: &str) -> String {
+    for (prefix, kind) in [("var", "v"), ("felt", "f"), ("ext", "e"), ("backend", "t")] {
+        if let Some(rest) = s.strip_prefix(prefix) {
+            assert!(!rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()), "name {s}");
+            return format!("{kind} {rest}");
+        }
+    }
+    assert!(!s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()), "argument {s}");
+    format!(".num {s}")
+}
+
+pub fn constraint(k: &Constraint) -> String {
+    let args = k
+        .args
+        .iter()
+        .map(|a| format!("[{}]", a.iter().map(|s| arg(s)).collect::<Vec<_>>().join(", ")))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!("⟨.{:?}, [{}]⟩", k.opcode, args)
 }

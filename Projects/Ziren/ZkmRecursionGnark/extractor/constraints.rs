@@ -8,7 +8,7 @@ use p3_symmetric::Permutation;
 use zkm_primitives::types::RecursionProgramType;
 use zkm_recursion_compiler::{
     config::OuterConfig,
-    constraints::{Constraint, ConstraintCompiler},
+    constraints::ConstraintCompiler,
     ir::{Builder, DslIr, DslIrBlock, Ext, Felt, TracedVec, Var},
 };
 use zkm_recursion_core::{
@@ -22,34 +22,12 @@ mod packing {
 }
 
 mod print;
-use print::{n, operation, EF, F, N};
+use print::{constraint, n, operation, EF, F, N};
 
 type B = Builder<OuterConfig>;
 type V = Var<N>;
 type Fe = Felt<F>;
 type E = Ext<F, EF>;
-
-/// One string of a constraint: a name with its kind, or a decimal number.
-fn arg(s: &str) -> String {
-    for (prefix, kind) in [("var", "v"), ("felt", "f"), ("ext", "e"), ("backend", "t")] {
-        if let Some(rest) = s.strip_prefix(prefix) {
-            assert!(!rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()), "name {s}");
-            return format!("{kind} {rest}");
-        }
-    }
-    assert!(!s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()), "argument {s}");
-    format!(".num {s}")
-}
-
-fn constraint(k: &Constraint) -> String {
-    let args = k
-        .args
-        .iter()
-        .map(|a| format!("[{}]", a.iter().map(|s| arg(s)).collect::<Vec<_>>().join(", ")))
-        .collect::<Vec<_>>()
-        .join(", ");
-    format!("⟨.{:?}, [{}]⟩", k.opcode, args)
-}
 
 fn program(name: &str, b: B) -> Vec<String> {
     let operations = b.into_operations();
