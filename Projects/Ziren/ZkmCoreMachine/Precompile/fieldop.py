@@ -438,7 +438,7 @@ def header(chip, imports=()):
 def render_extension(text, chip, size, prime, offset, label):
     """The proof module of a quadratic extension addition and subtraction chip. One relation
     covers both operations. Its flag is one for an addition and zero for a subtraction, and the
-    syscall number of the row determines it."""
+    value that the row receives for its call determines it."""
     relation = Relation(text, chip, offset)
     call = relation.port("in_syscall_recv")[-1]
     # The flag is the column without a range check in the first coefficient.
@@ -459,7 +459,7 @@ def render_extension(text, chip, size, prime, offset, label):
              (f"{chip}.out_mem_write", 2 * size)]
     out = header(chip)
     for operation, value in (("add", 1), ("sub", 0)):
-        out += [f"/-- `{chip}`: the syscall number {codes[operation]} selects the "
+        out += [f"/-- `{chip}`: the value {codes[operation]} for the call selects the "
                 f"{operation} row. -/",
                 f"theorem {label}_{operation}_flag (w : {chip}.W) (hw : {chip}.constraints w)",
                 f"    (hid : ({chip}.in_syscall_recv w).getD 2 0 = {codes[operation]}) :",

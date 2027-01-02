@@ -5,14 +5,14 @@ import ZirenDet.Chips.U256Shr
 namespace ZirenDet.Bridge.Precompile
 open ZirenDet
 
-/-- `SyscallCode::U256_SHL.syscall_id()`. -/
-def U256_SHL : F := 80
+/-- `SyscallCode::U256_SHL.lookup_id()`. -/
+def U256_SHL : F := 65616
 
-/-- `SyscallCode::U256_SHR.syscall_id()`. -/
-def U256_SHR : F := 81
+/-- `SyscallCode::U256_SHR.lookup_id()`. -/
+def U256_SHR : F := 65617
 
-/-- `SyscallCode::U256_SAR.syscall_id()`. -/
-def U256_SAR : F := 82
+/-- `SyscallCode::U256_SAR.lookup_id()`. -/
+def U256_SAR : F := 65618
 
 /-- The syscall message the `U256Shl_is_plain` row receives, with its multiplicity:
 `[shard, clk, id, a0 low, a0 high, a1 low, a1 high, 0]`. -/

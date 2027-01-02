@@ -10,11 +10,14 @@ def uniform : List (Bool × Nat × Nat) := [
   (false, 1, 7),   -- Memory, local
   (false, 2, 14),  -- Program, local
   (false, 4, 5),   -- Byte, local
+  (false, 6, 5),   -- Syscall, local
   (false, 8, 8),   -- SyscallResult, local
   (false, 9, 4),   -- State, local
   (false, 11, 4),  -- MemoryGlobalInitControl, local
   (false, 12, 4),  -- MemoryGlobalFinalizeControl, local
   (false, 14, 5),  -- MemoryImage, local
+  (false, 15, 8),  -- SyscallHalves, local
+  (false, 16, 1),  -- CommitChain, local
   (true, 1, 7),    -- Memory, global
   (true, 6, 7),    -- Syscall, global
   (true, 8, 5)     -- SyscallResult, global
@@ -26,7 +29,7 @@ def publicLookups : List (Bool × Nat × Nat) :=
   [(true, 9, 4), (false, 9, 4), (true, 11, 4), (false, 11, 4), (true, 12, 4), (false, 12, 4)]
 
 /-- The largest lookup kind in use. -/
-def maxKind : Nat := 14
+def maxKind : Nat := 16
 
 /-- The largest number of values of a global lookup. -/
 def globalWidest : Nat := 7

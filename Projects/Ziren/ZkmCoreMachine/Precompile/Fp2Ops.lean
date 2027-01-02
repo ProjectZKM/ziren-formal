@@ -9,7 +9,9 @@ set_option autoImplicit false
 /-! The results of the quadratic extension rows.
 
 An element is two base field elements. One relation covers addition and subtraction, and the
-syscall number that the row receives, entry 2 of `in_syscall_recv`, selects the operation. The
+value that the row receives for the call, entry 2 of `in_syscall_recv`, selects the operation. It
+is `SyscallCode::lookup_id`, the syscall number (41, 42, 35 or 36) plus 2^16 for the one extra
+cycle of these calls. The
 words of `y` are the first half of the reads, and the words of `x` are the second half of the
 reads and of the writes. Each statement gives the two components in order. The product of
 `x0 + x1 u` and `y0 + y1 u` with `u² = -1` has the components `x0 y0 - x1 y1` and
@@ -22,9 +24,9 @@ open ZirenDet
 section
 open Chips.Bn254Fp2AddSubAssign.Bn254Fp2AddSubAssign
 
-/-- A `BN254_FP2_ADD` row, which receives the syscall number 41, writes the sum of the
+/-- A `BN254_FP2_ADD` row, which receives the value 65577 for the call, writes the sum of the
 previous `x` and of `y` to `x`, each component reduced modulo the base field modulus. -/
-theorem bn254_fp2_add (w : W) (hw : constraints w) (hid : (in_syscall_recv w).getD 2 0 = 41) :
+theorem bn254_fp2_add (w : W) (hw : constraints w) (hid : (in_syscall_recv w).getD 2 0 = 65577) :
     limbs (out_mem_write_16_val w ++ out_mem_write_17_val w ++ out_mem_write_18_val w ++
            out_mem_write_19_val w ++ out_mem_write_20_val w ++ out_mem_write_21_val w ++
            out_mem_write_22_val w ++ out_mem_write_23_val w) =
@@ -50,9 +52,9 @@ theorem bn254_fp2_add (w : W) (hw : constraints w) (hid : (in_syscall_recv w).ge
   exact_mod_cast And.intro (bn254_fp2_add_c0_result w hw hflag)
     (bn254_fp2_add_c1_result w hw hflag)
 
-/-- A `BN254_FP2_SUB` row, which receives the syscall number 42, writes the difference of the
+/-- A `BN254_FP2_SUB` row, which receives the value 65578 for the call, writes the difference of the
 previous `x` and of `y` to `x`, each component reduced modulo the base field modulus. -/
-theorem bn254_fp2_sub (w : W) (hw : constraints w) (hid : (in_syscall_recv w).getD 2 0 = 42) :
+theorem bn254_fp2_sub (w : W) (hw : constraints w) (hid : (in_syscall_recv w).getD 2 0 = 65578) :
     limbs (out_mem_write_16_val w ++ out_mem_write_17_val w ++ out_mem_write_18_val w ++
            out_mem_write_19_val w ++ out_mem_write_20_val w ++ out_mem_write_21_val w ++
            out_mem_write_22_val w ++ out_mem_write_23_val w) =
@@ -83,9 +85,9 @@ end
 section
 open Chips.Bls12831Fp2AddSubAssign.Bls12831Fp2AddSubAssign
 
-/-- A `BLS12381_FP2_ADD` row, which receives the syscall number 35, writes the sum of the
+/-- A `BLS12381_FP2_ADD` row, which receives the value 65571 for the call, writes the sum of the
 previous `x` and of `y` to `x`, each component reduced modulo the base field modulus. -/
-theorem bls12381_fp2_add (w : W) (hw : constraints w) (hid : (in_syscall_recv w).getD 2 0 = 35) :
+theorem bls12381_fp2_add (w : W) (hw : constraints w) (hid : (in_syscall_recv w).getD 2 0 = 65571) :
     limbs (out_mem_write_24_val w ++ out_mem_write_25_val w ++ out_mem_write_26_val w ++
            out_mem_write_27_val w ++ out_mem_write_28_val w ++ out_mem_write_29_val w ++
            out_mem_write_30_val w ++ out_mem_write_31_val w ++ out_mem_write_32_val w ++
@@ -117,9 +119,9 @@ theorem bls12381_fp2_add (w : W) (hw : constraints w) (hid : (in_syscall_recv w)
   exact_mod_cast And.intro (bls12381_fp2_add_c0_result w hw hflag)
     (bls12381_fp2_add_c1_result w hw hflag)
 
-/-- A `BLS12381_FP2_SUB` row, which receives the syscall number 36, writes the difference of the
-previous `x` and of `y` to `x`, each component reduced modulo the base field modulus. -/
-theorem bls12381_fp2_sub (w : W) (hw : constraints w) (hid : (in_syscall_recv w).getD 2 0 = 36) :
+/-- A `BLS12381_FP2_SUB` row, which receives the value 65572 for the call, writes the difference of
+the previous `x` and of `y` to `x`, each component reduced modulo the base field modulus. -/
+theorem bls12381_fp2_sub (w : W) (hw : constraints w) (hid : (in_syscall_recv w).getD 2 0 = 65572) :
     limbs (out_mem_write_24_val w ++ out_mem_write_25_val w ++ out_mem_write_26_val w ++
            out_mem_write_27_val w ++ out_mem_write_28_val w ++ out_mem_write_29_val w ++
            out_mem_write_30_val w ++ out_mem_write_31_val w ++ out_mem_write_32_val w ++

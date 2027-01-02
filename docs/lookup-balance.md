@@ -103,11 +103,12 @@ named theorem.
 
 ### Core machine
 
-The core machine uses ten kinds of lookups in two scopes. Its 72 chips declare 23,460 lookups, and the public
+The core machine uses twelve kinds of lookups in two scopes. Its 72 chips declare 23,462 lookups, and the public
 values of a shard add six. A [probe](../Projects/Ziren/ZkmCoreMachine/Balance/src/probe.rs) in the pinned tree
 prints the kind, scope and number of values of each. The committed
 [table](../Projects/Ziren/ZkmCoreMachine/Balance/Shape.lean) lists the pairs of a scope and a kind in which every
-lookup has one number of values. These are eleven of the thirteen pairs in use, and all three global ones.
+lookup has one number of values. These are fourteen of the fifteen pairs in use, and all three global ones. The
+remaining pair is the local PrecompileChain kind of the hash chips.
 
 The machine [defers](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/chip.rs#L64-L73)
 every global lookup. A shard proof then holds local lookups only, and its check is the local one above with the
@@ -166,13 +167,14 @@ and requires [seventeen changes](../Projects/Ziren/ZkmCoreMachine/Balance/negati
   each count in `balance_exact`.
 - **Shapes.** The core theorems take as a premise that the lookups of the rows have the kinds and numbers of
   values that the chips declare. The probe reads the declarations. That the fractions of a proof belong to declared
-  lookups is part of the assumption on the sum. For the local kinds with several numbers of values only the padded
-  messages are shown to balance.
+  lookups is part of the assumption on the sum. For the local PrecompileChain kind, which has several numbers of
+  values, only the padded messages are shown to balance.
 - **The cross-shard challenge.** The global theorems use one challenge for all global proofs. That every proof uses
   the challenge derived from the hash chain over all global rounds is checked by the recursion and is not modelled.
   The count of global lookups against the characteristic is not modelled either.
 - **Other buses.** The composition is proved for the memory bus of the recursion machine and for the Byte and
   register theorems of the core machine. `program_checked` gives the Program lookup from the check, and the step
-  theorems are not restated with it. The other row theorems of the core machine, among them the State,
-  Syscall and cross-shard Memory relations, still take balance or a matched edge as a premise. The core theorems
-  state balance for their messages but no row theorem uses it yet.
+  theorems are not restated with it. `local_checked`, `chain_checked` and `global_checked` of the
+  [receivers](../Projects/Ziren/ZkmCoreMachine/Receivers/README.md) give the balance of the Syscall, SyscallResult
+  and CommitChain buses from the checks. The other row theorems of the core machine, among them the State and
+  cross-shard Memory relations, still take balance or a matched edge as a premise.

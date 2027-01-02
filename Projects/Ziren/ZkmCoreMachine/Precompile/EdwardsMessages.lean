@@ -5,8 +5,8 @@ import ZirenDet.Chips.EdDecompress
 namespace ZirenDet.Bridge.Precompile
 open ZirenDet
 
-/-- `SyscallCode::ED_ADD.syscall_id()`. -/
-def ED_ADD : F := 7
+/-- `SyscallCode::ED_ADD.lookup_id()`. -/
+def ED_ADD : F := 65543
 
 /-- `SyscallCode::ED_DECOMPRESS.syscall_id()`. -/
 def ED_DECOMPRESS : F := 8
