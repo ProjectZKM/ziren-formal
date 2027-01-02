@@ -355,6 +355,10 @@ import Claims
 #print axioms Formal.outer_permutation_samples
 #print axioms Formal.outer_circuit_sound
 #print axioms Formal.outer_circuit_inputs
+#print axioms Formal.outer_carried_operations
+#print axioms Formal.outer_equations
+#print axioms Formal.outer_wrap_checks
+#print axioms Formal.outer_circuit_digest
 #print axioms Formal.lowering_rename
 #print axioms Formal.lowering_segment
 #print axioms Formal.lowering_digest

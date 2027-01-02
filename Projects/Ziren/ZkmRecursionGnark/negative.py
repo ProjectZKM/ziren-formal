@@ -48,6 +48,14 @@ SPEC_CHANGES = [
     ("Circuit", "AssertEqF (s.felts x) (s.felts y)", "True", "Circuit", "step_sound"),
     ("Circuit", "⟨z, max (s.felts x).ub (s.felts y).ub⟩", "⟨z, (s.felts x).ub⟩", "Circuit", "step_sound"),
     ("Circuit", "x.value.val < 2 ^ 31 ∧ x.ub = 2 ^ 32", "x.ub = 2 ^ 32", "Circuit", "step_sound"),
+    ("Recursion", "    (∀ later ∈ ir :: post, ir.reads.disjoint later.writes = true) ∧\n", "    True ∧\n",
+     "Recursion", "carried_holds"),
+    ("Recursion", "ir.writes.felts.Nodup ∧", "True ∧", "Recursion", "carried_holds"),
+    ("Parts", ".AddFI acc (acc + 3 + 3 * j) 0]", ".AddFI acc (acc + 2 + 3 * j) 0]", "Parts", "limb_run"),
+    ("Parts", "[.AssertEqV preprocessed commitment]", "[.AssertEqV commitment commitment]", "Parts", "commitment_run"),
+    ("Parts", ".AddF (u + 3 + 3 * i) (u + 2 + 3 * i) (b + i)", ".AddF (u + 3 + 3 * i) (u + 2 + 3 * i) (b + i + 1)",
+     "Parts", "total_run"),
+    ("Parts", "[.AssertEqFI complete 1] ++", "[.AssertEqFI complete 0] ++", "Parts", "root_run"),
 ]
 # Changes of the constants that the Go code has as tables.
 TABLE_CHANGES = [
@@ -57,6 +65,9 @@ TABLE_CHANGES = [
 ]
 # Altered statements. Each must fail in its own proof.
 CLAIMS = [
+    ("Digest", "first_sum", "v % 32", "v % 64"),
+    ("Digest", "digest_run", "(τ.felts f).val < 256", "(τ.felts f).val < 512"),
+    ("Parts", "height_run", "h < 2 ^ x.degree.length", "h < 2 ^ (x.degree.length + 1)"),
     ("Gnark", "toBinary_sound", "x.val < 2 ^ n ∧", "x.val < 2 ^ (n - 1) ∧"),
     ("Gnark", "lookup_sound", "x.val < 2 ^ n := by", "x.val < 2 ^ (n - 1) := by"),
     ("Extension", "mulE_sound", "(sa : bitsE a ≤ 252) (sb : bitsE b ≤ 252)", "(sa : bitsE a ≤ 254) (sb : bitsE b ≤ 254)"),
