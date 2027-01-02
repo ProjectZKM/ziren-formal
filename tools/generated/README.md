@@ -1,17 +1,19 @@
 # Generated artifact inventory
 
-[manifest.py](manifest.py) lists the 74 Lean files and two JSON snapshots
-under the repository's `Generated` paths. The producer map is explicit.
+[manifest.py](manifest.py) lists the 77 Lean files and three JSON snapshots
+under the repository's `Generated` paths. Two of them, the WHIR schedules and
+the shrink shape in `Composition/Ziren/Ark/Generated/`, belong to the Composition
+library; the others are under `Projects/`. The producer map is explicit.
 Filesystem discovery checks that every file has one producer. A new filename
 alone grants no classification. The list is computed from the tree on each
 use and is not stored.
 
 | Kind | Count | Evidence and review policy |
 | --- | ---: | --- |
-| `generated` | 63 | Hax modules and import scaffolding, compiler output, extracted rules and recorded functions. Review the generating input and reproduce the bytes. |
+| `generated` | 66 | Hax modules and import scaffolding, compiler output, extracted rules and recorded functions. Review the generating input and reproduce the bytes. |
 | `template` | 4 | Branch, Inner, KeyPaths and Programs combine hand-authored Lean with values from Rust. Review the [templates](../../Projects/Ziren/ZkmRecursionCircuit/extractor/rust/) and the substituted output. |
 | `mixed` | 1 | [Decode's Hax adapter](../../Projects/Ziren/ZkmCoreMachine/Decode/upstream.py) appends a handwritten model of `u32::overflowing_shl`. Review the model against Rust semantics. |
-| `snapshot` | 7 | Compiled, Emitted, Ends, Members and Tails record particular programs or fragments. Folders.json and Programs.json retain the pinned regression digests. |
+| `snapshot` | 8 | Compiled, Emitted, Ends, Members and Tails record particular programs or fragments. Folders.json and Programs.json retain the pinned regression digests. |
 | `sample` | 1 | [HashSample](../../Projects/Ziren/ZkmCoreMachine/Hash/README.md#restoring-the-sample-module) is restored on demand by `make check-hash-precompiles-sample`. |
 
 `automatic` denotes eligibility for presentation as generated content. The

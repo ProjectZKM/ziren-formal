@@ -42,9 +42,9 @@ class Inventory(unittest.TestCase):
     def test_classification(self):
         files = self.doc["files"]
         self.assertEqual(Counter(r["kind"] for r in files),
-                         dict(generated=64, template=4, mixed=1, snapshot=8, sample=1))
-        self.assertEqual(Counter(r["lake"] for r in files), {"Projects":74, "HashSample":1, None:3})
-        self.assertEqual(len({r["producer"] for r in files}), 26)
+                         dict(generated=66, template=4, mixed=1, snapshot=8, sample=1))
+        self.assertEqual(Counter(r["lake"] for r in files), {"Projects":74, "Composition":2, "HashSample":1, None:3})
+        self.assertEqual(len({r["producer"] for r in files}), 28)
         self.assertEqual(len(self.doc["reviewed"]), 33)
         self.assertTrue(all(r["consumers"] and r["generator"] in r["inputs"] for r in files))
         self.assertTrue(all(r["claims"] for r in files if r["lake"] == "Projects"))

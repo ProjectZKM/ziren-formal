@@ -179,6 +179,12 @@ def recipes(root, catalogs):
     add("recursion-equations", CORE, "Generated/Equations.json",
         [*common, CORE+"/Generated/Programs.json", CORE+"/Generated/Folders.json", "tools/Equations.lean"],
         generator=f"{CORE}/equations.py", kind="snapshot")
+    # The WHIR schedules and the shrink shape that the ArkLib claims are evaluated at.
+    ark = "Composition/Ziren/Ark"
+    add("ark-schedules", ark, "Generated/Schedules.lean", ["tools/ark/dump_schedules.rs"],
+        generator="tools/ark_schedules.py")
+    add("ark-stripes", ark, "Generated/ShrinkShape.lean", ["tools/ark/dump_shrink_widths.rs"],
+        generator="tools/ark_stripes.py")
     return jobs
 
 

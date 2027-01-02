@@ -24,7 +24,7 @@ def inventory(root):
     rows = {}
     for row in manifest.build(root)["files"]:
         path = row["path"]
-        if (path in rows or not re.fullmatch(r"Projects/(?:[\w-]+/)+[\w-]+\.(lean|json)", path)
+        if (path in rows or not re.fullmatch(r"(?:Projects|Composition)/(?:[\w-]+/)+[\w-]+\.(lean|json)", path)
                 or not ("/Generated/" in path or path.endswith("/Generated.lean"))):
             raise ValueError(f"invalid or duplicate output {path!r}")
         rows[path] = row
@@ -50,7 +50,7 @@ def check(root, rows, write=False):
     expected = attributes(rows)
     if write and actual != expected:
         if actual and (not actual.startswith(HEADER) or any(
-                not re.fullmatch(r"/Projects/[\w./-]+ linguist-generated=true", line)
+                not re.fullmatch(r"/(?:Projects|Composition)/[\w./-]+ linguist-generated=true", line)
                 for line in actual.splitlines()[1:])):
             raise ValueError("retain and review existing .gitattributes before updating")
         target.write_text(expected)
