@@ -25,16 +25,12 @@ def messageOps (o : Order) (p : Message E × Work) : List (Event E) :=
     | .work => .work p.2
     | .challenge => .draw p.1.challenge
 
-def sampleOps (o : Order) (v : E × List E) : List (Event E) :=
-  o.ood.flatMap fun
-    | .point => v.2.map Event.draw
-    | .answer => [.absorb v.1]
-
 def layerOps (o : Order) (p : Layer E × WorkList) : List (Event E) :=
   (p.1.messages.zip p.2.messages).flatMap (messageOps o) ++
     o.layer.flatMap fun
       | .commitment => [.root p.1.nextRoot]
-      | .samples => p.1.ood.flatMap (sampleOps o)
+      | .points => p.1.ood.flatMap fun v => v.2.map Event.draw
+      | .answers => p.1.ood.map fun v => .absorb v.1
       | .queryWork => [.work p.2.queries]
       | .queries => p.1.openings.indices.map Event.bits
       | .rho => [.draw p.1.rho]
@@ -116,13 +112,9 @@ theorem order_eq (bs : List (List E)) (tr : Schedule E) (w : Parameters) :
   have m : messageOps transcriptOrder (E := E) = messageEvents := by
     funext p
     rfl
-  have o : sampleOps transcriptOrder (E := E) =
-      fun v => v.2.map Event.draw ++ [.absorb v.1] := by
-    funext v
-    rfl
   have layer : layerOps transcriptOrder (E := E) = layerEvents := by
     funext p
-    rw [layerOps, m, o]
+    rw [layerOps, m]
     simp [layerEvents, transcriptOrder, List.append_assoc]
   have init : initialOps transcriptOrder bs w.batch tr.lambda =
       bs.flatten.map Event.absorb ++ [.work w.batch, .draw tr.lambda, .discard] := by
