@@ -127,12 +127,12 @@ theorem get_set : ∀ (f : Nat) (t : Trie) (k x j : Nat), k + 1 < 2 ^ f →
 theorem code_inj {a b : Imm} (h : code a = code b) : a = b := by
   cases a with
   | f x => cases b with
-    | f y => simp only [code] at h; congr 1; omega
-    | e y => simp only [code] at h; omega
+    | f y => simp only [fast.code] at h; congr 1; omega
+    | e y => simp only [fast.code] at h; omega
   | e x => cases b with
-    | f y => simp only [code] at h; omega
+    | f y => simp only [fast.code] at h; omega
     | e y =>
-      simp only [code] at h
+      simp only [fast.code] at h
       have h' := Nat.pair_eq_pair.mp (by omega : Nat.pair (Nat.pair x.c0 x.c1)
         (Nat.pair (Nat.pair x.c2 x.c3) x.c4) = Nat.pair (Nat.pair y.c0 y.c1)
         (Nat.pair (Nat.pair y.c2 y.c3) y.c4))
