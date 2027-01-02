@@ -46,7 +46,7 @@ AIR, port identities, premise fingerprints and axioms are in
 `current.json`. The checker compares the full theorem headers and
 recomputes port summaries. A shared header may refer to changed
 definitions. In particular, 70 statements have different input origins
-and three of these also have different output origins.
+and four of these also have different output origins.
 
 The `trial` and `relink` fields record the original selection experiment.
 The gate repeats the selected successful historical proofs. Of 74 direct

@@ -5,11 +5,11 @@ import ZirenDet.Chips.U256XU2048Mul
 namespace ZirenDet.Bridge.Precompile
 open ZirenDet
 
-/-- `SyscallCode::UINT256_MUL.syscall_id()`. -/
-def UINT256_MUL : F := 29
+/-- `SyscallCode::UINT256_MUL.lookup_id()`. -/
+def UINT256_MUL : F := 65565
 
-/-- `SyscallCode::U256XU2048_MUL.syscall_id()`. -/
-def U256XU2048_MUL : F := 47
+/-- `SyscallCode::U256XU2048_MUL.lookup_id()`. -/
+def U256XU2048_MUL : F := 65583
 
 /-- The syscall message the `Uint256MulMod` row receives, with its multiplicity:
 `[shard, clk, id, a0, a1]`. -/

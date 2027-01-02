@@ -48,7 +48,7 @@ structure IsZeroOperation where
 structure KoalaBearWordRangeChecker where
   most_sig_byte_is_max : F
 
-/-- The 75 columns of the `SyscallInstrs` chip: Rust `SyscallInstrColumns` (crates/core/machine/src/syscall/instructions/columns.rs). -/
+/-- The 76 columns of the `SyscallInstrs` chip: Rust `SyscallInstrColumns` (crates/core/machine/src/syscall/instructions/columns.rs). -/
 structure SyscallInstrColumns where
   /-- columns 0 to 25 -/
   frame : RTypeFrameCols
@@ -97,14 +97,16 @@ structure SyscallInstrColumns where
   /-- columns 62 to 69 -/
   index_bitmap : Fin 8 → F
   /-- column 70 -/
-  op_b_range_check : KoalaBearWordRangeChecker
+  counted : F
   /-- column 71 -/
-  op_c_range_check : KoalaBearWordRangeChecker
+  op_b_range_check : KoalaBearWordRangeChecker
   /-- column 72 -/
-  op_b_check : F
+  op_c_range_check : KoalaBearWordRangeChecker
   /-- column 73 -/
-  op_c_check : F
+  op_b_check : F
   /-- column 74 -/
+  op_c_check : F
+  /-- column 75 -/
   is_real : F
 
 /-! ### Module `SyscallInstrs`, specialized at `is_real = 1` -/
@@ -112,151 +114,155 @@ namespace SyscallInstrs
 
 /-- The variables the extractor adds to the columns. -/
 structure Aux where
-  /-- raw `v152` -/
-  pv_0 : F
-  /-- raw `v153` -/
-  pv_1 : F
   /-- raw `v154` -/
-  pv_2 : F
+  pv_0 : F
   /-- raw `v155` -/
-  pv_3 : F
+  pv_1 : F
   /-- raw `v156` -/
-  pv_4 : F
+  pv_2 : F
   /-- raw `v157` -/
-  pv_5 : F
+  pv_3 : F
   /-- raw `v158` -/
-  pv_6 : F
+  pv_4 : F
   /-- raw `v159` -/
-  pv_7 : F
+  pv_5 : F
   /-- raw `v160` -/
-  pv_8 : F
+  pv_6 : F
   /-- raw `v161` -/
-  pv_9 : F
+  pv_7 : F
   /-- raw `v162` -/
-  pv_10 : F
+  pv_8 : F
   /-- raw `v163` -/
-  pv_11 : F
+  pv_9 : F
   /-- raw `v164` -/
-  pv_12 : F
+  pv_10 : F
   /-- raw `v165` -/
-  pv_13 : F
+  pv_11 : F
   /-- raw `v166` -/
-  pv_14 : F
+  pv_12 : F
   /-- raw `v167` -/
-  pv_15 : F
+  pv_13 : F
   /-- raw `v168` -/
-  pv_16 : F
+  pv_14 : F
   /-- raw `v169` -/
-  pv_17 : F
+  pv_15 : F
   /-- raw `v170` -/
-  pv_18 : F
+  pv_16 : F
   /-- raw `v171` -/
-  pv_19 : F
+  pv_17 : F
   /-- raw `v172` -/
-  pv_20 : F
+  pv_18 : F
   /-- raw `v173` -/
-  pv_21 : F
+  pv_19 : F
   /-- raw `v174` -/
-  pv_22 : F
+  pv_20 : F
   /-- raw `v175` -/
-  pv_23 : F
+  pv_21 : F
   /-- raw `v176` -/
-  pv_24 : F
+  pv_22 : F
   /-- raw `v177` -/
-  pv_25 : F
+  pv_23 : F
   /-- raw `v178` -/
-  pv_26 : F
+  pv_24 : F
   /-- raw `v179` -/
-  pv_27 : F
+  pv_25 : F
   /-- raw `v180` -/
-  pv_28 : F
+  pv_26 : F
   /-- raw `v181` -/
-  pv_29 : F
+  pv_27 : F
   /-- raw `v182` -/
-  pv_30 : F
+  pv_28 : F
   /-- raw `v183` -/
-  pv_31 : F
+  pv_29 : F
   /-- raw `v184` -/
-  pv_32 : F
+  pv_30 : F
   /-- raw `v185` -/
-  pv_33 : F
+  pv_31 : F
   /-- raw `v186` -/
-  pv_34 : F
+  pv_32 : F
   /-- raw `v187` -/
-  pv_35 : F
+  pv_33 : F
   /-- raw `v188` -/
-  pv_36 : F
+  pv_34 : F
   /-- raw `v189` -/
-  pv_37 : F
+  pv_35 : F
   /-- raw `v190` -/
-  pv_38 : F
+  pv_36 : F
   /-- raw `v191` -/
+  pv_37 : F
+  /-- raw `v192` -/
+  pv_38 : F
+  /-- raw `v193` -/
   pv_39 : F
-  /-- raw `v194` -/
+  /-- raw `v196` -/
   pv_42 : F
-  /-- raw `v401`, port `state_send[1]` -/
+  /-- raw `v403`, port `state_send[1]` -/
   state_send_1 : F
-  /-- raw `v402`, port `state_send[3]` -/
+  /-- raw `v404`, port `state_send[3]` -/
   state_send_3 : F
-  /-- raw `v403`, port `syscall_send[0]` -/
+  /-- raw `v405`, port `syscall_send[0]` -/
   syscall_send_0 : F
-  /-- raw `v404`, port `syscall_send[1]` -/
+  /-- raw `v406`, port `syscall_send[1]` -/
   syscall_send_1 : F
-  /-- raw `v405`, port `syscall_send[2]` -/
+  /-- raw `v407`, port `syscall_send[2]` -/
   syscall_send_2 : F
-  /-- raw `v406`, port `syscall_send[3]` -/
+  /-- raw `v408`, port `syscall_send[3]` -/
   syscall_send_3 : F
-  /-- raw `v407`, port `syscall_send[4]` -/
+  /-- raw `v409`, port `syscall_send[4]` -/
   syscall_send_4 : F
-  /-- raw `v408`, port `syscall_send[5]` -/
+  /-- raw `v410`, port `syscall_send[5]` -/
   syscall_send_5 : F
-  /-- raw `v409`, port `syscall_send[6]` -/
+  /-- raw `v411`, port `syscall_send[6]` -/
   syscall_send_6 : F
-  /-- raw `v410`, port `syscall_send[7]` -/
+  /-- raw `v412`, port `syscall_send[7]` -/
   syscall_send_7 : F
-  /-- raw `v411`, port `syscall_result.at[0]` -/
+  /-- raw `v413`, port `syscall_result.at[0]` -/
   syscall_result_at_0 : F
-  /-- raw `v412`, port `syscall_result.at[1]` -/
+  /-- raw `v414`, port `syscall_result.at[1]` -/
   syscall_result_at_1 : F
-  /-- raw `v413`, port `syscall_result.result[0]` -/
+  /-- raw `v415`, port `syscall_result.result[0]` -/
   syscall_result_result_0 : F
-  /-- raw `v414`, port `syscall_result.result[1]` -/
+  /-- raw `v416`, port `syscall_result.result[1]` -/
   syscall_result_result_1 : F
-  /-- raw `v415`, port `syscall_result.arg[0]` -/
+  /-- raw `v417`, port `syscall_result.arg[0]` -/
   syscall_result_arg_0 : F
-  /-- raw `v416`, port `syscall_result.arg[1]` -/
+  /-- raw `v418`, port `syscall_result.arg[1]` -/
   syscall_result_arg_1 : F
-  /-- raw `v417`, port `syscall_result.arg[2]` -/
+  /-- raw `v419`, port `syscall_result.arg[2]` -/
   syscall_result_arg_2 : F
-  /-- raw `v418`, port `syscall_result.arg[3]` -/
+  /-- raw `v420`, port `syscall_result.arg[3]` -/
   syscall_result_arg_3 : F
-  /-- raw `v419`, port `state_recv[1]` -/
+  /-- raw `v421`, port `commitchain_send[0]` -/
+  commitchain_send_0 : F
+  /-- raw `v422`, port `state_recv[1]` -/
   state_recv_1 : F
-  /-- raw `v420`, port `hint[0]` -/
+  /-- raw `v423`, port `commitchain_recv[0]` -/
+  commitchain_recv_0 : F
+  /-- raw `v424`, port `hint[0]` -/
   hint_0 : F
-  /-- raw `v421`, port `hint[1]` -/
+  /-- raw `v425`, port `hint[1]` -/
   hint_1 : F
-  /-- raw `v422`, port `hint[2]` -/
+  /-- raw `v426`, port `hint[2]` -/
   hint_2 : F
-  /-- raw `v423`, port `hint[3]` -/
+  /-- raw `v427`, port `hint[3]` -/
   hint_3 : F
 
 namespace Group
 
-/-- `eval_is_halt_syscall`, called at syscall/instructions/air.rs:53: `self.eval_is_halt_syscall(builder, local);` -/
+/-- `eval_is_halt_syscall`, called at syscall/instructions/air.rs:60: `self.eval_is_halt_syscall(builder, local);` -/
 def eval_is_halt_syscall (row : SyscallInstrColumns) (aux : Aux) : Prop :=
-  -- syscall/instructions/air.rs:366: IsZeroOperation::<AB::F>::eval(
+  -- syscall/instructions/air.rs:461: IsZeroOperation::<AB::F>::eval(
   (((1 : F) - (row.is_halt_check.inverse * ((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))))) - row.is_halt_check.result) = 0 ∧
   (row.is_halt_check.result * (row.is_halt_check.result - (1 : F))) = 0 ∧
   (row.is_halt_check.result * ((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F)))) = 0 ∧
-  -- syscall/instructions/air.rs:376: IsZeroOperation::<AB::F>::eval(
+  -- syscall/instructions/air.rs:471: IsZeroOperation::<AB::F>::eval(
   (((1 : F) - (row.is_exit_group_check.inverse * (((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) - (4246 : F)))) - row.is_exit_group_check.result) = 0 ∧
   (row.is_exit_group_check.result * (row.is_exit_group_check.result - (1 : F))) = 0 ∧
   (row.is_exit_group_check.result * (((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) - (4246 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:387: builder.assert_eq(local.is_halt, is_halt_or_exit_group * local.is_real);
+  -- syscall/instructions/air.rs:482: builder.assert_eq(local.is_halt, is_halt_or_exit_group * local.is_real);
   (row.is_halt - (row.is_halt_check.result + row.is_exit_group_check.result)) = 0
 
-/-- `eval_r_type_frame`, called at syscall/instructions/air.rs:55: `crate::frame::eval_r_type_frame(` -/
+/-- `eval_r_type_frame`, called at syscall/instructions/air.rs:62: `crate::frame::eval_r_type_frame(` -/
 def eval_r_type_frame (row : SyscallInstrColumns) (aux : Aux) : Prop :=
   -- frame/mod.rs:928: builder.when(frame.op_a_0).assert_word_zero(*frame.op_a_access.value());
   (row.frame.op_a_0 * (row.frame.op_a_access.access.value 0)) = 0 ∧
@@ -266,12 +272,12 @@ def eval_r_type_frame (row : SyscallInstrColumns) (aux : Aux) : Prop :=
 
 /-- `SyscallInstrsChip::eval` -/
 def eval (row : SyscallInstrColumns) (aux : Aux) : Prop :=
-  -- syscall/instructions/air.rs:66: builder.when(local.is_real).assert_zero(
+  -- syscall/instructions/air.rs:73: builder.when(local.is_real).assert_zero(
   ((row.state_recv_next_pc - row.next_pc) - (row.is_halt * ((row.pc + (4 : F)) - row.next_pc))) = 0 ∧
-  -- syscall/instructions/air.rs:76: builder.assert_eq::<AB::Var, AB::Expr>(
+  -- syscall/instructions/air.rs:83: builder.assert_eq::<AB::Var, AB::Expr>(
   (row.num_extra_cycles - (row.frame.op_a_access.prev_value 3)) = 0
 
-/-- `assert_word_eq`, called at syscall/instructions/air.rs:74: `.assert_word_eq(local.op_a_value, *local.frame.op_a_access.value());` -/
+/-- `assert_word_eq`, called at syscall/instructions/air.rs:81: `.assert_word_eq(local.op_a_value, *local.frame.op_a_access.value());` -/
 def assert_word_eq (row : SyscallInstrColumns) (aux : Aux) : Prop :=
   -- air/word.rs:17: self.assert_eq(left, right);
   ((row.frame.op_a_0 - (1 : F)) * ((row.op_a_value 0) - (row.frame.op_a_access.access.value 0))) = 0 ∧
@@ -279,62 +285,64 @@ def assert_word_eq (row : SyscallInstrColumns) (aux : Aux) : Prop :=
   ((row.frame.op_a_0 - (1 : F)) * ((row.op_a_value 2) - (row.frame.op_a_access.access.value 2))) = 0 ∧
   ((row.frame.op_a_0 - (1 : F)) * ((row.op_a_value 3) - (row.frame.op_a_access.access.value 3))) = 0
 
-/-- `eval_syscall`, called at syscall/instructions/air.rs:85: `self.eval_syscall(builder, local);` Part 1 of 2. -/
+/-- `eval_syscall`, called at syscall/instructions/air.rs:92: `self.eval_syscall(builder, local);` Part 1 of 2. -/
 def eval_syscall__0 (row : SyscallInstrColumns) (aux : Aux) : Prop :=
-  -- syscall/instructions/air.rs:142: builder.assert_bool(get_send_table::<AB>(local));
+  -- syscall/instructions/air.rs:158: builder.assert_bool(get_send_table::<AB>(local));
   ((row.frame.op_a_access.prev_value 2) * ((row.frame.op_a_access.prev_value 2) - (1 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:143: builder.assert_bool(local.is_sys_linux);
+  -- syscall/instructions/air.rs:159: builder.assert_bool(local.is_sys_linux);
   (row.is_sys_linux * (row.is_sys_linux - (1 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:144: builder.assert_bool(send_to_table.clone());
+  -- syscall/instructions/air.rs:160: builder.assert_bool(send_to_table.clone());
   ((row.is_sys_linux + (row.frame.op_a_access.prev_value 2)) * ((row.is_sys_linux + (row.frame.op_a_access.prev_value 2)) - (1 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:146: IsZeroOperation::<AB::F>::eval(
+  -- syscall/instructions/air.rs:162: IsZeroOperation::<AB::F>::eval(
   (((1 : F) - (row.is_prev_a1_zero.inverse * (row.frame.op_a_access.prev_value 1))) - row.is_prev_a1_zero.result) = 0 ∧
   (row.is_prev_a1_zero.result * (row.is_prev_a1_zero.result - (1 : F))) = 0 ∧
   (row.is_prev_a1_zero.result * (row.frame.op_a_access.prev_value 1)) = 0 ∧
-  -- syscall/instructions/air.rs:154: .assert_eq(local.is_sys_linux, AB::Expr::one() - local.is_prev_a1_zero.result);
+  -- syscall/instructions/air.rs:170: .assert_eq(local.is_sys_linux, AB::Expr::one() - local.is_prev_a1_zero.result);
   (row.is_sys_linux - ((1 : F) - row.is_prev_a1_zero.result)) = 0 ∧
-  -- syscall/instructions/air.rs:159: builder.assert_bool(local.op_b_check);
+  -- syscall/instructions/air.rs:176: builder.when_not(send_to_precompile).assert_zero(local.num_extra_cycles);
+  (((row.frame.op_a_access.prev_value 2) - (1 : F)) * row.num_extra_cycles) = 0 ∧
+  -- syscall/instructions/air.rs:178: builder.assert_bool(local.op_b_check);
   (row.op_b_check * (row.op_b_check - (1 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:160: builder.assert_bool(local.op_c_check);
+  -- syscall/instructions/air.rs:179: builder.assert_bool(local.op_c_check);
   (row.op_c_check * (row.op_c_check - (1 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:161: builder.when(send_to_precompile).assert_one(local.op_b_check);
+  -- syscall/instructions/air.rs:180: builder.when(send_to_precompile).assert_one(local.op_b_check);
   ((row.frame.op_a_access.prev_value 2) * (row.op_b_check - (1 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:162: builder.when(local.is_halt).assert_one(local.op_b_check);
+  -- syscall/instructions/air.rs:181: builder.when(local.is_halt).assert_one(local.op_b_check);
   (row.is_halt * (row.op_b_check - (1 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:163: builder.when(send_to_precompile).assert_one(local.op_c_check);
+  -- syscall/instructions/air.rs:182: builder.when(send_to_precompile).assert_one(local.op_c_check);
   ((row.frame.op_a_access.prev_value 2) * (row.op_c_check - (1 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:164: builder.when(local.is_commit_deferred_proofs.result).assert_one(local.op_c_check);
+  -- syscall/instructions/air.rs:183: builder.when(local.is_commit_deferred_proofs.result).assert_one(local.op_c_check);
   (row.is_commit_deferred_proofs.result * (row.op_c_check - (1 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:168: KoalaBearWordRangeChecker::<AB::F>::range_check::<AB>(
+  -- syscall/instructions/air.rs:187: KoalaBearWordRangeChecker::<AB::F>::range_check::<AB>(
   (row.op_b_range_check.most_sig_byte_is_max * (row.op_b_range_check.most_sig_byte_is_max - (1 : F))) = 0 ∧
   ((row.op_b_check - (1 : F)) * row.op_b_range_check.most_sig_byte_is_max) = 0 ∧
   (row.op_b_range_check.most_sig_byte_is_max * ((row.frame.op_b_access.access.value 3) - (127 : F))) = 0 ∧
   (row.op_b_range_check.most_sig_byte_is_max * (((row.frame.op_b_access.access.value 0) + (row.frame.op_b_access.access.value 1)) + (row.frame.op_b_access.access.value 2))) = 0 ∧
-  -- syscall/instructions/air.rs:174: KoalaBearWordRangeChecker::<AB::F>::range_check::<AB>(
+  -- syscall/instructions/air.rs:193: KoalaBearWordRangeChecker::<AB::F>::range_check::<AB>(
   (row.op_c_range_check.most_sig_byte_is_max * (row.op_c_range_check.most_sig_byte_is_max - (1 : F))) = 0 ∧
   ((row.op_c_check - (1 : F)) * row.op_c_range_check.most_sig_byte_is_max) = 0 ∧
   (row.op_c_range_check.most_sig_byte_is_max * ((row.frame.op_c_access.access.value 3) - (127 : F))) = 0 ∧
   (row.op_c_range_check.most_sig_byte_is_max * (((row.frame.op_c_access.access.value 0) + (row.frame.op_c_access.access.value 1)) + (row.frame.op_c_access.access.value 2))) = 0 ∧
-  -- syscall/instructions/air.rs:203: IsZeroOperation::<AB::F>::eval(
+  -- syscall/instructions/air.rs:224: IsZeroOperation::<AB::F>::eval(
   (((1 : F) - (row.is_enter_unconstrained.inverse * (((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) - (3 : F)))) - row.is_enter_unconstrained.result) = 0 ∧
   (row.is_enter_unconstrained.result * (row.is_enter_unconstrained.result - (1 : F))) = 0 ∧
   (row.is_enter_unconstrained.result * (((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) - (3 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:216: .assert_eq(local.syscall_id, syscall_id.clone());
-  ((row.is_enter_unconstrained.result - (1 : F)) * (row.syscall_id - ((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))))) = 0 ∧
-  -- syscall/instructions/air.rs:218: builder.when(local.is_real).when(is_enter_unconstrained).assert_eq(
+  -- syscall/instructions/air.rs:237: .assert_eq(local.syscall_id, lookup_id);
+  ((row.is_enter_unconstrained.result - (1 : F)) * (row.syscall_id - (((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) + (row.num_extra_cycles * (65536 : F))))) = 0 ∧
+  -- syscall/instructions/air.rs:239: builder.when(local.is_real).when(is_enter_unconstrained).assert_eq(
   (row.is_enter_unconstrained.result * (row.syscall_id - (4 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:224: IsZeroOperation::<AB::F>::eval(
+  -- syscall/instructions/air.rs:245: IsZeroOperation::<AB::F>::eval(
   (((1 : F) - (row.is_hint_len.inverse * (((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) - (240 : F)))) - row.is_hint_len.result) = 0 ∧
   (row.is_hint_len.result * (row.is_hint_len.result - (1 : F))) = 0 ∧
   (row.is_hint_len.result * (((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) - (240 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:240: IsZeroOperation::<AB::F>::eval(
+  -- syscall/instructions/air.rs:261: IsZeroOperation::<AB::F>::eval(
   (((1 : F) - (row.is_exit_unconstrained.inverse * (((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) - (4 : F)))) - row.is_exit_unconstrained.result) = 0 ∧
-  (row.is_exit_unconstrained.result * (row.is_exit_unconstrained.result - (1 : F))) = 0 ∧
-  (row.is_exit_unconstrained.result * (((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) - (4 : F))) = 0
+  (row.is_exit_unconstrained.result * (row.is_exit_unconstrained.result - (1 : F))) = 0
 
-/-- `eval_syscall`, called at syscall/instructions/air.rs:85: `self.eval_syscall(builder, local);` Part 2 of 2. -/
+/-- `eval_syscall`, called at syscall/instructions/air.rs:92: `self.eval_syscall(builder, local);` Part 2 of 2. -/
 def eval_syscall__1 (row : SyscallInstrColumns) (aux : Aux) : Prop :=
-  -- syscall/instructions/air.rs:240: IsZeroOperation::<AB::F>::eval(
+  -- syscall/instructions/air.rs:261: IsZeroOperation::<AB::F>::eval(
+  (row.is_exit_unconstrained.result * (((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) - (4 : F))) = 0 ∧
   (((1 : F) - (row.is_hint_read.inverse * (((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) - (241 : F)))) - row.is_hint_read.result) = 0 ∧
   (row.is_hint_read.result * (row.is_hint_read.result - (1 : F))) = 0 ∧
   (row.is_hint_read.result * (((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) - (241 : F))) = 0 ∧
@@ -347,33 +355,33 @@ def eval_syscall__1 (row : SyscallInstrColumns) (aux : Aux) : Prop :=
   (((1 : F) - (row.is_verify_zkm_proof.inverse * (((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) - (27 : F)))) - row.is_verify_zkm_proof.result) = 0 ∧
   (row.is_verify_zkm_proof.result * (row.is_verify_zkm_proof.result - (1 : F))) = 0 ∧
   (row.is_verify_zkm_proof.result * (((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) - (27 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:249: builder.when(local.is_real).assert_eq(
+  -- syscall/instructions/air.rs:271: builder.when(local.is_real).assert_eq(
   (row.is_known_local - (((((((((row.is_halt_check.result + row.is_enter_unconstrained.result) + row.is_exit_unconstrained.result) + row.is_hint_len.result) + row.is_hint_read.result) + row.is_sysverify.result) + row.is_write.result) + row.is_commit.result) + row.is_commit_deferred_proofs.result) + row.is_verify_zkm_proof.result)) = 0 ∧
-  -- syscall/instructions/air.rs:262: builder.assert_bool(local.is_known_local);
+  -- syscall/instructions/air.rs:284: builder.assert_bool(local.is_known_local);
   (row.is_known_local * (row.is_known_local - (1 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:266: .assert_one(local.is_known_local);
-  (((row.is_sys_linux + (row.frame.op_a_access.prev_value 2)) - (1 : F)) * (row.is_known_local - (1 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:279: .assert_word_eq(local.op_a_value, zero_word);
+  -- syscall/instructions/air.rs:285: builder.when(local.is_real).assert_one(local.is_known_local + is_send_table::<AB>(local));
+  ((row.is_known_local + (row.is_sys_linux + (row.frame.op_a_access.prev_value 2))) - (1 : F)) = 0 ∧
+  -- syscall/instructions/air.rs:298: .assert_word_eq(local.op_a_value, zero_word);
   (row.is_enter_unconstrained.result * (row.op_a_value 0)) = 0 ∧
   (row.is_enter_unconstrained.result * (row.op_a_value 1)) = 0 ∧
   (row.is_enter_unconstrained.result * (row.op_a_value 2)) = 0 ∧
   (row.is_enter_unconstrained.result * (row.op_a_value 3)) = 0 ∧
-  -- syscall/instructions/air.rs:284: .assert_word_eq(local.op_a_value, local.frame.op_a_access.prev_value);
+  -- syscall/instructions/air.rs:303: .assert_word_eq(local.op_a_value, local.frame.op_a_access.prev_value);
   ((((row.is_enter_unconstrained.result + row.is_hint_len.result) + row.is_sys_linux) - (1 : F)) * ((row.op_a_value 0) - (row.frame.op_a_access.prev_value 0))) = 0 ∧
   ((((row.is_enter_unconstrained.result + row.is_hint_len.result) + row.is_sys_linux) - (1 : F)) * ((row.op_a_value 1) - (row.frame.op_a_access.prev_value 1))) = 0 ∧
   ((((row.is_enter_unconstrained.result + row.is_hint_len.result) + row.is_sys_linux) - (1 : F)) * ((row.op_a_value 2) - (row.frame.op_a_access.prev_value 2))) = 0 ∧
   ((((row.is_enter_unconstrained.result + row.is_hint_len.result) + row.is_sys_linux) - (1 : F)) * ((row.op_a_value 3) - (row.frame.op_a_access.prev_value 3))) = 0
 
-/-- `eval_commit`, called at syscall/instructions/air.rs:87: `self.eval_commit(` -/
+/-- `eval_commit`, called at syscall/instructions/air.rs:94: `self.eval_commit(` -/
 def eval_commit (row : SyscallInstrColumns) (aux : Aux) : Prop :=
-  -- syscall/instructions/air.rs:296: self.get_is_commit_related_syscall(builder, local);
+  -- syscall/instructions/air.rs:315: self.get_is_commit_related_syscall(builder, local);
   (((1 : F) - (row.is_commit.inverse * (((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) - (16 : F)))) - row.is_commit.result) = 0 ∧
   (row.is_commit.result * (row.is_commit.result - (1 : F))) = 0 ∧
   (row.is_commit.result * (((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) - (16 : F))) = 0 ∧
   (((1 : F) - (row.is_commit_deferred_proofs.inverse * (((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) - (26 : F)))) - row.is_commit_deferred_proofs.result) = 0 ∧
   (row.is_commit_deferred_proofs.result * (row.is_commit_deferred_proofs.result - (1 : F))) = 0 ∧
   (row.is_commit_deferred_proofs.result * (((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) - (26 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:300: builder.when(local.is_real).assert_bool(*bit);
+  -- syscall/instructions/air.rs:319: builder.when(local.is_real).assert_bool(*bit);
   ((row.index_bitmap 0) * ((row.index_bitmap 0) - (1 : F))) = 0 ∧
   ((row.index_bitmap 1) * ((row.index_bitmap 1) - (1 : F))) = 0 ∧
   ((row.index_bitmap 2) * ((row.index_bitmap 2) - (1 : F))) = 0 ∧
@@ -382,11 +390,11 @@ def eval_commit (row : SyscallInstrColumns) (aux : Aux) : Prop :=
   ((row.index_bitmap 5) * ((row.index_bitmap 5) - (1 : F))) = 0 ∧
   ((row.index_bitmap 6) * ((row.index_bitmap 6) - (1 : F))) = 0 ∧
   ((row.index_bitmap 7) * ((row.index_bitmap 7) - (1 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:306: .assert_one(bitmap_sum.clone());
+  -- syscall/instructions/air.rs:325: .assert_one(bitmap_sum.clone());
   ((row.is_commit.result + row.is_commit_deferred_proofs.result) * (((((((((row.index_bitmap 0) + (row.index_bitmap 1)) + (row.index_bitmap 2)) + (row.index_bitmap 3)) + (row.index_bitmap 4)) + (row.index_bitmap 5)) + (row.index_bitmap 6)) + (row.index_bitmap 7)) - (1 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:310: .assert_zero(bitmap_sum);
+  -- syscall/instructions/air.rs:329: .assert_zero(bitmap_sum);
   (((1 : F) - (row.is_commit.result + row.is_commit_deferred_proofs.result)) * ((((((((row.index_bitmap 0) + (row.index_bitmap 1)) + (row.index_bitmap 2)) + (row.index_bitmap 3)) + (row.index_bitmap 4)) + (row.index_bitmap 5)) + (row.index_bitmap 6)) + (row.index_bitmap 7))) = 0 ∧
-  -- syscall/instructions/air.rs:316: .assert_eq(local.frame.op_b_val()[0], AB::Expr::from_u32(i as u32));
+  -- syscall/instructions/air.rs:335: .assert_eq(local.frame.op_b_val()[0], AB::Expr::from_u32(i as u32));
   ((row.index_bitmap 0) * (row.frame.op_b_access.access.value 0)) = 0 ∧
   ((row.index_bitmap 1) * ((row.frame.op_b_access.access.value 0) - (1 : F))) = 0 ∧
   ((row.index_bitmap 2) * ((row.frame.op_b_access.access.value 0) - (2 : F))) = 0 ∧
@@ -395,23 +403,30 @@ def eval_commit (row : SyscallInstrColumns) (aux : Aux) : Prop :=
   ((row.index_bitmap 5) * ((row.frame.op_b_access.access.value 0) - (5 : F))) = 0 ∧
   ((row.index_bitmap 6) * ((row.frame.op_b_access.access.value 0) - (6 : F))) = 0 ∧
   ((row.index_bitmap 7) * ((row.frame.op_b_access.access.value 0) - (7 : F))) = 0 ∧
-  -- syscall/instructions/air.rs:322: .assert_zero(local.frame.op_b_val()[i + 1]);
+  -- syscall/instructions/air.rs:341: .assert_zero(local.frame.op_b_val()[i + 1]);
   ((row.is_commit.result + row.is_commit_deferred_proofs.result) * (row.frame.op_b_access.access.value 1)) = 0 ∧
   ((row.is_commit.result + row.is_commit_deferred_proofs.result) * (row.frame.op_b_access.access.value 2)) = 0 ∧
   ((row.is_commit.result + row.is_commit_deferred_proofs.result) * (row.frame.op_b_access.access.value 3)) = 0 ∧
-  -- syscall/instructions/air.rs:332: .assert_word_eq(expected_pv_digest_word, digest_word);
+  -- syscall/instructions/air.rs:351: .assert_word_eq(expected_pv_digest_word, digest_word);
   (row.is_commit.result * (((((((((aux.pv_0 * (row.index_bitmap 0)) + (aux.pv_4 * (row.index_bitmap 1))) + (aux.pv_8 * (row.index_bitmap 2))) + (aux.pv_12 * (row.index_bitmap 3))) + (aux.pv_16 * (row.index_bitmap 4))) + (aux.pv_20 * (row.index_bitmap 5))) + (aux.pv_24 * (row.index_bitmap 6))) + (aux.pv_28 * (row.index_bitmap 7))) - (row.frame.op_c_access.access.value 0))) = 0 ∧
   (row.is_commit.result * (((((((((aux.pv_1 * (row.index_bitmap 0)) + (aux.pv_5 * (row.index_bitmap 1))) + (aux.pv_9 * (row.index_bitmap 2))) + (aux.pv_13 * (row.index_bitmap 3))) + (aux.pv_17 * (row.index_bitmap 4))) + (aux.pv_21 * (row.index_bitmap 5))) + (aux.pv_25 * (row.index_bitmap 6))) + (aux.pv_29 * (row.index_bitmap 7))) - (row.frame.op_c_access.access.value 1))) = 0 ∧
   (row.is_commit.result * (((((((((aux.pv_2 * (row.index_bitmap 0)) + (aux.pv_6 * (row.index_bitmap 1))) + (aux.pv_10 * (row.index_bitmap 2))) + (aux.pv_14 * (row.index_bitmap 3))) + (aux.pv_18 * (row.index_bitmap 4))) + (aux.pv_22 * (row.index_bitmap 5))) + (aux.pv_26 * (row.index_bitmap 6))) + (aux.pv_30 * (row.index_bitmap 7))) - (row.frame.op_c_access.access.value 2))) = 0 ∧
   (row.is_commit.result * (((((((((aux.pv_3 * (row.index_bitmap 0)) + (aux.pv_7 * (row.index_bitmap 1))) + (aux.pv_11 * (row.index_bitmap 2))) + (aux.pv_15 * (row.index_bitmap 3))) + (aux.pv_19 * (row.index_bitmap 4))) + (aux.pv_23 * (row.index_bitmap 5))) + (aux.pv_27 * (row.index_bitmap 6))) + (aux.pv_31 * (row.index_bitmap 7))) - (row.frame.op_c_access.access.value 3))) = 0 ∧
-  -- syscall/instructions/air.rs:340: .assert_eq(expected_deferred_proofs_digest_element, digest_word.reduce::<AB>());
+  -- syscall/instructions/air.rs:359: .assert_eq(expected_deferred_proofs_digest_element, digest_word.reduce::<AB>());
   (row.is_commit_deferred_proofs.result * (((((((((aux.pv_32 * (row.index_bitmap 0)) + (aux.pv_33 * (row.index_bitmap 1))) + (aux.pv_34 * (row.index_bitmap 2))) + (aux.pv_35 * (row.index_bitmap 3))) + (aux.pv_36 * (row.index_bitmap 4))) + (aux.pv_37 * (row.index_bitmap 5))) + (aux.pv_38 * (row.index_bitmap 6))) + (aux.pv_39 * (row.index_bitmap 7))) - ((((row.frame.op_c_access.access.value 0) + ((row.frame.op_c_access.access.value 1) * (256 : F))) + ((row.frame.op_c_access.access.value 2) * (65536 : F))) + ((row.frame.op_c_access.access.value 3) * (16777216 : F))))) = 0
 
-/-- `eval_halt_unimpl`, called at syscall/instructions/air.rs:94: `self.eval_halt_unimpl(builder, local, public_values);` -/
+/-- `eval_commit_chain`, called at syscall/instructions/air.rs:101: `self.eval_commit_chain(builder, local);` -/
+def eval_commit_chain (row : SyscallInstrColumns) (aux : Aux) : Prop :=
+  -- syscall/instructions/air.rs:408: builder.assert_bool(local.counted);
+  (row.counted * (row.counted - (1 : F))) = 0 ∧
+  -- syscall/instructions/air.rs:412: .assert_one(local.is_commit.result + local.is_commit_deferred_proofs.result);
+  (row.counted * ((row.is_commit.result + row.is_commit_deferred_proofs.result) - (1 : F))) = 0
+
+/-- `eval_halt_unimpl`, called at syscall/instructions/air.rs:103: `self.eval_halt_unimpl(builder, local, public_values);` -/
 def eval_halt_unimpl (row : SyscallInstrColumns) (aux : Aux) : Prop :=
-  -- syscall/instructions/air.rs:350: builder.when(local.is_halt).assert_zero(local.next_pc);
+  -- syscall/instructions/air.rs:445: builder.when(local.is_halt).assert_zero(local.next_pc);
   (row.is_halt * row.next_pc) = 0 ∧
-  -- syscall/instructions/air.rs:354: .assert_eq(local.frame.op_b_val().reduce::<AB>(), public_values.exit_code);
+  -- syscall/instructions/air.rs:449: .assert_eq(local.frame.op_b_val().reduce::<AB>(), public_values.exit_code);
   (row.is_halt * (((((row.frame.op_b_access.access.value 0) + ((row.frame.op_b_access.access.value 1) * (256 : F))) + ((row.frame.op_b_access.access.value 2) * (65536 : F))) + ((row.frame.op_b_access.access.value 3) * (16777216 : F))) - aux.pv_42)) = 0
 
 /-- Facts and ports the extractor derives from the Byte sends. -/
@@ -459,12 +474,12 @@ def state_send (row : SyscallInstrColumns) (aux : Aux) : Prop :=
   (aux.state_send_1 - ((((row.frame.clk_high_limb * (65536 : F)) + row.frame.clk_16bit_limb) + (5 : F)) + row.num_extra_cycles)) = 0 ∧
   (aux.state_send_3 - (row.next_pc + (4 : F))) = 0
 
-/-- Facts and ports the extractor derives from the Syscall sends. -/
-def syscall_send (row : SyscallInstrColumns) (aux : Aux) : Prop :=
-  -- syscall/instructions/air.rs:181: builder.send_syscall_halves(
+/-- Facts and ports the extractor derives from the SyscallHalves sends. -/
+def syscall_halves_send (row : SyscallInstrColumns) (aux : Aux) : Prop :=
+  -- syscall/instructions/air.rs:202: builder.send_syscall_halves(
   (aux.syscall_send_0 - (row.frame.shard * (row.is_sys_linux + (row.frame.op_a_access.prev_value 2)))) = 0 ∧
   (aux.syscall_send_1 - (((row.frame.clk_high_limb * (65536 : F)) + row.frame.clk_16bit_limb) * (row.is_sys_linux + (row.frame.op_a_access.prev_value 2)))) = 0 ∧
-  (aux.syscall_send_2 - (((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) * (row.is_sys_linux + (row.frame.op_a_access.prev_value 2)))) = 0 ∧
+  (aux.syscall_send_2 - ((((row.frame.op_a_access.prev_value 0) + ((row.frame.op_a_access.prev_value 1) * (256 : F))) + (row.num_extra_cycles * (65536 : F))) * (row.is_sys_linux + (row.frame.op_a_access.prev_value 2)))) = 0 ∧
   (aux.syscall_send_3 - (((row.frame.op_b_access.access.value 0) + ((row.frame.op_b_access.access.value 1) * (256 : F))) * (row.is_sys_linux + (row.frame.op_a_access.prev_value 2)))) = 0 ∧
   (aux.syscall_send_4 - (((row.frame.op_b_access.access.value 2) + ((row.frame.op_b_access.access.value 3) * (256 : F))) * (row.is_sys_linux + (row.frame.op_a_access.prev_value 2)))) = 0 ∧
   (aux.syscall_send_5 - (((row.frame.op_c_access.access.value 0) + ((row.frame.op_c_access.access.value 1) * (256 : F))) * (row.is_sys_linux + (row.frame.op_a_access.prev_value 2)))) = 0 ∧
@@ -473,7 +488,7 @@ def syscall_send (row : SyscallInstrColumns) (aux : Aux) : Prop :=
 
 /-- Facts and ports the extractor derives from the SyscallResult sends. -/
 def syscall_result_send (row : SyscallInstrColumns) (aux : Aux) : Prop :=
-  -- syscall/instructions/air.rs:192: builder.send_syscall_result(
+  -- syscall/instructions/air.rs:213: builder.send_syscall_result(
   (aux.syscall_result_at_0 - (row.frame.shard * row.is_sys_linux)) = 0 ∧
   (aux.syscall_result_at_1 - (((row.frame.clk_high_limb * (65536 : F)) + row.frame.clk_16bit_limb) * row.is_sys_linux)) = 0 ∧
   (aux.syscall_result_result_0 - (((row.op_a_value 0) + ((row.op_a_value 1) * (256 : F))) * row.is_sys_linux)) = 0 ∧
@@ -487,10 +502,20 @@ def syscall_result_send (row : SyscallInstrColumns) (aux : Aux) : Prop :=
   ((((row.frame.op_c_access.access.value 0) + ((row.frame.op_c_access.access.value 1) * (256 : F))) * row.is_sys_linux)).val ≤ 65535 ∧
   ((((row.frame.op_c_access.access.value 2) + ((row.frame.op_c_access.access.value 3) * (256 : F))) * row.is_sys_linux)).val ≤ 65535
 
+/-- Facts and ports the extractor derives from the CommitChain sends. -/
+def commit_chain_send (row : SyscallInstrColumns) (aux : Aux) : Prop :=
+  -- syscall/instructions/air.rs:420: builder.send(
+  (aux.commitchain_send_0 - ((((((((((row.is_commit_deferred_proofs.result * (8 : F)) + (row.index_bitmap 1)) + ((row.index_bitmap 2) * (2 : F))) + ((row.index_bitmap 3) * (3 : F))) + ((row.index_bitmap 4) * (4 : F))) + ((row.index_bitmap 5) * (5 : F))) + ((row.index_bitmap 6) * (6 : F))) + ((row.index_bitmap 7) * (7 : F))) + row.counted) * (row.counted + row.is_halt))) = 0
+
 /-- Facts and ports the extractor derives from the State receives. -/
 def state_receive (row : SyscallInstrColumns) (aux : Aux) : Prop :=
   -- frame/mod.rs:939: builder.receive_state(frame.shard, clk.clone(), pc, recv_next_pc, is_real.clone());
   (aux.state_recv_1 - ((row.frame.clk_high_limb * (65536 : F)) + row.frame.clk_16bit_limb)) = 0
+
+/-- Facts and ports the extractor derives from the CommitChain receives. -/
+def commit_chain_receive (row : SyscallInstrColumns) (aux : Aux) : Prop :=
+  -- syscall/instructions/air.rs:428: builder.receive(
+  (aux.commitchain_recv_0 - ((((((((((row.is_commit_deferred_proofs.result * (8 : F)) + (row.index_bitmap 1)) + ((row.index_bitmap 2) * (2 : F))) + ((row.index_bitmap 3) * (3 : F))) + ((row.index_bitmap 4) * (4 : F))) + ((row.index_bitmap 5) * (5 : F))) + ((row.index_bitmap 6) * (6 : F))) + ((row.index_bitmap 7) * (7 : F))) + (row.is_halt * (16 : F))) * (row.counted + row.is_halt))) = 0
 
 /-- Ports of the hinted inputs. -/
 def hints (row : SyscallInstrColumns) (aux : Aux) : Prop :=
@@ -501,7 +526,7 @@ def hints (row : SyscallInstrColumns) (aux : Aux) : Prop :=
 
 end Group
 
-/-- The 160 constraints of the module, grouped by the Rust statement that produced them. -/
+/-- The 165 constraints of the module, grouped by the Rust statement that produced them. -/
 structure Constraints (row : SyscallInstrColumns) (aux : Aux) : Prop where
   eval_is_halt_syscall : Group.eval_is_halt_syscall row aux
   eval_r_type_frame : Group.eval_r_type_frame row aux
@@ -510,13 +535,16 @@ structure Constraints (row : SyscallInstrColumns) (aux : Aux) : Prop where
   eval_syscall__0 : Group.eval_syscall__0 row aux
   eval_syscall__1 : Group.eval_syscall__1 row aux
   eval_commit : Group.eval_commit row aux
+  eval_commit_chain : Group.eval_commit_chain row aux
   eval_halt_unimpl : Group.eval_halt_unimpl row aux
   byte_send : Group.byte_send row aux
   memory_send : Group.memory_send row aux
   state_send : Group.state_send row aux
-  syscall_send : Group.syscall_send row aux
+  syscall_halves_send : Group.syscall_halves_send row aux
   syscall_result_send : Group.syscall_result_send row aux
+  commit_chain_send : Group.commit_chain_send row aux
   state_receive : Group.state_receive row aux
+  commit_chain_receive : Group.commit_chain_receive row aux
   hints : Group.hints row aux
 
 def in_program_pc (row : SyscallInstrColumns) (aux : Aux) : F := row.pc
@@ -531,18 +559,21 @@ def in_syscall_result_at (row : SyscallInstrColumns) (aux : Aux) : List F := [au
 def in_syscall_result_result (row : SyscallInstrColumns) (aux : Aux) : List F := [aux.syscall_result_result_0, aux.syscall_result_result_1]
 def in_syscall_result_arg (row : SyscallInstrColumns) (aux : Aux) : List F := [aux.syscall_result_arg_0, aux.syscall_result_arg_1, aux.syscall_result_arg_2, aux.syscall_result_arg_3]
 def in_state_recv (row : SyscallInstrColumns) (aux : Aux) : List F := [row.frame.shard, aux.state_recv_1, row.state_recv_next_pc]
+def in_commitchain_recv (row : SyscallInstrColumns) (aux : Aux) : F := aux.commitchain_recv_0
+def in_column_counted_70 (row : SyscallInstrColumns) (aux : Aux) : F := row.counted
 def in_public_values (row : SyscallInstrColumns) (aux : Aux) : List F := [aux.pv_0, aux.pv_1, aux.pv_2, aux.pv_3, aux.pv_4, aux.pv_5, aux.pv_6, aux.pv_7, aux.pv_8, aux.pv_9, aux.pv_10, aux.pv_11, aux.pv_12, aux.pv_13, aux.pv_14, aux.pv_15, aux.pv_16, aux.pv_17, aux.pv_18, aux.pv_19, aux.pv_20, aux.pv_21, aux.pv_22, aux.pv_23, aux.pv_24, aux.pv_25, aux.pv_26, aux.pv_27, aux.pv_28, aux.pv_29, aux.pv_30, aux.pv_31, aux.pv_32, aux.pv_33, aux.pv_34, aux.pv_35, aux.pv_36, aux.pv_37, aux.pv_38, aux.pv_39, aux.pv_42]
 def in_hint (row : SyscallInstrColumns) (aux : Aux) : List F := [aux.hint_0, aux.hint_1, aux.hint_2, aux.hint_3]
 def out_state_send (row : SyscallInstrColumns) (aux : Aux) : List F := [row.frame.shard, aux.state_send_1, row.next_pc, aux.state_send_3]
 def out_syscall_send (row : SyscallInstrColumns) (aux : Aux) : List F := [aux.syscall_send_0, aux.syscall_send_1, aux.syscall_send_2, aux.syscall_send_3, aux.syscall_send_4, aux.syscall_send_5, aux.syscall_send_6, aux.syscall_send_7]
+def out_commitchain_send (row : SyscallInstrColumns) (aux : Aux) : F := aux.commitchain_send_0
 def out_mem_write_0_addr (row : SyscallInstrColumns) (aux : Aux) : F := row.frame.op_b
 def out_mem_write_0_val (row : SyscallInstrColumns) (aux : Aux) : List F := [(row.frame.op_b_access.access.value 0), (row.frame.op_b_access.access.value 1), (row.frame.op_b_access.access.value 2), (row.frame.op_b_access.access.value 3)]
 def out_mem_write_1_addr (row : SyscallInstrColumns) (aux : Aux) : F := row.frame.op_c
 def out_mem_write_1_val (row : SyscallInstrColumns) (aux : Aux) : List F := [(row.frame.op_c_access.access.value 0), (row.frame.op_c_access.access.value 1), (row.frame.op_c_access.access.value 2), (row.frame.op_c_access.access.value 3)]
 def out_mem_write_2_addr (row : SyscallInstrColumns) (aux : Aux) : F := row.frame.op_a
 def out_mem_write_2_val (row : SyscallInstrColumns) (aux : Aux) : List F := [(row.frame.op_a_access.access.value 0), (row.frame.op_a_access.access.value 1), (row.frame.op_a_access.access.value 2), (row.frame.op_a_access.access.value 3)]
-def inputs (row : SyscallInstrColumns) (aux : Aux) : List F := [row.pc, row.frame.op_a, row.frame.op_b, row.frame.op_c, row.frame.op_a_0, (row.frame.op_b_access.access.value 0), (row.frame.op_b_access.access.value 1), (row.frame.op_b_access.access.value 2), (row.frame.op_b_access.access.value 3), (row.frame.op_c_access.access.value 0), (row.frame.op_c_access.access.value 1), (row.frame.op_c_access.access.value 2), (row.frame.op_c_access.access.value 3), (row.frame.op_a_access.prev_value 0), (row.frame.op_a_access.prev_value 1), (row.frame.op_a_access.prev_value 2), (row.frame.op_a_access.prev_value 3), aux.syscall_result_at_0, aux.syscall_result_at_1, aux.syscall_result_result_0, aux.syscall_result_result_1, aux.syscall_result_arg_0, aux.syscall_result_arg_1, aux.syscall_result_arg_2, aux.syscall_result_arg_3, row.frame.shard, aux.state_recv_1, row.state_recv_next_pc, aux.pv_0, aux.pv_1, aux.pv_2, aux.pv_3, aux.pv_4, aux.pv_5, aux.pv_6, aux.pv_7, aux.pv_8, aux.pv_9, aux.pv_10, aux.pv_11, aux.pv_12, aux.pv_13, aux.pv_14, aux.pv_15, aux.pv_16, aux.pv_17, aux.pv_18, aux.pv_19, aux.pv_20, aux.pv_21, aux.pv_22, aux.pv_23, aux.pv_24, aux.pv_25, aux.pv_26, aux.pv_27, aux.pv_28, aux.pv_29, aux.pv_30, aux.pv_31, aux.pv_32, aux.pv_33, aux.pv_34, aux.pv_35, aux.pv_36, aux.pv_37, aux.pv_38, aux.pv_39, aux.pv_42, aux.hint_0, aux.hint_1, aux.hint_2, aux.hint_3]
-def outputs (row : SyscallInstrColumns) (aux : Aux) : List F := [row.frame.shard, aux.state_send_1, row.next_pc, aux.state_send_3, aux.syscall_send_0, aux.syscall_send_1, aux.syscall_send_2, aux.syscall_send_3, aux.syscall_send_4, aux.syscall_send_5, aux.syscall_send_6, aux.syscall_send_7, row.frame.op_b, (row.frame.op_b_access.access.value 0), (row.frame.op_b_access.access.value 1), (row.frame.op_b_access.access.value 2), (row.frame.op_b_access.access.value 3), row.frame.op_c, (row.frame.op_c_access.access.value 0), (row.frame.op_c_access.access.value 1), (row.frame.op_c_access.access.value 2), (row.frame.op_c_access.access.value 3), row.frame.op_a, (row.frame.op_a_access.access.value 0), (row.frame.op_a_access.access.value 1), (row.frame.op_a_access.access.value 2), (row.frame.op_a_access.access.value 3)]
+def inputs (row : SyscallInstrColumns) (aux : Aux) : List F := [row.pc, row.frame.op_a, row.frame.op_b, row.frame.op_c, row.frame.op_a_0, (row.frame.op_b_access.access.value 0), (row.frame.op_b_access.access.value 1), (row.frame.op_b_access.access.value 2), (row.frame.op_b_access.access.value 3), (row.frame.op_c_access.access.value 0), (row.frame.op_c_access.access.value 1), (row.frame.op_c_access.access.value 2), (row.frame.op_c_access.access.value 3), (row.frame.op_a_access.prev_value 0), (row.frame.op_a_access.prev_value 1), (row.frame.op_a_access.prev_value 2), (row.frame.op_a_access.prev_value 3), aux.syscall_result_at_0, aux.syscall_result_at_1, aux.syscall_result_result_0, aux.syscall_result_result_1, aux.syscall_result_arg_0, aux.syscall_result_arg_1, aux.syscall_result_arg_2, aux.syscall_result_arg_3, row.frame.shard, aux.state_recv_1, row.state_recv_next_pc, aux.commitchain_recv_0, row.counted, aux.pv_0, aux.pv_1, aux.pv_2, aux.pv_3, aux.pv_4, aux.pv_5, aux.pv_6, aux.pv_7, aux.pv_8, aux.pv_9, aux.pv_10, aux.pv_11, aux.pv_12, aux.pv_13, aux.pv_14, aux.pv_15, aux.pv_16, aux.pv_17, aux.pv_18, aux.pv_19, aux.pv_20, aux.pv_21, aux.pv_22, aux.pv_23, aux.pv_24, aux.pv_25, aux.pv_26, aux.pv_27, aux.pv_28, aux.pv_29, aux.pv_30, aux.pv_31, aux.pv_32, aux.pv_33, aux.pv_34, aux.pv_35, aux.pv_36, aux.pv_37, aux.pv_38, aux.pv_39, aux.pv_42, aux.hint_0, aux.hint_1, aux.hint_2, aux.hint_3]
+def outputs (row : SyscallInstrColumns) (aux : Aux) : List F := [row.frame.shard, aux.state_send_1, row.next_pc, aux.state_send_3, aux.syscall_send_0, aux.syscall_send_1, aux.syscall_send_2, aux.syscall_send_3, aux.syscall_send_4, aux.syscall_send_5, aux.syscall_send_6, aux.syscall_send_7, aux.commitchain_send_0, row.frame.op_b, (row.frame.op_b_access.access.value 0), (row.frame.op_b_access.access.value 1), (row.frame.op_b_access.access.value 2), (row.frame.op_b_access.access.value 3), row.frame.op_c, (row.frame.op_c_access.access.value 0), (row.frame.op_c_access.access.value 1), (row.frame.op_c_access.access.value 2), (row.frame.op_c_access.access.value 3), row.frame.op_a, (row.frame.op_a_access.access.value 0), (row.frame.op_a_access.access.value 1), (row.frame.op_a_access.access.value 2), (row.frame.op_a_access.access.value 3)]
 def assumed (row : SyscallInstrColumns) (aux : Aux) : List F := []
 
 end SyscallInstrs

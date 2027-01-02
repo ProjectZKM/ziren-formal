@@ -226,7 +226,7 @@
   ]
  },
  "Bls12381FpOpAssign": {
-  "sha256": "ff075beb5414050186d3e1867fd428cac5d440d84e7346793df79f275a24ac2a",
+  "sha256": "440ee560e9d7517e74fcf529971a2a27e4d16268733760c54b78ada3e25cef20",
   "flat": [
    "x_access",
    "y_access",
@@ -253,7 +253,7 @@
   ]
  },
  "Bls12831Fp2AddSubAssign": {
-  "sha256": "cfcbd42a5ae24a46e2d6c00b094abccbf4b93bc199207c71901ace0191c3c0da",
+  "sha256": "ce3444b5a724078ae78a4876e6758b4f485677910cb491396fd9ffe6c3e9e022",
   "flat": [
    "x_access",
    "y_access",
@@ -350,7 +350,7 @@
   ]
  },
  "Bn254Fp2AddSubAssign": {
-  "sha256": "d3cecb4b9891ab2d116ae0b14aa50544cd58c1a3d67e55ee8aac5babb8d1d86a",
+  "sha256": "59033eb7ab1b081e174ff98b2d5bc86422da3ad27ce1b0d271e5f96231aa2f76",
   "flat": [
    "x_access",
    "y_access",
@@ -392,7 +392,7 @@
   ]
  },
  "Bn254FpOpAssign": {
-  "sha256": "cadf5f5f89158f31312e27c0b00697fcb1a08b2b80a97f7ec7a1d5ee31e241b6",
+  "sha256": "920ed5edc7fd21f83342cd89acc490ab841643f77215a37bc7712555233666cb",
   "flat": [
    "x_access",
    "y_access",
@@ -1590,15 +1590,15 @@
   "skipped": []
  },
  "SyscallInstrs": {
-  "sha256": "730688f97d761d0455e122c6a91e655e1901d2a217d3d0f4e95cf0d445bad5a0",
+  "sha256": "3a09bf92d24a2fb4d95f2d6ee0a4b08c5c80f3de1bb3768de59f935ce87f64f2",
   "flat": [],
   "modules": [
    {
     "module": "SyscallInstrs",
     "ident": "SyscallInstrs",
-    "variables": 138,
-    "conjuncts": 160,
-    "groups": 15,
+    "variables": 141,
+    "conjuncts": 165,
+    "groups": 18,
     "surjective": true
    }
   ],

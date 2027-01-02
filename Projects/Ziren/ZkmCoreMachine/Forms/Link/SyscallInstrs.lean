@@ -87,74 +87,77 @@ def toRaw (row : SyscallInstrColumns) (aux : Aux) : ZirenDet.Chips.SyscallInstrs
   v67 := (row.index_bitmap 5)
   v68 := (row.index_bitmap 6)
   v69 := (row.index_bitmap 7)
-  v70 := row.op_b_range_check.most_sig_byte_is_max
-  v71 := row.op_c_range_check.most_sig_byte_is_max
-  v72 := row.op_b_check
-  v73 := row.op_c_check
-  v152 := aux.pv_0
-  v153 := aux.pv_1
-  v154 := aux.pv_2
-  v155 := aux.pv_3
-  v156 := aux.pv_4
-  v157 := aux.pv_5
-  v158 := aux.pv_6
-  v159 := aux.pv_7
-  v160 := aux.pv_8
-  v161 := aux.pv_9
-  v162 := aux.pv_10
-  v163 := aux.pv_11
-  v164 := aux.pv_12
-  v165 := aux.pv_13
-  v166 := aux.pv_14
-  v167 := aux.pv_15
-  v168 := aux.pv_16
-  v169 := aux.pv_17
-  v170 := aux.pv_18
-  v171 := aux.pv_19
-  v172 := aux.pv_20
-  v173 := aux.pv_21
-  v174 := aux.pv_22
-  v175 := aux.pv_23
-  v176 := aux.pv_24
-  v177 := aux.pv_25
-  v178 := aux.pv_26
-  v179 := aux.pv_27
-  v180 := aux.pv_28
-  v181 := aux.pv_29
-  v182 := aux.pv_30
-  v183 := aux.pv_31
-  v184 := aux.pv_32
-  v185 := aux.pv_33
-  v186 := aux.pv_34
-  v187 := aux.pv_35
-  v188 := aux.pv_36
-  v189 := aux.pv_37
-  v190 := aux.pv_38
-  v191 := aux.pv_39
-  v194 := aux.pv_42
-  v401 := aux.state_send_1
-  v402 := aux.state_send_3
-  v403 := aux.syscall_send_0
-  v404 := aux.syscall_send_1
-  v405 := aux.syscall_send_2
-  v406 := aux.syscall_send_3
-  v407 := aux.syscall_send_4
-  v408 := aux.syscall_send_5
-  v409 := aux.syscall_send_6
-  v410 := aux.syscall_send_7
-  v411 := aux.syscall_result_at_0
-  v412 := aux.syscall_result_at_1
-  v413 := aux.syscall_result_result_0
-  v414 := aux.syscall_result_result_1
-  v415 := aux.syscall_result_arg_0
-  v416 := aux.syscall_result_arg_1
-  v417 := aux.syscall_result_arg_2
-  v418 := aux.syscall_result_arg_3
-  v419 := aux.state_recv_1
-  v420 := aux.hint_0
-  v421 := aux.hint_1
-  v422 := aux.hint_2
-  v423 := aux.hint_3
+  v70 := row.counted
+  v71 := row.op_b_range_check.most_sig_byte_is_max
+  v72 := row.op_c_range_check.most_sig_byte_is_max
+  v73 := row.op_b_check
+  v74 := row.op_c_check
+  v154 := aux.pv_0
+  v155 := aux.pv_1
+  v156 := aux.pv_2
+  v157 := aux.pv_3
+  v158 := aux.pv_4
+  v159 := aux.pv_5
+  v160 := aux.pv_6
+  v161 := aux.pv_7
+  v162 := aux.pv_8
+  v163 := aux.pv_9
+  v164 := aux.pv_10
+  v165 := aux.pv_11
+  v166 := aux.pv_12
+  v167 := aux.pv_13
+  v168 := aux.pv_14
+  v169 := aux.pv_15
+  v170 := aux.pv_16
+  v171 := aux.pv_17
+  v172 := aux.pv_18
+  v173 := aux.pv_19
+  v174 := aux.pv_20
+  v175 := aux.pv_21
+  v176 := aux.pv_22
+  v177 := aux.pv_23
+  v178 := aux.pv_24
+  v179 := aux.pv_25
+  v180 := aux.pv_26
+  v181 := aux.pv_27
+  v182 := aux.pv_28
+  v183 := aux.pv_29
+  v184 := aux.pv_30
+  v185 := aux.pv_31
+  v186 := aux.pv_32
+  v187 := aux.pv_33
+  v188 := aux.pv_34
+  v189 := aux.pv_35
+  v190 := aux.pv_36
+  v191 := aux.pv_37
+  v192 := aux.pv_38
+  v193 := aux.pv_39
+  v196 := aux.pv_42
+  v403 := aux.state_send_1
+  v404 := aux.state_send_3
+  v405 := aux.syscall_send_0
+  v406 := aux.syscall_send_1
+  v407 := aux.syscall_send_2
+  v408 := aux.syscall_send_3
+  v409 := aux.syscall_send_4
+  v410 := aux.syscall_send_5
+  v411 := aux.syscall_send_6
+  v412 := aux.syscall_send_7
+  v413 := aux.syscall_result_at_0
+  v414 := aux.syscall_result_at_1
+  v415 := aux.syscall_result_result_0
+  v416 := aux.syscall_result_result_1
+  v417 := aux.syscall_result_arg_0
+  v418 := aux.syscall_result_arg_1
+  v419 := aux.syscall_result_arg_2
+  v420 := aux.syscall_result_arg_3
+  v421 := aux.commitchain_send_0
+  v422 := aux.state_recv_1
+  v423 := aux.commitchain_recv_0
+  v424 := aux.hint_0
+  v425 := aux.hint_1
+  v426 := aux.hint_2
+  v427 := aux.hint_3
 
 /-- A named row satisfies the raw constraints exactly when it satisfies the readable ones. -/
 theorem link (row : SyscallInstrColumns) (aux : Aux) :
@@ -165,46 +168,52 @@ theorem link (row : SyscallInstrColumns) (aux : Aux) :
     obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31, c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47⟩ := k0
     obtain ⟨c48, c49, c50, c51, c52, c53, c54, c55, c56, c57, c58, c59, c60, c61, c62, c63, c64, c65, c66, c67, c68, c69, c70, c71, c72, c73, c74, c75, c76, c77, c78, c79, c80, c81, c82, c83, c84, c85, c86, c87, c88, c89, c90, c91, c92, c93, c94, c95⟩ := k1
     obtain ⟨c96, c97, c98, c99, c100, c101, c102, c103, c104, c105, c106, c107, c108, c109, c110, c111, c112, c113, c114, c115, c116, c117, c118, c119, c120, c121, c122, c123, c124, c125, c126, c127, c128, c129, c130, c131, c132, c133, c134, c135, c136, c137, c138, c139, c140, c141, c142, c143⟩ := k2
-    obtain ⟨c144, c145, c146, c147, c148, c149, c150, c151, c152, c153, c154, c155, c156, c157, c158, c159⟩ := k3
+    obtain ⟨c144, c145, c146, c147, c148, c149, c150, c151, c152, c153, c154, c155, c156, c157, c158, c159, c160, c161, c162, c163, c164⟩ := k3
     exact Constraints.mk
       (And.intro c0 (And.intro c1 (And.intro c2 (And.intro c3 (And.intro c4 (And.intro c5 c6))))))
       (And.intro c7 (And.intro c8 (And.intro c9 c10)))
       (And.intro c11 c16)
       (And.intro c12 (And.intro c13 (And.intro c14 c15)))
       (And.intro c17 (And.intro c18 (And.intro c19 (And.intro c20 (And.intro c21 (And.intro c22 (And.intro c23 (And.intro c24 (And.intro c25 (And.intro c26 (And.intro c27 (And.intro c28 (And.intro c29 (And.intro c30 (And.intro c31 (And.intro c32 (And.intro c33 (And.intro c34 (And.intro c35 (And.intro c36 (And.intro c37 (And.intro c38 (And.intro c39 (And.intro c40 (And.intro c41 (And.intro c42 (And.intro c43 (And.intro c44 (And.intro c45 (And.intro c46 (And.intro c47 c48)))))))))))))))))))))))))))))))
-      (And.intro c49 (And.intro c50 (And.intro c51 (And.intro c52 (And.intro c53 (And.intro c54 (And.intro c55 (And.intro c56 (And.intro c57 (And.intro c58 (And.intro c59 (And.intro c60 (And.intro c61 (And.intro c62 (And.intro c63 (And.intro c64 (And.intro c65 (And.intro c66 (And.intro c67 (And.intro c68 (And.intro c69 (And.intro c70 c71))))))))))))))))))))))
-      (And.intro c72 (And.intro c73 (And.intro c74 (And.intro c75 (And.intro c76 (And.intro c77 (And.intro c78 (And.intro c79 (And.intro c80 (And.intro c81 (And.intro c82 (And.intro c83 (And.intro c84 (And.intro c85 (And.intro c86 (And.intro c87 (And.intro c88 (And.intro c89 (And.intro c90 (And.intro c91 (And.intro c92 (And.intro c93 (And.intro c94 (And.intro c95 (And.intro c96 (And.intro c97 (And.intro c98 (And.intro c99 (And.intro c100 (And.intro c101 (And.intro c102 c103)))))))))))))))))))))))))))))))
-      (And.intro c104 c105)
-      (And.intro c106 (And.intro c107 (And.intro c108 (And.intro c113 (And.intro c118 (And.intro c123 (And.intro c124 (And.intro c125 (And.intro c126 (And.intro c129 (And.intro c130 (And.intro c131 (And.intro c132 (And.intro c133 c134))))))))))))))
-      (And.intro c109 (And.intro c110 (And.intro c111 (And.intro c112 (And.intro c114 (And.intro c115 (And.intro c116 (And.intro c117 (And.intro c119 (And.intro c120 (And.intro c121 c122)))))))))))
-      (And.intro c127 c128)
-      (And.intro c135 (And.intro c136 (And.intro c137 (And.intro c138 (And.intro c139 (And.intro c140 (And.intro c141 c142)))))))
-      (And.intro c143 (And.intro c144 (And.intro c145 (And.intro c146 (And.intro c147 (And.intro c148 (And.intro c149 (And.intro c150 (And.intro c151 (And.intro c152 (And.intro c153 c154)))))))))))
-      c155
-      (And.intro c156 (And.intro c157 (And.intro c158 c159)))
+      (And.intro c49 (And.intro c50 (And.intro c51 (And.intro c52 (And.intro c53 (And.intro c54 (And.intro c55 (And.intro c56 (And.intro c57 (And.intro c58 (And.intro c59 (And.intro c60 (And.intro c61 (And.intro c62 (And.intro c63 (And.intro c64 (And.intro c65 (And.intro c66 (And.intro c67 (And.intro c68 (And.intro c69 (And.intro c70 (And.intro c71 c72)))))))))))))))))))))))
+      (And.intro c73 (And.intro c74 (And.intro c75 (And.intro c76 (And.intro c77 (And.intro c78 (And.intro c79 (And.intro c80 (And.intro c81 (And.intro c82 (And.intro c83 (And.intro c84 (And.intro c85 (And.intro c86 (And.intro c87 (And.intro c88 (And.intro c89 (And.intro c90 (And.intro c91 (And.intro c92 (And.intro c93 (And.intro c94 (And.intro c95 (And.intro c96 (And.intro c97 (And.intro c98 (And.intro c99 (And.intro c100 (And.intro c101 (And.intro c102 (And.intro c103 c104)))))))))))))))))))))))))))))))
+      (And.intro c105 c106)
+      (And.intro c107 c108)
+      (And.intro c109 (And.intro c110 (And.intro c111 (And.intro c116 (And.intro c121 (And.intro c126 (And.intro c127 (And.intro c128 (And.intro c129 (And.intro c132 (And.intro c133 (And.intro c134 (And.intro c135 (And.intro c136 c137))))))))))))))
+      (And.intro c112 (And.intro c113 (And.intro c114 (And.intro c115 (And.intro c117 (And.intro c118 (And.intro c119 (And.intro c120 (And.intro c122 (And.intro c123 (And.intro c124 c125)))))))))))
+      (And.intro c130 c131)
+      (And.intro c138 (And.intro c139 (And.intro c140 (And.intro c141 (And.intro c142 (And.intro c143 (And.intro c144 c145)))))))
+      (And.intro c146 (And.intro c147 (And.intro c148 (And.intro c149 (And.intro c150 (And.intro c151 (And.intro c152 (And.intro c153 (And.intro c154 (And.intro c155 (And.intro c156 c157)))))))))))
+      c158
+      c159
+      c160
+      (And.intro c161 (And.intro c162 (And.intro c163 c164)))
   · intro h
-    obtain ⟨g0, g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12, g13, g14⟩ := h
+    obtain ⟨g0, g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12, g13, g14, g15, g16, g17⟩ := h
     obtain ⟨c0, c1, c2, c3, c4, c5, c6⟩ := g0
     obtain ⟨c7, c8, c9, c10⟩ := g1
     obtain ⟨c11, c16⟩ := g2
     obtain ⟨c12, c13, c14, c15⟩ := g3
     obtain ⟨c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31, c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47, c48⟩ := g4
-    obtain ⟨c49, c50, c51, c52, c53, c54, c55, c56, c57, c58, c59, c60, c61, c62, c63, c64, c65, c66, c67, c68, c69, c70, c71⟩ := g5
-    obtain ⟨c72, c73, c74, c75, c76, c77, c78, c79, c80, c81, c82, c83, c84, c85, c86, c87, c88, c89, c90, c91, c92, c93, c94, c95, c96, c97, c98, c99, c100, c101, c102, c103⟩ := g6
-    obtain ⟨c104, c105⟩ := g7
-    obtain ⟨c106, c107, c108, c113, c118, c123, c124, c125, c126, c129, c130, c131, c132, c133, c134⟩ := g8
-    obtain ⟨c109, c110, c111, c112, c114, c115, c116, c117, c119, c120, c121, c122⟩ := g9
-    obtain ⟨c127, c128⟩ := g10
-    obtain ⟨c135, c136, c137, c138, c139, c140, c141, c142⟩ := g11
-    obtain ⟨c143, c144, c145, c146, c147, c148, c149, c150, c151, c152, c153, c154⟩ := g12
-    have c155 := g13
-    obtain ⟨c156, c157, c158, c159⟩ := g14
-    exact (And.intro (And.intro c0 (And.intro c1 (And.intro c2 (And.intro c3 (And.intro c4 (And.intro c5 (And.intro c6 (And.intro c7 (And.intro c8 (And.intro c9 (And.intro c10 (And.intro c11 (And.intro c12 (And.intro c13 (And.intro c14 (And.intro c15 (And.intro c16 (And.intro c17 (And.intro c18 (And.intro c19 (And.intro c20 (And.intro c21 (And.intro c22 (And.intro c23 (And.intro c24 (And.intro c25 (And.intro c26 (And.intro c27 (And.intro c28 (And.intro c29 (And.intro c30 (And.intro c31 (And.intro c32 (And.intro c33 (And.intro c34 (And.intro c35 (And.intro c36 (And.intro c37 (And.intro c38 (And.intro c39 (And.intro c40 (And.intro c41 (And.intro c42 (And.intro c43 (And.intro c44 (And.intro c45 (And.intro c46 c47))))))))))))))))))))))))))))))))))))))))))))))) (And.intro (And.intro c48 (And.intro c49 (And.intro c50 (And.intro c51 (And.intro c52 (And.intro c53 (And.intro c54 (And.intro c55 (And.intro c56 (And.intro c57 (And.intro c58 (And.intro c59 (And.intro c60 (And.intro c61 (And.intro c62 (And.intro c63 (And.intro c64 (And.intro c65 (And.intro c66 (And.intro c67 (And.intro c68 (And.intro c69 (And.intro c70 (And.intro c71 (And.intro c72 (And.intro c73 (And.intro c74 (And.intro c75 (And.intro c76 (And.intro c77 (And.intro c78 (And.intro c79 (And.intro c80 (And.intro c81 (And.intro c82 (And.intro c83 (And.intro c84 (And.intro c85 (And.intro c86 (And.intro c87 (And.intro c88 (And.intro c89 (And.intro c90 (And.intro c91 (And.intro c92 (And.intro c93 (And.intro c94 c95))))))))))))))))))))))))))))))))))))))))))))))) (And.intro (And.intro c96 (And.intro c97 (And.intro c98 (And.intro c99 (And.intro c100 (And.intro c101 (And.intro c102 (And.intro c103 (And.intro c104 (And.intro c105 (And.intro c106 (And.intro c107 (And.intro c108 (And.intro c109 (And.intro c110 (And.intro c111 (And.intro c112 (And.intro c113 (And.intro c114 (And.intro c115 (And.intro c116 (And.intro c117 (And.intro c118 (And.intro c119 (And.intro c120 (And.intro c121 (And.intro c122 (And.intro c123 (And.intro c124 (And.intro c125 (And.intro c126 (And.intro c127 (And.intro c128 (And.intro c129 (And.intro c130 (And.intro c131 (And.intro c132 (And.intro c133 (And.intro c134 (And.intro c135 (And.intro c136 (And.intro c137 (And.intro c138 (And.intro c139 (And.intro c140 (And.intro c141 (And.intro c142 c143))))))))))))))))))))))))))))))))))))))))))))))) (And.intro c144 (And.intro c145 (And.intro c146 (And.intro c147 (And.intro c148 (And.intro c149 (And.intro c150 (And.intro c151 (And.intro c152 (And.intro c153 (And.intro c154 (And.intro c155 (And.intro c156 (And.intro c157 (And.intro c158 c159))))))))))))))))))
+    obtain ⟨c49, c50, c51, c52, c53, c54, c55, c56, c57, c58, c59, c60, c61, c62, c63, c64, c65, c66, c67, c68, c69, c70, c71, c72⟩ := g5
+    obtain ⟨c73, c74, c75, c76, c77, c78, c79, c80, c81, c82, c83, c84, c85, c86, c87, c88, c89, c90, c91, c92, c93, c94, c95, c96, c97, c98, c99, c100, c101, c102, c103, c104⟩ := g6
+    obtain ⟨c105, c106⟩ := g7
+    obtain ⟨c107, c108⟩ := g8
+    obtain ⟨c109, c110, c111, c116, c121, c126, c127, c128, c129, c132, c133, c134, c135, c136, c137⟩ := g9
+    obtain ⟨c112, c113, c114, c115, c117, c118, c119, c120, c122, c123, c124, c125⟩ := g10
+    obtain ⟨c130, c131⟩ := g11
+    obtain ⟨c138, c139, c140, c141, c142, c143, c144, c145⟩ := g12
+    obtain ⟨c146, c147, c148, c149, c150, c151, c152, c153, c154, c155, c156, c157⟩ := g13
+    have c158 := g14
+    have c159 := g15
+    have c160 := g16
+    obtain ⟨c161, c162, c163, c164⟩ := g17
+    exact (And.intro (And.intro c0 (And.intro c1 (And.intro c2 (And.intro c3 (And.intro c4 (And.intro c5 (And.intro c6 (And.intro c7 (And.intro c8 (And.intro c9 (And.intro c10 (And.intro c11 (And.intro c12 (And.intro c13 (And.intro c14 (And.intro c15 (And.intro c16 (And.intro c17 (And.intro c18 (And.intro c19 (And.intro c20 (And.intro c21 (And.intro c22 (And.intro c23 (And.intro c24 (And.intro c25 (And.intro c26 (And.intro c27 (And.intro c28 (And.intro c29 (And.intro c30 (And.intro c31 (And.intro c32 (And.intro c33 (And.intro c34 (And.intro c35 (And.intro c36 (And.intro c37 (And.intro c38 (And.intro c39 (And.intro c40 (And.intro c41 (And.intro c42 (And.intro c43 (And.intro c44 (And.intro c45 (And.intro c46 c47))))))))))))))))))))))))))))))))))))))))))))))) (And.intro (And.intro c48 (And.intro c49 (And.intro c50 (And.intro c51 (And.intro c52 (And.intro c53 (And.intro c54 (And.intro c55 (And.intro c56 (And.intro c57 (And.intro c58 (And.intro c59 (And.intro c60 (And.intro c61 (And.intro c62 (And.intro c63 (And.intro c64 (And.intro c65 (And.intro c66 (And.intro c67 (And.intro c68 (And.intro c69 (And.intro c70 (And.intro c71 (And.intro c72 (And.intro c73 (And.intro c74 (And.intro c75 (And.intro c76 (And.intro c77 (And.intro c78 (And.intro c79 (And.intro c80 (And.intro c81 (And.intro c82 (And.intro c83 (And.intro c84 (And.intro c85 (And.intro c86 (And.intro c87 (And.intro c88 (And.intro c89 (And.intro c90 (And.intro c91 (And.intro c92 (And.intro c93 (And.intro c94 c95))))))))))))))))))))))))))))))))))))))))))))))) (And.intro (And.intro c96 (And.intro c97 (And.intro c98 (And.intro c99 (And.intro c100 (And.intro c101 (And.intro c102 (And.intro c103 (And.intro c104 (And.intro c105 (And.intro c106 (And.intro c107 (And.intro c108 (And.intro c109 (And.intro c110 (And.intro c111 (And.intro c112 (And.intro c113 (And.intro c114 (And.intro c115 (And.intro c116 (And.intro c117 (And.intro c118 (And.intro c119 (And.intro c120 (And.intro c121 (And.intro c122 (And.intro c123 (And.intro c124 (And.intro c125 (And.intro c126 (And.intro c127 (And.intro c128 (And.intro c129 (And.intro c130 (And.intro c131 (And.intro c132 (And.intro c133 (And.intro c134 (And.intro c135 (And.intro c136 (And.intro c137 (And.intro c138 (And.intro c139 (And.intro c140 (And.intro c141 (And.intro c142 c143))))))))))))))))))))))))))))))))))))))))))))))) (And.intro c144 (And.intro c145 (And.intro c146 (And.intro c147 (And.intro c148 (And.intro c149 (And.intro c150 (And.intro c151 (And.intro c152 (And.intro c153 (And.intro c154 (And.intro c155 (And.intro c156 (And.intro c157 (And.intro c158 (And.intro c159 (And.intro c160 (And.intro c161 (And.intro c162 (And.intro c163 c164)))))))))))))))))))))))
 
 /-- Every raw witness is the image of a named row. -/
 theorem toRaw_surjective (w : ZirenDet.Chips.SyscallInstrs.SyscallInstrs.W) : ∃ (row : SyscallInstrColumns) (aux : Aux), toRaw row aux = w :=
-  ⟨({ frame := ({ shard := w.v0, clk_16bit_limb := w.v1, clk_high_limb := w.v2, op_a := w.v3, op_b := w.v4, op_c := w.v5, op_a_0 := w.v6, op_a_access := ({ prev_value := ![w.v7, w.v8, w.v9, w.v10], access := ({ value := ![w.v11, w.v12, w.v13, w.v14], prev_clk := w.v15 } : RegisterAccessCols) } : RegisterReadWriteCols), op_b_access := ({ access := ({ value := ![w.v16, w.v17, w.v18, w.v19], prev_clk := w.v20 } : RegisterAccessCols) } : RegisterReadCols), op_c_access := ({ access := ({ value := ![w.v21, w.v22, w.v23, w.v24], prev_clk := w.v25 } : RegisterAccessCols) } : RegisterReadCols) } : RTypeFrameCols), pc := w.v26, next_pc := w.v27, num_extra_cycles := w.v28, state_recv_next_pc := w.v29, is_halt := w.v30, is_sys_linux := w.v31, is_prev_a1_zero := ({ inverse := w.v32, result := w.v33 } : IsZeroOperation), syscall_id := w.v34, op_a_value := ![w.v35, w.v36, w.v37, w.v38], is_enter_unconstrained := ({ inverse := w.v39, result := w.v40 } : IsZeroOperation), is_hint_len := ({ inverse := w.v41, result := w.v42 } : IsZeroOperation), is_halt_check := ({ inverse := w.v43, result := w.v44 } : IsZeroOperation), is_exit_group_check := ({ inverse := w.v45, result := w.v46 } : IsZeroOperation), is_commit := ({ inverse := w.v47, result := w.v48 } : IsZeroOperation), is_commit_deferred_proofs := ({ inverse := w.v49, result := w.v50 } : IsZeroOperation), is_exit_unconstrained := ({ inverse := w.v51, result := w.v52 } : IsZeroOperation), is_hint_read := ({ inverse := w.v53, result := w.v54 } : IsZeroOperation), is_sysverify := ({ inverse := w.v55, result := w.v56 } : IsZeroOperation), is_write := ({ inverse := w.v57, result := w.v58 } : IsZeroOperation), is_verify_zkm_proof := ({ inverse := w.v59, result := w.v60 } : IsZeroOperation), is_known_local := w.v61, index_bitmap := ![w.v62, w.v63, w.v64, w.v65, w.v66, w.v67, w.v68, w.v69], op_b_range_check := ({ most_sig_byte_is_max := w.v70 } : KoalaBearWordRangeChecker), op_c_range_check := ({ most_sig_byte_is_max := w.v71 } : KoalaBearWordRangeChecker), op_b_check := w.v72, op_c_check := w.v73, is_real := 1 } : SyscallInstrColumns),
-   { pv_0 := w.v152, pv_1 := w.v153, pv_2 := w.v154, pv_3 := w.v155, pv_4 := w.v156, pv_5 := w.v157, pv_6 := w.v158, pv_7 := w.v159, pv_8 := w.v160, pv_9 := w.v161, pv_10 := w.v162, pv_11 := w.v163, pv_12 := w.v164, pv_13 := w.v165, pv_14 := w.v166, pv_15 := w.v167, pv_16 := w.v168, pv_17 := w.v169, pv_18 := w.v170, pv_19 := w.v171, pv_20 := w.v172, pv_21 := w.v173, pv_22 := w.v174, pv_23 := w.v175, pv_24 := w.v176, pv_25 := w.v177, pv_26 := w.v178, pv_27 := w.v179, pv_28 := w.v180, pv_29 := w.v181, pv_30 := w.v182, pv_31 := w.v183, pv_32 := w.v184, pv_33 := w.v185, pv_34 := w.v186, pv_35 := w.v187, pv_36 := w.v188, pv_37 := w.v189, pv_38 := w.v190, pv_39 := w.v191, pv_42 := w.v194, state_send_1 := w.v401, state_send_3 := w.v402, syscall_send_0 := w.v403, syscall_send_1 := w.v404, syscall_send_2 := w.v405, syscall_send_3 := w.v406, syscall_send_4 := w.v407, syscall_send_5 := w.v408, syscall_send_6 := w.v409, syscall_send_7 := w.v410, syscall_result_at_0 := w.v411, syscall_result_at_1 := w.v412, syscall_result_result_0 := w.v413, syscall_result_result_1 := w.v414, syscall_result_arg_0 := w.v415, syscall_result_arg_1 := w.v416, syscall_result_arg_2 := w.v417, syscall_result_arg_3 := w.v418, state_recv_1 := w.v419, hint_0 := w.v420, hint_1 := w.v421, hint_2 := w.v422, hint_3 := w.v423 }, rfl⟩
+  ⟨({ frame := ({ shard := w.v0, clk_16bit_limb := w.v1, clk_high_limb := w.v2, op_a := w.v3, op_b := w.v4, op_c := w.v5, op_a_0 := w.v6, op_a_access := ({ prev_value := ![w.v7, w.v8, w.v9, w.v10], access := ({ value := ![w.v11, w.v12, w.v13, w.v14], prev_clk := w.v15 } : RegisterAccessCols) } : RegisterReadWriteCols), op_b_access := ({ access := ({ value := ![w.v16, w.v17, w.v18, w.v19], prev_clk := w.v20 } : RegisterAccessCols) } : RegisterReadCols), op_c_access := ({ access := ({ value := ![w.v21, w.v22, w.v23, w.v24], prev_clk := w.v25 } : RegisterAccessCols) } : RegisterReadCols) } : RTypeFrameCols), pc := w.v26, next_pc := w.v27, num_extra_cycles := w.v28, state_recv_next_pc := w.v29, is_halt := w.v30, is_sys_linux := w.v31, is_prev_a1_zero := ({ inverse := w.v32, result := w.v33 } : IsZeroOperation), syscall_id := w.v34, op_a_value := ![w.v35, w.v36, w.v37, w.v38], is_enter_unconstrained := ({ inverse := w.v39, result := w.v40 } : IsZeroOperation), is_hint_len := ({ inverse := w.v41, result := w.v42 } : IsZeroOperation), is_halt_check := ({ inverse := w.v43, result := w.v44 } : IsZeroOperation), is_exit_group_check := ({ inverse := w.v45, result := w.v46 } : IsZeroOperation), is_commit := ({ inverse := w.v47, result := w.v48 } : IsZeroOperation), is_commit_deferred_proofs := ({ inverse := w.v49, result := w.v50 } : IsZeroOperation), is_exit_unconstrained := ({ inverse := w.v51, result := w.v52 } : IsZeroOperation), is_hint_read := ({ inverse := w.v53, result := w.v54 } : IsZeroOperation), is_sysverify := ({ inverse := w.v55, result := w.v56 } : IsZeroOperation), is_write := ({ inverse := w.v57, result := w.v58 } : IsZeroOperation), is_verify_zkm_proof := ({ inverse := w.v59, result := w.v60 } : IsZeroOperation), is_known_local := w.v61, index_bitmap := ![w.v62, w.v63, w.v64, w.v65, w.v66, w.v67, w.v68, w.v69], counted := w.v70, op_b_range_check := ({ most_sig_byte_is_max := w.v71 } : KoalaBearWordRangeChecker), op_c_range_check := ({ most_sig_byte_is_max := w.v72 } : KoalaBearWordRangeChecker), op_b_check := w.v73, op_c_check := w.v74, is_real := 1 } : SyscallInstrColumns),
+   { pv_0 := w.v154, pv_1 := w.v155, pv_2 := w.v156, pv_3 := w.v157, pv_4 := w.v158, pv_5 := w.v159, pv_6 := w.v160, pv_7 := w.v161, pv_8 := w.v162, pv_9 := w.v163, pv_10 := w.v164, pv_11 := w.v165, pv_12 := w.v166, pv_13 := w.v167, pv_14 := w.v168, pv_15 := w.v169, pv_16 := w.v170, pv_17 := w.v171, pv_18 := w.v172, pv_19 := w.v173, pv_20 := w.v174, pv_21 := w.v175, pv_22 := w.v176, pv_23 := w.v177, pv_24 := w.v178, pv_25 := w.v179, pv_26 := w.v180, pv_27 := w.v181, pv_28 := w.v182, pv_29 := w.v183, pv_30 := w.v184, pv_31 := w.v185, pv_32 := w.v186, pv_33 := w.v187, pv_34 := w.v188, pv_35 := w.v189, pv_36 := w.v190, pv_37 := w.v191, pv_38 := w.v192, pv_39 := w.v193, pv_42 := w.v196, state_send_1 := w.v403, state_send_3 := w.v404, syscall_send_0 := w.v405, syscall_send_1 := w.v406, syscall_send_2 := w.v407, syscall_send_3 := w.v408, syscall_send_4 := w.v409, syscall_send_5 := w.v410, syscall_send_6 := w.v411, syscall_send_7 := w.v412, syscall_result_at_0 := w.v413, syscall_result_at_1 := w.v414, syscall_result_result_0 := w.v415, syscall_result_result_1 := w.v416, syscall_result_arg_0 := w.v417, syscall_result_arg_1 := w.v418, syscall_result_arg_2 := w.v419, syscall_result_arg_3 := w.v420, commitchain_send_0 := w.v421, state_recv_1 := w.v422, commitchain_recv_0 := w.v423, hint_0 := w.v424, hint_1 := w.v425, hint_2 := w.v426, hint_3 := w.v427 }, rfl⟩
 
 @[simp] theorem in_program_pc_toRaw (row : SyscallInstrColumns) (aux : Aux) :
     ZirenDet.Chips.SyscallInstrs.SyscallInstrs.in_program_pc (toRaw row aux) = in_program_pc row aux := rfl
@@ -230,6 +239,10 @@ theorem toRaw_surjective (w : ZirenDet.Chips.SyscallInstrs.SyscallInstrs.W) : �
     ZirenDet.Chips.SyscallInstrs.SyscallInstrs.in_syscall_result_arg (toRaw row aux) = in_syscall_result_arg row aux := rfl
 @[simp] theorem in_state_recv_toRaw (row : SyscallInstrColumns) (aux : Aux) :
     ZirenDet.Chips.SyscallInstrs.SyscallInstrs.in_state_recv (toRaw row aux) = in_state_recv row aux := rfl
+@[simp] theorem in_commitchain_recv_toRaw (row : SyscallInstrColumns) (aux : Aux) :
+    ZirenDet.Chips.SyscallInstrs.SyscallInstrs.in_commitchain_recv (toRaw row aux) = in_commitchain_recv row aux := rfl
+@[simp] theorem in_column_counted_70_toRaw (row : SyscallInstrColumns) (aux : Aux) :
+    ZirenDet.Chips.SyscallInstrs.SyscallInstrs.in_column_counted_70 (toRaw row aux) = in_column_counted_70 row aux := rfl
 @[simp] theorem in_public_values_toRaw (row : SyscallInstrColumns) (aux : Aux) :
     ZirenDet.Chips.SyscallInstrs.SyscallInstrs.in_public_values (toRaw row aux) = in_public_values row aux := rfl
 @[simp] theorem in_hint_toRaw (row : SyscallInstrColumns) (aux : Aux) :
@@ -238,6 +251,8 @@ theorem toRaw_surjective (w : ZirenDet.Chips.SyscallInstrs.SyscallInstrs.W) : �
     ZirenDet.Chips.SyscallInstrs.SyscallInstrs.out_state_send (toRaw row aux) = out_state_send row aux := rfl
 @[simp] theorem out_syscall_send_toRaw (row : SyscallInstrColumns) (aux : Aux) :
     ZirenDet.Chips.SyscallInstrs.SyscallInstrs.out_syscall_send (toRaw row aux) = out_syscall_send row aux := rfl
+@[simp] theorem out_commitchain_send_toRaw (row : SyscallInstrColumns) (aux : Aux) :
+    ZirenDet.Chips.SyscallInstrs.SyscallInstrs.out_commitchain_send (toRaw row aux) = out_commitchain_send row aux := rfl
 @[simp] theorem out_mem_write_0_addr_toRaw (row : SyscallInstrColumns) (aux : Aux) :
     ZirenDet.Chips.SyscallInstrs.SyscallInstrs.out_mem_write_0_addr (toRaw row aux) = out_mem_write_0_addr row aux := rfl
 @[simp] theorem out_mem_write_0_val_toRaw (row : SyscallInstrColumns) (aux : Aux) :

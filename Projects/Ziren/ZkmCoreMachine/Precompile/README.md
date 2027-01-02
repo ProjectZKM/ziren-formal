@@ -136,15 +136,15 @@ of the committed modules. Use `check.py --shifts --write` when reviewing an upda
 theorems of [FieldOps](FieldOps.lean) hold for every row that satisfies the extracted relation
 of its selector and have no other premise. So do the product theorems of
 [Fp2Ops](Fp2Ops.lean). One relation covers the addition and the subtraction of an extension
-chip. Those theorems therefore also assume the syscall number that the row receives, and
-`*_flag` proves that this number fixes the operation.
+chip. Those theorems therefore also assume the value that the row receives for the call, the
+syscall number plus 2^16 times its extra cycles, and `*_flag` proves that it fixes the operation.
 
 | Chip | Theorem | New value of `x` |
 |---|---|---|
 | Bn254FpOpAssign | `bn254_fp_add`, `bn254_fp_mul` | `(x + y) mod p` and `(x * y) mod p` |
 | Bls12381FpOpAssign | `bls12381_fp_add`, `bls12381_fp_mul` | The same for the BLS12-381 modulus |
-| Bn254Fp2AddSubAssign | `bn254_fp2_add`, `bn254_fp2_sub` | `(x + y) mod p` and `(x - y) mod p` in each of the two components, for the syscall numbers 41 and 42 |
-| Bls12831Fp2AddSubAssign | `bls12381_fp2_add`, `bls12381_fp2_sub` | The same for the BLS12-381 modulus and the numbers 35 and 36 |
+| Bn254Fp2AddSubAssign | `bn254_fp2_add`, `bn254_fp2_sub` | `(x + y) mod p` and `(x - y) mod p` in each of the two components, for the syscall values 65577 and 65578 |
+| Bls12831Fp2AddSubAssign | `bls12381_fp2_add`, `bls12381_fp2_sub` | The same for the BLS12-381 modulus and the values 65571 and 65572 |
 | Bn254Fp2MulAssign | `bn254_fp2_mul` | `(x0 y0 - x1 y1) mod p` and `(x0 y1 + x1 y0) mod p`, the components of the product with `u² = -1` |
 | Bls12831Fp2MulAssign | `bls12381_fp2_mul` | The same for the BLS12-381 modulus |
 

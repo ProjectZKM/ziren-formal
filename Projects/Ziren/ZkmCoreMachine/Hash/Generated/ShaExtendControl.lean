@@ -27,7 +27,7 @@ def sends (p m : Nat → K) : List (Lookup K) := [
   ⟨.precompileChain, [5, m 0, m 1, m 2, 16], m 3⟩]
 
 def receives (p m : Nat → K) : List (Lookup K) := [
-  ⟨.syscall, [m 0, m 1, 5, m 2, 0], m 3⟩,
+  ⟨.syscall, [m 0, m 1, 3145733, m 2, 0], m 3⟩,
   ⟨.precompileChain, [5, m 0, m 1, m 2, 64], m 3⟩]
 
 end Ziren.Hash.ShaExtendControl

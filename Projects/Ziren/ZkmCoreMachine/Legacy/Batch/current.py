@@ -11,6 +11,7 @@ import sys
 import time
 import tempfile
 
+import counted
 import current_inputs as inputs
 import library
 
@@ -157,6 +158,8 @@ def prepare(archive, generated, dest, timeout):
                 f"Unexpected claim set for {chip}")
         for key, unmodified in claims.items():
             body = strict(unmodified)
+            if chip == "SyscallInstrs":
+                body = counted.prove(body)
             name = f"ZirenDet.Chips.{chip}.{key}.deterministic"
             folder = dest / chip / key
             folder.mkdir(parents=True, exist_ok=False)

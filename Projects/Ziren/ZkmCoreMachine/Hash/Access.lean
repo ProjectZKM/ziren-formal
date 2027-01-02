@@ -25,12 +25,14 @@ def Chip.accesses (c : Chip) (m : Row) : List (Base × Touch Base) :=
         (m 5, writeTouch m (m 0) (m 1 + 1) (if j = 0 then m 9 else m 9 + (4 * j : Nat)) (893 + 13 * j)))
   | _ => []
 
-/-- The syscall that a control row receives, with its multiplicity. -/
+/-- The syscall that a control row receives, with its multiplicity. The third value is
+`SyscallCode::lookup_id`: the identifier 5, 6 or 9 of the call plus `2^16` times its extra cycles,
+which are 48, 1 and 1. -/
 def Chip.syscalls (c : Chip) (m : Row) : List (Lookup Base) :=
   match c with
-  | .shaExtendControl => [⟨.syscall, [m 0, m 1, 5, m 2, 0], m 3⟩]
-  | .shaCompressControl => [⟨.syscall, [m 0, m 1, 6, m 2, m 3], m 4⟩]
-  | .keccakSpongeControl => [⟨.syscall, [m 0, m 1, 9, m 8, m 9], m 4⟩]
+  | .shaExtendControl => [⟨.syscall, [m 0, m 1, 3145733, m 2, 0], m 3⟩]
+  | .shaCompressControl => [⟨.syscall, [m 0, m 1, 65542, m 2, m 3], m 4⟩]
+  | .keccakSpongeControl => [⟨.syscall, [m 0, m 1, 65545, m 8, m 9], m 4⟩]
   | _ => []
 
 set_option maxRecDepth 100000 in

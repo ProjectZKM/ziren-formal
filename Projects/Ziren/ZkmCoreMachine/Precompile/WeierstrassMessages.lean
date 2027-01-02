@@ -14,8 +14,8 @@ import ZirenDet.Chips.Secp256r1Decompress
 namespace ZirenDet.Bridge.Precompile
 open ZirenDet
 
-/-- `SyscallCode::SECP256K1_ADD.syscall_id()`. -/
-def SECP256K1_ADD : F := 10
+/-- `SyscallCode::SECP256K1_ADD.lookup_id()`. -/
+def SECP256K1_ADD : F := 65546
 
 /-- `SyscallCode::SECP256K1_DOUBLE.syscall_id()`. -/
 def SECP256K1_DOUBLE : F := 11
@@ -23,8 +23,8 @@ def SECP256K1_DOUBLE : F := 11
 /-- `SyscallCode::SECP256K1_DECOMPRESS.syscall_id()`. -/
 def SECP256K1_DECOMPRESS : F := 12
 
-/-- `SyscallCode::SECP256R1_ADD.syscall_id()`. -/
-def SECP256R1_ADD : F := 44
+/-- `SyscallCode::SECP256R1_ADD.lookup_id()`. -/
+def SECP256R1_ADD : F := 65580
 
 /-- `SyscallCode::SECP256R1_DOUBLE.syscall_id()`. -/
 def SECP256R1_DOUBLE : F := 45
@@ -32,14 +32,14 @@ def SECP256R1_DOUBLE : F := 45
 /-- `SyscallCode::SECP256R1_DECOMPRESS.syscall_id()`. -/
 def SECP256R1_DECOMPRESS : F := 46
 
-/-- `SyscallCode::BN254_ADD.syscall_id()`. -/
-def BN254_ADD : F := 14
+/-- `SyscallCode::BN254_ADD.lookup_id()`. -/
+def BN254_ADD : F := 65550
 
 /-- `SyscallCode::BN254_DOUBLE.syscall_id()`. -/
 def BN254_DOUBLE : F := 15
 
-/-- `SyscallCode::BLS12381_ADD.syscall_id()`. -/
-def BLS12381_ADD : F := 30
+/-- `SyscallCode::BLS12381_ADD.lookup_id()`. -/
+def BLS12381_ADD : F := 65566
 
 /-- `SyscallCode::BLS12381_DOUBLE.syscall_id()`. -/
 def BLS12381_DOUBLE : F := 31

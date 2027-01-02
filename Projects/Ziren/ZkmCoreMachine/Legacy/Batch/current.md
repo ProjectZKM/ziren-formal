@@ -6,7 +6,8 @@ The scope is the 55 chips for which the archive and the pinned Ziren
 machine have the same nonempty set of determinism theorem names. Each
 of the 102 declarations is checked against Ziren at `bf38a7e3`. The
 archive identifies the overlap and supplies the upstream snippet recipes.
-Proofs in this batch come from a fresh `zkm-picus --derive` run.
+Proofs in this batch come from a fresh `zkm-picus --derive` run, with one
+[corrected step](#replay-results) in `SyscallInstrs`.
 
 The [inventory](../INVENTORY.md) contains 104 archived determinism
 declarations and 131 current ones. The archive includes one declaration
@@ -50,6 +51,16 @@ The default schedule splits these 25 proofs from the outset. Independent
 generation produced identical source digests for all 8,634 parts and
 their 25 import modules. Only the final, individually audited
 `deterministic` declarations count toward the 102 claims.
+
+One generated proof does not check as it is written. In the case of a
+`SyscallInstrs` row that the commit chain counts, Picus derives that a flag
+of a range check is zero, and the two lemmas that it writes for this step
+leave out the constraint that makes the row a commit. Without it they are
+false, because the flag of a row that neither halts nor calls a table is not
+determined. The flag is no output of the chip. [counted.py](counted.py)
+proves the step from the four constraints it uses and replaces the two
+lemmas and their only uses. The statement, the relation and the ports
+stay as extracted and are compared like those of every other chip.
 
 The final `U256XU2048Mul` module, `C455`, reached the original
 1,800-second limit during elaboration. After the process exited, we
@@ -112,7 +123,8 @@ receipt and cannot publish a run.
    helper contracts, binders and conclusions between base extraction,
    proof generation and the isolated Lean input. The receipt records
    hashes of these projections and the complete isolated source.
-2. [current.py](current.py) keeps the generated lemmas and tactic search.
+2. [current.py](current.py) keeps the generated lemmas and tactic search,
+   except for the two lemmas that [counted.py](counted.py) replaces.
    It removes the admission wrapper and changes the final admitting
    alternative to tactic failure. Lean checks the resulting proofs.
    [library.py](library.py) builds and audits the 18 upstream support

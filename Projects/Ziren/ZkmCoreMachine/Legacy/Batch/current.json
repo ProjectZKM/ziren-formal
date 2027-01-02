@@ -1,5 +1,5 @@
 {
-  "generated": "c082ade5ba64366989355f9ffbb27d6b23ddbb861ca2466aa8f6a2d5c659d44c",
+  "generated": "acc23e76ebcf34a8b40b92191562b2d94a112dd9596a8d972c4e7f0f90cf9867",
   "results": {
     "ZirenDet.Chips.AddSub.AddSub_is_add.deterministic": {
       "air": "e5899c5c7aa3fa776f56f943d22d7d700479a1e860600dd33f869e16a257075d",
@@ -235,7 +235,7 @@
       "status": "pass"
     },
     "ZirenDet.Chips.Bls12381FpOpAssign.Bls12381FpOpAssign_is_add.deterministic": {
-      "air": "729e1c9b8bdf25e278724d74d44d7e607056868bb2226ce45fe9098a909aa85e",
+      "air": "a8c1ceec9e2b3c6c131a1a27dd800c7c230c21b821508ea822d1510870e83668",
       "axioms": [
         "Classical.choice",
         "Quot.sound",
@@ -246,14 +246,14 @@
       "inputs": 123,
       "outputs": 120,
       "parts": 155,
-      "parts_sha256": "817236e57a505784636cda047c9f64474d0762199a09dd8b0988b9c9a7f0a012",
+      "parts_sha256": "99b5fba6abd8dfe8c4e304100eda0ed95759f258d89411bcbb642cef405349ee",
       "ports": "0872347d1af9f337d34a372ab45023e869c3a18bf14b3309462d951231e35811",
-      "source": "b8fc46f309b1c06f8ac00168aab9a6c2eef989fb98c33f97e93b4fc3ae680dc7",
+      "source": "ed565396947e7a182686d47d1fb99cc9a8525c27076556e195abe3c8fed004a9",
       "statement": "6e6059116fa490adf365ca254ca375ea7336f1964f0e204dde717275522b7532",
       "status": "pass"
     },
     "ZirenDet.Chips.Bls12381FpOpAssign.Bls12381FpOpAssign_is_mul.deterministic": {
-      "air": "521737aefa8753c7d3fd0035976344ad012d21a177ec82d2430d8fd6a1063fc9",
+      "air": "70c289535f2f341d4b63d90652a24390b1f60391777382f371e329310cc475d5",
       "axioms": [
         "Classical.choice",
         "Quot.sound",
@@ -264,14 +264,14 @@
       "inputs": 123,
       "outputs": 120,
       "parts": 159,
-      "parts_sha256": "21a0a457b15239d7a164b982feae83a8188d3c14c6578783cbc14592ecf14298",
+      "parts_sha256": "4bc172c0c79f6275ee6e421d2202faf093f5d8570898859da5d29dce42c64d03",
       "ports": "1737d70601954407ba5303cf351376f72e666adc9d4d4c3d1b9e212342ea11a9",
-      "source": "77841795d24a15927ad617362857de1c98b9b21f6211d63588d67527af13bb97",
+      "source": "6bb3930c21ef99150039b4ae58bdb9ea9c00bb3f425222873c76a15a63c313df",
       "statement": "6e6059116fa490adf365ca254ca375ea7336f1964f0e204dde717275522b7532",
       "status": "pass"
     },
     "ZirenDet.Chips.Bls12831Fp2AddSubAssign.Bls12831Fp2AddSubAssign.deterministic": {
-      "air": "6205dd1c09ce6a2fe883d1df284f0a6fff07fa32115d33ae37431a204efa9c88",
+      "air": "5eabf26216e81ac0671078851ece9ecddc3c242177417ac8c91314665c176915",
       "axioms": [
         "Classical.choice",
         "Quot.sound",
@@ -282,9 +282,9 @@
       "inputs": 243,
       "outputs": 240,
       "parts": 244,
-      "parts_sha256": "7af3f0a906a70fffc5f34ff7a3250f5b8f3a254405fa2b02fe8cb41dd2aab355",
+      "parts_sha256": "8d72f85bb0ccc4d6cbee070d075cf35d4b8bf0bc466a437b9fd8bf1c1ef5ac8d",
       "ports": "54f072cdb6b272b08f0c0f87ea08b2160a415cdb858ea888eccc355bcfc0f202",
-      "source": "e31a23ed19b74e908a7fb588916e9f5bf4c40e81b4a97a8a3b0f6a32edbbf416",
+      "source": "c2a986e5bad2d3f12168218169ed4cdc39791ed2b12516aee341b1dd490ed61d",
       "statement": "6e6059116fa490adf365ca254ca375ea7336f1964f0e204dde717275522b7532",
       "status": "pass"
     },
@@ -343,7 +343,7 @@
       "status": "pass"
     },
     "ZirenDet.Chips.Bn254Fp2AddSubAssign.Bn254Fp2AddSubAssign.deterministic": {
-      "air": "69705efc0bbee1bdacfbe0b38b64a8d42eb462eaa0c1e6f165546868a83db9ac",
+      "air": "3c023045e7b3a9ec126dc22463fbe32e3909adc697a58539488517b561f88a95",
       "axioms": [
         "Classical.choice",
         "Quot.sound",
@@ -354,9 +354,9 @@
       "inputs": 163,
       "outputs": 160,
       "parts": 160,
-      "parts_sha256": "4a3726d6bdc4fb7e110fa99a693a9469e0c82f304da63a85f1f1f72df14fc57b",
+      "parts_sha256": "680adb0882b07d98d3b9b705ab04769e9a14d20e3b936d7ab92f2a8434998b17",
       "ports": "e88c8c65d4140d419ec031a6d776c02332c0651b2f9f4a7d3ef948256de702bd",
-      "source": "38e11fc9cee8441fd3d3077f6cda5de013daa1fa22afd2e7fc82c1a5b241180d",
+      "source": "ad265e3e92877a8ec018276c4b5d5b6510b08936132fd0847903de281a8d54b3",
       "statement": "6e6059116fa490adf365ca254ca375ea7336f1964f0e204dde717275522b7532",
       "status": "pass"
     },
@@ -379,7 +379,7 @@
       "status": "pass"
     },
     "ZirenDet.Chips.Bn254FpOpAssign.Bn254FpOpAssign_is_add.deterministic": {
-      "air": "4d16d23a5afd7868302a7c9bb9d39199e9039dd60282425b836124bd806d3e5d",
+      "air": "780bc24f4fe39121dee80997b602cc26472c8d0141d21854f77e6521c041e1ec",
       "axioms": [
         "Classical.choice",
         "Quot.sound",
@@ -390,14 +390,14 @@
       "inputs": 83,
       "outputs": 80,
       "parts": 80,
-      "parts_sha256": "c50a3a9279f73603613007d2291801c4dae7a979d3ff01fde69e443f3b5fd5c0",
+      "parts_sha256": "7094d032610cf888c5abf084c604f8007c244de1983aa25bbe4b906fc0cd2e27",
       "ports": "78e1f622272717b84a0de555658c7b88dd74b95264cb5e2947857b47d937c73a",
-      "source": "6399ff93989bfc00eb73c381747666d765eb2cfefa68fa5e6faa679f47842c24",
+      "source": "e936576eed5cb33026ae7d86a963e52ed691fcf3313ea2f29190ce528c2d0876",
       "statement": "6e6059116fa490adf365ca254ca375ea7336f1964f0e204dde717275522b7532",
       "status": "pass"
     },
     "ZirenDet.Chips.Bn254FpOpAssign.Bn254FpOpAssign_is_mul.deterministic": {
-      "air": "893818b10f62206c5eb5a82dd03ba2b0ff57da166b52f97e4a1247c7d4585b49",
+      "air": "bc916621a4e94a25cf633e3672cb0761fe7bc500c92eb8d986030384cdeaa6c0",
       "axioms": [
         "Classical.choice",
         "Quot.sound",
@@ -408,9 +408,9 @@
       "inputs": 83,
       "outputs": 80,
       "parts": 82,
-      "parts_sha256": "aa87fbaa4c31da6c8b866633d3d2da131120b39688db2c51a21d33e609179563",
+      "parts_sha256": "89e68c5f533dd1f11dd1edcf5af6bed7eb776d30c372697739e6bcf5040817ba",
       "ports": "50eb864bb47cc8556c495720daf41cb79cf190f512f18f7ccb9751bc550cfd16",
-      "source": "f696af4a66f91de7e4e496d2dfe7cb709df8daad56201fd4016f5c07be461de3",
+      "source": "e49bf8d88ccf2a519dad27fc7c8f6584550f6899a0b36746ff116a17ba967d37",
       "statement": "6e6059116fa490adf365ca254ca375ea7336f1964f0e204dde717275522b7532",
       "status": "pass"
     },
@@ -1611,17 +1611,17 @@
       "status": "pass"
     },
     "ZirenDet.Chips.SyscallInstrs.SyscallInstrs.deterministic": {
-      "air": "5de0ce5e9343fee34c53acafe62d0775b20885ce73285a88263781f78c72d319",
+      "air": "72e6dd11e254e82a8f7e5db9f63afe9039757edd119e946888778ae4bce872a9",
       "axioms": [
         "Classical.choice",
         "Quot.sound",
         "propext"
       ],
       "helpers": [],
-      "inputs": 73,
-      "outputs": 27,
-      "ports": "4b3cb4a9ac553a3473f858fc748227d30ea083ae0b18a632a27b412ea9f2ca5b",
-      "source": "d03791330f404333166299fc39d60677d5d8ace13ae86f18f39d278bd41225ec",
+      "inputs": 75,
+      "outputs": 28,
+      "ports": "e9ebfd0be4896be8784034ab530a73232bc370f61aa086c5df4c2f908f8bac69",
+      "source": "b963354370d5b8f4780cbfaae0ea39f18ef442671f5d0d0702752d8c0b59ca6b",
       "statement": "6e6059116fa490adf365ca254ca375ea7336f1964f0e204dde717275522b7532",
       "status": "pass"
     },
