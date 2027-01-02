@@ -1,8 +1,11 @@
-"""Lean 4.35 runtime code generation is limited to 255 object fields.
+"""Lean 4.35 runtime code generation was limited to 255 object fields.
 
 Stage one data-only chip per Lean process. Keep the kernel, elaborator and
 axiom checks active. The resulting module is for proofs and cannot provide
 executable code for new definitions. Build tactic libraries normally.
+
+Lean 4.37 compiles wider records. The staging stays so that the replayed
+sources and the hashes in the receipts do not change.
 """
 import argparse
 import os
@@ -33,7 +36,7 @@ def invoke(path):
 
 
 def check():
-    """Exercise the runtime limit, reimport the proof and reject a malformed kernel term."""
+    """Compile a wide record, reimport the staged proof and reject a malformed kernel term."""
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
         fields = "".join(f"  v{i} : Nat\n" for i in range(256))
@@ -42,8 +45,9 @@ def check():
         original = root / "Original.lean"
         original.write_text(raw)
         ok, log = invoke(original)
-        if ok or "constructor 'W.mk' has too many fields" not in log:
-            raise RuntimeError("Expected the Lean 4.35 constructor limit\n" + log)
+        # Lean 4.35 failed here with "constructor 'W.mk' has too many fields".
+        if not ok or log.strip():
+            raise RuntimeError("Expected Lean 4.37 to compile a 256-field record\n" + log)
         staged = root / "Staged.lean"
         staged.write_text(stage(raw))
         ok, log = invoke(staged)
@@ -67,7 +71,7 @@ def check():
         ok, log = invoke(bad)
         if ok or "(kernel) declaration type mismatch, 'brokenProof'" not in log:
             raise RuntimeError("Expected kernel rejection\n" + log)
-        print("PASS runtime limit, proof-only reimport, axiom audit and kernel rejection")
+        print("PASS wide record, proof-only reimport, axiom audit and kernel rejection")
 
 
 if __name__ == "__main__":

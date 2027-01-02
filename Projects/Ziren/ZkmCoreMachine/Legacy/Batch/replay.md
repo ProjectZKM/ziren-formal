@@ -9,7 +9,7 @@ require separate proofs.
 
 ## Reproduction
 
-Run from the repository root with the pinned Lean 4.35.0 toolchain and
+Run from the repository root with the pinned Lean 4.37.0 toolchain and
 the source archives used by `current.py`.
 
 ```sh
