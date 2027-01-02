@@ -2,14 +2,12 @@
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import importlib.util
-import json
 import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
 # The folder check comes first, since it imports the check.py beside it.
@@ -53,6 +51,8 @@ PRECOMPILES = ["Precompile/Extraction", "Precompile/UintMessages", "Precompile/E
                "Precompile/WeierstrassMessages"]
 SHARED = ["Lookup/Domain", "Lookup/Extraction", "Lookup/Bytes", "Lookup/Proofs", "Lookup/Interactions",
           "Agreement/Table", "Agreement/Reify"]
+# One row theorem carried over to the exported chip.
+ADDITION = ["AddSub/Carry", "AddSub/AddSub", "Agreement/Addition"]
 OPAQUE = re.compile(r"(?<=^namespace byte_)(\w+)\n\n/-- Abstract helper: 2 input\(s\), \d output\(s\)\.[^/]*-/\n"
                     r"opaque rel : List F → List F → Prop\n", re.M)
 # A premise of the determinism statements of KeccakSponge, which is not one of its constraints.
@@ -167,14 +167,16 @@ def prepare(stage):
     (stage / PROOFS / "Checker").symlink_to(built / "Ziren/ZkmCoreMachine/Agreement/Checker",
                                             target_is_directory=True)
     field = stage / "ZirenDet/Spec/Field.lean"
-    field.parent.mkdir(parents=True)
-    shutil.copyfile(zirendet() / "ZirenDet/Spec/Field.lean", field)
+    for name in ("Spec/Field", "Spec/Isa", "Tactic/Lib"):
+        path = stage / f"ZirenDet/{name}.lean"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(zirendet() / f"ZirenDet/{name}.lean", path)
     imports(field, ["Mathlib"], [
         "Mathlib.Algebra.Field.ZMod", "Mathlib.Tactic.NormNum.Prime", "Mathlib.Tactic.Positivity",
         "Mathlib.Tactic.CasesM", "Mathlib.Tactic.Ring", "Mathlib.Tactic.Linarith",
         "Mathlib.Tactic.LinearCombination"])
     (stage / "ZirenDet/Basic.lean").write_text("import ZirenDet.Spec.Field\n")
-    for name in SHARED:
+    for name in SHARED + ADDITION:
         path = stage / MACHINE / f"{name}.lean"
         path.parent.mkdir(exist_ok=True)
         shutil.copyfile(HERE.parent / f"{name}.lean", path)
@@ -221,6 +223,9 @@ def build(stage, env, sources, chips, found, selected, messages, args):
     with ThreadPoolExecutor(args.workers) as pool:
         list(pool.map(chip, order))
         counts = list(pool.map(agreement, order))
+    for name in ("ZirenDet/Spec/Isa", "ZirenDet/Tactic/Lib", *(MACHINE / x for x in ADDITION)):
+        output = lean(stage, env, name, args.memory)
+    audit(output, ["Ziren.Agreement.AddSub.AddSub_is_add.add_row"])
     plans = {(source, x.name): (found[source][0], p) for source in selected for x, p in found[source][3]}
     total = 0
     if messages:

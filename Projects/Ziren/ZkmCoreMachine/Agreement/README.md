@@ -48,6 +48,7 @@ the hints and of the messages.
 | `link`, one for each module | A row that satisfies the exported chip satisfies the extracted relation. |
 | `inputs_link`, `outputs_link` | The ports of the module are the named entries of the exported messages, times their multiplicity, or columns. |
 | `<definition>_link` | The tuples that the [step](../Step/README.md), [system call](../Syscall/README.md), [receiver](../Receivers/README.md) and [precompile](../Precompile/README.md) theorems read on the Program, State, Memory, Syscall and SyscallResult buses are all messages of the exported chip on that bus, with their multiplicities. Messages whose multiplicity is zero in the module are left out, and `Relation.idle` states that they are zero. |
+| `add_row` ([Addition.lean](Addition.lean)) | An ADD row of the exported AddSub chip writes the wrapping sum of the words it reads, unless the destination is register zero. It composes `link` with the [AddSub](../AddSub/README.md) theorem and shows how the other row theorems use the comparison. |
 | [`extracted_relation`](../../../../Claims/Agreement.lean) | The general form of `link` for any relation and chip that pass the check. |
 
 ## How a conjunct is justified
