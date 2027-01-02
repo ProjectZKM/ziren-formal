@@ -72,7 +72,7 @@ def interfaces(root, pins, tmp):
 def lean(root, path):
     env = library.environment(root / "support")
     env["LEAN_NUM_THREADS"] = "1"
-    result = subprocess.run(["lean", "-j1", "--tstack=4000000", path.name], cwd=path.parent, env=env,
+    result = subprocess.run([*current.LEAN, path.name], cwd=path.parent, env=env,
                             text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600)
     return result.returncode, result.stdout
 
