@@ -23,6 +23,7 @@ theorem valued {t : Trace} (ok : t.Checked) (holds : Runs t perm pv ρ live)
   eq h := fact_eq ok holds h
   ne h := fact_ne ok holds h
   limb h := fact_limb ok holds h
+  split h := fact_split ok holds h
   quot h used := fact_quot ok holds read h used
 
 /-! Constraint evaluations -/

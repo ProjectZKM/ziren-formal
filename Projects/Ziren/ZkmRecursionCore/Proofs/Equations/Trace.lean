@@ -5,6 +5,8 @@ public import Projects.Ziren.ZkmRecursionCore.Spec.Registers
 public import Projects.Ziren.ZkmRecursionCore.Proofs.Extension
 public import Projects.Ziren.ZkmRecursionCore.Proofs.Folder
 import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Ring
 
 @[expose] public section
 
@@ -47,6 +49,7 @@ def Meaning (s : Shape) (ρ : Nat → Block Base) (live : Arg → Prop) (d x y :
   | 7 => a = b
   | 8 => a ≠ b
   | 9 => ρ d = single (a 0)
+  | 10 => ρ d = fun i => (((Imm.e (basis x)).block i : Nat) : Base)
   | _ => True
 
 theorem zero_block : (fun i => (((Imm.e ⟨0, 0, 0, 0, 0⟩).block i : Nat) : Base)) = single 0 := by
@@ -147,6 +150,7 @@ theorem shape_meaning {n : Nat} {s : Shape} (hs : equations.shape n = some s) {d
     · exact ((h z).1).trans (val_base _)
   -- Coordinates.
   · exact h 0
+  · exact h
 
 section
 variable (t : Trace)
@@ -242,6 +246,7 @@ theorem node_value (ok : t.Checked) (holds : Runs t perm pv ρ live) :
           rw [Nat.eq_of_beq_eq_true hc, vx, mean]
         · exact exactInput_value _ hc
         · exact exactInput_value _ hc
+        · exact exactInput_value _ hc
         · rename_i c
           exact absurd (ks.symm.trans kr) (by
             unfold equations.shape at hs
@@ -333,6 +338,112 @@ theorem fact_limb (ok : t.Checked) (holds : Runs t perm pv ρ live) {x i : Nat}
   have block := element_inj.mp ((hx.symm.trans hb).trans single_cast.symm)
   rw [q, operand, mean, block]
   exact single_cast
+
+/-- An entry with an operation of code `o` writes a register, whose value its node has. -/
+theorem fact_written (ok : t.Checked) (holds : Runs t perm pv ρ live) {o x y i : Nat}
+    (h : t.fact o x y i = true) (written : o = 2 ∨ o = 4 ∨ o = 10) :
+    ∃ s, equations.shape (t.form i) = some s ∧ s.code = o ∧ i < t.size ∧ s.kind = .reg ∧
+      value t ρ (t.node i) = element (ρ (t.reg i)) := by
+  obtain ⟨s, hs, ho, hi, -, -⟩ := fact_value ok holds h
+  have kind : s.kind = .reg := by
+    have w : s.code = 2 ∨ s.code = 4 ∨ s.code = 10 := ho ▸ written
+    generalize t.form i = n at hs
+    unfold equations.shape at hs
+    split at hs <;> first
+      | (simp only [reduceCtorEq] at hs)
+      | (obtain rfl := Option.some.inj hs; first | rfl | simp at w)
+  have f (n : Nat) (hn : n < 3) : t.form i ≠ n := fun e => by
+    rw [e] at hs
+    interval_cases n <;> exact absurd hs (by simp [equations.shape])
+  have k : t.kind i = .reg := by rw [kind_shape rfl (f 0 (by decide)) (f 1 (by decide)) (f 2 (by decide)) hs, kind]
+  have q := node_value ok holds i hi (by rw [k]; decide)
+  rw [k] at q
+  exact ⟨s, hs, ho, hi, kind, q⟩
+
+theorem fact_sum (ok : t.Checked) (holds : Runs t perm pv ρ live) {x y i : Nat}
+    (h : t.fact 2 x y i = true) : value t ρ (t.node i) = value t ρ x + value t ρ y := by
+  obtain ⟨s, hs, ho, hi, hx, hy⟩ := fact_value ok holds h
+  obtain ⟨-, -, -, -, -, q⟩ := fact_written ok holds h (.inl rfl)
+  have mean := runs_ir holds hi hs
+  simp only [Meaning, ho] at mean
+  rw [q, mean, hx, hy]
+
+theorem fact_product (ok : t.Checked) (holds : Runs t perm pv ρ live) {x y i : Nat}
+    (h : t.fact 4 x y i = true) : value t ρ (t.node i) = value t ρ x * value t ρ y := by
+  obtain ⟨s, hs, ho, hi, hx, hy⟩ := fact_value ok holds h
+  obtain ⟨-, -, -, -, -, q⟩ := fact_written ok holds h (.inr (.inl rfl))
+  have mean := runs_ir holds hi hs
+  simp only [Meaning, ho] at mean
+  rw [q, mean, hx, hy]
+
+theorem entry_reg (ok : t.Checked) (holds : Runs t perm pv ρ live) {i : Nat} (hi : i < t.size)
+    (k : t.kind i = .reg) : value t ρ (t.node i) = element (ρ (t.reg i)) := by
+  have q := node_value ok holds i hi (by rw [k]; decide)
+  rwa [k] at q
+
+/-- The operands of an addition in the base field are base field values. -/
+theorem adds_base (holds : Runs t perm pv ρ live) {s l r : Nat} (h : t.adds s l r = true) :
+    ρ l = single (ρ l 0) ∧ ρ r = single (ρ r 0) := by
+  simp only [Trace.adds, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨hs, f⟩, hl⟩, hr⟩ := h
+  have f : t.form s = 5 := Nat.eq_of_beq_eq_true f
+  have run := holds _ (List.mem_filterMap.mpr ⟨s, List.mem_range.mpr (by simpa using hs), by
+    rw [Trace.ir, f]; rfl⟩)
+  simp only [Ir.holds, Ir.norm, Dsl.holds] at run
+  rw [← Nat.eq_of_beq_eq_true hl, ← Nat.eq_of_beq_eq_true hr]
+  exact ⟨run.1, run.2.1⟩
+
+/-- The coordinate that a product multiplies. -/
+theorem product_coordinate (ok : t.Checked) (holds : Runs t perm pv ρ live) {m k e : Nat}
+    (h : t.product m k e = true) (small : k < 5) :
+    value t ρ (t.node (t.left m)) = root ^ k ∧ value t ρ (t.node (t.right m)) = element (ρ (t.felt m)) := by
+  simp only [Trace.product, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨hm, -⟩, hr⟩, kr⟩, h⟩ := h
+  refine ⟨?_, entry_reg ok holds (by simpa using hr) kr⟩
+  split at h
+  · rename_i k0
+    subst k0
+    rw [value_const h, element_single, Nat.cast_one, map_one, pow_zero]
+  · simp only [Bool.and_eq_true] at h
+    obtain ⟨⟨⟨he, hlt⟩, fe⟩, ke⟩ := h
+    have fe : t.form e = 37 := Nat.eq_of_beq_eq_true fe
+    have he : t.left m = e := Nat.eq_of_beq_eq_true he
+    have hlt : e < t.size := by simpa using hlt
+    have hs : equations.shape (t.form e) = some ⟨.reg, 10, .base, .base, fun d k _ => .ImmE d (basis k)⟩ := by
+      rw [fe]; rfl
+    have kr : t.kind e = .reg := by
+      rw [kind_shape rfl (by rw [fe]; decide) (by rw [fe]; decide) (by rw [fe]; decide) hs]
+    have mean := runs_ir holds hlt hs
+    simp only [Meaning] at mean
+    rw [he, entry_reg ok holds hlt kr, mean, Nat.eq_of_beq_eq_true ke, element_eq]
+    interval_cases k <;> simp [basis, Imm.block]
+
+/-- A split holds the first coordinate of `x` in a register. -/
+theorem fact_split (ok : t.Checked) (holds : Runs t perm pv ρ live) {x : Nat} {p : Trace.Split}
+    (h : t.splits x p = true) (b : Nat) (hb : value t ρ x = b) : value t ρ (t.splitOut p) = b := by
+  simp only [Trace.splits, Bool.and_eq_true, and_assoc] at h
+  obtain ⟨hq, z, h0, h1, h2, h3, h4, p0, p1, p2, p3, p4, c0, c1, c2, c3, c4, d0, d1, d2⟩ := h
+  obtain ⟨b0, b1⟩ := adds_base holds d0
+  obtain ⟨b2, b3⟩ := adds_base holds d1
+  obtain ⟨b4, -⟩ := adds_base holds d2
+  obtain ⟨e0, f0⟩ := product_coordinate ok holds c0 (by decide)
+  obtain ⟨e1, f1⟩ := product_coordinate ok holds c1 (by decide)
+  obtain ⟨e2, f2⟩ := product_coordinate ok holds c2 (by decide)
+  obtain ⟨e3, f3⟩ := product_coordinate ok holds c3 (by decide)
+  obtain ⟨e4, f4⟩ := product_coordinate ok holds c4 (by decide)
+  have sum := fact_eq ok holds hq
+  rw [fact_sum ok holds h4, fact_sum ok holds h3, fact_sum ok holds h2, fact_sum ok holds h1,
+    fact_sum ok holds h0, value_const z, fact_product ok holds p0, fact_product ok holds p1,
+    fact_product ok holds p2, fact_product ok holds p3, fact_product ok holds p4,
+    e0, e1, e2, e3, e4, f0, f1, f2, f3, f4, b0, b1, b2, b3, b4, hb] at sum
+  have block : (![ρ (t.felt p.m0) 0, ρ (t.felt p.m1) 0, ρ (t.felt p.m2) 0, ρ (t.felt p.m3) 0,
+      ρ (t.felt p.m4) 0] : Block Base) = single (b : Base) := by
+    refine element_inj.mp ?_
+    rw [element_single (b : Base), map_natCast, ← sum]
+    simp [element_eq, single]
+    ring
+  have first : ρ (t.felt p.m0) 0 = (b : Base) := congrFun block 0
+  rw [Trace.splitOut, f0, b0, first, element_single, map_natCast]
 
 theorem fact_quot (ok : t.Checked) (holds : Runs t perm pv ρ live)
     (read : ∀ i j, t.reads i j = true → live (.reg (t.reg i))) {x y i j : Nat}

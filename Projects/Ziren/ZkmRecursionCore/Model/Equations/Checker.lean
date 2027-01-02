@@ -27,8 +27,8 @@ inductive Kind where
 
 /-- What an operation does: its code, the kinds of its operands and the operation itself at
 given registers and constants. Code 1 copies the first operand, 6 is a quotient, 7 and 8 are
-assertions of equality and inequality, and 9 is the first of the coordinates that are written to
-consecutive registers. -/
+assertions of equality and inequality, 9 is the first of the coordinates that are written to
+consecutive registers, and 10 is a coordinate of the extension. -/
 structure Shape where
   kind : Kind
   code : Nat
@@ -38,6 +38,11 @@ structure Shape where
 
 /-- An extension constant in the base field. -/
 def scalar (c : Nat) : Ext := ⟨c, 0, 0, 0, 0⟩
+
+/-- The extension constant with a one in coordinate `k`. -/
+def basis (k : Nat) : Ext :=
+  ⟨if k = 0 then 1 else 0, if k = 1 then 1 else 0, if k = 2 then 1 else 0, if k = 3 then 1 else 0,
+    if k = 4 then 1 else 0⟩
 
 /-- The operations by number. The numbers 0 to 2 are entries without an operation: a register
 from outside the trace and constants. -/
@@ -76,6 +81,7 @@ def shape : Nat → Option Shape
   | 34 => some ⟨.none, 7, .reg, .reg, fun _ x y => .AssertEqF x y⟩
   | 35 => some ⟨.none, 7, .reg, .base, fun _ x y => .AssertEqFI x y⟩
   | 36 => some ⟨.reg, 9, .reg, .reg, fun d x _ => .CircuitV2Ext2Felt (fun i => d + i) x⟩
+  | 37 => some ⟨.reg, 10, .base, .base, fun d k _ => .ImmE d (basis k)⟩
   | _ => none
 
 /-- The arithmetic of a range of a program. A word of `ops` has the operands, as earlier
@@ -135,7 +141,7 @@ def step (i : Nat) : Bool :=
           Nat.blt x i && Nat.blt y i && decide (t.kind x = s.left) && decide (t.kind y = s.right) &&
             match s.code with
             | 1 => Nat.beq c (t.node x)
-            | 6 | 9 => exactInput t.nodes (t.reg i) 0 c
+            | 6 | 9 | 10 => exactInput t.nodes (t.reg i) 0 c
             | 7 | 8 => true
             | o => rule t.nodes t.consts Folder.modulus (choice (t.ops.word i)) o (t.node x) (t.node y) c
 
@@ -147,6 +153,63 @@ def fact (o x y i : Nat) : Bool :=
     match shape (t.form i) with
     | none => false
     | some s => Nat.beq s.code o && Nat.beq (t.node (t.left i)) x && Nat.beq (t.node (t.right i)) y
+
+/-- The entries of a split without the coordinate instruction: an assertion `q` that a value is
+the sum, from zero, of the products `m0` to `m4` of the five coordinates of the extension with
+registers, the entries `a0` to `a4` of these sums, the entries `k1` to `k4` of the coordinates
+after the first, and additions `s0` to `s2` in the base field that read the registers in pairs. -/
+structure Split where
+  q : Nat
+  a0 : Nat
+  a1 : Nat
+  a2 : Nat
+  a3 : Nat
+  a4 : Nat
+  m0 : Nat
+  m1 : Nat
+  m2 : Nat
+  m3 : Nat
+  m4 : Nat
+  k1 : Nat
+  k2 : Nat
+  k3 : Nat
+  k4 : Nat
+  s0 : Nat
+  s1 : Nat
+  s2 : Nat
+
+/-- The register that a product multiplies with its coordinate. -/
+def felt (m : Nat) : Nat := t.reg (t.right m)
+
+/-- Product `m` multiplies a register with the coordinate `k`: the one for the first, and the
+entry `e` of the constant otherwise. -/
+def product (m k e : Nat) : Bool :=
+  Nat.blt m t.size && Nat.beq (t.form m) 24 && Nat.blt (t.right m) t.size &&
+    decide (t.kind (t.right m) = .reg) &&
+    if k = 0 then isConst t.nodes t.consts 1 (t.node (t.left m))
+    else Nat.beq (t.left m) e && Nat.blt e t.size && Nat.beq (t.form e) 37 && Nat.beq (t.reg (t.left e)) k
+
+/-- An addition in the base field of the registers `l` and `r`. -/
+def adds (s l r : Nat) : Bool :=
+  Nat.blt s t.size && Nat.beq (t.form s) 5 && Nat.beq (t.reg (t.left s)) l && Nat.beq (t.reg (t.right s)) r
+
+/-- The entries `p` split `x`. -/
+def splits (x : Nat) (p : Split) : Bool :=
+  t.fact 7 (t.node p.a4) x p.q && isConst t.nodes t.consts 0 (t.node (t.left p.a0)) &&
+    t.fact 2 (t.node (t.left p.a0)) (t.node p.m0) p.a0 && t.fact 2 (t.node p.a0) (t.node p.m1) p.a1 &&
+    t.fact 2 (t.node p.a1) (t.node p.m2) p.a2 && t.fact 2 (t.node p.a2) (t.node p.m3) p.a3 &&
+    t.fact 2 (t.node p.a3) (t.node p.m4) p.a4 &&
+    t.fact 4 (t.node (t.left p.m0)) (t.node (t.right p.m0)) p.m0 &&
+    t.fact 4 (t.node (t.left p.m1)) (t.node (t.right p.m1)) p.m1 &&
+    t.fact 4 (t.node (t.left p.m2)) (t.node (t.right p.m2)) p.m2 &&
+    t.fact 4 (t.node (t.left p.m3)) (t.node (t.right p.m3)) p.m3 &&
+    t.fact 4 (t.node (t.left p.m4)) (t.node (t.right p.m4)) p.m4 &&
+    t.product p.m0 0 0 && t.product p.m1 1 p.k1 && t.product p.m2 2 p.k2 && t.product p.m3 3 p.k3 &&
+    t.product p.m4 4 p.k4 && t.adds p.s0 (t.felt p.m0) (t.felt p.m1) &&
+    t.adds p.s1 (t.felt p.m2) (t.felt p.m3) && t.adds p.s2 (t.felt p.m4) (t.felt p.m4)
+
+/-- The node of the first coordinate of a split. -/
+def splitOut (p : Split) : Nat := t.node (t.right p.m0)
 
 /-- Whether an operation reads its left and its right operand as an extension element. -/
 def reader : Nat → Bool × Bool
@@ -217,10 +280,19 @@ def quot (x y : Nat) : Look e Nat :=
     | true => force (e.trace.node h) fun c => some c
     | false => none
 
-def limb (x : Nat) : Look e Nat := next fun h =>
+/-- The assertion `q` of a split and the other entries, from the next 17 hints. -/
+def splitHints (q : Nat) : Look e Trace.Split := fun s =>
+  let g (k : Nat) := e.hints.get (s + k)
+  some (⟨q, g 0, g 1, g 2, g 3, g 4, g 5, g 6, g 7, g 8, g 9, g 10, g 11, g 12, g 13, g 14, g 15, g 16⟩, s + 17)
+
+/-- The hint is the coordinate instruction, or the assertion of a split whose other entries follow. -/
+def limb (x : Nat) : Look e Nat := bind (next some) fun h =>
   match e.trace.fact 9 x x h with
-  | true => force (e.trace.node h) fun c => some c
-  | false => none
+  | true => force (e.trace.node h) fun c => pure c
+  | false => bind (splitHints h) fun p =>
+    match e.trace.splits x p with
+    | true => pure (e.trace.splitOut p)
+    | false => fun _ => none
 
 def guard (b : Bool) : Look e Unit := fun s =>
   match b with
