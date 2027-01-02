@@ -34,7 +34,8 @@ make check-vm-agreement-negative
 
 The first target is part of `make check` and covers the instruction, system call and memory
 chips. The second one covers all 69 chips with constraints and, like the third, is part of
-`make check-all`. Each run regenerates both exports from the pinned Ziren archive, compares
+`make check-all`. It audits 556 theorems on the 161 modules and 442 on the messages, and takes
+about an hour of processor time and up to 7 GB for each worker. Each run regenerates both exports from the pinned Ziren archive, compares
 the relations with the digests of the [readable forms](../Forms/inventory.json), the
 constraint tables with those of the [folder check](../../ZkmRecursionCore/Generated/Folders.json)
 and the lookups with [pins.json](pins.json), and audits every theorem. Use `--write` when
@@ -88,8 +89,9 @@ tuple is zero or one.
   need the constraints only. MemoryLocal, MemoryImage and MemoryProgram have no selector, and
   their `link` covers every row.
 - Only the direction from the exported chip to the relation is proved.
-- No chip reads the next row: both drivers stop at such a column. The public values are the
-  input `v` of both exports.
+- No chip reads the next row: the driver of the constraint tables stops at such a column, and
+  an affine form of a lookup cannot name one. The public values are the input `v` of both
+  exports.
 - The Keccak layer relation that the KeccakSponge determinism statements assume is not a
   constraint of the chip. It is removed from the staged file and remains a premise there.
 - The theorems rest on the two drivers that print the constraint tables and the lookups. That
