@@ -1,6 +1,9 @@
 name = "ZirenFormal"
 version = "0.1.0"
 defaultTargets = ["Projects", "Lib", "Composition", "Claims"]
+# Mathlib at this revision asks importers to use the module system. These files do not, and
+# without this Lake repeats one warning per importing file in every later job.
+allowNonModules = true
 
 # Every dependency is pinned here so that this package, Plonky3-lean and ArkLib share one
 # Lean, one Mathlib and one CompPoly. ArkLib's lake-manifest.json fixes the Mathlib and
