@@ -306,6 +306,9 @@ def main():
     units.arguments(commands.add_parser("units", parents=[common],
                     help="plan or check theorem audits and generated queries"), "action")
     commands.add_parser("projects", parents=[common])
+    from . import status
+    status.arguments(commands.add_parser("status", parents=[common],
+                                        help="read registered obligations and verification evidence"))
     impact = commands.add_parser("impact", parents=[common],
                                  help="compare two committed snapshots without fetching")
     impact.add_argument("--commit", required=True, help="target commit SHA")
@@ -338,6 +341,8 @@ def main():
         trace.add_argument("--"+kind)
     args = parser.parse_args(namespace=argparse.Namespace(root=ev.ROOT, json=False))
     try:
+        if args.command == "status":
+            return status.watch(args, inventory)
         data = run(args)
     except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as error:
         parser.error(str(error))
