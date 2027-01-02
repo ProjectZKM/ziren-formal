@@ -34,7 +34,7 @@ make check-vm-agreement-negative
 
 The first target is part of `make check` and covers the instruction, system call and memory
 chips. The second one covers all 69 chips with constraints and, like the third, is part of
-`make check-all`. It audits 562 theorems on the 163 modules and 481 on the messages, and takes
+`make check-all`. It audits 562 theorems on the 163 modules and 483 on the messages, and takes
 about an hour of processor time and up to 7 GB for each worker. Each run regenerates both exports from the pinned Ziren archive, compares
 the relations with the digests of the [readable forms](../Forms/inventory.json), the
 constraint tables with those of the [folder check](../../ZkmRecursionCore/Generated/Folders.json)
@@ -50,7 +50,7 @@ the hints and of the messages.
 | `quiet`, one for each chip with selectors | A row that is not real takes part in no lookup: every multiplicity is zero by the constraints. Not real means `is_real` zero, or all selectors zero in a chip without that column. For CloClz the reason is a range argument and has a [proof by hand](CloClz.lean). |
 | `cases`, one for each chip with selectors except ShaCompress | The constraints leave only these values for the selector columns: those of a `quiet` row or of one of the modules. |
 | `inputs_link`, `outputs_link` | The ports of the module are the named entries of the exported messages, times their multiplicity, or columns. |
-| `<definition>_link` | The tuples that the [step](../Step/README.md), [system call](../Syscall/README.md), [receiver](../Receivers/README.md) and [precompile](../Precompile/README.md) theorems read on the Program, State, Memory, Syscall and SyscallResult buses are all messages of the exported chip on that bus, with their multiplicities. Messages whose multiplicity is zero in the module are left out, and `Relation.idle` states that they are zero. |
+| `<definition>_link` | The tuples that the [step](../Step/README.md), [system call](../Syscall/README.md), [receiver](../Receivers/README.md) and [precompile](../Precompile/README.md) theorems read on the Program, State, Memory, Syscall, SyscallHalves, SyscallResult and CommitChain buses are all messages of the exported chip on that bus, with their multiplicities. Messages whose multiplicity is zero in the module are left out, and `Relation.idle` states that they are zero. |
 | `add_row` ([Addition.lean](Addition.lean)) | An ADD row of the exported AddSub chip writes the wrapping sum of the words it reads, unless the destination is register zero. It composes `link` with the [AddSub](../AddSub/README.md) theorem and shows how the other row theorems use the comparison. |
 | [`extracted_relation`](../../../../Claims/Agreement.lean) | The general form of `link` for any relation and chip that pass the check. |
 
@@ -61,8 +61,8 @@ with the affine forms of the lookups as polynomials. Every conjunct needs one of
 
 | Conjuncts | Reason |
 |---:|---|
-| 44,175 | It is an exported constraint after the selector columns have their values. |
-| 9,587 | It defines a variable that the extractor added, for a large subterm or a port. The witness gives the variable this value. |
+| 44,178 | It is an exported constraint after the selector columns have their values. |
+| 9,589 | It defines a variable that the extractor added, for a large subterm or a port. The witness gives the variable this value. |
 | 80 | It is such a definition for the split of a byte, and an identity. |
 | 30,766 | It follows from a Byte lookup of the row, as a bound, a bit, a comparison or the table itself. 768 of them are ranges whose width a row selects by flags. |
 | 9,097 | It bounds a value word that the row consumes on the Memory bus. |

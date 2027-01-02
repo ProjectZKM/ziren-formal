@@ -15,15 +15,18 @@ SUFFIXES = {"_fetch": (True, False, 2), "_state_receive": (False, False, 9),
             "_state_send": (True, False, 9), "_memory_sends": (True, False, 1),
             "_memory_receives": (False, False, 1), "_reads": (True, False, 1),
             "_writes": (False, False, 1), "_call": (False, False, 6)}
+# The calls in halves of words have a kind of their own. A `_call` has the one that its chip receives.
+SYSCALL, HALVES = (False, False, 6), (False, False, 15)
 NAMED = {"fetch": (True, False, 2), "stateReceive": (False, False, 9), "stateSend": (True, False, 9),
          "memorySends": (True, False, 1), "memoryReceives": (False, False, 1),
-         "syscallSend": (True, False, 6), "resultSend": (True, False, 8),
-         "coreCall": (False, False, 6), "coreResult": (False, False, 8),
+         "syscallSend": (True, False, 15), "resultSend": (True, False, 8),
+         "coreCall": (False, False, 15), "coreResult": (False, False, 8),
          "coreForward": (True, True, 6), "coreReturn": (True, True, 8),
          "tableForward": (False, True, 6), "tableReturn": (False, True, 8),
          "tableCall": (True, False, 6), "tableResult": (True, False, 8),
          "linuxCall": (False, False, 6), "linuxResult": (False, False, 8),
-         "linuxSends": (True, False, 1), "linuxReceives": (False, False, 1)}
+         "linuxSends": (True, False, 1), "linuxReceives": (False, False, 1),
+         "chainSend": (True, False, 16), "chainReceive": (False, False, 16)}
 
 
 def boolean(x):
@@ -282,6 +285,9 @@ def messages(path, text, plans, chips):
             raise SystemExit(f"Unknown bus of {name} in {path}")
         target, file, plan = plans[source, module]
         used.add(file)
+        if name.endswith("_call") and bus == SYSCALL and any(
+                (x.sent, x.shared, x.kind) == HALVES for x in chips[target].lookups):
+            bus = HALVES
         hyps = hypotheses(plan, chips[target])
         binders = " ".join(f"({h} : m {i} = {c})" for h, i, c in hyps)
         scope = f"{file}.{module}"

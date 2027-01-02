@@ -48,21 +48,21 @@ MODEL = {
     (f"{LINUX}/mod.rs", r"\A.*\Z"):
         "2acb3823493fb8e7c19425ba8d2f559a6f5161c4a56fcc9418c0aca95d7b12b0",
     (f"{LINUX}/sysbrk.rs", r"\A.*?(?=^#\[cfg\(test\)\])"):
-        "3274918c84524e40d54ec48132268b18c0bdf383b4eb310ceb8720b9e905e221",
+        "dc5207755ba0ce2bebc00737477393e53402d72823f33856921489fe450f12a9",
     (f"{LINUX}/sysclone.rs", r"\A.*\Z"):
-        "0f5eaeb6fdd3e2264960822c433de4c944da8ab1a86d021f0bf0ec2de05de6a0",
+        "cec88d89ad4ae6878cba36d25b0761be26d438d7370c9e3c03e4592bcba408ad",
     (f"{LINUX}/sysexitgroup.rs", r"\A.*\Z"):
-        "6a2f4df1a5fac0f74dead2cc9a720a0bd2b6b311106f7db7aa571b2dd83cf75d",
+        "5905587e5a45177c61ebab5241bb3078bb5ee471bb347d11adff1361f6f098f7",
     (f"{LINUX}/sysfcntl.rs", r"\A.*\Z"):
-        "ca185af3629ec53df4e29fa8a5338882672a5f087d204a096f510eb837bab8db",
+        "c7760e0ab6942c43c90852f48d48f23888e9d40c7738b77e45ea860fab9f2735",
     (f"{LINUX}/sysmmap.rs", r"\A.*?(?=^#\[cfg\(test\)\])"):
-        "5d742807ff7b91807c6565a9c20cc1f9a0bb2ca0aaec68d017a6b1fc9bb65382",
+        "4e475bbe085bb770d2dda520acf1abe92b9b43336eb894fe53f1cecc7ce27ff2",
     (f"{LINUX}/sysnop.rs", r"\A.*\Z"):
-        "d026505e75c6115551b7cc5ee94e042d720146e9606d139e9432e5b493c0fd57",
+        "6591e58f158b414fe0bcd7118a184c0f1fccd9849e18a04bb6e097cb9344ac4d",
     (f"{LINUX}/sysread.rs", r"\A.*\Z"):
-        "99d9bc3645abc6d53d418342442b2e27608c6102595b6668522cd64784cf5b1b",
+        "54d887b1e84841441a6fb7717ac751b53fccd66ecf0883ad6c831f980a933e0c",
     (f"{LINUX}/syswrite.rs", r"\A.*\Z"):
-        "4519440e9e35f7b1560df3d195614eff349a16e31a6f4e6d88e3f1b0058a9f76",
+        "b0801ecebeee7b35ac88a130bcd537fd7d3b3965b44f75af2314b5ee69443c66",
     # The handler of each Linux call.
     (f"{EXECUTOR}/syscalls/mod.rs",
      r"^    syscall_map\.insert\(SyscallCode::SYS_BRK,.*?(?=^\n?    syscall_map\n)"):
@@ -85,10 +85,10 @@ BALANCE = MACHINE / "Balance"
 REUSED = [MACHINE / "Lookup/Checked"]
 REQUIRED = [
     "core_row", "table_row", "decoded", "mmap_row", "brk_row", "clone_row", "exit_row",
-    "fcntl_row", "read_row", "write_row", "nop_row", "linux_row", "one_format", "flagged",
-    "delivered", "distinct_rows", "linux_call", "table_call", "distinct_moments",
-    "distinct_calls", "padded_checked", "local_checked", "local_kinds", "global_checked",
-    "shards_sound", "shards_balance", "mmap_example"]
+    "fcntl_row", "read_row", "write_row", "nop_row", "linux_row", "delivered", "distinct_rows",
+    "linux_call", "table_call", "accepted_code", "distinct_moments", "distinct_calls",
+    "local_checked", "chain_checked", "global_checked", "shards_sound", "shards_balance",
+    "mmap_example", "code_example"]
 
 
 def model(repo):

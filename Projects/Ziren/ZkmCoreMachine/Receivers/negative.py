@@ -63,14 +63,14 @@ CLAIMS = [
     ("Model", "4218, 4222, 4240", "4218, 4240"),
     # The result of another call is one.
     ("Tables", "(linux = false → r0 = 0 ∧ r1 = 0)", "(linux = false → r0 = 1 ∧ r1 = 0)"),
-    # A shard may receive tuples of a format that it does not send.
-    ("Bus", "(single : (sent5 = [] ∧ received5 = []) ∨ (sent8 = [] ∧ received8 = []))",
-     "(single : sent5 = [] ∨ sent8 = [])"),
-    # The padded check separates tuples with a zero Linux flag.
-    ("Bus", "(sent8.filter fun m => m.getD 7 0 = 1) (received8.filter fun m => m.getD 7 0 = 1)",
-     "(sent8.filter fun m => m.getD 7 0 = 0) (received8.filter fun m => m.getD 7 0 = 0)"),
+    # The values of the codes drop the cycle byte.
+    ("Compose", "def lookupOf (n : ℕ) : ℕ := n % 65536 + 65536 * (n / 16777216)",
+     "def lookupOf (n : ℕ) : ℕ := n % 65536"),
+    # The other chips may receive any value.
+    ("Compose", "∃ n ∈ tableCodes, m.getD 2 0 = ((lookupOf n : ℕ) : F)) {c : Call}",
+     "∃ n : ℕ, m.getD 2 0 = ((lookupOf n : ℕ) : F)) {c : Call}"),
     # The other chips may receive the identifier of a Linux call.
-    ("Compose", "(m.getD 2 0).val < 256", "(m.getD 2 0).val < 65536"),
+    ("Compose", "(m.getD 2 0).val % 65536 < 256", "(m.getD 2 0).val % 65536 < 65536"),
     # The word chips may receive a Linux call.
     ("Compose", "m.length = 8 ∧ m.getD 7 0 = 0", "m.length = 8 ∧ m.getD 7 0 = m.getD 7 0"),
     # Two calls may have the same shard and clock.
@@ -80,14 +80,15 @@ CLAIMS = [
     # Two shards with instructions may have the same execution shard.
     ("Compose", "      pv s executionShard ≠ pv t executionShard) :\n    ((shards.flatMap rows)",
      "      True) :\n    ((shards.flatMap rows)"),
+    # The tuples with five values have the kind of those with eight.
+    ("Checked", "(false, 6, 5) ∈ Ziren.Balance.uniform", "(false, 15, 5) ∈ Ziren.Balance.uniform"),
     # The global result has as many values as the local one.
-    ("Checked", "(true, 8, 5) ∈ Ziren.Balance.uniform", "(true, 8, 8) ∈ Ziren.Balance.uniform"),
+    ("Checked", "(true, 8, 5) ∈ Ziren.Balance.uniform := by", "(true, 8, 8) ∈ Ziren.Balance.uniform := by"),
 ]
 # Each module with the modules that import it, in build order.
 ORDER = ["Model", "Tables", "Linux", "Bus", "Compose", "Checked", "Examples"]
 AFFECTED = {"Extraction": ["Extraction", *(name for name in ORDER if name not in ("Model", "Bus"))],
             "Model": ORDER, "Tables": ["Tables", "Linux", "Compose", "Checked", "Examples"],
-            "Bus": ["Bus", "Compose", "Checked", "Examples"],
             "Compose": ["Compose", "Checked", "Examples"], "Checked": ["Checked"]}
 
 

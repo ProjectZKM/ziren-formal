@@ -53,9 +53,9 @@ MODEL = {
     ("crates/core/executor/src/executor.rs",
      r"^        \} else if instruction\.opcode == Opcode::SYSCALL \{\n.*?"
      r"(?=^        \} else if instruction\.opcode == Opcode::UNIMPL \{\n)"):
-        "e7d9e9aa7f4fb1ab960925211710272ca8549bb9d04603e33e39f893c73a64e2",
+        "c5f8f26b143b88659483ae70420f88e3ebb4c545ccdc2bf4c8c24bbdccf32a95",
     ("crates/core/executor/src/syscalls/context.rs", r"^    pub fn new\(.*?^    }\n"):
-        "7c1624c2f04ee5d730a32accc2062c71d7e4833e03417b71ecff7cd2f3b5d974",
+        "deb5ee76108d198cae18b22a6cd2b9217803ed5d4c0229efafd08bcf7fa8e974",
     ("crates/core/executor/src/syscalls/code.rs", r"^pub enum SyscallCode \{.*?^}\n"):
         "8df6ded20174ad2108d85db6fa7f597e09f29f9c6b413315f2d61316674090ae",
     ("crates/core/executor/src/syscalls/code.rs", r"^    pub fn from_u32\(.*?^    }\n"):
@@ -67,18 +67,18 @@ MODEL = {
     ("crates/core/executor/src/syscalls/deferred.rs", r"\A.*\Z"):
         "90f1b553bbf4f5ae26b398c78cc30c6521afe8706a1cd3d8314be69eba2219fe",
     ("crates/core/executor/src/syscalls/unconstrained.rs", r"\A.*\Z"):
-        "f3b259f854dacd03a505c9ce2df33e57d851af689857eb6b91282bdfc5921e12",
+        "a3e6d5ec9adc8be2ae7388fa4410b69d2be9f73320343e98c67aa5440983afee",
 }
 SUPPORT = ["ZirenDet/Spec/Field", "ZirenDet/Spec/Isa", "ZirenDet/Tactic/Lib", "ZirenDet/Basic"]
 REUSED = [MACHINE / name for name in (
     "Lookup/Domain", "Lookup/Extraction", "Lookup/Proofs", "Lookup/Interactions", "AddSub/Carry",
     "Alu/Word", "Step/Model", "Step/Fetch", "Step/Register")]
-MODULES = ["Extraction", "Model", "Row", "Calls", "Shard", "Examples"]
+MODULES = ["Extraction", "Model", "Row", "Calls", "Shard", "Commit", "Examples"]
 GENERATED = "Extraction"
 REQUIRED = ["syscall_row", "halt_row", "exit_group_row", "commit_row", "commit_deferred_row",
             "table_row", "dispatch_row", "local_row", "syscall_clock", "exit_code",
-            "shard_boundary", "shard_run", "shard_rows", "syscall_passes", "halt_example",
-            "commit_example", "deferred_example", "table_example"]
+            "code_row", "halt_commits", "halt_digests", "shard_boundary", "shard_run", "shard_rows", "syscall_passes", "halt_example",
+            "commit_example", "deferred_example", "table_example", "chain_example"]
 
 
 def model(repo):
@@ -193,7 +193,7 @@ def build(stage, write):
 def check(stage, write):
     env, expected = build(stage, write)
     audit(stage, env, PROOFS / "Audit.lean", expected)
-    print(f"PASS the syscall row, the shard boundary and four tests, {len(expected)} theorems")
+    print(f"PASS the syscall row, the shard boundary and five tests, {len(expected)} theorems")
 
 
 if __name__ == "__main__":

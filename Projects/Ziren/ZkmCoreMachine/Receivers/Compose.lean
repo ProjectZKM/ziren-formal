@@ -19,7 +19,8 @@ def moment (c : Call) : List F := (stateReceive c.1).take 2
 def sent (c : Call) : Bool := decide (Linux (c.2.reg 2) ∨ tableByte (c.2.reg 2) = 1)
 
 /-- The call as it reaches the row that performs it. -/
-def asked (c : Call) : List F := message (moment c) (ident (c.2.reg 2)) (c.2.reg 4) (c.2.reg 5)
+def asked (c : Call) : List F :=
+  message (moment c) (lookupId (c.2.reg 2)) (c.2.reg 4) (c.2.reg 5)
 
 /-- The real rows of one shard that use the Syscall and SyscallResult buses. `words` are the tuples
 that the 256-bit word chips receive, and `chips` those that the chips of the other calls
@@ -46,14 +47,14 @@ def resultsReceived (s : Shard) : List (List F) :=
 /-- The premises on the rows of a shard. Every row satisfies the constraints of its chip, every
 SYSCALL row has the premises of its row theorem, and the Memory tuples that a SysLinux row
 consumes carry the values `regs`. The word chips receive a zero Linux flag and the other chips
-receive an identifier of one byte. -/
+receive an identifier whose second byte is zero. -/
 structure Sound (T : List (List F)) (regs : LinuxRow → ℕ → Isa.W) (s : Shard) : Prop where
   calls : ∀ c ∈ s.calls, Premises T c.2 c.1
   core : ∀ q ∈ s.core, Chips.SyscallCore.SyscallCore.constraints q
   tables : ∀ p ∈ s.tables, Chips.SyscallPrecompile.SyscallPrecompile.constraints p
   linux : ∀ l ∈ s.linux, Chips.SysLinux.SysLinux.constraints l ∧ Registers (regs l) l
   words : ∀ m ∈ s.words, m.length = 8 ∧ m.getD 7 0 = 0
-  chips : ∀ m ∈ s.chips, m.length = 5 ∧ (m.getD 2 0).val < 256
+  chips : ∀ m ∈ s.chips, m.length = 5 ∧ (m.getD 2 0).val % 65536 < 256
 
 /-- The local buses of a shard balance, each format of the Syscall bus for itself. -/
 structure Local (s : Shard) : Prop where
@@ -154,7 +155,7 @@ variable {T : List (List F)} {regs : LinuxRow → ℕ → Isa.W} {shards : List 
 /-- What a SYSCALL row puts on the two buses. -/
 theorem sent_tuples {c : Call} (h : Premises T c.2 c.1) :
     (syscallSend c.1).1 = (if sent c then 1 else 0) ∧
-      (syscallSend c.1).2 = moment c ++ (((ident (c.2.reg 2) : ℕ) : F) ::
+      (syscallSend c.1).2 = moment c ++ (((lookupId (c.2.reg 2) : ℕ) : F) ::
         (halves (c.2.reg 4) ++ halves (c.2.reg 5) ++ [if Linux (c.2.reg 2) then 1 else 0])) ∧
       join (syscallSend c.1).2 = asked c := by
   obtain ⟨-, -, e⟩ := dispatch_row h
@@ -165,6 +166,25 @@ theorem sent_tuples {c : Call} (h : Premises T c.2 c.1) :
     rfl
   · rw [e]
     exact join_halves _ rfl _ _ _ _
+
+/-- The value of a code fits below the field modulus. -/
+theorem lookup_small (c : Isa.W) :
+    ident c < 65536 ∧ cycles c < 256 ∧ lookupId c = ident c + 65536 * cycles c := by
+  have small := c.isLt
+  refine ⟨?_, ?_, rfl⟩
+  · unfold ident
+    omega
+  · unfold cycles
+    omega
+
+/-- The value of the code of a Linux call is its identifier. -/
+theorem linux_plain {c : Call} (h : Premises T c.2 c.1) (linux : Linux (c.2.reg 2)) :
+    lookupId (c.2.reg 2) = ident (c.2.reg 2) := by
+  obtain ⟨bound, both, -⟩ := dispatch_row h
+  have nt : tableByte (c.2.reg 2) = 0 := by
+    have : tableByte (c.2.reg 2) ≠ 1 := fun e => both ⟨linux, e⟩
+    omega
+  rw [lookupId, (plain_code h nt).1, Nat.mul_zero, Nat.add_zero]
 
 /-- Each call reaches one row. The Syscall tuples that the word chips, the SysLinux chip and the
 other chips of all shards receive are the calls that the SYSCALL rows send, each as often as it is
@@ -326,17 +346,17 @@ theorem linux_call (sound : ∀ s ∈ shards, s.Sound T regs) (locals : ∀ s �
     rw [h, ep, ← joined, ← eq]
     rfl
   -- The SysLinux row that receives the call.
-  have small := (c.2.reg 2).isLt
-  have idLt : ident (c.2.reg 2) < 65536 := by
-    unfold ident
-    omega
+  have idLt := (lookup_small (c.2.reg 2)).1
+  have plain := linux_plain premises linux
   obtain ⟨l, hl, el⟩ : ∃ l ∈ u.linux, (linuxCall l).2 = asked c := by
     have m := p5.subset (List.mem_map.mpr ⟨p', hp, rfl⟩)
     rw [sentOn] at m
     rcases List.mem_append.mp m with m | m
     · exact List.mem_map.mp m
     · have k := (ok.chips _ m).2
-      have v : (asked c).getD 2 0 = ((ident (c.2.reg 2) : ℕ) : F) := rfl
+      have v : (asked c).getD 2 0 = ((ident (c.2.reg 2) : ℕ) : F) := by
+        rw [← plain]
+        rfl
       rw [v, ZMod.val_natCast_of_lt (show _ < 2130706433 by omega)] at k
       unfold Linux at linux
       omega
@@ -375,7 +395,9 @@ theorem linux_call (sound : ∀ s ∈ shards, s.Sound T regs) (locals : ∀ s �
   have r1 : c.2.reg 4 = a0 := halves_inj (congrArg (fun m => (m.drop 2).take 2) fields)
   have r2 : c.2.reg 5 = a1 := halves_inj (congrArg (fun m => m.drop 4) fields)
   have i : id = ident (c.2.reg 2) := by
-    have v : ((id : ℕ) : F) = ((ident (c.2.reg 2) : ℕ) : F) := congrArg (fun m => m.getD 2 0) el
+    have v : ((id : ℕ) : F) = ((ident (c.2.reg 2) : ℕ) : F) := by
+      rw [← plain]
+      exact congrArg (fun m => m.getD 2 0) el
     exact natCast_inj (by omega) (by omega) v
   subst r0 i
   rw [← r1, ← r2] at he
@@ -412,10 +434,9 @@ theorem table_call (sound : ∀ s ∈ shards, s.Sound T regs) (locals : ∀ s �
     obtain ⟨sh, clk, id, a0, a1, o, idSmall, he, hc, -⟩ := linux_row (ok.linux l hl).1
       (ok.linux l hl).2
     rw [hc] at e
-    have v : ((id : ℕ) : F) = ((ident (c.2.reg 2) : ℕ) : F) := congrArg (fun m => m.getD 2 0) e
-    have idLt : ident (c.2.reg 2) < 65536 := by
-      unfold ident
-      omega
+    have v : ((id : ℕ) : F) = ((lookupId (c.2.reg 2) : ℕ) : F) :=
+      congrArg (fun m => m.getD 2 0) e
+    obtain ⟨idLt, cycLt, sum⟩ := lookup_small (c.2.reg 2)
     have i := natCast_inj (by omega) (by omega) v
     have large := call_linux he
     unfold Linux at other
@@ -431,6 +452,53 @@ theorem table_call (sound : ∀ s ∈ shards, s.Sound T regs) (locals : ∀ s �
   refine ⟨?_, fun m hm => only m (rearranged.symm.subset (List.mem_append_right _ hm)), none⟩
   have once := List.count_eq_one_of_mem (List.Nodup.of_map _ nr) inside
   rwa [rearranged.count_eq, List.count_append, List.count_eq_zero.mpr outside, Nat.zero_add] at once
+
+/-- The value that the Syscall tuple carries for the code `n`. -/
+def lookupOf (n : ℕ) : ℕ := n % 65536 + 65536 * (n / 16777216)
+
+/-- **The codes of a run.** Under the premises of `linux_call` and `table_call`, let the word chips
+and the chips of the other calls receive the values of `tableCodes` only. Then the 32-bit code of
+every SYSCALL row is one that the executor accepts: one of the ten codes that the SyscallInstrs
+chip handles, a Linux call that the model accepts, or a code with a table. -/
+theorem accepted_code (sound : ∀ s ∈ shards, s.Sound T regs) (locals : ∀ s ∈ shards, s.Local)
+    (between : Global shards) (distinct : ((gather shards).calls.map moment).Nodup)
+    (values : ∀ m ∈ (gather shards).words ++ (gather shards).chips,
+      ∃ n ∈ tableCodes, m.getD 2 0 = ((lookupOf n : ℕ) : F)) {c : Call}
+    (member : c ∈ (gather shards).calls) :
+    (c.2.reg 2).toNat ∈ localCodes ∨
+      (Linux (c.2.reg 2) ∧ ∃ l ∈ (gather shards).linux, ∃ e : Outcome,
+        call (c.2.reg 2).toNat (c.2.reg 4) (c.2.reg 5) (regs l) = some e) ∨
+      (c.2.reg 2).toNat ∈ tableCodes := by
+  have ok := gather_sound sound
+  rcases code_row (ok.calls c member) with here | ⟨linux, whole⟩ | ⟨table, other, -⟩
+  · exact Or.inl here
+  · obtain ⟨l, hl, e, he, -⟩ := linux_call sound locals between distinct member linux
+    exact Or.inr (Or.inl ⟨linux, l, hl, e, by rw [whole]; exact he⟩)
+  · refine Or.inr (Or.inr ?_)
+    have once := (table_call sound locals between distinct member table other).1
+    have inside : asked c ∈ (gather shards).words.map join ++ (gather shards).chips :=
+      List.count_pos_iff.mp (by omega)
+    obtain ⟨n, hn, value⟩ : ∃ n ∈ tableCodes, (asked c).getD 2 0 = ((lookupOf n : ℕ) : F) := by
+      rcases List.mem_append.mp inside with m | m
+      · obtain ⟨x, hx, e⟩ := List.mem_map.mp m
+        obtain ⟨n, hn, v⟩ := values x (List.mem_append_left _ hx)
+        refine ⟨n, hn, ?_⟩
+        rw [← e, ← v]
+        have len := (ok.words x hx).1
+        match x, len with
+        | [_, _, _, _, _, _, _, _], _ => rfl
+      · exact values _ (List.mem_append_right _ m)
+    have shape : ∀ n ∈ tableCodes, n = n % 65536 + 65536 + 16777216 * (n / 16777216) ∧
+        n / 16777216 < 256 := by decide
+    obtain ⟨form, high⟩ := shape n hn
+    obtain ⟨idLt, cycLt, sum⟩ := lookup_small (c.2.reg 2)
+    have v : ((lookupId (c.2.reg 2) : ℕ) : F) = ((lookupOf n : ℕ) : F) := value
+    have same := natCast_inj (by omega) (by unfold lookupOf; omega) v
+    have parts := code_parts (c.2.reg 2)
+    unfold lookupOf at same
+    have e : (c.2.reg 2).toNat = n := by omega
+    rw [e]
+    exact hn
 
 end Routes
 

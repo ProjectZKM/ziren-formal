@@ -105,7 +105,7 @@
   }
  },
  "Bls12381AddAssign": {
-  "lookups": "b3675ae74aee924eda72bccaabad9ec12989e9f7b2b6505ff0a97ee1f9e23033",
+  "lookups": "93574f794fefbc76d1bf9157c84f2d38b52e3c62f8fbbfa5f76ce15a04d25998",
   "modules": {
    "Bls12381AddAssign": {
     "below": 2,
@@ -144,7 +144,7 @@
   }
  },
  "Bls12381FpOpAssign": {
-  "lookups": "ad5585e5712c2737a19905ba5f049779ac84a6bbeedd74cdbb857c04f681a5be",
+  "lookups": "e47cdb714cfdb840f250dedc440633a249138620e38b214b246c1260310a2792",
   "modules": {
    "Bls12381FpOpAssign_is_add": {
     "below": 1,
@@ -178,7 +178,7 @@
   }
  },
  "Bls12831Fp2AddSubAssign": {
-  "lookups": "d419e800ca3de28b7c14f892af12c663449a8c81f0aebfde5a37c0659623a49b",
+  "lookups": "8de3b8fe38124f6e02b86cd6f0dc264ac38564ed573482f5396e6ffcf4e61573",
   "modules": {
    "Bls12831Fp2AddSubAssign": {
     "below": 2,
@@ -190,7 +190,7 @@
   }
  },
  "Bls12831Fp2MulAssign": {
-  "lookups": "b2b39a4f1a63860b67a7013dc4d2bc33ff86bdd9108d26dfd44e9d7cba59eb3e",
+  "lookups": "bd4bc19ef121f02f89c2b641a407a25dfbbcfc2a6b758ac0b5a2e8151d5ea4e6",
   "modules": {
    "Bls12831Fp2MulAssign": {
     "below": 2,
@@ -202,7 +202,7 @@
   }
  },
  "Bn254AddAssign": {
-  "lookups": "157a1a5d794b33aed021d05cb1a0b79ad5880ae6d140d7d4ac917d1437168e27",
+  "lookups": "89a14c2706b19ce392f6646042fe252fe2c34f65f850ebb92bc4ed08f5997da0",
   "modules": {
    "Bn254AddAssign": {
     "below": 2,
@@ -226,7 +226,7 @@
   }
  },
  "Bn254Fp2AddSubAssign": {
-  "lookups": "bee0a53bf85ab43dc478c5b3ec9731b2f00f5715df9d6c88e179b9604ef46b81",
+  "lookups": "b25a68d3ee6e7b728c8dd7c71ea03488879675d4de456c8fcc8c9a93ac1f8056",
   "modules": {
    "Bn254Fp2AddSubAssign": {
     "below": 2,
@@ -238,7 +238,7 @@
   }
  },
  "Bn254Fp2MulAssign": {
-  "lookups": "bb0f5d087c0cfc4ef0faf57577f91162bf4f09257f03901f013544e7c3bbf9d3",
+  "lookups": "0c8f3b331a3cf621b8273e97441fd4ecc3e36be59467fa262a0ec611a35752ae",
   "modules": {
    "Bn254Fp2MulAssign": {
     "below": 2,
@@ -250,7 +250,7 @@
   }
  },
  "Bn254FpOpAssign": {
-  "lookups": "8cca5cea9bd4c74b2b71715dc6b24ecf8a6f321322c5a7693838a825394910f9",
+  "lookups": "779410948fe4e35854d4ab6f603420ed5f41945c4c2484cff5e8fd69ab5c816e",
   "modules": {
    "Bn254FpOpAssign_is_add": {
     "below": 1,
@@ -439,7 +439,7 @@
   }
  },
  "EdAddAssign": {
-  "lookups": "87c372a2860572b0fe79b00acc388aa816cfec553ecc7ab23db4d095fd7e14a5",
+  "lookups": "67e463c71088b09f05f4357b41c11ac119ea88dd1d08790381c2176e50f621ae",
   "modules": {
    "EdAddAssign": {
     "below": 2,
@@ -527,7 +527,7 @@
   }
  },
  "KeccakSpongeControl": {
-  "lookups": "8aac0a4741dbcdda7cc5a998fad965e26538ca37ca7d0075e9c40f5b24a5b06b",
+  "lookups": "e8f79e02cdfe0bf3e79d9e13e55723d4468c43d64e149cbfb8ab91c679fc171b",
   "modules": {
    "KeccakSpongeControl": {
     "bound": 466,
@@ -941,7 +941,7 @@
   "lookups": "7aceada440b7516a5cbad8ece7168962ecaf020760ed67d2719c78cb7d474fe5"
  },
  "Secp256k1AddAssign": {
-  "lookups": "8b185bc94766b7f8476d4a6be7f27497cc85c22f4d959fb9cba0ec41544832d2",
+  "lookups": "794a9990a216694f9e6f6a13a17499d60f545f98f5759fafb6c6e11442e8fb09",
   "modules": {
    "Secp256k1AddAssign": {
     "below": 2,
@@ -980,7 +980,7 @@
   }
  },
  "Secp256r1AddAssign": {
-  "lookups": "981d424877b3f171e5dc0784bb92d3da20ed155c5558a6f350f120e734db37f4",
+  "lookups": "9ef9a23eabc676576dec18f56c1f60dda88f1a0ecb78c9c68210c0378bde503e",
   "modules": {
    "Secp256r1AddAssign": {
     "below": 2,
@@ -1046,7 +1046,7 @@
   }
  },
  "ShaCompressControl": {
-  "lookups": "5d8c2db061c444cdbb8121ff16cb25e09a5a4ff704dc7ad0398b8ea65a9c1175",
+  "lookups": "63fd0a166734c04f9b0cd4be95135f7f84da4c90f03e7287f940532edb862310",
   "modules": {
    "ShaCompressControl": {
     "bound": 8,
@@ -1067,7 +1067,7 @@
   }
  },
  "ShaExtendControl": {
-  "lookups": "6db7071fca7aa50c2efa08b51c7e33b62f48a3b1914b941c464fdc87724f710f",
+  "lookups": "1dd77dd70564933b1fd8f76528e86a05c675e1934cd78b61b57be6534a895b0d",
   "modules": {
    "ShaExtendControl": {
     "bound": 4,
@@ -1241,7 +1241,7 @@
   }
  },
  "SyscallCore": {
-  "lookups": "b3add9f5e1dfe10edf901bcf0e589d780e1ed31fa4b664cc4496ebc43bf818ee",
+  "lookups": "536bb8856a724e4b70dc717cc0781d086879de00ec80a4cbbe0fcbedca1a045a",
   "modules": {
    "SyscallCore": {
     "bound": 4,
@@ -1252,15 +1252,15 @@
   }
  },
  "SyscallInstrs": {
-  "lookups": "ca512f8ed62801c42efc0114209bdf0280202704ef89886d9d423e031d55f2e7",
+  "lookups": "7a09be39c58ca11e97682558f8756c87f9a0cb8f94cfe7d520260500f8e86d2b",
   "modules": {
    "SyscallInstrs": {
     "bound": 12,
-    "defined": 23,
+    "defined": 25,
     "less": 2,
     "memory": 13,
     "result": 4,
-    "root": 106
+    "root": 109
    }
   }
  },
@@ -1276,7 +1276,7 @@
   }
  },
  "U256AddSub": {
-  "lookups": "7db90a1e1d4d9583d79a01bca83b6fd8a98bf97363a58f82eb00e7ab6a179c46",
+  "lookups": "8fbd745a2d670ea684d17ce50756ec5187c9dd0576b35b9a359f6b7023f05e5c",
   "modules": {
    "U256AddSub_is_add": {
     "bound": 72,
@@ -1296,7 +1296,7 @@
   }
  },
  "U256Bitwise": {
-  "lookups": "74ccd1fc819b98424e8806dba78e89127f21071b0d6e6ea2adeb3102ba192d9e",
+  "lookups": "98ecbb6716229e1752c426729368c6554b2a801a0be45cb9d092c7f7df972b76",
   "modules": {
    "U256Bitwise_is_and": {
     "bound": 72,
@@ -1331,7 +1331,7 @@
   }
  },
  "U256Compare": {
-  "lookups": "61a3b0ae1c219dc3f02406ef6bf13da13b11445cfffd22431b5993488f46b4e3",
+  "lookups": "2ea264287570f3c00ffbf639b6467939cb60d51157395199cddfa2da4b65c17c",
   "modules": {
    "U256Compare_is_eq": {
     "bound": 56,
@@ -1381,7 +1381,7 @@
   }
  },
  "U256Copy": {
-  "lookups": "7ed9144fb68bc4b6ab0ee3b89873a5e4bb95e65e978a8c045bae0a7ff24b5357",
+  "lookups": "ad5994cecad15135dabfd917753ea06051e1e30678f4f004e7735c2160aaa3e0",
   "modules": {
    "U256Copy": {
     "bound": 40,
@@ -1392,7 +1392,7 @@
   }
  },
  "U256RevCopy": {
-  "lookups": "b54011dfd67a4a50b2d181e33fb5b9c307ee8c485492fb83922573033b139512",
+  "lookups": "97c1dd6f058cace037883f76d20cf13fb3f84e4c0187b2ab18baed41ea65c065",
   "modules": {
    "U256RevCopy": {
     "bound": 40,
@@ -1403,7 +1403,7 @@
   }
  },
  "U256Set": {
-  "lookups": "ff7cfc6bd0c3ee5df3a2e13e374e43992f2041df850c2d05f33408d8db4aadab",
+  "lookups": "906bcf6e77fa4ea80240c68f5818b36e661c9cb3b08d2b6fd76349919ed245f6",
   "modules": {
    "U256Set": {
     "bound": 24,
@@ -1414,7 +1414,7 @@
   }
  },
  "U256Shl": {
-  "lookups": "4ec03b9c9781009505aa1c5e5ea7d723105fa2efd6d211902302895849b2a04d",
+  "lookups": "cb506e0c5cdcd17fec2ff9cf0fc8524352e45d0cd15b1be6d54100389255a413",
   "modules": {
    "U256Shl_is_plain": {
     "bound": 72,
@@ -1430,7 +1430,7 @@
   }
  },
  "U256Shr": {
-  "lookups": "afbb78c07ae740abcbe0eac5c4f187c87d11000954b1fa62ca05c11d1b8b32f0",
+  "lookups": "282c2ebd3d0c9d0461793a0a5a29ba6797461a6fe42e7a6c97510843247fb897",
   "modules": {
    "U256Shr_is_plain": {
     "bit": 1,
@@ -1459,7 +1459,7 @@
   }
  },
  "U256Swap": {
-  "lookups": "d4251ed09b7f1dbb58e4350f68583b4fc9ae541973fead9f5f90a4e8b50fe224",
+  "lookups": "1a5f7ba0186d89d0e81ebbd616a2db4c70e695f46efe32ba11305d546e49799f",
   "modules": {
    "U256Swap": {
     "bound": 40,
@@ -1470,7 +1470,7 @@
   }
  },
  "U256XU2048Mul": {
-  "lookups": "d6a16d07d98fa5cf5465b29639015385d595aea20ed312122c99984bf62b5f4e",
+  "lookups": "6c20d6509294eba49aa7c14bf7c252c7d505b9d1fff0484d01379e42f0ef1755",
   "modules": {
    "U256XU2048Mul": {
     "bound": 1614,
@@ -1482,7 +1482,7 @@
   }
  },
  "Uint256MulMod": {
-  "lookups": "5f739e07eb8d5dd35823ea211f5c26b263e11985bf36f52bde8c7c9a39d2c6c9",
+  "lookups": "95f1fc2153b025adfe8c2748a6499900833c513d9246975c34ccc7143d37070c",
   "modules": {
    "Uint256MulMod": {
     "below": 1,

@@ -11,9 +11,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Integer"))
 from sends import Affine, require, wrap
 
 CHIP = "SyscallInstrs"
-WIDTH = {"program": 14, "state": 4, "memory": 7, "syscall": 8, "result": 8}
+WIDTH = {"program": 14, "state": 4, "memory": 7, "syscall": 8, "result": 8,
+         "chain": 1}
 # Interactions of the row on each bus, as sends and receives.
-COUNT = {"program": (1, 0), "state": (1, 1), "memory": (3, 3), "syscall": (1, 0), "result": (1, 0)}
+COUNT = {"program": (1, 0), "state": (1, 1), "memory": (3, 3), "syscall": (1, 0), "result": (1, 0),
+         "chain": (1, 1)}
 SCALARS = ["start_pc", "next_pc", "exit_code", "shard", "execution_shard", "initial_timestamp",
            "last_timestamp", "start_next_pc", "next_next_pc"]
 # The public values that the row may read: both digests and the exit code.
@@ -103,6 +105,10 @@ def render(output, text):
             found["SEND", "syscall"][0])
     counted("resultSend", "The tuple sent on the SyscallResult bus, with its multiplicity.",
             found["SEND", "result"][0])
+    counted("chainSend", "The tuple sent on the CommitChain bus, with its multiplicity.",
+            found["SEND", "chain"][0])
+    counted("chainReceive", "The tuple received on the CommitChain bus, with its multiplicity.",
+            found["RECV", "chain"][0])
 
     out.append("/-! Positions in the public values of a shard. -/\n")
     words = public["committed_value_digest"]
