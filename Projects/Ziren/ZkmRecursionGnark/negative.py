@@ -5,7 +5,8 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
-from check import BACKEND, GENERATED, MODULE, PERMUTATION, ROOT, WORK, extract, require, toolchain, unpack_ziren
+from check import (BACKEND, GENERATED, MODULE, OPCODES, PERMUTATION, ROOT, WORK, check_kinds, extract, require,
+                   toolchain, unpack_ziren)
 
 # Original text of the pinned backend and its replacement. The model must not
 # return what the changed backend returns on the coverage program.
@@ -77,6 +78,14 @@ CLAIMS = [
 ]
 
 
+# A new opcode in the Rust compiler, and a new case in the Go circuit.
+OPCODE_CHANGES = [
+    (OPCODES, "    InvE,\n", "    InvE,\n    SquareE,\n", "declares other opcodes: ['SquareE']"),
+    ("crates/recursion/gnark-ffi/go/zkm/zkm.go", '\t\tcase "InvE":', '\t\tcase "SquareE":\n\t\tcase "InvE":',
+     "cases without a model: ['SquareE']"),
+]
+
+
 def replace(path, before, after):
     text = path.read_text()
     require(text.count(before) == 1, f"Cannot identify {before!r} in {path.name}")
@@ -126,6 +135,17 @@ def main():
             backend.write_text(original)
             print(f"PASS backend change {after.split('::')[1].split(',')[0]} rejected by coverage_eq", flush=True)
         shutil.copy(ROOT / GENERATED, root / GENERATED)
+        for file, before, after, reason in OPCODE_CHANGES:
+            original = (repo / file).read_text()
+            replace(repo / file, before, after)
+            try:
+                check_kinds(repo, (ROOT / GENERATED).read_text())
+            except SystemExit as error:
+                require(reason in str(error), f"Unexpected failure for a new opcode in {file}\n{error}")
+            else:
+                require(False, f"The comparison accepts a new opcode in {file}")
+            (repo / file).write_text(original)
+            print(f"PASS a new opcode in {Path(file).name} is noticed", flush=True)
         model = root / MODULE / "Model/Constraints.lean"
         original = model.read_text()
         for before, after in MODEL_CHANGES:

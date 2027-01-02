@@ -22,6 +22,10 @@ PERMUTATION = MODULE / "Generated/Permutation.lean"
 GO = "crates/recursion/gnark-ffi/go/zkm/poseidon2"
 PACKAGE, BINARY = "zkm-recursion-compiler", "formal-constraints"
 BACKEND = "crates/recursion/compiler/src/constraints/mod.rs"
+OPCODES = "crates/recursion/compiler/src/constraints/opcodes.rs"
+# The Rust compiler declares these opcodes and no arm of `emit` produces them. The Go circuit has a case for the last one.
+UNUSED = {"NegV", "NegF", "InvV", "InvF", "InvE"}
+GO_ONLY = {"InvE"}
 # The sources of the hand models, with the digests of the reviewed revision.
 REVIEWED = {
     "crates/recursion/gnark-ffi/go/zkm/zkm.go":
@@ -164,6 +168,10 @@ def check_kinds(repo, text):
     require(kinds == accepted, f"The model and the backend differ in {sorted(kinds ^ accepted)}")
     produced = set(re.findall(r"ConstraintOpcode::(\w+)", backend))
     require(opcodes == produced, f"The opcodes differ in {sorted(opcodes ^ produced)}")
+    enum = re.search(r"pub enum ConstraintOpcode \{\n(.*?)\n\}", (repo / OPCODES).read_text(), re.S).group(1)
+    declared = {line.strip().rstrip(",") for line in enum.splitlines()}
+    require(declared - opcodes == UNUSED and opcodes <= declared,
+            f"The Rust compiler declares other opcodes: {sorted((declared - UNUSED) ^ opcodes)}")
     sample = text[text.index("def coverageIr"):text.index("def coverageConstraints")]
     used = set(re.findall(r"^  \.(\w+)", sample, re.M))
     require(used == kinds, f"The coverage program lacks {sorted(kinds - used)}")
@@ -172,11 +180,12 @@ def check_kinds(repo, text):
     go = (repo / "crates/recursion/gnark-ffi/go/zkm/zkm.go").read_text()
     cases = set(re.findall(r'^\t\tcase "(\w+)":', go, re.M))
     require(opcodes <= cases, f"The Go circuit has no case for {sorted(opcodes - cases)}")
+    require(cases - opcodes == GO_ONLY, f"The Go circuit has cases without a model: {sorted(cases - opcodes - GO_ONLY)}")
     semantics = (ROOT / MODULE / "Spec/Semantics.lean").read_text()
     step = semantics[semantics.index("def Constraint.step"):semantics.index("def Run")]
     require(set(re.findall(r"\| \.(\w+)", step)) == opcodes, "The opcode semantics miss an opcode")
     print(f"PASS the model, the backend and the coverage program have {len(kinds)} kinds of operation "
-          f"and {len(opcodes)} opcodes, each with a case in the Go circuit", flush=True)
+          f"and {len(opcodes)} opcodes, each with a case in the Go circuit, which has {len(cases)} cases", flush=True)
 
 
 def extract(repo):

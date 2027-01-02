@@ -94,7 +94,7 @@ inductive Ir where
   | CircuitV2CommitPublicValues
   deriving DecidableEq, Repr
 
-/-- The opcodes that `emit` produces. `ConstraintOpcode` has nine more, which no
+/-- The opcodes that `emit` produces. `ConstraintOpcode` has five more, which no
 arm of `emit` uses. -/
 inductive Opcode where
   | ImmV | ImmF | ImmE
