@@ -190,8 +190,11 @@ def lean(directory):
     text = subprocess.check_output([*args, "--stdin"], cwd=ROOT, env=env, input=code, text=True)
     rows = re.findall(r"^'([\w.]+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])$",
                       text, re.M)
+    # Lean v4.37.0 defines `WellFounded.fixF` with `Classical.choice` (leanprover/lean4#14892). The
+    # table in the statement of `InTable` uses `BitVec.and`, whose definition depends on it.
+    allowed = {"propext", "Quot.sound", "Classical.choice"}
     require([k for k, _ in rows] == names and
-            all(set(filter(None, deps.split(", "))) <= {"propext", "Quot.sound"} for _, deps in rows),
+            all(set(filter(None, deps.split(", "))) <= allowed for _, deps in rows),
             f"unexpected Lean audit {text}")
     subprocess.run([*args, "--run", source, directory / "lookup.rows", directory / "lean.rows"],
                    cwd=ROOT, env=env, check=True)

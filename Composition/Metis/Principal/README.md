@@ -70,7 +70,9 @@ bounds the sum of deliveries and refunds per key by one.
 
 `make check-metis-principal` checks 22 declarations, including nine
 [kernel regression groups](Tests.lean). The [audit](check.py) permits
-only `propext` and `Quot.sound`. The tests exercise a mixed batch,
+`propext`, `Quot.sound` and `Classical.choice`. Lean v4.37.0 defines well-founded
+recursion with the last one, and the model's `|||` is built on it. `bound_identity`
+does not mention that operation and is held to the first two. The tests exercise a mixed batch,
 rollback, pending cancellations, altered amounts, identities, assets,
 beneficiaries, fees and missing evidence.
 
