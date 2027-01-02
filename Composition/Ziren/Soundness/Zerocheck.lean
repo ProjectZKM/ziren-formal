@@ -134,12 +134,12 @@ open scoped Classical in
 theorem coeff_card {q : ℕ} (f : Fin q → F) (ne : ∃ c, f c ≠ 0) :
     #{x | ∑ c, f c * x ^ (c : ℕ) = 0} ≤ q := by
   let p : F[X] := ∑ c, C (f c) * X ^ (c : ℕ)
-  have ev : ∀ x, p.eval x = ∑ c, f c * x ^ (c : ℕ) := fun x => by simp [p, eval_finset_sum]
+  have ev : ∀ x, p.eval x = ∑ c, f c * x ^ (c : ℕ) := fun x => by simp [p, eval_finsetSum]
   obtain ⟨c, hc⟩ := ne
   have hp : p ≠ 0 := by
     intro e
     have := congrArg (fun p : F[X] => p.coeff c) e
-    simp only [p, finset_sum_coeff, coeff_C_mul_X_pow, coeff_zero] at this
+    simp only [p, finsetSum_coeff, coeff_C_mul_X_pow, coeff_zero] at this
     rw [sum_eq_single c (fun b _ hb => if_neg (fun h => hb (Fin.ext h.symm)))
       (by simp)] at this
     exact hc (by simpa using this)
@@ -221,7 +221,7 @@ theorem zc_round (Z : Zc F)
     have hp : p.natDegree ≤ 60 := natDegree_sum_le_of_forall_le _ _ fun y _ =>
       (Classical.choose_spec (deg60 a b l y)).1
     have hpe : ∀ X, p.eval X = ∑ y : Fin Z.M → Bool, Z.Ψ a b l X (emb y) := fun X => by
-      simp only [p, eval_finset_sum]
+      simp only [p, eval_finsetSum]
       exact sum_congr rfl fun y _ => ((Classical.choose_spec (deg60 a b l y)).2 X).symm
     by_cases len : g.length ≤ 61
     · refine (card_le_card fun x hx => ?_).trans (step_card Z.skipSum p hp g len (Z.claim b l)
@@ -286,7 +286,7 @@ theorem zerocheck_count (Z : Zc F)
   have h := rounds_count (zerocheck Z) prover .alpha (Z.M + 4) (zcBound Z) (zcAccept Z) bad rfl
     (fun s st m x st' h e => zc_inv Z s st m x st' h e)
     (fun s _ st m h w => zc_round Z deg60 deg4 (fun a b l => honest a b l _ fun X => by
-        simp only [eval_finset_sum]
+        simp only [eval_finsetSum]
         exact sum_congr rfl fun y _ => ((Classical.choose_spec (deg60 a b l y)).2 X).symm)
       s st m h w)
     (by

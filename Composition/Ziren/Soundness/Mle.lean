@@ -239,7 +239,7 @@ theorem psum_poly {m j d : ℕ} (G : (ℕ → F) → F)
   choose P hP using deg
   refine ⟨∑ y ∈ low m (j + 1), P (mix (j + 1) w y),
     natDegree_sum_le_of_forall_le _ _ fun y _ => (hP _).1, fun t => ?_⟩
-  rw [psum, eval_finset_sum]
+  rw [psum, eval_finsetSum]
   exact sum_congr rfl fun y _ => by rw [mix_update, (hP _).2]
 
 variable [Fintype F] [DecidableEq F]

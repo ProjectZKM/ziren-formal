@@ -264,7 +264,7 @@ theorem zk_round (K : ZcK F)
     have hq : q.natDegree ≤ 60 := natDegree_sum_le_of_forall_le _ _ fun y _ =>
       (Classical.choose_spec (deg60 a b l g y)).1
     have hqe : ∀ X, q.eval X = ∑ y : Fin K.Z.M → Bool, K.Ψ a b l g X (emb y) := fun X => by
-      simp only [q, eval_finset_sum]
+      simp only [q, eval_finsetSum]
       exact sum_congr rfl fun y _ => ((Classical.choose_spec (deg60 a b l g y)).2 X).symm
     by_cases len : p.length ≤ 61
     · refine (card_le_card fun x hx => ?_).trans (step_card K.Z.skipSum q hq p len
@@ -338,7 +338,7 @@ theorem zk_count (K : ZcK F)
   have h := rounds_count (zkProto K) prover .alpha (K.Z.M + 5) (zkBound K) (zkAccept K) bad rfl
     (fun s st m x st' h e => zk_inv K s st m x st' h e)
     (fun s _ st m h w => zk_round K deg60 deg4 (fun a b l g => honest a b l g _ fun X => by
-        simp only [eval_finset_sum]
+        simp only [eval_finsetSum]
         exact sum_congr rfl fun y _ => ((Classical.choose_spec (deg60 a b l g y)).2 X).symm)
       s st m h w)
     (fun st _ acc => zk_final K st acc)
@@ -359,7 +359,7 @@ theorem zk_bad_count (K : ZcK F)
   have h := bad_count (zkProto K) prover .alpha (K.Z.M + 5) (zkBound K) rfl
     (fun s st m x st' h e => zk_inv K s st m x st' h e)
     (fun s _ st m h w => zk_round K deg60 deg4 (fun a b l g => honest a b l g _ fun X => by
-        simp only [eval_finset_sum]
+        simp only [eval_finsetSum]
         exact sum_congr rfl fun y _ => ((Classical.choose_spec (deg60 a b l g y)).2 X).symm)
       s st m h w)
   rwa [zkBound_sum] at h
