@@ -229,6 +229,10 @@ import Claims
 #print axioms Formal.jagged_bad_sound
 #print axioms Formal.opening_count
 #print axioms Formal.column_stacks
+#print axioms Formal.shard_open_accept
+#print axioms Formal.shard_open_sound
+#print axioms Formal.shard_pcs_sound
+#print axioms Formal.shard_pcs_example
 #print axioms Formal.machine_row
 #print axioms Formal.machine_memory
 #print axioms Formal.machine_exact
