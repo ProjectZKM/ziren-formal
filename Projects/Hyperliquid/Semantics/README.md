@@ -11,7 +11,7 @@ account delta under the assumptions of the [funding model](../Funding/README.md)
 ## Correctness
 
 The restricted syntax consists of an integer input, negation and truncation
-by a power of ten. The following statements are proved in Lean 4.35.
+by a power of ten. The following statements are proved in Lean 4.37.
 
 * `funding_payment` relates the rule to `Funding.payment .towardZero` for
   every signed position, natural oracle price and signed hourly rate.

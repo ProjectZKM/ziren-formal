@@ -1,6 +1,6 @@
 # Reconstructing solver obligations in Lean
 
-`make check-query-kernel` is part of `make check`. It needs Lean 4.35 and
+`make check-query-kernel` is part of `make check`. It needs Lean 4.37 and
 Python, with no solver installation. From the repository root, run
 `python3 tools/solvers/kernel/render.py` to inspect the generated propositions.
 Review the definitions and the source SHA-256 before accepting any change to
