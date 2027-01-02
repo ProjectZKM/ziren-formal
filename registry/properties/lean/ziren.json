@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "project": "ziren",
+  "properties": [
+    {
+      "id": "ziren-core-memory",
+      "label": "Core memory history and reads",
+      "scope": "conditional",
+      "component": "ziren-zkm-core-machine",
+      "locations": {"ProjectZKM/Ziren": ["crates/core/machine/src/memory/local.rs#L234-L256", "crates/core/machine/src/memory/global.rs#L421-L434"]},
+      "model": ["Projects/Ziren/ZkmCoreMachine/Memory/Bus.lean", "Projects/Ziren/ZkmCoreMachine/Memory/Global.lean"],
+      "assumptions": ["Access stamps, balances and initialization must describe the executed machine."],
+      "declaration": "Claims/Memory.lean",
+      "claims": ["Formal.memory_consistent", "Formal.memory_read"],
+      "audit": "tests/Audit.lean",
+      "command": "make proof"
+    },
+    {
+      "id": "ziren-normalize",
+      "label": "Normalize tree and chained root",
+      "scope": "conditional",
+      "component": "ziren-composition",
+      "locations": {"ProjectZKM/Ziren": ["crates/recursion/circuit/src/machine/core_jagged.rs"]},
+      "model": ["Composition/Ziren/Normalize/Checked.lean", "Composition/Ziren/Normalize/Root.lean", "Composition/Ziren/Normalize/Chain.lean"],
+      "assumptions": ["The certified leaves, projected public values and chain witnesses must describe the same execution."],
+      "declaration": "Claims/Normalize.lean",
+      "claims": ["Formal.normalized_tree", "Formal.normalized_chain_root"],
+      "audit": "tests/Audit.lean",
+      "command": "make proof"
+    },
+    {
+      "id": "ziren-compress",
+      "label": "Compress program equivalence",
+      "scope": "conditional",
+      "component": "ziren-zkm-recursion-circuit",
+      "locations": {"ProjectZKM/Ziren": ["crates/recursion/circuit/src/machine/compress_jagged.rs"]},
+      "model": ["Projects/Ziren/ZkmRecursionCircuit/Generated/Compose.lean", "Projects/Ziren/ZkmRecursionCircuit/Proofs/Linked.lean"],
+      "assumptions": ["The child verification and hash interfaces, key admission and the ordered child list are supplied."],
+      "declaration": "Claims/Programs.lean",
+      "claims": ["Formal.compress_program_iff"],
+      "audit": "tests/Audit.lean",
+      "command": "make proof"
+    },
+    {
+      "id": "ziren-shrink",
+      "label": "Shrink program equivalence",
+      "scope": "conditional",
+      "component": "ziren-zkm-recursion-circuit",
+      "locations": {"ProjectZKM/Ziren": ["crates/recursion/circuit/src/machine/wrap.rs"]},
+      "model": ["Projects/Ziren/ZkmRecursionCircuit/Generated/Shrink.lean", "Projects/Ziren/ZkmRecursionCircuit/Proofs/Linked.lean"],
+      "assumptions": ["The compressed child verification and hash interfaces are abstract. Protocol soundness is external."],
+      "declaration": "Claims/Programs.lean",
+      "claims": ["Formal.shrink_program_iff"],
+      "audit": "tests/Audit.lean",
+      "command": "make proof"
+    }
+  ]
+}
