@@ -96,6 +96,21 @@ fn trace(widths: &[usize], order: Option<PointOrder>, stage: RecursionProgramTyp
     trace
 }
 
+/// After the reconstruction, three additions read the five limbs as single felts. Their sums are
+/// not used. Returns the operations after them.
+pub(super) fn limb_reads<'a>(
+    ops: &'a [DslIr<InnerConfig>],
+    limbs: &[Reg; 5],
+) -> &'a [DslIr<InnerConfig>] {
+    for (op, (x, y)) in ops.iter().zip([(0, 1), (2, 3), (4, 4)]) {
+        assert!(
+            matches!(op, DslIr::AddF(_, a, b) if (a.idx, b.idx) == (limbs[x].idx, limbs[y].idx)),
+            "an extension limb is not read as a felt"
+        );
+    }
+    &ops[3..]
+}
+
 pub(super) fn expressions(
     mut ops: &[DslIr<InnerConfig>],
     mut names: std::collections::BTreeMap<u32, String>,
@@ -155,7 +170,7 @@ pub(super) fn expressions(
                     assert!(ops[..end]
                         .iter()
                         .all(|op| matches!(op, ImmE(..) | AddE(..) | AddEI(..) | MulEF(..))));
-                    ops = &ops[end + 1..];
+                    ops = limb_reads(&ops[end + 1..], limbs);
                 }
                 continue;
             }

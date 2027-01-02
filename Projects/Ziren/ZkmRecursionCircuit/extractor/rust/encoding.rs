@@ -123,7 +123,10 @@ fn absorb(stage: RecursionProgramType) {
     if compress {
         return assert!(rest.is_empty());
     }
-    let (values, equalities) = linear(rest);
+    // Shrink constrains them by the reconstruction and reads each one as a single felt.
+    let end = rest.len() - 3;
+    assert!(super::sumcheck::limb_reads(&rest[end..], limbs).is_empty());
+    let (values, equalities) = linear(&rest[..end]);
     let [(sum, target)] = equalities[..] else {
         panic!("missing reconstruction equality")
     };

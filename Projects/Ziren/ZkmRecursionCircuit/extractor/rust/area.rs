@@ -1,4 +1,5 @@
 use super::*;
+use crate::recursive_jagged_pcs::RecursiveJaggedPcsVerifier;
 use std::collections::BTreeMap;
 
 struct Batch {
@@ -22,38 +23,45 @@ fn scan<C: CircuitConfig>(
     };
     let round_stripes: Option<&[usize]> = None;
     let log_stacking_height = 3;
+    let cube_log = 4;
     // @scan
 }
 
 pub(super) fn run() {
     println!("-- AREA MODULE");
     for stage in [RecursionProgramType::Compress, RecursionProgramType::Shrink] {
-        let mut b = Builder::<InnerConfig>::new(stage);
-        let mut names = BTreeMap::new();
-        let mut fresh = |s: String| {
-            let x: Reg = b.uninit();
-            assert!(names.insert(x.idx, s).is_none());
-            x
-        };
-        let rows = vec![
-            vec![fresh("x".into()), fresh("y".into())],
-            vec![fresh("z".into())],
-        ];
-        let pads = vec![
-            vec![fresh("u".into())],
-            vec![fresh("v".into()), fresh("w".into())],
-        ];
-        let felts = (0..7).map(|i| fresh(format!("p{i}"))).collect();
-        let last = (0..6).map(|i| fresh(format!("b{i}"))).collect();
-        scan(
-            &mut b,
-            rows,
-            pads,
-            felts,
-            Prefixes {
-                col_prefix_sums: vec![last],
-            },
-        );
-        super::bounds::print_ops(&b.into_operations().vec, names);
+        for width in [6, 32] {
+            let mut b = Builder::<InnerConfig>::new(stage);
+            let mut names = BTreeMap::new();
+            let mut fresh = |s: String| {
+                let x: Reg = b.uninit();
+                assert!(names.insert(x.idx, s).is_none());
+                x
+            };
+            let rows = vec![
+                vec![fresh("x".into()), fresh("y".into())],
+                vec![fresh("z".into())],
+            ];
+            let pads = vec![
+                vec![fresh("u".into())],
+                vec![fresh("v".into()), fresh("w".into())],
+            ];
+            let felts = (0..7).map(|i| fresh(format!("p{i}"))).collect();
+            // The bits of the seven starts and of the total, highest first.
+            let bits = (0..8)
+                .map(|k| (0..width).map(|i| fresh(format!("b{k}_{i}"))).collect())
+                .collect();
+            scan(
+                &mut b,
+                rows,
+                pads,
+                felts,
+                Prefixes {
+                    col_prefix_sums: bits,
+                },
+            );
+            println!("WIDTH {width}");
+            super::bounds::print_ops(&b.into_operations().vec, names);
+        }
     }
 }
