@@ -12,6 +12,7 @@ Programs = ["@MODES@"]
 Shrink = []
 Tape = []
 NativeTape = []
+NativeValues = []
 Stream = []
 Transcript = []
 

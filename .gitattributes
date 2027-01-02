@@ -36,6 +36,7 @@
 /Projects/Ziren/ZkmRecursionCircuit/Generated/Layout.lean linguist-generated=true
 /Projects/Ziren/ZkmRecursionCircuit/Generated/Mixing.lean linguist-generated=true
 /Projects/Ziren/ZkmRecursionCircuit/Generated/NativeTape.lean linguist-generated=true
+/Projects/Ziren/ZkmRecursionCircuit/Generated/NativeValues.lean linguist-generated=true
 /Projects/Ziren/ZkmRecursionCircuit/Generated/Shrink.lean linguist-generated=true
 /Projects/Ziren/ZkmRecursionCircuit/Generated/Stream.lean linguist-generated=true
 /Projects/Ziren/ZkmRecursionCircuit/Generated/Tape.lean linguist-generated=true
@@ -44,6 +45,7 @@
 /Projects/Ziren/ZkmRecursionCore/Generated/Compiled.lean linguist-generated=true
 /Projects/Ziren/ZkmRecursionCore/Generated/Encoding.lean linguist-generated=true
 /Projects/Ziren/ZkmRecursionCore/Generated/Ends.lean linguist-generated=true
+/Projects/Ziren/ZkmRecursionCore/Generated/Equations.json linguist-generated=true
 /Projects/Ziren/ZkmRecursionCore/Generated/Folded.lean linguist-generated=true
 /Projects/Ziren/ZkmRecursionCore/Generated/Folders.json linguist-generated=true
 /Projects/Ziren/ZkmRecursionCore/Generated/Folders.lean linguist-generated=true

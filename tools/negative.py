@@ -12,7 +12,7 @@ from gates import MODULE as GATES_MODULE
 from bitcoin import MODULE as TAPE_MODULE
 from builder import MODULE as BUILDER_MODULE
 from sources import (AGG, AREA_MODULE, BINDING_MODULE, BOUNDS_MODULE, BRANCH_MODULE, CHALLENGER_MODULE, CALLER_MODULE, CIRCUIT, COMPLETE_MODULE, DUPLEX_MODULE, FOLD_MODULE,
-                     HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE, LAYOUT_MODULE, LEAVES_MODULE, LOGUP_MODULE, MIXING_MODULE, NATIVE_ORDER_MODULE, OPENING_MODULE, PREFIX_MODULE, PROGRAM_MODULE, PROVER, QUERY_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
+                     HEIGHTS_MODULE, INNER_MODULE, KEY_MODULE, LAYOUT_MODULE, LEAVES_MODULE, LOGUP_MODULE, MIXING_MODULE, NATIVE_ORDER_MODULE, NATIVE_VALUES_MODULE, OPENING_MODULE, PREFIX_MODULE, PROGRAM_MODULE, PROVER, QUERY_MODULE, REDUCTION_MODULE, ROOT, SHARD_MODULE,
                      SHRINK_MODULE, SKIP_MODULE,
                      STACK_MODULE, STREAM_MODULE, SUMCHECK_MODULE, TABLE_MODULE, TAPE_ORDER_MODULE, TRANSCRIPT_MODULE, WHIR, WHIR_MODULE, WORK, ZERO_MODULE, require)
 
@@ -126,6 +126,12 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     ]:
         check_cases(root, [(TAPE_ORDER_MODULE, "order_eq", before, after)])
         check_cases(root, [(NATIVE_ORDER_MODULE, "native_eq", before, after)])
+    for lemma, before, after in [
+        ("observed_bijective", "(half_p0 - p1)", "(half_p0 + p1)"),
+        ("round_value", "(x - two)", "(x + two)"),
+        ("heightBits_eq", "((bit_len - 1) - i)", "(bit_len - i)"),
+    ]:
+        check_cases(root, [(NATIVE_VALUES_MODULE, lemma, before, after)])
     check_cases(root, [(NATIVE_ORDER_MODULE, "native_program", ".commitment, .pc", ".pc, .commitment")])
     check_cases(root, [(NATIVE_ORDER_MODULE, "native_program", ".key, .publics", ".publics, .key")])
     check_cases(root, [(TRANSCRIPT_MODULE, "order_eq", ".a, .b, .c", ".b, .a, .c")])
