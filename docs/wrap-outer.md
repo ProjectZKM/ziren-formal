@@ -2,48 +2,48 @@
 
 The last stage of the proof pipeline turns a recursion proof over KoalaBear into a Groth16 or PLONK proof over
 BN254 that a contract can check. This page surveys that stage at Ziren revision
-`0d7c47dcfb833e0b526dcb24a2374244f17e2d16`, states what is proved about it and lists what is trusted.
+`bf38a7e3c4427674ecac294372bd715228900a91`, states what is proved about it and lists what is trusted.
 The proved part is small. It covers the constraint backend, the arithmetic of the emulated base field, the packing
 of two of the three public inputs and the equation of the Rust Groth16 verifier. The verifier of the wrap proof
 inside the outer circuit is not proved.
 
 ## Pipeline
 
-1. **Shrink.** [`shrink`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/prover/src/wrap.rs#L158) verifies the Compress proof in a program of fixed
+1. **Shrink.** [`shrink`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/prover/src/wrap.rs#L158) verifies the Compress proof in a program of fixed
    shape and proves it over KoalaBear with the Shrink configuration.
-2. **Wrap.** [`wrap_program`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/prover/src/wrap.rs#L110-L129) builds a recursion program that verifies the
-   Shrink proof with [`verify_wrap_jagged`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/machine/wrap.rs#L82-L123), checks the
+2. **Wrap.** [`wrap_program`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/prover/src/wrap.rs#L110-L129) builds a recursion program that verifies the
+   Shrink proof with [`verify_wrap_jagged`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/circuit/src/machine/wrap.rs#L82-L123), checks the
    path of the Shrink key in the allow-list and commits the root digest of the public values. It is compiled by the
-   same `AsmCompiler` as the other recursion programs. [`wrap_bn254`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/prover/src/wrap.rs#L215) proves it
+   same `AsmCompiler` as the other recursion programs. [`wrap_bn254`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/prover/src/wrap.rs#L215) proves it
    with the outer configuration `KoalaBearPoseidon2Outer`: the field is still KoalaBear with its quintic extension,
    but commitments and the challenger use Poseidon2 of width 3 over the scalar field of BN254.
-3. **Outer circuit.** [`build_outer_circuit`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/prover/src/build.rs#L246-L283) writes the verifier of the
+3. **Outer circuit.** [`build_outer_circuit`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/prover/src/build.rs#L246-L283) writes the verifier of the
    wrap proof as builder operations over `OuterConfig` (native field BN254, base field KoalaBear) with
-   [`verify_wrap_jagged_core`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/machine/wrap.rs#L126-L160).
-   [`ConstraintCompiler::emit`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/compiler/src/constraints/mod.rs#L74-L424) turns the operations
+   [`verify_wrap_jagged_core`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/circuit/src/machine/wrap.rs#L126-L160).
+   [`ConstraintCompiler::emit`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/compiler/src/constraints/mod.rs#L74-L424) turns the operations
    into a list of opcodes, which is stored as `constraints.json`.
-4. **gnark.** The Go circuit [`Define`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/gnark-ffi/go/zkm/zkm.go#L96-L297) interprets the
+4. **gnark.** The Go circuit [`Define`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/gnark-ffi/go/zkm/zkm.go#L96-L297) interprets the
    opcodes one by one over the gnark API. gnark compiles the result to R1CS for Groth16 or to PLONK gates, runs the
    setup and proves.
-5. **Verification.** The [Solidity template](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/gnark-ffi/assets/ZKMVerifierGroth16.txt) and the
-   Rust [`Groth16Verifier`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/verifier/src/groth16/mod.rs#L84-L101) check the proof against three public
+5. **Verification.** The [Solidity template](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/gnark-ffi/assets/ZKMVerifierGroth16.txt) and the
+   Rust [`Groth16Verifier`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/verifier/src/groth16/mod.rs#L84-L101) check the proof against three public
    inputs.
 
 ## Public inputs
 
-The [gnark circuit](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/gnark-ffi/go/zkm/zkm.go#L32-L46) has three public inputs. The outer
+The [gnark circuit](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/gnark-ffi/go/zkm/zkm.go#L32-L46) has three public inputs. The outer
 circuit derives them from the public values of the wrap proof in
-[`commit_recursion_public_values`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/lib.rs#L783-L798), and the opcodes
+[`commit_recursion_public_values`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/circuit/src/lib.rs#L783-L798), and the opcodes
 `CommitVkeyHash`, `CommitCommittedValuesDigest` and `CommitVkRoot` assert equality with the inputs.
 
 | Input | Source | Packing | Verifier side |
 |---|---|---|---|
-| `VkeyHash` | `zkm_vk_digest`, eight field elements | [`felts_to_bn254_var`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/utils.rs#L8-L22): canonical values in base 2^31, first word most significant, below 2^248 | the caller's program key, read as a canonical scalar |
-| `CommittedValuesDigest` | `committed_value_digest`, 32 byte-valued field elements | [`felt_bytes_to_bn254_var`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/utils.rs#L25-L46): base 256 with the three high bits of the first byte dropped, below 2^253 | `sha256(publicValues)` under the mask `2^253 - 1` in [Solidity](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/gnark-ffi/assets/ZKMVerifierGroth16.txt#L41-L45) and [Rust](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/verifier/src/utils.rs#L7-L12) |
+| `VkeyHash` | `zkm_vk_digest`, eight field elements | [`felts_to_bn254_var`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/circuit/src/utils.rs#L8-L22): canonical values in base 2^31, first word most significant, below 2^248 | the caller's program key, read as a canonical scalar |
+| `CommittedValuesDigest` | `committed_value_digest`, 32 byte-valued field elements | [`felt_bytes_to_bn254_var`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/circuit/src/utils.rs#L25-L46): base 256 with the three high bits of the first byte dropped, below 2^253 | `sha256(publicValues)` under the mask `2^253 - 1` in [Solidity](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/gnark-ffi/assets/ZKMVerifierGroth16.txt#L41-L45) and [Rust](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/verifier/src/utils.rs#L7-L12) |
 | `VkRoot` | `vk_root`, eight field elements | `felts_to_bn254_var` | the constant `VK_ROOT` of the contract and `VK_ROOT_BYTES` of the Rust verifier |
 
 The host computes the same values with [`koalabears_to_bn254` and
-`koalabear_bytes_to_bn254`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/prover/src/utils.rs#L144-L167).
+`koalabear_bytes_to_bn254`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/prover/src/utils.rs#L144-L167).
 
 - [`outer_pack_words_injective`](../Claims/WrapOuter.lean): distinct digests of eight canonical field values give
   distinct scalars. Nothing is truncated, because 2^248 is below the scalar order.
@@ -71,7 +71,7 @@ evaluation and the WHIR opening of the wrap proof, and recomputes the digest of 
 of the Shrink key, and the outer circuit only republishes `vk_root` from the public values.
 
 The base field is emulated in the native field by the Go
-[`koalabear.Chip`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/gnark-ffi/go/zkm/koalabear/koalabear.go). A field element is a native value
+[`koalabear.Chip`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/gnark-ffi/go/zkm/koalabear/koalabear.go). A field element is a native value
 together with an upper bound that the circuit builder tracks. Sums and products are formed over the integers and
 reduced late: a result whose bound reaches 244 bits is reduced, and the operands of a product are reduced until
 their bounds have at most 250 bits together. A reduction takes a quotient and a remainder from a hint, range-checks
@@ -141,7 +141,7 @@ Three keys are fixed in this stage.
 - **The Shrink key.** The wrap program checks its path against `vk_root`, and the verifier compares `VkRoot` with
   its constant.
 - **The Groth16 or PLONK key.** The proof starts with the first four bytes of the SHA-256 digest of the
-  verifying key, which the Rust verifier [compares](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/verifier/src/groth16/mod.rs#L39-L55). The contract
+  verifying key, which the Rust verifier [compares](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/verifier/src/groth16/mod.rs#L39-L55). The contract
   has the key as constants.
 
 None of this is proved.
@@ -149,7 +149,7 @@ None of this is proved.
 ## Groth16 verifier
 
 [`outer_groth16_check`](../Claims/WrapOuter.lean) is a statement about the shape of the check in
-[`verify_groth16_algebraic`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/verifier/src/groth16/verify.rs#L37-L71) over any bilinear pairing. The
+[`verify_groth16_algebraic`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/verifier/src/groth16/verify.rs#L37-L71) over any bilinear pairing. The
 loader stores the negation of `beta`, and the check multiplies four pairings with `-A` and `-beta`. The theorem
 states that the verifier accepts exactly if the number of inputs is the number of points after the first and
 

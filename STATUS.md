@@ -8,7 +8,7 @@ Run `make check` for source extraction and native tests. See [trust boundaries](
 |Project|Revision|Plonky3 revision|
 |---|---|---|
 |Plonky3/Plonky3-lean|[9ca9e91f2ec5](https://github.com/Plonky3/Plonky3-lean/tree/9ca9e91f2ec518fe9f6b02a6e829d028196a1065)|[Plonky3/Plonky3@24c27941fc2b](https://github.com/Plonky3/Plonky3/tree/24c27941fc2b9a498d6bfdac99838183bac16662)|
-|ProjectZKM/Ziren|[0d7c47dcfb83](https://github.com/ProjectZKM/Ziren/tree/0d7c47dcfb833e0b526dcb24a2374244f17e2d16)|[ProjectZKM/Plonky3@5ccd557f5f1a](https://github.com/ProjectZKM/Plonky3/tree/5ccd557f5f1a21f5a4c4b0bad83da8729ba2f091)|
+|ProjectZKM/Ziren|[bf38a7e3c442](https://github.com/ProjectZKM/Ziren/tree/bf38a7e3c4427674ecac294372bd715228900a91)|[ProjectZKM/Plonky3@5ccd557f5f1a](https://github.com/ProjectZKM/Plonky3/tree/5ccd557f5f1a21f5a4c4b0bad83da8729ba2f091)|
 |ProjectZKM/ziren-metis|[c81d3a277b15](https://github.com/ProjectZKM/ziren-metis/tree/c81d3a277b15b63262e8b3759a43791074123791)|[ProjectZKM/Plonky3@5ccd557f5f1a](https://github.com/ProjectZKM/Plonky3/tree/5ccd557f5f1a21f5a4c4b0bad83da8729ba2f091)|
 |GOATNetwork/bitcoin-stark-verifier|[82a7b505b668](https://github.com/GOATNetwork/bitcoin-stark-verifier/tree/82a7b505b668038704ef90ddca1bed2191863d14)|[Plonky3/Plonky3@ca4da2daa2e0](https://github.com/Plonky3/Plonky3/tree/ca4da2daa2e0dfdd31419af5c870813083398955)|
 |GOATNetwork/bitvm-gc|[10083d4a63eb](https://github.com/GOATNetwork/bitvm-gc/tree/10083d4a63eb08a344dc40ee84bc11394b218a89)|—|

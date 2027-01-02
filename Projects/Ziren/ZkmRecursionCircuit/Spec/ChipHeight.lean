@@ -12,15 +12,15 @@ of the chip's openings, where `2 ^ n` is the row cube. The definitions are a rev
 model of the pinned sources.
 
 The native verifier reads the height from the proof, with zero for a chip it does not name,
-[observes](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L323-L324)
+[observes](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/shard_level/verifier.rs#L323-L324)
 it and
-[requires](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L343-L358)
+[requires](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/shard_level/verifier.rs#L347-L362)
 that it is at most the row cube and that `degree` holds its bits.
 
 The recursive verifier of the inner ring
-[recomposes](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/shard_proof_variable_lift.rs#L282-L321)
+[recomposes](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/circuit/src/shard_proof_variable_lift.rs#L282-L321)
 `degree`, takes the base coordinate and decomposes it into constrained bits. It
-[observes](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/recursion/circuit/src/shard.rs#L251-L256)
+[observes](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/circuit/src/shard.rs#L251-L256)
 their value.
 -/
 namespace Spec.Ziren.ChipHeight

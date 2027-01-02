@@ -5,23 +5,23 @@ of the committed columns. It then states what is proved about them: LogUp-GKR, t
 their composition. It also states what is still assumed.
 
 All source references are to Ziren
-[0d7c47dc](https://github.com/ProjectZKM/Ziren/tree/0d7c47dcfb833e0b526dcb24a2374244f17e2d16), file
-[`crates/pcs/src/shard_level/verifier.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs)
+[bf38a7e3](https://github.com/ProjectZKM/Ziren/tree/bf38a7e3c4427674ecac294372bd715228900a91), file
+[`crates/pcs/src/shard_level/verifier.rs`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/shard_level/verifier.rs)
 unless another file is named. `n` is `max_log_row_count`, 22 in
-[production](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L147-L164).
+[production](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/shard_level/verifier.rs#L147-L164).
 
 ## The steps
 
-`verify_shard` ([L200](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L200-L595))
+`verify_shard` ([L200](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/shard_level/verifier.rs#L200-L599))
 runs the following steps on one challenger.
 
-1. **Prologue** ([L295-L335](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L295-L335)).
+1. **Prologue** ([L295-L335](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/shard_level/verifier.rs#L295-L339)).
    Observe the global digest `h_star` if there is one, the public values, the commitments of the
    preceding rounds and the main commitment. Then observe the number of chips and, for every chip,
    its height and name. Shape checks follow: the degree bits of each chip are the bits of its
    observed height.
 2. **LogUp-GKR** (`verify_logup_gkr_host`,
-   [L2292-L2512](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L2318-L2538)).
+   [L2292-L2512](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/shard_level/verifier.rs#L2349-L2569)).
    1. Check the grinding witness. Sample `α` and the `⌈log₂(widest lookup + 1)⌉` coordinates of the
       seed of `β`. `β` is the equality table of the seed.
    2. The output has `2^k` numerators and denominators, two for each lookup column. Reject a zero
@@ -31,7 +31,7 @@ runs the following steps on one challenger.
       numerators and denominators at that point.
    4. For each of the `n - 1` rounds `i`: sample `λ`. Require the sum-check claim to be
       `λ·N + D`. Run the sum-check
-      (`verify_sumcheck_host`, [L2170-L2288](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L2196-L2314))
+      (`verify_sumcheck_host`, [L2170-L2288](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/shard_level/verifier.rs#L2227-L2345))
       over `k + i` variables with messages of four coefficients. Each message must sum to the claim
       over `{0, 1}`. A challenge is sampled after each message. Then receive `n₀, n₁, d₀, d₁` and require
       the final value to be `eq(point, z)·(λ·(n₀d₁ + n₁d₀) + d₀d₁)`. Observe them, sample a line
@@ -39,7 +39,7 @@ runs the following steps on one challenger.
       `d₀ + (d₁ - d₀)t`.
    5. The last point has `k - 1 + n` coordinates: the interaction coordinates and the `n` row
       coordinates. `reconstruct_logup_leaves`
-      ([L2515-L2668](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L2541-L2694))
+      ([L2515-L2668](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/shard_level/verifier.rs#L2572-L2725))
       evaluates every lookup of every chip on the claimed column evaluations at the row coordinates.
       It masks the rows past the chip's height, pads the interaction axis with `0/1` and evaluates at
       the interaction coordinates. The two results must equal the last claims. The column evaluations
@@ -49,27 +49,27 @@ runs the following steps on one challenger.
    slot that the zerocheck adds for them. See the
    [Keccak rounds](../Projects/Ziren/ZkmCoreMachine/Hash/README.md#keccak-rounds).
 4. **Zerocheck** (`verify_zerocheck_host`,
-   [L1597-L1782](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L1623-L1808)).
+   [L1597-L1782](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/shard_level/verifier.rs#L1654-L1839)).
    1. Sample `α` (the constraint folding challenge), `β` (the batching challenge of the openings)
       and `λ` (the chip challenge). On a zk shard, sample a mask challenge. Only plain shards are modelled.
    2. The claimed sum must be the `λ`-combination over the chips of
       `Σ_k β^(k+1)·o_k`, where `o` are the column evaluations at the GKR row point that step 2.5
-      used ([L1707-L1751](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L1733-L1777)).
+      used ([L1707-L1751](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/shard_level/verifier.rs#L1764-L1808)).
    3. The sum-check (`verify_zerocheck_skip_sumcheck_host`,
-      [L2033-L2110](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L2059-L2136))
+      [L2033-L2110](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/shard_level/verifier.rs#L2090-L2167))
       starts with the univariate skip. This message has 61 coefficients, and its sum over the
       subgroup of sixteen elements must be the claim. Then `r₀` is sampled and `n - 4` rounds with
       five coefficients follow. The reduced point is the reversed round challenges followed by
       `r₀` four times.
    4. The final value must equal `rlc_eval`
-      ([L1868-L1993](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L1894-L2019)).
+      ([L1868-L1993](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/shard_level/verifier.rs#L1925-L2050)).
       For each chip this is `eq#(z_gkr, (r₀, z_hi))·(C + Σ_k β^(k+1)·v_k)`. Here `C` is the chip's
       constraints evaluated on the openings `v` at the reduced point and folded with `α` by the
-      [folder](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/constraint_folder.rs#L85)
+      [folder](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/shard_level/constraint_folder.rs#L85)
       (`acc·α + constraint`), minus the padded-row adjustment times the padded-row indicator.
       The chips are combined with `λ` in the same order.
 5. **Openings** (`verify_jagged_pcs_host`,
-   [L573-L590](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L573-L590)).
+   [L573-L590](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/shard_level/verifier.rs#L577-L594)).
    The jagged reduction and WHIR check the column evaluations at the zerocheck point. The call also
    receives the GKR evaluations.
 

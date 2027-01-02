@@ -1,7 +1,7 @@
 # Recursion Builder IR
 
 The experiment covers completion, the Compose loop, the callers and the Shrink
-public-value tail at Ziren revision `0d7c47dcfb833e0b526dcb24a2374244f17e2d16`.
+public-value tail at Ziren revision `bf38a7e3c4427674ecac294372bd715228900a91`.
 It separates three questions.
 
 1. **Generation.** Which instructions does the Rust program emit for this builder configuration?

@@ -6,8 +6,8 @@ import Composition.Ziren.KeccakLayers.Soundness
 
 The layered verifier ends with claims `v` about the 1606 state-bit and flag columns of the
 worker chip at its point `r_K`. The zerocheck binds them
-([`binding.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/keccak_layers/binding.rs#L12-L86),
-[`verifier.rs`](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L1640-L1720)):
+([`binding.rs`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/keccak_layers/binding.rs#L12-L86),
+[`verifier.rs`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/shard_level/verifier.rs#L1671-L1751)):
 after `α`, `β` and `λ` it samples `γ_B`, adds the slot claim `Σ_j γ_B^j v_j` to the
 `λ`-combination of the chip claims (L1766-L1769) and the slot value at the final point to
 `rlc_eval` (L1714-L1720). This file extends the zerocheck model of `Zerocheck.lean` with

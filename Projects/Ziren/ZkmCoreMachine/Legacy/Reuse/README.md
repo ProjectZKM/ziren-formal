@@ -2,7 +2,7 @@
 
 This check evaluates reuse at two Ziren revisions. The historical source is
 `ziren-fv-lean-20261001b` at base `f20eafb2`. The current source is the
-repository pin `0d7c47dcfb833e0b526dcb24a2374244f17e2d16`.
+repository pin `bf38a7e3c4427674ecac294372bd715228900a91`.
 The experiment checks archived proofs and regenerated proofs separately
 in Lean 4.37. It also tests the two archived selector proofs directly on
 the regenerated selector relations.

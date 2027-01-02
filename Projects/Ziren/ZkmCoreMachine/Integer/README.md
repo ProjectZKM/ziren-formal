@@ -1,7 +1,7 @@
 # Immediate, shift, count, move, branch, product, division, memory and jump rows
 
 This target proves that the rows of twelve further integer chips of the
-[pinned core machine](https://github.com/ProjectZKM/Ziren/tree/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/machine/src)
+[pinned core machine](https://github.com/ProjectZKM/Ziren/tree/bf38a7e3c4427674ecac294372bd715228900a91/crates/core/machine/src)
 write the MIPS result, and that such a row exists for every operand. It also proves the
 results of the load, store and jump rows of six chips, without existence theorems. It extends
 [Alu](../Alu/README.md) and [AddSub](../AddSub/README.md).
@@ -129,7 +129,7 @@ upper four bits that MIPS takes from the delay slot are zero.
 [Semantics](Semantics.lean) relates the results to the
 [pinned executable ISA](../ZirenDet/lean4/ZirenDet/Spec/Isa.lean#L308-L395)
 and to integer arithmetic. We compared each instruction with
-[executor.rs](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/executor/src/executor.rs#L2142-L2616)
+[executor.rs](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/core/executor/src/executor.rs#L2157-L2638)
 by reading. The check pins the digests of the nineteen functions involved.
 
 - **Division by zero.** The executor returns `ExceptionOrTrap`. The AIR agrees: every
@@ -139,7 +139,7 @@ by reading. The check pins the digests of the nineteen functions involved.
   `wrapping_div` and `wrapping_rem` do. The quotient otherwise truncates toward zero and the
   remainder takes the sign of the dividend.
 - **MOD and MODU** are the Release 6 encodings that the executor
-  [decodes](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/core/executor/src/instruction.rs#L353-L366).
+  [decodes](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/core/executor/src/instruction.rs#L353-L366).
   The ISA model has no such instruction and decodes these words as DIV and DIVU. The theorems
   state the remainder directly.
 - **Shift amounts** are the low five bits of the operand. A ShiftLeftImm row accepts only
@@ -177,7 +177,7 @@ stages of the right shift that ShiftRight, CloClz and MiscInstrs share.
   the Rust constraints. The digest check covers its output only. The equivalence of the lookup
   summaries is proved per shape. That Picus attaches the right summary to each lookup of a row is
   trusted. `*_lookups` checks the direction from the summaries to the table.
-- [The memory interface](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/fv/picus/src/picus_builder.rs#L648-L658)
+- [The memory interface](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/fv/picus/src/picus_builder.rs#L648-L658)
   adds byte bounds on register reads. `register_words` in [Lookup](../Lookup/README.md) derives
   such bounds for a balanced register history.
 - Program fetch supplies the immediate as four bytes. The arithmetic, comparison, branch, EXT,

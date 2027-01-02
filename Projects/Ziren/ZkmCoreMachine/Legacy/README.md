@@ -1,7 +1,7 @@
 # Legacy proof migration
 
 The [inventory](INVENTORY.md) compares the [Ziren proof archive](https://zkm-toolchain.s3.amazonaws.com/fv/ziren-fv-lean-20261001b.tar.gz)
-at `f20eafb2` with [Ziren at the repository pin](https://github.com/ProjectZKM/Ziren/tree/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/fv/picus).
+at `f20eafb2` with [Ziren at the repository pin](https://github.com/ProjectZKM/Ziren/tree/bf38a7e3c4427674ecac294372bd715228900a91/crates/fv/picus).
 The hand-written Lean library, snippets and scanner come from the [vendored copy](../ZirenDet/README.md).
 The [input checker](archive.py) verifies the archive digest and base revision before extracting any recipes.
 The comparison uses the vendored statement scanner to group changes in AIR constraints, port origins,
