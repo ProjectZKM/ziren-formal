@@ -24,6 +24,7 @@ COMMANDS = {
     "recursion-core": (CORE+"check.py", "--write"),
     "recursion-folders": (CORE+"folders.py", "--write"),
     "recursion-programs": (CORE+"programs.py", "--write"),
+    "recursion-equations": (CORE+"equations.py", "--all", "--write", "--workers", "6"),
     "gnark": (ZIREN+"ZkmRecursionGnark/check.py", "--write"),
 }
 ADAPTERS = {
