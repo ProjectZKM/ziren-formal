@@ -222,5 +222,98 @@ class ProjectCLI(unittest.TestCase):
         self.call("trace", "--query", "Margin/symbolic", "--counterexample", "Goat/Ok", code=2)
 
 
+class RunStatus(unittest.TestCase):
+    def setUp(self):
+        from tools.reports import runs
+        self.runs = runs
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.cfg = self.root/"runs.json"
+        self.task = dict(id="attempt", project=None, start="2026-01-01T00:00:00Z",
+                         revision=REV, command="make proof")
+        self.config = dict(schema_version=1, directory=str(self.root), tasks=[self.task])
+        self.put("start", self.task["start"] + "\n" + REV + "\nCPU 6\nmake proof\n")
+        self.put("log", "'Formal.example' depends on axioms: [propext]\n")
+
+    def put(self, ext, text, name="attempt"):
+        (self.root/f"{name}.{ext}").write_text(text)
+
+    def finish(self, rc=0):
+        self.put("rc", str(rc))
+        self.put("time", f"Exit status: {rc}\n")
+        self.put("end", "2026-01-01T00:00:12Z\n")
+
+    def read(self):
+        write(self.cfg, self.config)
+        return self.runs.read(self.runs.load(self.cfg, {}), None)[0]
+
+    def test_plan_counts_only_finished_steps(self):
+        from hashlib import sha256
+        self.put("plan", "one\ntwo\nthree\n")
+        self.task["plan_sha256"] = sha256(b"one\ntwo\nthree\n").hexdigest()
+        self.put("log", "one\ntwo\n")
+        run = self.read()
+        self.assertEqual((run["completed"], run["stage"], run["status"]), (1, "two", "unfinished"))
+        self.finish()
+        self.assertEqual(self.read()["status"], "unknown")
+        self.put("log", "one\ntwo\nthree\n")
+        self.assertEqual(self.read()["completed"], 3)
+        self.finish(2)
+        self.assertEqual(self.read()["completed"], 2)
+        self.assertEqual(self.read()["status"], "failed")
+        self.put("plan", "changed")
+        self.assertEqual(self.read()["status"], "stale")
+
+    def test_stop_mismatch_missing_and_disconnect(self):
+        from unittest.mock import patch
+        self.assertEqual(self.read()["completed"], 0)
+        self.finish()
+        self.assertEqual(self.read()["elapsed_seconds"], 12)
+        self.put("intentional-stop", f"Stopped\n2026-01-01T00:00:10Z\n{self.task['start']}\n{REV}\n")
+        self.assertEqual(self.read()["status"], "interrupted")
+        for key, value in (("revision", "b"*40), ("command", "make check-all"),
+                           ("start", "2026-01-01T00:00:01Z")):
+            with self.subTest(key=key), patch.dict(self.task, {key: value}):
+                self.assertEqual(self.read()["status"], "stale")
+        with patch.object(self.runs, "remote", side_effect=OSError("offline")):
+            self.assertEqual(self.runs.read(self.config, "some-host")[0]["status"], "stale")
+        (self.root/"attempt.start").unlink()
+        self.assertEqual(self.read()["status"], "missing")
+        self.task["id"] = "../unrelated"
+        with self.assertRaises(ValueError):
+            self.read()
+
+    def test_receipts_require_current_revision_and_allowed_axioms(self):
+        from unittest.mock import patch
+        def status():
+            write(self.cfg, self.config)
+            prop = dict(scope="conditional", command="make proof", claims=["Formal.example"],
+                        project="ziren")
+            group = dict(property=prop, status="unverified")
+            with patch.object(self.runs.subprocess, "check_output", side_effect=["", REV]):
+                self.runs.attach(ROOT, self.cfg, None, None, {"properties": [group]})
+            return group["status"]
+        self.finish()
+        self.assertEqual(status(), "passed")
+        with patch.dict(self.task, revision="c"*40):
+            self.assertEqual(status(), "stale")
+        self.put("log", "'Formal.example' depends on axioms: [sorryAx]\n")
+        self.assertEqual(status(), "unverified")
+        self.put("log", "'Formal.example' depends on axioms: [propext]\n")
+        self.config["tasks"].append(dict(self.task, id="again", start="2026-01-01T00:00:15Z"))
+        self.assertEqual(status(), "unverified")
+        self.put("start", "2026-01-01T00:00:15Z\n" + REV + "\nCPU 6\nmake proof\n", "again")
+        self.put("log", "started", "again")
+        self.assertEqual(status(), "pending")
+
+    def test_no_silent_network(self):
+        from unittest.mock import patch
+        with patch.object(self.runs.subprocess, "run", side_effect=AssertionError):
+            self.read()
+            with self.assertRaises(ValueError):
+                self.runs.read(self.config, "-other")
+
+
 if __name__ == "__main__":
     unittest.main()
