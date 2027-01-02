@@ -49,6 +49,8 @@ import Claims.Ark
 #print axioms Formal.batch_pow_node
 #print axioms Formal.opening_batch_node
 #print axioms Formal.batch_node_counts
+#print axioms Formal.checked_area
+#print axioms Formal.checked_batch_nodes
 #print axioms Formal.seq_fiatShamir_grinding
 #print axioms Formal.seq_fiatShamir_of_conditions
 #print axioms Formal.interleaved_lambda_mca

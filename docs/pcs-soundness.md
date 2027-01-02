@@ -25,7 +25,9 @@ of result hold:
   `λ` uniform, ArkLib's Fiat–Shamir verifier with Ziren's grinding bits accepts the
   `λ`-combined statement from a prover with `Q` queries with probability at most
   `N/|F| + (Q + 37)·2^-128` for core and shrink and `N/|F| + (Q + 38)·2^-128` for compress,
-  where `N` counts the exceptional `λ`.
+  where `N` counts the exceptional `λ`. For an opening that passes the layout checks at the
+  stacking height 21, with a committed area below `p`, the number of stripes is below 768 and
+  the `λ` node meets `2^-128` with each schedule's `batchPow` (`Formal.checked_batch_nodes`).
 * **A verifier whose decision is Ziren's** (14.19). `Formal.ziren_verifier_sound`: in the same
   experiment, a statement without witness and a proof accepted by Ziren's `Batch` equations,
   with Merkle binding part of the event, occur with probability at most `(Q + 37)·2^-128` for
@@ -537,9 +539,22 @@ stage the folding rounds, the final message and the positions (`Whir.levelSpec`,
   stripes for a core shard (`MAX_ROUND_LOG_AREA = 30`, test
   `committed_stripe_bound_over_both_rounds`), and `2 · 2^27 / 2^21 = 128` stripes for a
   recursion proof (`RECURSION_PINS`). These counts are far inside the limits of
-  `batch_pow_node`. In Lean the total area bound is a hypothesis: the circuit relation fixes
-  the areas as field elements (`Aligned`), and the number of claims is a shape constant of the
-  program that this repository does not extract.
+  `batch_pow_node`. The compress case bounds the `λ` node of compress word 0 (14.18) for a total
+  area of at most `768 · 2^h` and for up to 768 stripes. In `opening_batch_node` the total area
+  bound is a hypothesis on natural numbers.
+- `Formal.checked_area`, `Formal.checked_batch_nodes`: the area bound from the checks. Building a
+  recursion program asserts that its rounds commit fewer than `MAX_COMMITTED_CELLS = 3 · 2^29`
+  cells (`recursive_jagged_pcs.rs`, `bind_prefix_sums`), and a bundle whose stacking height is
+  not `DEFAULT_LOG_STACKING_HEIGHT = 21` is rejected when it is decoded for verification
+  (`jagged_pcs.rs`). The circuit asserts that every column start and the total are below
+  `3 · 2^29` (`StartBound`). Under `ChecksOpening`, with `3 · 2^29 + 2^ρ < p` and a committed
+  area below `p`, the last bit row is the sum of the heights and that sum is the committed area
+  (`Soundness.prefix_exact`), so the area is below `3 · 2^29` (`checked_area`). At stacking
+  height 21 that is fewer than `768` stripes, and the `λ` node meets the target for core,
+  shrink and compress (`checked_batch_nodes`). The premises are those of
+  `Formal.jagged_verifier_checked`: the bit width of the rows, the row cube, a committed area
+  below `p` (implied by the builder's assertion) and the stacking height 21, which the decoder
+  enforces on the host side; the area itself is no longer a hypothesis.
 
 - `Formal.shrink_stripe_count`: the count for the shrink proof, in place of the round number
   1024 of `batch_node_counts`. `tools/ark_stripes.py` extracts the frozen shape of the shrink
@@ -1227,7 +1242,9 @@ unique decoding:
   positions, threshold `3460189`) the exception count is at most `2^36`, so the exceptional
   `λ` number at most `4 · l · 2^36 + #Lst · l`. With at most `2^14 + 1` stripes and
   `#Lst ≤ 2^36`, the fraction of exceptional `λ` times `2^-batchPow` (`batchPow = 27`) is at
-  most `2^-128`. The pinned verifier admits at most 128 stripes for a recursion proof (13.11).
+  most `2^-128`. The pinned verifier admits at most 128 stripes for a recursion proof (13.11),
+  and every checked opening at stacking height 21 has fewer than 768
+  (`Formal.checked_batch_nodes`).
 
 - `Formal.stripe_tuple_list`. The list hypothesis is discharged. A tuple of stripes in joint
   agreement is one codeword of the interleaved code with rows `Fin (l + 1) × Fin (2^k)`, and
@@ -1235,7 +1252,9 @@ unique decoding:
   bound `1/(2 η √r)` of a single word holds for the tuples, for any number of stripes.
 - `Formal.compress_lambda_closed`. For compress word 0 the bound is 97, the exceptional `λ`
   number at most `(4·2^36 + 97)·l`, and the `λ` node meets `2^-128` with `batchPow` for up to
-  `2^14 + 1` stripes, with no list hypothesis.
+  `2^14 + 1` stripes, with no list hypothesis. The stripe count `l + 1 ≤ 2^14 + 1` is a
+  hypothesis of this claim; `Formal.batch_node_counts` and `Formal.checked_batch_nodes`
+  discharge it for up to 768 stripes and for every opening that passes the layout checks.
 - `Formal.compress_batch_sound`. The probability form of 14.17 for compress, in block mode:
   `(4·2^36 + 97)·l/|F| + (Q + 38)·2^-128`. As in 14.17 the `λ` step is interactive; the
   per-node statement with `batchPow` is `compress_lambda_closed`.
