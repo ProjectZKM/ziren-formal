@@ -1,5 +1,6 @@
 // Run the pinned loop with fresh rows and snapshot its accumulator after each iteration.
 use super::*;
+use crate::machine::compress_jagged::assert_digests_kept_without_execution;
 use std::array;
 use zkm_pcs::{
     air::{POSEIDON_NUM_WORDS, PV_DIGEST_NUM_WORDS},

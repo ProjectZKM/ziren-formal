@@ -199,7 +199,7 @@ private theorem fold_pinned {ps : List (Row F)} {xs ys : List A} {acc out : Summ
     simpa [← ok] using start
   | @cons p ps zs ws child _ ih =>
     obtain ⟨check, rest⟩ := ok
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, stable, _, _⟩ := check
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, stable, _, _⟩ := check
     have step : Pinned observe (joinSegments k flag acc (summary p)) (xs ++ zs) := by
       obtain ⟨before, _⟩ := start
       obtain ⟨inside, y, last, eq⟩ := child
