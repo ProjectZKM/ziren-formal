@@ -92,6 +92,14 @@ def failure(log, code):
     return evidence[:320] or f"Lean exited with code {code}"
 
 
+# On Lean v4.37.0 `grind` can close a goal with a ring certificate that the kernel rejects only
+# by exhausting its stack. Lean v4.35.0 gave up on those goals and `first` took the next attempt.
+# Checking declarations synchronously turns the rejection into a failure of that attempt instead
+# of an error reported after the proof. The rejection takes time proportional to the thread
+# stack (about 650 s at the former 4 GB, 5 s at 64 MB), so the stack is smaller as well.
+LEAN = ["lean", "-j1", "--tstack=65536", "-DElab.async=false"]
+
+
 def run_one(job):
     folder, row, timeout = job
     before = time.monotonic()
@@ -105,7 +113,7 @@ def run_one(job):
                                      ("audit", ["Check.lean"], 120)]:
             log = folder / (label + ".log")
             with log.open("w") as out:
-                result = subprocess.run(["lean", "-j1", "--tstack=4000000", *args],
+                result = subprocess.run([*LEAN, *args],
                                         stdout=out, stderr=subprocess.STDOUT,
                                         cwd=folder, env=env, timeout=seconds)
             text = log.read_text(errors="replace")

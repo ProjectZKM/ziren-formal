@@ -82,9 +82,12 @@ lake env python3 "$B/current.py" --workers 64 --timeout 7200 \
 The example allows 64 parallel processes and extra time for the largest
 declarations. Choose `--workers` for the available CPU and memory.
 The defaults are four workers and 7,200 seconds. On Linux, `--cpus 8-71`
-binds each of 64 workers to one CPU. The stack limit follows the
-upstream `check/run_mod.sh` setting. Each Lean process
-runs with `-j1`. The timeout applies to a single Lean build,
+binds each of 64 workers to one CPU. Each Lean process
+runs with `-j1`, a 64 MB thread stack and `-DElab.async=false`. On Lean
+v4.37.0 `grind` can return a ring certificate that the kernel rejects only
+by exhausting its stack. The synchronous check makes that rejection fail
+the attempt, so the next one in the generated `first` runs. The smaller
+stack than in upstream `check/run_mod.sh` keeps the rejection short. The timeout applies to a single Lean build,
 including each part of a split proof. Each reimport audit has a separate
 120-second limit. The run directory is retained under the requested output
 path. After a successful comparison the path file contains the absolute
