@@ -66,18 +66,26 @@ def check_heights(trace):
 
 def check_area(trace):
     expected = []
-    acc = "0"
-    for i, x in enumerate("xxyuzvw"):
-        expected.append(f"{acc} = p{i}")
-        acc = f"(({acc} + {x}) + 0)"
-        if i in (3, 6):
-            expected.append(f"{acc} = {16 if i == 3 else 40}")
-    final = "0"
-    for i in range(6):
-        final = f"(b{i} + (2 * {final}))"
-    expected.append(f"{acc} = {final}")
+    for width in (6, 32):
+        expected.append(f"WIDTH {width}")
+        # Above 29 bits a row is zero above bit 30, and bits 30 and 29 are not both set.
+        if width > 30:
+            for k in range(8):
+                expected += [f"b{k}_{i} = 0" for i in range(width - 31)]
+                expected.append(f"(b{k}_{width - 31} * b{k}_{width - 30}) = 0")
+        acc = "0"
+        for i, x in enumerate("xxyuzvw"):
+            expected.append(f"{acc} = p{i}")
+            acc = f"(({acc} + {x}) + 0)"
+            if i in (3, 6):
+                expected.append(f"{acc} = {16 if i == 3 else 40}")
+        final = "0"
+        for i in range(width):
+            final = f"(b7_{i} + (2 * {final}))"
+        expected.append(f"{acc} = {final}")
     require(trace.splitlines() == expected * 2, "Unexpected jagged prefix or round-end scan")
-    print("PASS jagged column prefixes, both round boundaries and final area", flush=True)
+    print("PASS jagged column prefixes, both round boundaries, final area and the bound on each start",
+          flush=True)
 
 
 def check_prefix(repo, trace):

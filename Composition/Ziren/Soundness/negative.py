@@ -31,6 +31,11 @@ MUTATIONS = [
     # The skip message has 61 coefficients.
     ("Zerocheck.lean", "g.length ≤ 61 then", "g.length ≤ 62 then", "zc_round"),
     ("Zerocheck.lean", "else if s = 3 then 60 else 4", "else if s = 3 then 59 else 4", "zc_round"),
+    # The layout: the value of a checked row, and the room that its next height needs.
+    ("Layout.lean", '    (s : StartBound b) :\n    (∀ x ∈ b, x = 0 ∨ x = 1) ∧ bitsVal (boolRow b) < 3 * 2 ^ 29 := by',
+     '    (s : StartBound b) :\n    (∀ x ∈ b, x = 0 ∨ x = 1) ∧ bitsVal (boolRow b) < 2 ^ 30 := by', "row_wide"),
+    ("Layout.lean", '    (c : LayoutChecks chip ρ N rounds bs) (dim : Dimensions n bs)\n    (cube : 3 * 2 ^ 29 + 2 ^ ρ < KoalaBear.fieldSize)\n',
+     '    (c : LayoutChecks chip ρ N rounds bs) (dim : Dimensions n bs)\n    (cube : 2 ^ 30 + 2 ^ ρ < KoalaBear.fieldSize)\n', "prefix_exact"),
     # The layered Keccak verifier: Horner evaluation, the step bounds and their total.
     ("../KeccakLayers/Verifier.lean", "p.foldr (fun c acc => acc * x + c) 0",
      "p.foldr (fun c acc => acc + x * c) 0", "horner_eq"),

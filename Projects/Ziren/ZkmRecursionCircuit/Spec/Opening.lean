@@ -48,6 +48,13 @@ def PrefixRow (checked : Bool) (b : List Base) : Prop :=
 def PrefixRows (chip : Bool) (bs : List (List Base)) : Prop :=
   (∀ b ∈ bs.dropLast, PrefixRow (!chip) b) ∧ ∀ b ∈ bs.getLast?, PrefixRow true b
 
+/-- The bound of the prefix scan on the value of a row of 31 bits or more: the bits above the
+    low 31 are zero, and bit 30 or bit 29 is zero. A Boolean row then has a value below
+    `3 * 2^29`. A shorter row needs no check for this bound. -/
+def StartBound (b : List Base) : Prop :=
+  30 < b.length → (∀ x ∈ b.take (b.length - 31), x = 0) ∧
+    ((lowBits b).getD 30 0 = 0 ∨ (lowBits b).getD 29 0 = 0)
+
 variable {E : Type} [Field E]
 
 def InputsMatch (points : List Nat) (claims : List (List E))
@@ -81,6 +88,7 @@ def ChecksOpening (cfg : Config E) (ω : E) (o : Opening E) (row : List E) : Pro
   o.rounds.flatMap Layout.offsets = o.bits.dropLast.map msb ∧
   Aligned o.stack.height 0 o.rounds (msb (o.bits.getLastD [])) ∧
   PrefixRows cfg.chip o.bits ∧
+  (∀ b ∈ o.bits, StartBound b) ∧
   Inner cfg.cast cfg.chip ω o.bits (Stacked cfg.openBatches o.raw o.stack) row o.columns o.sumcheck
 
 abbrev OrdinaryChild (E : Type) := Child Base (Shard.Witness E (Opening E))

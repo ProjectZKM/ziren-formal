@@ -469,6 +469,8 @@ fn main() {
             Form("challenger.observe(len_felt);", "nameLength", &[]),
             Form("forbyteinname.bytes()", "name", &[Form("challenger.observe(Val::<SC>::from_u64(byteasu64));", "word", &[])]),
         ]),
+        // Only the BN254 ring observes the main commitment itself. See `check_shard_callers`.
+        Form("ifSC::OBSERVES_MAIN_COMMITMENT{...", "", &[]),
         Form("let(global_sum,mutzk_claims):(Challenge<SC>,Vec<crate::zk_mask::ZkCellClaim<Challenge<SC>>>)=match(zk_real_heights.as_deref(),zk_layout.as_ref()){(Some(heights),Some(layout))=>{ifglobal_challenge.is_some(){returnErr(JaggedShardVerifyError::LogupGkr(\"azkshardhasnogloballookups\".into()));}letclaims=crate::shard_level::row_gkr::zk::verify_logup_gkr_zk_host::<SC,A>(&proof.logup_gkr_proof,chips,&proof.opened_values,max_log_row_count,beta_seed_dim,&proof.public_values,machine_has_pv_buses,challenger,heights,layout)?;(Challenge::<SC>::ZERO,claims)}_=>(verify_logup_gkr_host::<SC,A>(&proof.logup_gkr_proof,chips,&proof.opened_values,max_log_row_count,beta_seed_dim,&proof.public_values,machine_has_pv_buses,global_challenge,challenger,None)?,Vec::new())};", "logup", &[]),
         Form("letkeccak=verify_keccak_layers::<SC,A>(chips,&proof.opened_values,&proof.logup_gkr_proof.logup_evaluations,challenger)?;", "", &[]),
         Form("letzerocheck_mask=verify_zerocheck_host::<SC,A>(chips,&proof.zerocheck_proof,&proof.logup_gkr_proof.logup_evaluations,&proof.public_values,max_log_row_count,challenger,&proof.opened_values,zk_real_heights.as_deref(),keccak.as_ref())?;", "zerocheck", &[]),

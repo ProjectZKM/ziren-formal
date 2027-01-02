@@ -136,7 +136,34 @@ def check_shard_callers(repo):
         call = call[:call.index(");}") if name == "wrap" else call.index(");_pubvals")]
         require(call.count(f"&mut{challenger},") == 1 and ",None,&zkm_pcs::shard_level::round_layout::"
                 "TraceRoundLayout::from_round_indices(" in call, f"Unexpected shard call in {name}")
+    check_main_commitment(repo)
     print("PASS shard prelude and optional rounds in both callers", flush=True)
+
+
+def check_main_commitment(repo):
+    """The order extractors skip the branch that observes the main commitment after the prologue.
+    Only the configuration of the wrap proof, whose hash is over BN254, takes it."""
+    code = {str(p.relative_to(repo)): "".join(p.read_text().split())
+            for p in (repo / "crates").rglob("*.rs")}
+    flag = "constOBSERVES_MAIN_COMMITMENT:bool="
+    found = {(path, text.split(flag, 1)[1].split(";", 1)[0]) for path, text in code.items()
+             if flag in text}
+    require(found == {("crates/pcs/src/config.rs", "false"),
+                      ("crates/recursion/core/src/stark/config.rs", "true")}
+            and sum(text.count(flag) for text in code.values()) == 2,
+            f"Unexpected configurations that observe the main commitment {found}")
+    outer = code["crates/recursion/core/src/stark/config.rs"]
+    require(outer[:outer.index(flag)].rsplit("impl", 1)[1].startswith("WhirRingforKoalaBearPoseidon2Outer"),
+            "Unexpected ring that observes the main commitment")
+    circuit = CIRCUIT.directory + "/src/hash.rs"
+    hint = "fnobserves_main_commitment()->bool{"
+    text = code[circuit]
+    require(sum(t.count(hint) for t in code.values()) == text.count(hint) == 2
+            and hint + "false}" in text
+            and hint + "<Selfaszkm_pcs::WhirRing>::OBSERVES_MAIN_COMMITMENT}" in text,
+            "Unexpected circuit hasher that observes the main commitment")
+    override = text[:text.index(hint + "<Self")].rsplit("impl<", 1)[1]
+    require("N=Bn254" in override[:override.index("{")], "Unexpected ring in the circuit hasher")
 
 
 def check_whir_callers(repo):
@@ -253,6 +280,20 @@ def check_opening(repo):
         "builder,original_commitments,&evaluation_point,pcs_proof,expected_eval_sym,challenger,",
     ]:
         require(marker in pcs, f"Unexpected opening step at {marker}")
+    for marker in [
+        # The rows are those of the column starts and of the total, for every path.
+        "Self::bind_prefix_sums::<C>(builder,&repeated_row_counts,&prefix_sum_felts,"
+        "&params.col_prefix_sums,&round_ends,cube_log,);",
+        # `startCheck`: zero above bit 30, and bits 30 and 29 not both set.
+        "forbitsinstart_bits{iflet[above@..,bit_30,bit_29]=&bits[..bits.len().saturating_sub(29)]{"
+        "forbitinabove{builder.assert_felt_eq(*bit,C::F::ZERO);}"
+        "builder.assert_felt_eq(*bit_30**bit_29,C::F::ZERO);}}",
+        # `maxCells` and the premise `cube`, asserted while the program is built.
+        "pubconstMAX_COMMITTED_CELLS:usize=3<<29;",
+        "assert!(MAX_COMMITTED_CELLS+(1usize<<cube_log)<p3_koala_bear::KoalaBear::ORDER_U32asusize,",
+        "assert!(committed_area<MAX_COMMITTED_CELLS,",
+    ]:
+        require(pcs.count(marker) == 1, f"Unexpected bound on the column starts at {marker}")
     check_prefix_rows(repo)
 
 
@@ -334,21 +375,37 @@ def prefix_row_controls(repo):
         ("crates/pcs/src/jagged.rs", "recursion_area_pin(1 << 27), main: recursion_area_pin(1 << 27)",
          "recursion_area_pin(1 << 27), main: recursion_area_pin(1 << 28)"),
     ]
+    check_edits(repo, edits, check_prefix_rows)
+    print(f"PASS {len(edits)} edits of the prefix-sum lift, its callers and the pinned sizes are rejected", flush=True)
+    pcs = src + "/recursive_jagged_pcs.rs"
+    edits = [
+        (pcs, "builder.assert_felt_eq(*bit_30 * *bit_29, C::F::ZERO);", ""),
+        (pcs, "bits.len().saturating_sub(29)", "bits.len().saturating_sub(28)"),
+        (pcs, "                for bit in above {\n", "                for bit in above.iter().skip(1) {\n"),
+        (pcs, "&params.col_prefix_sums,\n            &round_ends,", "&params.col_prefix_sums[1..],\n            &round_ends,"),
+        (pcs, "MAX_COMMITTED_CELLS: usize = 3 << 29", "MAX_COMMITTED_CELLS: usize = 1 << 31"),
+        (pcs, "committed_area < MAX_COMMITTED_CELLS,", "committed_area < 2 * MAX_COMMITTED_CELLS,"),
+    ]
+    check_edits(repo, edits, check_opening)
+    print(f"PASS {len(edits)} edits of the bound on the column starts are rejected", flush=True)
+
+
+def check_edits(repo, edits, check):
+    """Each edit must make `check` fail. The tree is restored after it."""
     for path, before, after in edits:
         file = repo / path
         original = file.read_text()
         require(original.count(before) == 1, f"Missing control site {before!r} in {path}")
         file.write_text(original.replace(before, after))
         try:
-            check_prefix_rows(repo)
+            check(repo)
         except SystemExit:
             pass
         else:
             raise SystemExit(f"Accepted the edit {before!r} -> {after!r} in {path}")
         finally:
             file.write_text(original)
-    check_prefix_rows(repo)
-    print(f"PASS {len(edits)} edits of the prefix-sum lift, its callers and the pinned sizes are rejected", flush=True)
+    check(repo)
 
 
 def check_stack(repo, events):
@@ -572,23 +629,27 @@ def render_keys(repo, branches):
 def instrument_callers(src):
     pcs = src / "recursive_jagged_pcs.rs"
     code = pcs.read_text()
-    for name in ("assert_row_count_le_cube", "assert_even_padding_split"):
+    for name in ("assert_row_count_le_cube", "assert_even_padding_split", "bind_prefix_sums"):
         marker = f"    fn {name}<C>"
         require(code.count(marker) == 1, f"Unexpected PCS guard {name}")
         code = code.replace(marker, f"    pub(crate) fn {name}<C>")
     pcs.write_text(code)
     reduction = (ROOT / "Projects/Ziren/ZkmRecursionCircuit/extractor/rust/reduction.rs").read_text()
     lines = code.splitlines()
-    for name, first, last in [("inserts", 251, 263), ("product", 171, 174)]:
+    for name, first, last in [("inserts", 256, 268), ("product", 176, 179)]:
         reduction = reduction.replace(f"// @{name}", "\n".join(lines[first - 1:last]))
     machine = src / "machine"
     (machine / "formal_callers").mkdir()
     (machine / "formal_callers/reduction.rs").write_text(reduction)
     area = (ROOT / "Projects/Ziren/ZkmRecursionCircuit/extractor/rust/area.rs").read_text()
     pcs_lines = code.splitlines()
-    require("let mut repeated_row_counts" in pcs_lines[329], "Unexpected jagged area scan")
+    require("let mut repeated_row_counts" in pcs_lines[334]
+            and pcs_lines[353:361] == ["        Self::bind_prefix_sums::<C>(", *(f"            {arg}," for arg in (
+                "builder", "&repeated_row_counts", "&prefix_sum_felts", "&params.col_prefix_sums",
+                "&round_ends", "cube_log")), "        );"], "Unexpected jagged area scan")
     (machine / "formal_callers/area.rs").write_text(
-        area.replace("    // @scan", "\n".join(pcs_lines[329:372])))
+        area.replace("    // @scan", "\n".join(pcs_lines[334:361]).replace(
+            "Self::bind_prefix_sums", "RecursiveJaggedPcsVerifier::<()>::bind_prefix_sums")))
     install_fold(machine, record=True)
     shutil.copyfile(ROOT / "Projects/Ziren/ZkmRecursionCircuit/extractor/rust/keys.rs", machine / "formal_callers/keys.rs")
     shutil.copyfile(ROOT / "Projects/Ziren/ZkmRecursionCircuit/extractor/rust/bounds.rs", machine / "formal_callers/bounds.rs")
@@ -630,8 +691,8 @@ def instrument_callers(src):
         leaves.replace("    // @update", "\n".join(lines[424:430])))
     zero = (ROOT / "Projects/Ziren/ZkmRecursionCircuit/extractor/rust/zero.rs").read_text()
     lines = (src / "zerocheck.rs").read_text().splitlines()
-    for name, first, last in [("powers", 449, 457), ("term", 513, 535), ("plain", 561, 561),
-                              ("modification", 600, 609), ("values", 566, 575), ("claims", 613, 622)]:
+    for name, first, last in [("powers", 428, 436), ("term", 492, 514), ("plain", 540, 540),
+                              ("modification", 579, 588), ("values", 545, 554), ("claims", 592, 601)]:
         zero = zero.replace(f"// @{name}", "\n".join(lines[first - 1:last]))
     (machine / "formal_callers/zero.rs").write_text(zero)
     shard = (ROOT / "Projects/Ziren/ZkmRecursionCircuit/extractor/rust/shard.rs").read_text()

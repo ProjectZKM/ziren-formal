@@ -49,6 +49,38 @@ public theorem rows_iff (chip : Bool) (bs : List (List Base)) :
   unfold bitChecks PrefixRows
   simp only [row_iff]
 
+/-- The check of `bind_prefix_sums` on one row. -/
+public theorem start_iff (b : List Base) : startCheck b ↔ StartBound b := by
+  have top : (b.take (b.length - 29)).reverse = b.reverse.drop 29 := by
+    rw [List.drop_reverse]
+  have above : (b.take (b.length - 31)).reverse = b.reverse.drop 31 := by
+    rw [List.drop_reverse]
+  have low : lowBits b = b.reverse.take 31 := by
+    rw [lowBits, List.take_reverse]
+  have zero : (∀ x ∈ b.take (b.length - 31), x = 0) ↔ ∀ x ∈ b.reverse.drop 31, x = 0 := by
+    simp only [← above, List.mem_reverse]
+  have len : b.reverse.length = b.length := List.length_reverse
+  unfold startCheck StartBound
+  rw [top, low, zero, ← len]
+  generalize b.reverse = l
+  by_cases h : 30 < l.length
+  · have e : l.drop 29 = l[29] :: l[30] :: l.drop 31 := by
+      rw [List.drop_eq_getElem_cons (show 29 < l.length by omega),
+        List.drop_eq_getElem_cons (show 29 + 1 < l.length by omega)]
+    have b30 : (l.take 31).getD 30 0 = l[30] := by
+      simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h]
+    have b29 : (l.take 31).getD 29 0 = l[29] := by
+      simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (show 29 < l.length by omega)]
+    rw [e, b30, b29]
+    simp only [h, forall_const, mul_eq_zero]
+  · have short : (l.drop 29).length ≤ 1 := by rw [List.length_drop]; omega
+    constructor
+    · exact fun _ k => absurd k h
+    · intro _
+      match l.drop 29, short with
+      | [], _ => trivial
+      | [_], _ => trivial
+
 variable {E : Type} [Field E] (cfg : Config E)
   (groups : List E → List (List E)) (ordered : ∀ xs, (groups xs).flatten = xs)
   (ω : E) (root : IsPrimitiveRoot ω 16)
@@ -61,6 +93,7 @@ public theorem opening_iff (o : Opening E) (row : List E) (h : Domain cfg.chip r
   have areas := area_iff o.stack.height 0 o.rounds (msb (o.bits.getLastD []))
   rw [Nat.cast_zero] at areas
   unfold checkOpening ChecksOpening
+  simp only [start_iff]
   rw [binding_iff, stack_eq, rows_iff,
     inner_iff cfg.cast groups ordered cfg.chip ω root dim _ _ _ _ len reg]
   simp only [msb_eq, heights_iff row.length _ small, height_iff row.length _ (by omega), areas]

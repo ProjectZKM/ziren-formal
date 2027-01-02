@@ -26,12 +26,24 @@ def bitRow (checked : Bool) (b : List Base) : Prop :=
 def bitChecks (chip : Bool) (bs : List (List Base)) : Prop :=
   (∀ b ∈ bs.dropLast, bitRow (!chip) b) ∧ ∀ b ∈ bs.getLast?, bitRow true b
 
+/-- The loop over `start_bits` in `bind_prefix_sums`. The pattern takes the bits above the low
+    29 of a row, highest first: zero above bit 30, and the product of bits 30 and 29 is zero. It
+    does not match a row with fewer than two such bits. -/
+def startCheck (b : List Base) : Prop :=
+  match (b.take (b.length - 29)).reverse with
+  | bit29 :: bit30 :: above => (∀ x ∈ above, x = 0) ∧ bit30 * bit29 = 0
+  | _ => True
+
 /-- Pinned sizes: the logarithms of the row cubes of the core and recursion machines, of the
     stacking height and of the largest area of one round of a recursion proof. -/
 def coreRowLog : Nat := 22
 def recursionRowLog : Nat := 20
 def stackingLog : Nat := 21
 def recursionRoundLog : Nat := 27
+
+/-- `MAX_COMMITTED_CELLS`: building a program asserts that its rounds commit fewer cells, and that
+    this bound and the row cube together are below the modulus. -/
+def maxCells : Nat := 3 * 2 ^ 29
 
 variable {E : Type} [Field E]
 
@@ -44,6 +56,7 @@ def checkOpening (cfg : Config E) (groups : List E → List (List E)) (ω : E)
   o.rounds.flatMap Layout.offsets = o.bits.dropLast.map decodeEnd ∧
   checkAreas o.stack.height 0 0 o.rounds (decodeEnd (o.bits.getLastD [])) ∧
   bitChecks cfg.chip o.bits ∧
+  (∀ b ∈ o.bits, startCheck b) ∧
   verifyInner cfg.cast groups cfg.chip ω o.bits
     (verifyStack cfg.openBatches o.raw o.stack) row o.columns o.sumcheck
 
