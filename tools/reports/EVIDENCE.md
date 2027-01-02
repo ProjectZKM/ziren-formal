@@ -139,3 +139,18 @@ For an acceptance gate, use
 `python3 tools/reports/evidence.py --property hyperliquid-funding --json`
 or `python3 tools/reports/evidence.py --evidence Metis/equivalence --json`.
 These commands exit zero only when the selected checks pass. In particular, a pending run exits 1. The discovery commands expose the overall `report_status` in JSON independently of the selection.
+
+### Standalone Lean audits
+
+`./zf projects` counts properties in both the solver and Lean catalogs.
+`./zf properties --project ziren` lists the Core memory, Normalize,
+Compress and Shrink obligations. Use `./zf property ziren-normalize` to
+inspect assumptions, pinned source locations and audit commands. For a
+reverse lookup run `./zf trace --theorem Formal.normalized_tree --json`.
+
+Files under `registry/properties/lean/` connect a component and scope to
+declarations and explicit axiom checks. The metadata identifies a proof
+obligation. Without matching audit evidence its status is `unverified`.
+A generated solver report cannot attest a separate Lean run. Source
+locations identify the reviewed implementation and confer no production
+coverage.

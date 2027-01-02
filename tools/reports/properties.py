@@ -30,17 +30,23 @@ def local(root, name):
 def declarations(root, item, catalog):
     """The global audit and standalone project audits have distinct registration scopes."""
     path, audit = item["declaration"], item["audit"]
-    c.string(path, r"Claims/\w+\.lean")
+    staged = "scope" in item and audit != "tests/Audit.lean"
+    c.string(path, r"tests/Execution/\w+\.lean" if staged else r"Claims/\w+\.lean")
     text = local(root, path).read_text().splitlines()
-    c.require("namespace Formal" in text, f"Missing Formal namespace in {path}")
+    c.require(staged or "namespace Formal" in text, f"Missing Formal namespace in {path}")
     script = local(root, audit).read_text()
     details = []
-    strings(item["claims"], r"Formal\.\w+")
+    strings(item["claims"], r"ZirenDet(?:\.\w+)+" if staged else r"Formal\.\w+")
     for full in item["claims"]:
-        name = full.split(".")[1]
-        lines = [i for i, s in enumerate(text, 1) if re.match(rf"^(?:public )?theorem {name}\b", s)]
+        name = full.rsplit(".", 1)[1]
+        kind = "(?:theorem|alias)" if "scope" in item else "theorem"
+        lines = [i for i, s in enumerate(text, 1) if re.match(rf"^(?:public )?{kind} {name}\b", s)]
         c.require(len(lines) == 1, f"Expected one declaration for {full} in {path}")
-        if audit == "tests/Audit.lean":
+        if staged:
+            c.require(text.count(f"#print axioms {full}") == 1 and audit.endswith("/replay.py")
+                      and Path(path).stem in script and name in script,
+                      f"Missing staged audit of {full}")
+        elif audit == "tests/Audit.lean":
             c.require(full in catalog and script.splitlines().count(f"#print axioms {full}") == 1,
                       f"Missing global claim or audit for {full}")
         else:
@@ -51,13 +57,16 @@ def declarations(root, item, catalog):
     return details
 
 
-def load(root: Path = ROOT) -> dict[str, dict]:
+def load(root: Path = ROOT, *, lean=False) -> dict[str, dict]:
     """Resolve the live catalog. A property is metadata and carries no success verdict."""
     registry = root / "registry"
     projects, components = c.discover(registry, c.read(root / "sources.json"))
     catalog = tomllib.loads((root / "claims.toml").read_text())["claims"]
     result, profiles = {}, set()
-    for path in sorted((registry / "properties").glob("*.json")):
+    directory = registry / "properties"
+    if lean:
+        directory /= "lean"
+    for path in sorted(directory.glob("*.json")):
         doc = c.read(path)
         c.fields(doc, "schema_version project properties")
         c.version(doc)
@@ -67,14 +76,23 @@ def load(root: Path = ROOT) -> dict[str, dict]:
         c.require(isinstance(doc["properties"], list) and doc["properties"], "No properties")
         for item in doc["properties"]:
             item.setdefault("aliases", [])
-            c.fields(item, "id label profile component locations model assumptions declaration claims audit command aliases")
+            common = "id label component locations model assumptions declaration claims audit command aliases"
+            c.fields(item, common + (" scope" if lean else " profile"))
+            if lean:
+                c.require(item["scope"] in ("conditional", "instance"), "Invalid theorem scope")
+                item["profile"] = None
             c.require(isinstance(item["aliases"], list), "Invalid alias list")
             if item["aliases"]:
                 strings(item["aliases"], re.escape(key) + r"\.[a-z][a-z0-9_]*")
             uid, component, profile = item["id"], item["component"], item["profile"]
             c.string(uid, c.ID)
             c.string(item["label"])
-            c.string(item["command"], r"make check-[a-z0-9-]+")
+            if lean:
+                expected = ("make proof" if item["audit"] == "tests/Audit.lean"
+                            else f"lake env python3 -u {item['audit']}")
+                c.require(item["command"] == expected, "Mismatched Lean audit")
+            else:
+                c.string(item["command"], r"make check-[a-z0-9-]+")
             c.string(component, c.ID)
             c.require(uid.startswith(key+"-") and uid not in result, f"Invalid property ID {uid}")
             c.require(component in pins, f"Component outside {key}")
@@ -99,8 +117,20 @@ def load(root: Path = ROOT) -> dict[str, dict]:
             result[uid] = dict(row, fingerprint=digest)
     aliases = [name for record in result.values() for name in record["aliases"]]
     c.require(len(aliases) == len(set(aliases)), "Duplicate property alias")
-    c.require(result, "Missing property registry")
+    c.require(lean or result, "Missing property registry")
     return result
+
+
+def catalog(root: Path = ROOT, *, solver=None):
+    """Join independent Lean audits with the solver catalog without assigning queries."""
+    if solver is None:
+        solver = load(root)
+    standalone = load(root, lean=True)
+    c.require(not solver.keys() & standalone.keys(), "Duplicate property ID across audit types")
+    combined = solver | standalone
+    names = [a for p in combined.values() for a in p["aliases"]]
+    c.require(len(names) == len(set(names)), "Duplicate alias across audit types")
+    return combined
 
 
 def resolve(catalog, name):
@@ -116,5 +146,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("property", nargs="?")
     args = parser.parse_args()
-    catalog = load()
-    print(json.dumps(resolve(catalog, args.property) if args.property else catalog, indent=2))
+    entries = catalog()
+    print(json.dumps(resolve(entries, args.property) if args.property else entries, indent=2))

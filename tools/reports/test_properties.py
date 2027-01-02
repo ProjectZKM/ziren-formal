@@ -21,6 +21,36 @@ def stage(root: Path):
         shutil.copyfile(ROOT / name, dest)
 
 
+class IndependentAudits(unittest.TestCase):
+    def test_project_catalog(self):
+        from tools.reports import zf
+        catalog = properties.catalog(ROOT)
+        self.assertLessEqual({"ziren-core-memory", "ziren-normalize", "ziren-compress", "ziren-shrink"},
+                             catalog.keys())
+        item = catalog["ziren-normalize"]
+        self.assertEqual(item["scope"], "conditional")
+        self.assertTrue(all(d["registered"] for d in item["claim_details"]))
+        self.assertNotIn("ziren-normalize", properties.load(ROOT))
+        with tempfile.TemporaryDirectory() as temp:
+            dest = Path(temp)
+            for name in {f for p in catalog.values() for f in p["hashes"]}:
+                (dest/name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT/name, dest/name)
+            stage(dest)
+            pending = dest/".work/verification/report.json"
+            pending.parent.mkdir(parents=True)
+            pending.write_text('{"status":"pending"}')
+            props, evidence = zf.index(zf.inventory(dest))
+            self.assertEqual(props["ziren-normalize"]["status"], "unverified")
+            self.assertEqual(props["goat-settlement"]["status"], "pending")
+            self.assertEqual({e["type"] for e in evidence if "ziren-normalize" in e["properties"]},
+                             {"theorem"})
+            path = dest/item["audit"]
+            path.write_text(path.read_text().replace("Formal.normalized_tree", "Formal.removed"))
+            with self.assertRaisesRegex(ValueError, "Missing global claim"):
+                properties.catalog(dest)
+
+
 class Properties(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()

@@ -30,7 +30,7 @@ def index(bundle):
     for group in bundle["properties"]:
         p = group["property"]
         pid, status = p["id"], state(group["status"])
-        props[pid] = dict(p, status=status, scope="model", production="unknown")
+        props[pid] = dict(p, status=status, scope=p.get("scope", "model"), production="unknown")
         claims = group.get("claims", {})
         for name in p["claims"]:
             claim_status = "passed" if name in claims else "unverified" if status == "passed" else status
@@ -104,6 +104,17 @@ def source_impact(root, checkout, data):
     return data
 
 
+def inventory(root):
+    """Solver lifecycle markers never certify an independent Lean audit."""
+    bundle = ev.lookup(root)
+    solver = {g["property"]["id"]: g["property"] for g in bundle["properties"]}
+    catalog = properties.catalog(root, solver=solver)
+    bundle["properties"].extend(
+        dict(property=p, status="unverified", evidence=[])
+        for p in catalog.values() if "scope" in p)
+    return bundle
+
+
 def run(args):
     root = args.root.resolve()
     if args.command == "units":
@@ -142,10 +153,10 @@ def run(args):
         return data
     if args.command == "projects":
         projects, _ = c.discover(root/"registry", c.read(root/"sources.json"))
-        catalog = properties.load(root)
+        catalog = properties.catalog(root)
         return dict(projects=[dict(p, property_count=sum(x["project"] == k for x in catalog.values()))
                               for k, p in projects.items()])
-    bundle = ev.lookup(root)
+    bundle = inventory(root)
     props, artifacts = index(bundle)
     result = dict(report_status=state(bundle["status"]), revision=bundle["revision"], problems=bundle["problems"])
     ids = set(props)
@@ -274,7 +285,7 @@ def display(data, detailed):
     for p in data.get("properties", []):
         print(p["id"], p["status"], p["label"], *p["aliases"])
         if detailed:
-            print("  Model only. Production correspondence unknown.")
+            print(" ", p["scope"], "· Production correspondence unknown.")
             for k in ("sources", "locations", "model", "assumptions", "claims", "command"):
                 print(" ", k, json.dumps(p[k], ensure_ascii=True))
     for a in data.get("evidence", []):
