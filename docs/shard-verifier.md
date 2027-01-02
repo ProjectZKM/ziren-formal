@@ -44,7 +44,10 @@ runs the following steps on one challenger.
       It masks the rows past the chip's height, pads the interaction axis with `0/1` and evaluates at
       the interaction coordinates. The two results must equal the last claims. The column evaluations
       are observed.
-3. **Keccak layers** (`verify_keccak_layers`). Not modelled here.
+3. **Keccak layers** (`verify_keccak_layers`). Modelled in
+   [`Composition/Ziren/KeccakLayers`](../Composition/Ziren/KeccakLayers/Verifier.lean), with the
+   slot that the zerocheck adds for them. See the
+   [Keccak rounds](../Projects/Ziren/ZkmCoreMachine/Hash/README.md#keccak-rounds).
 4. **Zerocheck** (`verify_zerocheck_host`,
    [L1597-L1782](https://github.com/ProjectZKM/Ziren/blob/0d7c47dcfb833e0b526dcb24a2374244f17e2d16/crates/pcs/src/shard_level/verifier.rs#L1623-L1808)).
    1. Sample `α` (the constraint folding challenge), `β` (the batching challenge of the openings)
@@ -163,5 +166,7 @@ The models are written by hand from the steps above. They are not extracted.
   the grinding witness and the transcript order of the prologue are not modelled. The lookup
   challenges `α`, `β` are fixed in these theorems. [`balance_sound`](../Claims/Balance.lean) counts over
   them separately.
-- **Not covered.** The zk masks, the Keccak layers, the public-values digest, the global sum across
-  shards and the recursive verifier's form of these steps.
+- **Not covered.** The zk masks, the public-values digest, the global sum across
+  shards and the recursive verifier's form of these steps. The Keccak layers and their slot are in
+  [`Composition/Ziren/KeccakLayers`](../Composition/Ziren/KeccakLayers/Binding.lean); their
+  composition with LogUp-GKR and the zerocheck of this page is not done.

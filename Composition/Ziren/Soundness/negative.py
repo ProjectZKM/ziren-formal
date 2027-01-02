@@ -31,6 +31,21 @@ MUTATIONS = [
     # The skip message has 61 coefficients.
     ("Zerocheck.lean", "g.length ≤ 61 then", "g.length ≤ 62 then", "zc_round"),
     ("Zerocheck.lean", "else if s = 3 then 60 else 4", "else if s = 3 then 59 else 4", "zc_round"),
+    # The layered Keccak verifier: Horner evaluation, the step bounds and their total.
+    ("../KeccakLayers/Verifier.lean", "p.foldr (fun c acc => acc * x + c) 0",
+     "p.foldr (fun c acc => acc + x * c) 0", "horner_eq"),
+    ("../KeccakLayers/Soundness.lean", "kBound s = 20114 := by rfl", "kBound s = 20113 := by rfl",
+     "kBound_sum"),
+    ("../KeccakLayers/Soundness.lean", "¬ kWrong C N ζ out st'} ≤ (layers k).degree + 1 := by",
+     "¬ kWrong C N ζ out st'} ≤ (layers k).degree := by", "sc_round"),
+    ("../KeccakLayers/BadSet.lean", "∃ s < K, P.Doomed prover σ₀ (seq r) s ∧",
+     "∃ s < K - 1, P.Doomed prover σ₀ (seq r) s ∧", "true_of_good"),
+    # The slot loses up to 1605 challenges for γ_B.
+    ("../KeccakLayers/Binding.lean", "else if s = 3 then 1605 else", "else if s = 3 then 1604 else",
+     "zk_round"),
+    # Rows past 2^18 carry the weight of the high coordinates.
+    ("../KeccakLayers/Sponge.lean", "      highScale N z * cubeExt 18 (fun y => workerTable s ι 18 y i) z := by",
+     "      cubeExt 18 (fun y => workerTable s ι 18 y i) z := by", "cubeExt_pad"),
 ]
 
 

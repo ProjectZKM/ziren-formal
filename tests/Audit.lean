@@ -391,3 +391,13 @@ import Claims
 #print axioms Formal.sha_compress_call
 #print axioms Formal.sha_compress_block
 #print axioms Formal.keccak_sponge_call
+#print axioms Formal.keccak_layer_rounds
+#print axioms Formal.keccak_layers_count
+#print axioms Formal.keccak_layers_bad
+#print axioms Formal.keccak_layers_sound
+#print axioms Formal.keccak_layers_quintic
+#print axioms Formal.keccak_slot_count
+#print axioms Formal.keccak_slot_sound
+#print axioms Formal.keccak_zeta_count
+#print axioms Formal.keccak_layered
+#print axioms Formal.keccak_sponge_call_layers

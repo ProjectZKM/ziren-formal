@@ -37,3 +37,4 @@ import Claims.Chain
 import Claims.Decode
 import Claims.Conformance
 import Claims.Hash
+import Claims.KeccakLayers
