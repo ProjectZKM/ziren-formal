@@ -27,7 +27,8 @@ temporary copy of the pinned `zkm-core-machine`, compares the
 table with its digest. Use `--write` when reviewing an update. The other two targets are part
 of `make check-all`. The second evaluates the premises of the theorems on a
 [real trace](#real-trace). [negative.py](negative.py) changes the Rust chips and the Lean
-definitions and statements and requires the intended theorem to fail.
+definitions and statements and requires the intended theorem to fail. It also changes the
+zerocheck slot of the Keccak layers at three places and requires the digests to report each.
 
 ## Extraction
 
@@ -132,7 +133,7 @@ The second part is modelled and proved as follows. The claims are in
 | Verifier | [Verifier.lean](../../../../Composition/Ziren/KeccakLayers/Verifier.lean) | A reviewed hand model of `verify_with`: one step for the first `γ`, then for each layer 18 rounds and one step for its values and the next `γ`, 229 challenges in all. The in-circuit verifier has the same steps. |
 | Algebra | [LayerRounds.lean](LayerRounds.lean) | `keccak_layer_rounds`: on zeros and ones with the flags one-hot at `i`, parity, theta and chi of round `t` compute round `4 i + t` of `Keccak.round`, and the twelve layers compute rounds `4 i` to `4 i + 3`. |
 | Soundness | [Soundness.lean](../../../../Composition/Ziren/KeccakLayers/Soundness.lean) | `keccak_layers_count`, `keccak_layers_bad`, `keccak_layers_sound`: from output limbs at the LogUp point `ζ` that are not the limbs of the true first layer, every adaptive prover ends with true claims on at most `20114·|F|^228` of the `|F|^229` challenge vectors. Off the named bad set the limbs are true. |
-| Binding | [Binding.lean](../../../../Composition/Ziren/KeccakLayers/Binding.lean), [Sponge.lean](../../../../Composition/Ziren/KeccakLayers/Sponge.lean) | `keccak_slot_count`, `keccak_slot_sound`: the zerocheck with the slot `γ_B` binds the final claims and the GKR openings, losing at most 1605 more challenges. `keccak_zeta_count`: a wrong limb of some row hides at `ζ` for at most `18` coordinates. `keccak_layered`: these give `Layered`. |
+| Binding | [Binding.lean](../../../../Composition/Ziren/KeccakLayers/Binding.lean), [Sponge.lean](../../../../Composition/Ziren/KeccakLayers/Sponge.lean) | `keccak_slot_count`, `keccak_slot_sound`: a reviewed hand model of the slot that `ZerocheckBinding` and the shard verifier add to the zerocheck. `check.py` compares the digests of these Rust lines and of the row bound of the worker chip (`SLOT`). The zerocheck with the slot `γ_B` binds the final claims and the GKR openings, losing at most 1605 more challenges. `keccak_zeta_count`: a wrong limb of some row hides at `ζ` for at most `18` coordinates. `keccak_layered`: these give `Layered`. |
 
 The twelve layers lose 99 for the first `γ`, `deg + 1` for each round of a layer of degree
 `deg` (chi 4, theta 3, parity 5: 1080 in all), and `n - 1` for the `γ` after a layer with `n`
