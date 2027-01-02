@@ -123,6 +123,8 @@ import Claims
 #print axioms Formal.normalize_cpu_chain
 #print axioms Formal.normalize_exit
 #print axioms Formal.normalized_tree
+#print axioms Formal.shard_last_execution
+#print axioms Formal.normalized_digests
 #print axioms Formal.normalized_finalize
 #print axioms Formal.normalized_chain_root
 #print axioms Formal.bitvm_competitors
@@ -220,8 +222,6 @@ import Claims
 #print axioms Formal.shard_quintic_sound
 #print axioms Formal.jagged_layout
 #print axioms Formal.jagged_verifier_checked
-#print axioms Formal.jagged_layout_wide
-#print axioms Formal.jagged_verifier_wide
 #print axioms Formal.jagged_layout_example
 #print axioms Formal.stacked_identity
 #print axioms Formal.stacked_extra_sound

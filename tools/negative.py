@@ -136,7 +136,7 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     check_cases(root, [(NATIVE_ORDER_MODULE, "native_program", ".key, .publics", ".publics, .key")])
     check_cases(root, [(TRANSCRIPT_MODULE, "order_eq", ".a, .b, .c", ".b, .a, .c")])
     check_cases(root, [(TRANSCRIPT_MODULE, "order_eq", ".lambda, .discard", ".lambda")])
-    check_cases(root, [(TRANSCRIPT_MODULE, "order_eq", ".point, .answer", ".answer, .point")])
+    check_cases(root, [(TRANSCRIPT_MODULE, "order_eq", ".points, .answers", ".answers, .points")])
     check_cases(root, [(MIXING_MODULE, "mix_eq", "⟨.monomial, z.2", "⟨.lagrange, z.2")])
     check_cases(root, [(MIXING_MODULE, "mix_eq", "⟨claim, rho, terms⟩", "⟨claim, 1, terms⟩")])
     check_cases(root, [(QUERY_MODULE, "leaf_iff", "bits.zip path", "bits.reverse.zip path")])
@@ -173,6 +173,7 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     check_cases(root, [(OPENING_MODULE, "heights_iff", "cube n x.1", "cube (n+1) x.1")])
     check_cases(root, [(OPENING_MODULE, "opening_iff", "o.raw o.stack", "o.modified o.stack")])
     check_cases(root, [(OPENING_MODULE, "opening_iff", "dropLast.map", "tail.map")])
+    check_cases(root, [(OPENING_MODULE, "start_iff", "bit30 * bit29 = 0", "bit30 * bit30 = 0")])
     check_cases(root, [(STACK_MODULE, "batch_dim", "count ≤ 1", "count ≤ 2")])
     check_cases(root, [(STACK_MODULE, "stack_adjust_eq", "y * (1 - x)", "y * (1 + x)")])
     check_cases(root, [(STACK_MODULE, "stack_eq", "q.drop s.height", "q.drop (s.height + 1)")])
@@ -235,6 +236,9 @@ with tempfile.TemporaryDirectory(dir=WORK) as tmp:
     check_cases(root, [(KEY_MODULE, "path_eq", "p.index.reverse.zip", "p.index.zip")])
     check_cases(root, [(KEY_MODULE, "compare_eq", "true => expected", "true => value")])
     check_cases(root, [(FOLD_MODULE, "step_iff", "(.input (a.nextPC)) (.input (b.startPC))", "(.input (a.nextPC)) (.input (b.nextPC))")])
+    # A child without an execution shard must keep the digests.
+    kept = "(.mul (.add (.sub (.imm 1) (.input (b.execution))) (.imm 0)) (.sub (.input (a.deferred i))"
+    check_cases(root, [(FOLD_MODULE, "step_iff", kept, kept.replace("b.execution", "a.execution"))])
     check_cases(root, [(FOLD_MODULE, "step_output", ".add (.input (a.globalSum i)) (.input (b.globalSum i))",
                         ".sub (.input (a.globalSum i)) (.input (b.globalSum i))")])
     check_cases(root, [(FOLD_MODULE, "first_output", "execution := Expr.eval id (.add (.add (.imm 0)",
