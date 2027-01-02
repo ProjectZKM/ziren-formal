@@ -48,6 +48,8 @@ def First (k d source : Digest F) (b : Summary F) : Prop :=
   source = d ∧ k = b.vkRoot ∧ bits 16 b.startShard ∧ bits 16 b.nextShard ∧
   Bit b.execution ∧ bits 21 (2080768 - b.units)
 
+/-- The checks of a child after the first. A child without an execution shard leaves both digests as
+the children before it left them. -/
 def Adjacent (k d source : Digest F) (a b : Summary F) : Prop :=
   source = d ∧ k = b.vkRoot ∧ a.endDeferred = b.startDeferred ∧
   a.programKey = b.programKey ∧ a.nextPC = b.startPC ∧ a.nextShard = b.startShard ∧
@@ -56,6 +58,7 @@ def Adjacent (k d source : Digest F) (a b : Summary F) : Prop :=
   bits 16 b.startShard ∧ bits 16 b.nextShard ∧ Bit b.execution ∧
   (a.execution = 1 → b.execution = 1 → a.nextExec = b.startExec) ∧
   a.lastInit = b.prevInit ∧ a.lastFinalize = b.prevFinalize ∧
+  (b.execution = 0 → a.committed = b.committed ∧ a.deferred = b.deferred) ∧
   Stable a.committed b.committed ∧ Stable a.deferred b.deferred ∧
   bits 21 (2080768 - (a.units + b.units))
 

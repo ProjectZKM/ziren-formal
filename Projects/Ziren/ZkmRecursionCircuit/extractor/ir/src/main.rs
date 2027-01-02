@@ -44,17 +44,28 @@ fn assignment(stmt: &Stmt) -> Option<&syn::Member> {
     var(&field.base, "_compress_public_values").then_some(&field.member)
 }
 
-// A two-case fold is valid only when the position is inspected as "first".
+// A two-case fold is valid only when the position is inspected as "first" or "later".
 #[derive(Default)]
-struct IndexUses(usize);
+struct IndexUses {
+    first: usize,
+    later: usize,
+}
 impl<'ast> Visit<'ast> for IndexUses {
     fn visit_expr_binary(&mut self, e: &'ast syn::ExprBinary) {
         if var(&e.left, "_i")
-            && matches!(e.op, BinOp::Eq(_))
             && matches!(&*e.right, Expr::Lit(l) if matches!(&l.lit, Lit::Int(n) if n.base10_digits() == "0"))
         {
-            self.0 += 1;
-            return;
+            match e.op {
+                BinOp::Eq(_) => {
+                    self.first += 1;
+                    return;
+                }
+                BinOp::Gt(_) => {
+                    self.later += 1;
+                    return;
+                }
+                _ => {}
+            }
         }
         syn::visit::visit_expr_binary(self, e)
     }
@@ -109,7 +120,8 @@ fn fold(source: &mut File, driver: &mut File) {
     );
     let mut uses = IndexUses::default();
     uses.visit_block(&loop_.body);
-    assert_eq!(uses.0, 1);
+    // The initialization of the accumulator, and the digests a later child has to keep.
+    assert_eq!((uses.first, uses.later), (1, 1));
     let tail = &stmts[cut + 2..];
     let end = tail
         .iter()

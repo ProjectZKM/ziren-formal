@@ -135,7 +135,7 @@ private theorem accumulated (out a : Summary K) (xs : List (Row K))
     obtain ⟨step, rest⟩ := ok
     have slack : bits 21 (2080768 - (a.units + (summary p).units)) := by
       unfold Adjacent at step
-      exact step.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+      exact step.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
     obtain ⟨add, next⟩ := exact_add _ _ prior (bounded p (by simp)) slack
     obtain ⟨s, bound⟩ := ih (joinSegments k flag a (summary p)) next
       (fun q h => bounded q (List.mem_cons_of_mem _ h)) rest

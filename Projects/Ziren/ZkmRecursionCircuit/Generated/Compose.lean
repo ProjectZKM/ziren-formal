@@ -103,6 +103,8 @@ def stepChecks (k d source : Digest F) (a b : Summary F) : Prop :=
   BuilderIR.check bits (.compare (.eq (.mul (.input (b.execution)) (.sub (.add (.add (.mul (.input (b.startExec)) (.add (.mul (.input (b.execution)) (.sub (.imm 1) (.input (a.execution)))) (.imm 0))) (.mul (.input (a.nextExec)) (.sub (.imm 1) (.add (.mul (.input (b.execution)) (.sub (.imm 1) (.input (a.execution)))) (.imm 0))))) (.imm 0)) (.input (b.startExec)))) (.imm 0))) ∧
   (∀ i : Fin 32, BuilderIR.check bits (.compare (.eq (.input (a.lastInit i)) (.input (b.prevInit i))))) ∧
   (∀ i : Fin 32, BuilderIR.check bits (.compare (.eq (.input (a.lastFinalize i)) (.input (b.prevFinalize i))))) ∧
+  (∀ i : Fin 32, BuilderIR.check bits (.compare (.eq (.mul (.add (.sub (.imm 1) (.input (b.execution))) (.imm 0)) (.sub (.input (a.committed i)) (.input (b.committed i)))) (.imm 0)))) ∧
+  (∀ i : Fin 8, BuilderIR.check bits (.compare (.eq (.mul (.add (.sub (.imm 1) (.input (b.execution))) (.imm 0)) (.sub (.input (a.deferred i)) (.input (b.deferred i)))) (.imm 0)))) ∧
   (∀ i j : Fin 32, BuilderIR.check bits (.compare (.eq (.mul (.input (a.committed i)) (.sub (.input (a.committed j)) (.input (b.committed j)))) (.imm 0)))) ∧
   (∀ i j : Fin 8, BuilderIR.check bits (.compare (.eq (.mul (.input (a.deferred i)) (.sub (.input (a.deferred j)) (.input (b.deferred j)))) (.imm 0)))) ∧
   BuilderIR.check bits (.range 21 (.add (.sub (.imm 2080768) (.add (.add (.input (a.units)) (.input (b.units))) (.imm 0))) (.imm 0)))
