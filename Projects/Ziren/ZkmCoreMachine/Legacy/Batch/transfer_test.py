@@ -98,8 +98,13 @@ class TransferTests(unittest.TestCase):
                 row[key][field] = value
                 with self.assertRaises(SystemExit):
                     transfer.validate_row(chip, row)
+        # Lean v4.37.0 compiles every selector directly, so the retry evidence is synthetic here.
         row = deepcopy(rows["MiscInstrs"])
-        row["remapped"]["reimport"]["status"] = "lean_error"
+        entry = row["remapped"]
+        entry["compiler"] = dict(deepcopy(entry), status="compiler_limit", exit_code=1)
+        entry["reimport"] = deepcopy(entry["compiler"]) | {"status": "accepted", "exit_code": 0}
+        transfer.validate_row("MiscInstrs", row)
+        entry["reimport"]["status"] = "lean_error"
         with self.assertRaises(SystemExit):
             transfer.validate_row("MiscInstrs", row)
 
