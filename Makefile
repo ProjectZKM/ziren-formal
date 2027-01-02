@@ -470,6 +470,24 @@ check-folders: build
 	lake build +Claims.Conformance
 	python3 Projects/Ziren/ZkmRecursionCore/folders.py
 
+# Derives the Picus relations of the row theorems from the exported constraints and lookups of the
+# core chips. The first target covers the instruction, system call and memory chips, the second
+# one all chips with constraints.
+.PHONY: check-vm-agreement check-vm-agreement-all check-vm-agreement-negative
+AGREEMENT_WORKERS ?= 4
+check: check-vm-agreement
+check-vm-agreement: build
+	lake build +Claims.Agreement
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Agreement/check.py --workers $(AGREEMENT_WORKERS)
+
+check-all: check-vm-agreement-all check-vm-agreement-negative
+check-vm-agreement-all: build
+	lake build +Claims.Agreement
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Agreement/check.py --all --workers $(AGREEMENT_WORKERS)
+
+check-vm-agreement-negative: build
+	lake env python3 Projects/Ziren/ZkmCoreMachine/Agreement/negative.py
+
 FOLDER_WORKERS ?= 4
 check-all: check-folders-all
 check-folders-all: build
