@@ -5,53 +5,42 @@ pin. The widths come from `tools/ark/dump_shrink_widths.rs`, run as an example o
 `zkm-recursion-core` at the pin: it prints the preprocessed and main width of every chip of the
 shrink machine.
 
-`--write` extracts the pinned source into `.work/ark-stripes`, runs the example and renders
+Both modes unpack the digest-checked source archive of the pin into `.work/ark-stripes-*`.
+
+`--write` runs the example in that tree and renders
 `Composition/Ziren/Ark/Generated/ShrinkShape.lean`. `--write --widths FILE` renders from the
 output of the same example run elsewhere.
 
-Without arguments it checks that the generated file is the rendering of the table it records,
-that a changed width does not render to the same file, and, when `ZIREN_CHECKOUT` names a Ziren
-git checkout, that the rows are those of the pinned `shrink_shape()` and that the source has the
-recorded digest.
+Every run checks that the generated file is the rendering of the table it records, that a changed
+width does not render to the same file, that the rows are those of the pinned `shrink_shape()`
+and that the source has the recorded digest.
 """
 import argparse
 from hashlib import sha256
 import json
-import os
 from pathlib import Path
 import re
-import subprocess
 
-ROOT = Path(__file__).resolve().parents[1]
+from ark.pinned import PIN, ROOT, require, run_example, ziren
+
 OUT = ROOT / "Composition/Ziren/Ark/Generated/ShrinkShape.lean"
 DUMP = ROOT / "tools/ark/dump_shrink_widths.rs"
-PIN = json.loads((ROOT / "sources.json").read_text())["ProjectZKM/Ziren"]["rev"]
-ZIREN = Path(os.environ["ZIREN_CHECKOUT"]) if os.environ.get("ZIREN_CHECKOUT") else None
-
-
-def checkout():
-    """The Ziren git checkout named by `ZIREN_CHECKOUT`, or stop."""
-    if ZIREN is None or not (ZIREN / ".git").exists():
-        raise SystemExit("set ZIREN_CHECKOUT to a Ziren git checkout that contains the pin " + PIN)
-    return ZIREN
 WRAP = "crates/prover/src/wrap.rs"
 CHIPS = "crates/recursion/core/src"
 
 
-def git(*args):
-    return subprocess.check_output(["git", "-C", checkout(), *args])
-
-
-def source_digest():
-    h = sha256()
-    h.update(git("show", f"{PIN}:{WRAP}"))
-    h.update(git("ls-tree", "-r", PIN, CHIPS))
+def source_digest(repo):
+    """Digest of `wrap.rs`, of the sorted paths and contents of `CHIPS`, and of the driver."""
+    h = sha256((repo / WRAP).read_bytes())
+    for path in sorted(p.relative_to(repo).as_posix() for p in (repo / CHIPS).rglob("*")
+                       if p.is_file()):
+        h.update(f"{sha256((repo / path).read_bytes()).hexdigest()}  {path}\n".encode())
     h.update(DUMP.read_bytes())
     return h.hexdigest()
 
 
-def pinned_rows():
-    text = git("show", f"{PIN}:{WRAP}").decode()
+def pinned_rows(repo):
+    text = (repo / WRAP).read_text()
     body = text.split("pub(crate) fn shrink_shape() -> RecursionShape {", 1)[1].split("]", 1)[0]
     rows = {name: 1 << int(log) for name, log in re.findall(r'\("(\w+)", 1 << (\d+)\)', body)}
     if len(rows) != body.count("("):
@@ -99,44 +88,23 @@ def recorded():
     return [json.loads(line) for line in body.splitlines()], digest, text
 
 
-def run_dump():
-    work = ROOT / ".work/ark-stripes"
-    src = work / "src"
-    if not src.exists():
-        src.mkdir(parents=True)
-        archive = subprocess.Popen(["git", "-C", checkout(), "archive", PIN], stdout=subprocess.PIPE)
-        subprocess.run(["tar", "-x", "-C", src], stdin=archive.stdout, check=True)
-        archive.wait()
-    example = src / "crates/recursion/core/examples/dump_shrink_widths.rs"
-    example.parent.mkdir(exist_ok=True)
-    example.write_bytes(DUMP.read_bytes())
-    env = {k: v for k, v in os.environ.items() if not k.startswith("ZIREN_")}
-    env["CARGO_TARGET_DIR"] = str(ROOT / ".work/cargo-target")
-    return subprocess.check_output(
-        ["cargo", "run", "--offline", "--locked", "-q", "-p", "zkm-recursion-core",
-         "--example", "dump_shrink_widths"], cwd=src, env=env, text=True)
-
-
-def write(widths_file):
-    out = Path(widths_file).read_text() if widths_file else run_dump()
+def write(repo, widths_file):
+    out = (Path(widths_file).read_text() if widths_file
+           else run_example(repo, "crates/recursion/core", "zkm-recursion-core", DUMP))
     widths = [json.loads(line) for line in out.splitlines() if line.strip()]
-    OUT.write_text(render(table(pinned_rows(), widths), source_digest()))
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(render(table(pinned_rows(repo), widths), source_digest(repo)))
 
 
-def check():
+def check(repo):
     chips, digest, text = recorded()
-    if render(chips, digest) != text:
-        raise SystemExit(f"{OUT} is not the rendering of its recorded table")
+    require(render(chips, digest) == text, f"{OUT} is not the rendering of its recorded table")
     changed = [dict(chips[0], main=chips[0]["main"] + 1), *chips[1:]]
-    if render(changed, digest) == text:
-        raise SystemExit("a changed width renders to the same file")
-    if ZIREN is not None and (ZIREN / ".git").exists():
-        if {c["name"]: c["rows"] for c in chips} != pinned_rows():
-            raise SystemExit("The recorded rows are not those of shrink_shape() at the pin")
-        if source_digest() != digest:
-            raise SystemExit("The shrink shape source at the pin changed; rerun with --write")
-    else:
-        print("skip source digest: ZIREN_CHECKOUT does not name a Ziren checkout")
+    require(render(changed, digest) != text, "a changed width renders to the same file")
+    require({c["name"]: c["rows"] for c in chips} == pinned_rows(repo),
+            "The recorded rows are not those of shrink_shape() at the pin")
+    require(source_digest(repo) == digest,
+            "The shrink shape source at the pin changed; rerun with --write")
     print("ark stripes OK")
 
 
@@ -145,6 +113,7 @@ if __name__ == "__main__":
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--widths")
     args = parser.parse_args()
-    if args.write:
-        write(args.widths)
-    check()
+    with ziren("stripes") as source:
+        if args.write:
+            write(source, args.widths)
+        check(source)

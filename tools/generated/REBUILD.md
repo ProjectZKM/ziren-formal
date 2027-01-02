@@ -43,6 +43,7 @@ in `TMPDIR` for package sources, build outputs and the copied cache.
 | Other `hax-*`, `whir-gc-*`, `recursion-circuit` | Run the single `tools/extract.py --write-projects` command and check all its outputs together. |
 | `hash`, `hash-sample` | Rebuild the Hash modules and sample together. |
 | `poseidon2`, `gnark`, `recursion-core` | Run each project's `check.py --write`. |
+| `ark-schedules`, `ark-stripes` | Unpack the pinned Ziren archive and run `tools/ark_schedules.py` or `tools/ark_stripes.py` with `--write`. |
 | `recursion-folders`, `recursion-programs` | Regenerate the core and required circuit modules, build the corresponding replay dependencies, and invoke the project driver with `--write`. |
 
 ## Reading the result

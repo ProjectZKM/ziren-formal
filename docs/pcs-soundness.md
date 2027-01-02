@@ -304,15 +304,14 @@ The collision term of each level becomes `C(L', 2) (κ/|F|)^s`. ArkLib's univari
 
 ### 13.2 The pinned schedules
 
-`tools/ark_schedules.py --write` takes the pinned Ziren source with `git archive` from the
-checkout named by `ZIREN_CHECKOUT`, adds the example `tools/ark/dump_schedules.rs` to
-`zkm-pcs`, and runs it with every other `ZIREN_*` variable removed. It records the core,
-compress and shrink schedules at log stacking height 21 in
-`Composition/Ziren/Ark/Generated/Schedules.lean`. The check, which runs in
-`make check-composition`, re-renders the file from the JSON it records. When `ZIREN_CHECKOUT`
-names a Ziren checkout, it also compares the digest of the schedule sources at the pin. The
-values recorded for the pin `bf38a7e` are those printed at `72bd054` and `0d7c47d`: the
-schedule sources are the same at the three commits.
+`tools/ark_schedules.py --write` unpacks the pinned Ziren source archive, whose digest it
+checks, adds the example `tools/ark/dump_schedules.rs` to `zkm-pcs`, and runs it with every
+`ZIREN_*` variable removed. It records the core, compress and shrink schedules at log
+stacking height 21 in `Composition/Ziren/Ark/Generated/Schedules.lean`. The check, which
+runs in `make check-composition`, re-renders the file from the JSON it records and compares
+the digest of the schedule sources in the archive. The values recorded for the pin `bf38a7e`
+are those printed at `72bd054` and `0d7c47d`: the schedule sources are the same at the three
+commits.
 
 | schedule | start rate | folds | queries | final queries | OOD per level |
 |---|---|---|---|---|---|
