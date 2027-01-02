@@ -82,7 +82,7 @@ def run_one(job):
     log = path.with_suffix(".log")
     try:
         with log.open("w") as out:
-            result = subprocess.run(["lean", "-j1", "--tstack=4000000", path.name], cwd=path.parent,
+            result = subprocess.run([*current.LEAN, path.name], cwd=path.parent,
                                     env=env, stdout=out, stderr=subprocess.STDOUT, timeout=timeout)
         axioms = audit(result.returncode, log.read_text(errors="replace"), name)
         require(axioms == expected["axioms"], f"Changed axioms for {name}")

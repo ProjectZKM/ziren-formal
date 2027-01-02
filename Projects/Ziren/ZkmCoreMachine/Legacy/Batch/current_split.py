@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-from current import UNSOUND, digest, require, run_one, stage
+from current import LEAN, UNSOUND, digest, require, run_one, stage
 
 SPLIT = {
     "Bls12381AddAssign",
@@ -89,8 +89,7 @@ def compile_part(job, module):
                LEAN_NUM_THREADS="1")
     with log.open("w") as out:
         try:
-            proc = subprocess.run(["lean", "-j1", "--tstack=4000000", "-o",
-                                   rel.with_suffix(".olean"), rel.with_suffix(".lean")],
+            proc = subprocess.run([*LEAN, "-o", rel.with_suffix(".olean"), rel.with_suffix(".lean")],
                                   cwd=dest, env=env, timeout=timeout,
                                   stdout=out, stderr=subprocess.STDOUT)
         except subprocess.TimeoutExpired:
