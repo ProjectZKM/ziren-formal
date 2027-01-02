@@ -2,6 +2,7 @@
 
 Status: analysis, 2026-12-31. ArkLib commit `eb55e25` (Lean v4.37.0, Apache-2.0).
 This repository builds on Lean v4.35.0.
+`docs/pcs-link.md` connects the opening to the jagged and stacked layers.
 
 ## Short answer
 
@@ -166,6 +167,7 @@ functions. They say nothing about Fiat–Shamir with Poseidon2, Merkle binding, 
 | Multilinear OOD sampling (section 1) | **proved**: the collision bound ArkLib's `OutOfDomainSample.CollisionBound` would need for Ziren's sampling. The list size `L` is an input, and building the ArkLib instance needs the ArkLib build | `Formal.multilinear_agree`, `Formal.ood_collision`, `Formal.ood_collision_quintic_sound` (`Composition/Ziren/Soundness/Ood.lean`) | `≤ m·|F|^(m-1)` per pair, `≤ C(L,2)·(m·|F|^(m-1))^s` over `s` samples. Over `p^5` with `m ≤ 32`: `C(L,2)·2^(-149 s)` |
 | Lambda batching of stripes (section 1, first round) | **partly proved**: the algebraic step. The proximity-gap (correlated-agreement) step for committed words is **open** | `Formal.lambda_batching` (`Composition/Ziren/Soundness/Lambda.lean`) | `≤ #stripes - 1` values of `lambda` |
 | Jagged reduction (section 12) | **proved** above the stacked opening: indicator, batching, both sum-checks and their composition, and the column layout from the height and area checks for prefix sums of at most 30 bits. The stacked opening, the shape of the proof and Fiat–Shamir are premises | `Formal.jagged_indicator`, `Formal.jagged_batching`, `Formal.jagged_reduction_sound`, `Formal.jagged_verifier_sound`, `Formal.jagged_layout`, `Formal.jagged_verifier_checked`, and with one more premise for wider prefix sums `Formal.jagged_layout_wide`, `Formal.jagged_verifier_wide` (`Composition/Ziren/Soundness/{Branching,Cube,Jagged,Reduction,Layout}.lean`) | `#accepting·|F| ≤ (κ + 2m + 4n)·|F|^(κ+m+2n)` for `κ` column variables, `m` stacked variables and `n`-bit prefix sums |
+| Stacked opening identity | **proved** in `docs/pcs-link.md` for the dense table of the committed stripes (`Formal.stacked_identity`, `Formal.stacked_extra_sound`). It was the hypothesis `truth` of `Formal.stacked_sound` | | |
 | Event order, weights, domains | **no new proof**. Sections 1-3 and 9 are unchanged | | |
 | Sponge, Merkle, grinding | **open**. See section 11 | | |
 

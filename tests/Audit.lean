@@ -223,6 +223,12 @@ import Claims
 #print axioms Formal.jagged_layout_wide
 #print axioms Formal.jagged_verifier_wide
 #print axioms Formal.jagged_layout_example
+#print axioms Formal.stacked_identity
+#print axioms Formal.stacked_extra_sound
+#print axioms Formal.opening_link
+#print axioms Formal.jagged_bad_sound
+#print axioms Formal.opening_count
+#print axioms Formal.column_stacks
 #print axioms Formal.machine_row
 #print axioms Formal.machine_memory
 #print axioms Formal.machine_exact
