@@ -9,8 +9,8 @@ worker chip at its point `r_K`. The zerocheck binds them
 ([`binding.rs`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/keccak_layers/binding.rs#L12-L86),
 [`verifier.rs`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/pcs/src/shard_level/verifier.rs#L1671-L1751)):
 after `α`, `β` and `λ` it samples `γ_B`, adds the slot claim `Σ_j γ_B^j v_j` to the
-`λ`-combination of the chip claims (L1766-L1769) and the slot value at the final point to
-`rlc_eval` (L1714-L1720). This file extends the zerocheck model of `Zerocheck.lean` with
+`λ`-combination of the chip claims (L1797-L1800) and the slot value at the final point to
+`rlc_eval` (L1745-L1751). This file extends the zerocheck model of `Zerocheck.lean` with
 that step. The slot carries `λ^0` and chip `i` carries `λ^(i+1)`, a relabelling of the
 pinned order as in `Zerocheck.lean`.
 
