@@ -160,7 +160,7 @@ def prepare(stage):
     """Stage the shared modules. The stage hides the objects that lake built below the same
     directories, so they are linked into it."""
     built = ROOT / ".lake/build/lib/lean/Projects"
-    require((built / "Ziren/ZkmCoreMachine/Agreement/Checker/Quiet.olean").is_file(),
+    require((built / "Ziren/ZkmCoreMachine/Agreement/Checker/Cases.olean").is_file(),
             "Run lake build before this check")
     (stage / PROOFS).mkdir(parents=True)
     for source, target in ((built, stage / "Projects"), (built / "Ziren", stage / "Projects/Ziren")):
@@ -201,6 +201,20 @@ def audit(output, names):
         require(not extra, f"Unexpected axioms in {name} {sorted(extra)}")
 
 
+def agreement_text(source, found):
+    """The theorems of one extracted file, with those on all rows of the chip."""
+    target, chip, folder, rows = found[source]
+    zeros = quiet.quiet(folder, chip, target) if source == target else None
+    hints, others = None, []
+    if zeros and target not in quiet.DERIVED:
+        if target == "CloClz":
+            others = [p.env for _, p in found[CLO][3]]
+        envs = [p.env for x, p in rows if x.name != "top"] + others
+        hints = quiet.Cases(folder, chip, target, zeros, envs)
+        others = others + ([hints.extra] if hints.extra else [])
+    return writer.agreement(source, target, chip, folder, rows, zeros, hints, others)
+
+
 def build(stage, env, sources, chips, found, selected, messages, args):
     """Compile the theorems of the selected chips. Returns their number."""
     for name in ("ZirenDet/Spec/Field", "ZirenDet/Basic", *(MACHINE / x for x in SHARED)):
@@ -216,8 +230,7 @@ def build(stage, env, sources, chips, found, selected, messages, args):
 
     def agreement(source):
         target, chip, folder, rows = found[source]
-        zeros = quiet.quiet(folder, chip, target) if source == target else None
-        text, names = writer.agreement(source, target, chip, folder, rows, zeros)
+        text, names = agreement_text(source, found)
         (stage / f"Agreement/{source}.lean").write_text(text)
         audit(lean(stage, env, f"Agreement/{source}", args.memory), names)
         return len(rows), len(names)
