@@ -166,6 +166,8 @@ check-vm-alu-negative:
 .PHONY: check-vm-rows
 check-all: check-vm-rows
 check-vm-rows: build
+	python3 Projects/Ziren/ZkmCoreMachine/Trace/test_proof_workers.py
+	python3 Projects/Ziren/ZkmCoreMachine/Trace/test_overlap.py
 	lake env python3 Projects/Ziren/ZkmCoreMachine/Trace/native.py
 
 .PHONY: check-vm-integer-negative
@@ -560,6 +562,8 @@ check-goat-mainnet:
 	lake env python3 Composition/GOATNative/check.py
 	python3 Composition/GOATNative/Mainnet/review.py
 	python3 Composition/GOATNative/Mainnet/test_mainnet.py
+	lake env python3 Composition/GOATNative/Mainnet/Batch/reconcile.py
+	python3 Composition/GOATNative/Mainnet/Batch/test_batch.py
 
 .PHONY: check-operator-settlement
 check: check-operator-settlement
@@ -783,3 +787,18 @@ check-lean-dependencies:
 	python3 tools/reports/test_lean_dependencies.py
 	python3 tools/reports/claim_evidence.py
 	lake env python3 -m tools.reports.lean_dependencies
+
+.PHONY: check-fast plan-impact check-impact check-project
+check-fast:
+	python3 tools/tiers.py fast
+	python3 tools/check_targets.py
+	python3 tools/test_tiers.py
+
+plan-impact:
+	@python3 tools/tiers.py plan
+
+check-impact:
+	python3 tools/tiers.py impact
+
+check-project:
+	python3 tools/tiers.py project
