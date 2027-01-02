@@ -24,6 +24,7 @@ import Claims.Stream
 import Claims.Pcs
 import Claims.Soundness
 import Claims.ShardLevel
+import Claims.OpeningLink
 import Claims.Machine
 import Claims.Circuits
 import Claims.GatewaySpv
