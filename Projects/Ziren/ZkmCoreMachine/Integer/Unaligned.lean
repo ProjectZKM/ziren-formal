@@ -55,7 +55,7 @@ theorem left_loaded {z s f1 f2 f3 m0 m1 m2 m3 n0 n1 n2 n3 p0 p1 p2 p3 a0 a1 a2 a
      obtain rfl : a2 = _ := by simpa [sub_eq_zero] using e2
      obtain rfl : a3 = _ := by simpa [sub_eq_zero] using e3
      refine encodes_nat (by assumption) (by assumption) (by assumption) (by assumption) ?_
-     simp [shiftIn, glue, q0, q1, q2, q3, r0, r1, r2, num])
+     simp [shiftIn, -BitVec.toNat_append, glue, q0, q1, q2, q3, r0, r1, r2, num])
 
 /-- The register written by LWR. -/
 theorem right_loaded {z s f1 f2 f3 m0 m1 m2 m3 n0 n1 n2 n3 p0 p1 p2 p3 a0 a1 a2 a3 : F} {k : ℕ}
@@ -88,7 +88,7 @@ theorem right_loaded {z s f1 f2 f3 m0 m1 m2 m3 n0 n1 n2 n3 p0 p1 p2 p3 a0 a1 a2 
      obtain rfl : a2 = _ := by simpa [sub_eq_zero] using e2
      obtain rfl : a3 = _ := by simpa [sub_eq_zero] using e3
      refine encodes_nat (by assumption) (by assumption) (by assumption) (by assumption) ?_
-     simp [shiftOut, glue, q0, q1, q2, q3, r1, r2, r3, num])
+     simp [shiftOut, -BitVec.toNat_append, glue, q0, q1, q2, q3, r1, r2, r3, num])
 
 /-- The memory word written by SWL. -/
 theorem left_stored {f1 f2 f3 m0 m1 m2 m3 n0 n1 n2 n3 p0 p1 p2 p3 a0 a1 a2 a3 : F} {k : ℕ}
@@ -116,7 +116,7 @@ theorem left_stored {f1 f2 f3 m0 m1 m2 m3 n0 n1 n2 n3 p0 p1 p2 p3 a0 a1 a2 a3 : 
      obtain rfl : n2 = _ := by simpa [sub_eq_zero] using e2
      obtain rfl : n3 = _ := by simpa [sub_eq_zero] using e3
      refine encodes_nat (by assumption) (by assumption) (by assumption) (by assumption) ?_
-     simp [shiftOut, glue, q1, q2, q3, r0, r1, r2, r3, num])
+     simp [shiftOut, -BitVec.toNat_append, glue, q1, q2, q3, r0, r1, r2, r3, num])
 
 /-- The memory word written by SWR. -/
 theorem right_stored {f1 f2 f3 m0 m1 m2 m3 n0 n1 n2 n3 p0 p1 p2 p3 a0 a1 a2 a3 : F} {k : ℕ}
@@ -144,7 +144,7 @@ theorem right_stored {f1 f2 f3 m0 m1 m2 m3 n0 n1 n2 n3 p0 p1 p2 p3 a0 a1 a2 a3 :
      obtain rfl : n2 = _ := by simpa [sub_eq_zero] using e2
      obtain rfl : n3 = _ := by simpa [sub_eq_zero] using e3
      refine encodes_nat (by assumption) (by assumption) (by assumption) (by assumption) ?_
-     simp [shiftIn, glue, q0, q1, q2, r0, r1, r2, r3, num])
+     simp [shiftIn, -BitVec.toNat_append, glue, q0, q1, q2, r0, r1, r2, r3, num])
 
 section
 open Chips.MemoryUnaligned.MemoryUnaligned_is_lwl
