@@ -4,7 +4,7 @@ import Projects.Ziren.ZkmCoreMachine.Syscall.Model
 `$v0`, the value that it leaves in `$a3`, and its accesses to `$a2` and to the executor registers
 BRK and HEAP. Sources at the pinned revision, all under `crates/core/executor/src`:
 
-* `syscalls/mod.rs`, lines 245 to 269: the handler of each call.
+* `syscalls/mod.rs`, lines 247 to 271: the handler of each call.
 * `syscalls/precompiles/sys_linux`: the handlers.
 * `program.rs`, lines 16 to 32: the ceiling of the heap.
 * `register.rs`: the numbers of the registers, `$a2` is 6, `$a3` is 7, BRK is 34 and HEAP is 35. -/

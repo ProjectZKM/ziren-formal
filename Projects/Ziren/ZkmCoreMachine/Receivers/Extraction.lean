@@ -71,4 +71,14 @@ def linuxReceives (w : LinuxRow) : List (F × List F) :=
    (w.v103, [w.v0, w.v1, 35, w.v19, w.v20, w.v21, w.v22]),
    (1, [w.v0, w.v1, 7, w.v32, w.v33, w.v34, w.v35])]
 
+/-- The codes of the executor with a table of their own. Their values of the Syscall tuple are
+the constants that the word chips and the chips of the other calls receive. -/
+def tableCodes : List ℕ :=
+  [65544, 65547, 65548, 65551, 65564, 65567, 65581, 65582, 65584, 16842758, 16842759, 16842761,
+    16842762, 16842766, 16842781, 16842782, 16842784, 16842785, 16842786, 16842787, 16842788,
+    16842789, 16842790, 16842791, 16842792, 16842793, 16842794, 16842795, 16842796, 16842799,
+    16842816, 16842817, 16842818, 16842819, 16842820, 16842821, 16842822, 16842823, 16842824,
+    16842825, 16842826, 16842827, 16842828, 16842829, 16842830, 16842831, 16842832, 16842833,
+    16842834, 805371909]
+
 end ZirenDet.Receivers

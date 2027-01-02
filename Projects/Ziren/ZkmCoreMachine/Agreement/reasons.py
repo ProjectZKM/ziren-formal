@@ -18,12 +18,13 @@ HELPERS = {"byte_and": 0, "byte_or": 1, "byte_xor": 2, "byte_nor": 9, "byte_shr_
 # buses between shards share one name.
 ORIGINS = {(True, 1): ["mem_read", "mem_final"], (False, 1): ["mem_write", "mem_initial"],
            (True, 2): ["program"], (True, 6): ["syscall_send"], (False, 6): ["syscall_recv"],
+           (True, 15): ["syscall_send"], (False, 15): ["syscall_recv"],
            (True, 8): ["syscall_result"], (False, 8): ["syscall_result"],
            (True, 9): ["state_send"], (False, 9): ["state_recv"],
            (True, "shared"): ["global_send", "global_image"], (False, "shared"): ["global_recv"],
            **{(sent, kind): [f"{name}_{'send' if sent else 'recv'}"] for sent in (True, False)
               for kind, name in ((11, "memoryglobalinitcontrol"), (12, "memoryglobalfinalizecontrol"),
-                                 (13, "precompilechain"), (14, "memoryimage"))}}
+                                 (13, "precompilechain"), (14, "memoryimage"), (16, "commitchain"))}}
 AND, SHIFT, LESS, HIGH, WIDTH = 0, 5, 6, 7, 10
 
 

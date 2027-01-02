@@ -1,12 +1,14 @@
 //! Runs inside a temporary copy of the pinned `zkm-picus` crate as an example.
 //! It prints every interaction of the SyscallCore, SyscallPrecompile and SysLinux rows outside
 //! the Byte bus, with its scope, after the specialization of the extractor. For every other chip
-//! that receives a Syscall tuple it prints the number of values, the identifier and the last
-//! value, and it stops when another chip than SyscallInstrs uses the two buses in another way.
+//! that receives a call it prints the kind, the number of values, the identifier and the last
+//! value, and it stops when another chip than SyscallInstrs uses the three buses in another way.
+//! It also prints the codes that the executor accepts.
 use std::collections::BTreeMap;
 
 use p3_air::{PairCol, VirtualPairCol};
 use p3_field::{PrimeCharacteristicRing, PrimeField32};
+use zkm_core_executor::syscalls::default_syscall_map;
 use zkm_core_machine::MipsAir;
 use zkm_pcs::{air::LookupScope, LookupKind, MachineAir};
 use zkm_picus::{
@@ -49,6 +51,7 @@ fn main() {
                 let kind = match lookup.kind {
                     LookupKind::Memory => "memory",
                     LookupKind::Syscall => "syscall",
+                    LookupKind::SyscallHalves => "halves",
                     LookupKind::SyscallResult => "result",
                     LookupKind::Byte => continue,
                     _ => panic!("unexpected interaction of {name}"),
@@ -69,22 +72,33 @@ fn main() {
     let raw = BTreeMap::new();
     for chip in chips.iter().filter(|c| !CHIPS.contains(&c.name().as_str())) {
         let name = chip.name();
-        let on_bus = |k: LookupKind| matches!(k, LookupKind::Syscall | LookupKind::SyscallResult);
+        let calls = |k: LookupKind| matches!(k, LookupKind::Syscall | LookupKind::SyscallHalves);
+        let on_bus = |k: LookupKind| calls(k) || matches!(k, LookupKind::SyscallResult);
+        let chain = |k: LookupKind| matches!(k, LookupKind::CommitChain);
+        let uses = chip.sends().iter().chain(chip.receives()).any(|l| chain(l.kind));
+        assert_eq!(uses, name == "SyscallInstrs", "commit chain of {name}");
         if name == "SyscallInstrs" {
             assert!(!chip.receives().iter().any(|l| on_bus(l.kind)), "receive of {name}");
             continue;
         }
         assert!(!chip.sends().iter().any(|l| on_bus(l.kind)), "send of {name}");
         for lookup in chip.receives().iter().filter(|l| on_bus(l.kind)) {
-            assert!(matches!(lookup.kind, LookupKind::Syscall), "result received by {name}");
+            assert!(calls(lookup.kind), "result received by {name}");
             assert!(matches!(lookup.scope, LookupScope::Local), "global receive of {name}");
             let (id, last) = (&lookup.values[2], lookup.values.last().expect("value"));
             println!(
-                "OTHER {name} {} {} {}",
+                "OTHER {name} {:?} {} {} {}",
+                lookup.kind,
                 lookup.values.len(),
                 affine(id, &raw),
                 affine(last, &raw)
             );
         }
+    }
+
+    let mut codes: Vec<_> = default_syscall_map().keys().copied().collect();
+    codes.sort_by_key(|code| *code as u32);
+    for code in codes {
+        println!("CODE {} {} {}", code as u32, code.should_send(), code.lookup_id());
     }
 }
