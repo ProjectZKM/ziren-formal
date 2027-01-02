@@ -1,4 +1,6 @@
 # Exact paths from tools/generated/manifest.py. Run tools/generated/changes.py --write.
+/Composition/Ziren/Ark/Generated/Schedules.lean linguist-generated=true
+/Composition/Ziren/Ark/Generated/ShrinkShape.lean linguist-generated=true
 /Projects/BitVMNode/BitvmGc/Timelocks/Generated.lean linguist-generated=true
 /Projects/BitVMNode/Circuits/Generated.lean linguist-generated=true
 /Projects/BitVMNode/Circuits/Generated/Funs.lean linguist-generated=true

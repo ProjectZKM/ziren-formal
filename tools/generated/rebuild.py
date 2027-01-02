@@ -26,6 +26,8 @@ COMMANDS = {
     "recursion-programs": (CORE+"programs.py", "--write"),
     "recursion-equations": (CORE+"equations.py", "--all", "--write", "--workers", "6"),
     "gnark": (ZIREN+"ZkmRecursionGnark/check.py", "--write"),
+    "ark-schedules": ("tools/ark_schedules.py", "--write"),
+    "ark-stripes": ("tools/ark_stripes.py", "--write"),
 }
 ADAPTERS = {
     "timelocks": "Projects/BitVMNode/BitvmGc/Timelocks",
@@ -76,7 +78,7 @@ def digest(file):
 
 
 def outputs(root):
-    return {p.relative_to(root).as_posix() for p in (root/"Projects").rglob("*")
+    return {p.relative_to(root).as_posix() for top in ("Projects", "Composition") for p in (root/top).rglob("*")
             if p.is_file() and (p.name == "Generated.lean" or "Generated" in p.relative_to(root).parts)}
 
 
@@ -192,7 +194,7 @@ def rebuild(root, manifest, producers=(), *, cache=None, out=None):
         raise ValueError("Invalid or duplicate generated inventory")
     for name in entries:
         p = Path(name)
-        if (not name.startswith("Projects/") or ".." in p.parts or p.as_posix() != name or (root/p).resolve() != root/p
+        if (not name.startswith(("Projects/", "Composition/")) or ".." in p.parts or p.as_posix() != name or (root/p).resolve() != root/p
                 or (p.name != "Generated.lean" and "Generated" not in p.parts)):
             raise ValueError(f"Unsafe generated output {name}")
     manual = {name for name, row in entries.items() if row["producer"] == "manual"}
