@@ -165,33 +165,9 @@
           "Quot.sound",
           "propext"
         ],
-        "compiler": {
-          "axioms": [
-            "Classical.choice",
-            "Quot.sound",
-            "propext"
-          ],
-          "exit_code": 1,
-          "log": "Bls12381FpOpAssign/direct.log",
-          "source_sha256": "7ee6dff8500d1114a017b3b4557018683204e80edaf9b3cbc08599cd5e7809a7",
-          "statement_matches": true,
-          "status": "compiler_limit"
-        },
         "exit_code": 0,
-        "log": "Bls12381FpOpAssign/Probe.log",
-        "reimport": {
-          "axioms": [
-            "Classical.choice",
-            "Quot.sound",
-            "propext"
-          ],
-          "exit_code": 0,
-          "log": "Bls12381FpOpAssign/Audit.log",
-          "source_sha256": "dee8cc7a7ea7d5a3a76aae8ed81805259fa19a9ee0ef5266b3c11f9851bf219b",
-          "statement_matches": true,
-          "status": "accepted"
-        },
-        "source_sha256": "ec2b58c4d422631e693b541acdcf6f5241a0be84e119960414583ed2c0ebea53",
+        "log": "Bls12381FpOpAssign/direct.log",
+        "source_sha256": "7ee6dff8500d1114a017b3b4557018683204e80edaf9b3cbc08599cd5e7809a7",
         "statement_matches": true,
         "status": "accepted"
       },
@@ -218,33 +194,9 @@
           "Quot.sound",
           "propext"
         ],
-        "compiler": {
-          "axioms": [
-            "Classical.choice",
-            "Quot.sound",
-            "propext"
-          ],
-          "exit_code": 1,
-          "log": "Bn254FpOpAssign/direct.log",
-          "source_sha256": "eeea73d8ff32d2987a13d5a0a00555b63b1ea34a824dbd70ef0c59862ea1202c",
-          "statement_matches": true,
-          "status": "compiler_limit"
-        },
         "exit_code": 0,
-        "log": "Bn254FpOpAssign/Probe.log",
-        "reimport": {
-          "axioms": [
-            "Classical.choice",
-            "Quot.sound",
-            "propext"
-          ],
-          "exit_code": 0,
-          "log": "Bn254FpOpAssign/Audit.log",
-          "source_sha256": "f6f9356bbf56181f6b1a7590c50b8f45db2151dc8f2e28fdaecd87a900260486",
-          "statement_matches": true,
-          "status": "accepted"
-        },
-        "source_sha256": "84cf85950f4564f23aeb4c736103a65c91c2c72563e958e4554772b536b2a10b",
+        "log": "Bn254FpOpAssign/direct.log",
+        "source_sha256": "eeea73d8ff32d2987a13d5a0a00555b63b1ea34a824dbd70ef0c59862ea1202c",
         "statement_matches": true,
         "status": "accepted"
       },
@@ -618,33 +570,9 @@
           "Quot.sound",
           "propext"
         ],
-        "compiler": {
-          "axioms": [
-            "Classical.choice",
-            "Quot.sound",
-            "propext"
-          ],
-          "exit_code": 1,
-          "log": "MiscInstrs/remapped.log",
-          "source_sha256": "cb7aebc9cf066e49ef0045fa073c4ef545bfc139edab68d1cc98a46fb939b0b7",
-          "statement_matches": true,
-          "status": "compiler_limit"
-        },
         "exit_code": 0,
-        "log": "MiscInstrs/Probe.log",
-        "reimport": {
-          "axioms": [
-            "Classical.choice",
-            "Quot.sound",
-            "propext"
-          ],
-          "exit_code": 0,
-          "log": "MiscInstrs/Audit.log",
-          "source_sha256": "ab4aa86fae89c7c1ac6553202cd1ff4a9247ff925e831a45bca02870290a0df9",
-          "statement_matches": true,
-          "status": "accepted"
-        },
-        "source_sha256": "99693f5eb13a84287dbff3ffe772dac39c24dede0206aadc59ba0956419d0ac4",
+        "log": "MiscInstrs/remapped.log",
+        "source_sha256": "cb7aebc9cf066e49ef0045fa073c4ef545bfc139edab68d1cc98a46fb939b0b7",
         "statement_matches": true,
         "status": "accepted"
       }
