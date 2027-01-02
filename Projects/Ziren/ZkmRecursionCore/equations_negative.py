@@ -1,5 +1,6 @@
 """Require the search for the verifier equations to fail on changed verifiers, and the kernel to reject
 changed certificates."""
+from hashlib import sha256
 from pathlib import Path
 import re
 import shutil
@@ -40,6 +41,21 @@ VERIFIERS = [
     (PUBLIC, "public_values_folder.rs",
      "self.local_interaction_digest -= digest;", "self.local_interaction_digest += digest;", ASSERT),
 ]
+
+
+# Changes of the builder that splits the observed heights of Shrink into limbs. Each must leave a
+# height without a bound limb, so that no certificate reads the heights. The first removes the
+# additions that bind the limbs, which gives the builder of Ziren 0d7c47dc.
+BUILDER = "crates/recursion/compiler/src/circuit/builder.rs"
+UNBOUND = "414071688455f33e77e6ec3ddc704317ab71226bb525cf22f59d8ea41306ca4c"
+BIND = "                self.assert_ext_eq(reconstructed_ext, ext);\n"
+LIMBS = [
+    ("binds no limb", lambda t: t[:t.index(BIND) + len(BIND)] + t[t.index("            }\n        }\n\n        felts\n"):]),
+    ("binds the first four limbs only", lambda t: t.replace("for pair in felts.chunks(2) {", "for pair in felts[..4].chunks(2) {")),
+    ("binds the first limb of each pair twice", lambda t: t.replace("pair[0], pair[pair.len() - 1]", "pair[0], pair[0]")),
+    ("multiplies each limb with the next coordinate", lambda t: t.replace("C::EF::ith_basis_element(i)", "C::EF::ith_basis_element((i + 1) % D)")),
+]
+SPLIT = "the program does not split"
 
 
 def once(text, pattern, change, what):
@@ -90,6 +106,19 @@ def main():
             _, failure = certify(proof)
             require(failure is not None and reason in failure, f"The equations survive a verifier that {name}\n{failure}")
             print(f"PASS no certificate for a verifier that {name}", flush=True)
+        path = repo / BUILDER
+        text = path.read_text()
+        for name, change in LIMBS:
+            changed = change(text)
+            require(changed != text, f"Cannot place the change that {name}")
+            if name == LIMBS[0][0]:
+                require(sha256(changed.encode()).hexdigest() == UNBOUND, "The builder without the bound limbs changed")
+            path.write_text(changed)
+            extract(repo, ["shrink.1"])
+            path.write_text(text)
+            _, failure = certify("shrink.1")
+            require(failure is not None and SPLIT in failure, f"Shrink reads its heights from a builder that {name}\n{failure}")
+            print(f"PASS no heights of Shrink from a builder that {name}", flush=True)
         shutil.rmtree(OUT)
         shutil.copytree(tables, OUT)
     for name, pattern, change in CERTIFICATES:
