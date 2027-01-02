@@ -31,7 +31,13 @@ of result hold:
 * **A verifier whose decision is Ziren's** (14.19). `Formal.ziren_verifier_sound`: in the same
   experiment, a statement without witness and a proof accepted by Ziren's `Batch` equations,
   with Merkle binding part of the event, occur with probability at most `(Q + 37)·2^-128` for
-  core and shrink and `(Q + 38)·2^-128` for compress.
+  core and shrink and `(Q + 38)·2^-128` for compress. Merkle binding, which 14.11
+  reduces to "binding or a collision", rests on the collision resistance of Poseidon2 over
+  KoalaBear with digests of 8 elements, `8 · log2(2^31 − 2^24 + 1) ≈ 247.9` bits. A generic
+  collision costs about `2^124` evaluations (the birthday bound), so the commitment gives about
+  124 bits against collisions, below the `2^-128` per-node figures of the model, and the opening
+  as a whole rests on the smaller of the two. This is a property of the digest size, not of the
+  code.
 
 The model is ArkLib's cached random oracle, with the out-of-domain points of a level drawn as one
 block. That is the order of the pinned Ziren `bf38a7e`, since Ziren PR #670 (16.1). What remains
@@ -40,8 +46,10 @@ no value of the loss proved); Merkle binding against an adaptive prover (14.11: 
 collision, with no probability bound); `λ` drawn uniformly after the commitments, where Ziren
 derives it from the sponge after a proof-of-work check (14.17, item 3); and a proof that carries
 the committed words, where Ziren's carries roots and openings (14.19). The wrap settings and the
-zero-knowledge variant have no WHIR bound. `docs/pcs-link.md` composes the opening with the shard
-verifier. Sections 1 to 12 keep the comparison as it was made before ArkLib was a dependency.
+zero-knowledge variant have no WHIR bound; the wrap proof is outside the claim of this
+repository, which ends at the compress and shrink proofs. `docs/pcs-link.md` composes the opening
+with the shard verifier. Sections 1 to 12 keep the comparison as it was made before ArkLib was a
+dependency.
 
 Legend: **same** = identical up to encoding, **covered** = ArkLib's theorem applies after a
 mechanical mapping, **gap** = ArkLib's theorem does not apply. The last column says what would
