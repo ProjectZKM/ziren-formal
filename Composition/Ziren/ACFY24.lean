@@ -7,8 +7,7 @@ public import Projects.Ziren.ZkmRecursionCircuit.Proofs.Layout
 
 ArkLib (commit `eb55e25`, Lean v4.37.0) proves knowledge soundness of WHIR for the parameters
 `Whir.ACFY24.ACFY24Params F k c n` (`ArkLib/ProofSystem/Whir/Instances/ACFY24.lean:229-241`).
-That project cannot be imported here (see `docs/pcs-soundness.md`). This file states the part of
-those parameters that does not mention the field, and the bit conditions of
+This file states the part of those parameters that does not mention the field, and the bit conditions of
 `ACFY24Cert.Secure` (lines 276-280). `Shape` mirrors `ACFY24Params` constructor for constructor:
 
 * `ACFY24Params.close D t`, `D : SmoothCosetFftDomain (k + n) F`, is `Shape.close ⟨k, c, n⟩ t`;

@@ -1,7 +1,8 @@
 # What is proved about the soundness of the WHIR opening: gap analysis against ArkLib
 
 Status: analysis, 2026-12-31. ArkLib commit `eb55e25` (Lean v4.37.0, Apache-2.0).
-This repository builds on Lean v4.35.0.
+The analysis was written when this repository built on Lean v4.35.0. It now builds on Lean v4.37.0
+with ArkLib as a Lake dependency (section 8).
 `docs/pcs-link.md` connects the opening to the jagged and stacked layers and to the shard verifier.
 
 ## Short answer
@@ -118,9 +119,11 @@ under ArkLib's toolchain. Section 12 proves the reduction natively instead.
 | CompPoly | `06686e4c` | `565d0759` |
 | VCVio | not used | `f245a817` |
 
-A combined build is **not possible** without moving this repo to v4.37.0 and ArkLib's pins. That
-change is not made here. ArkLib was also **not built**.
-As a result, `#print axioms` for ArkLib theorems was **not run**.
+The table shows the pins when the analysis was written. A combined build was not possible then.
+The repository has since moved to Lean v4.37.0 with ArkLib's Mathlib and CompPoly revisions, and
+ArkLib `eb55e25` is a Lake dependency (`lakefile.toml`). Only `Lib/Pcs/KoalaBearDomain.lean`
+imports it, for the definition of a smooth domain. No ArkLib soundness theorem is used here, so
+`#print axioms` for ArkLib theorems was **not run**. The bridge below still reads ArkLib as text.
 
 Bridge design: two projects with a checked interface.
 1. `Composition/Ziren/ACFY24.lean` states the field-free mirror `Shape` of `ACFY24Params` and
