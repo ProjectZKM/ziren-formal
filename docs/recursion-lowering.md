@@ -42,10 +42,10 @@ instructions to equal those of `build_compose_program` and `build_wrap_program`.
 
 | Program | Operations | `Parallel` blocks | Instructions | Counted reads |
 | --- | ---: | ---: | ---: | ---: |
-| Shrink | 517,358 | 10 | 531,181 | 1,029,556 |
-| Compress, one proof | 752,831 | 9 | 802,917 | 1,715,643 |
-| Compress, two proofs | 1,505,477 | 17 | 1,605,201 | 3,430,552 |
-| Compress, three proofs | 2,258,123 | 25 | 2,407,485 | 5,145,461 |
+| Shrink | 530,758 | 10 | 544,582 | 1,056,384 |
+| Compress, one proof | 752,831 | 9 | 802,918 | 1,715,643 |
+| Compress, two proofs | 1,505,599 | 17 | 1,605,324 | 3,430,796 |
+| Compress, three proofs | 2,258,367 | 25 | 2,407,730 | 5,145,949 |
 
 The Compress programs verify proofs of the first shape of `RecursionShapeConfig::default()` and a membership proof
 of height 19 for the verifying key. The Shrink program is the one that the prover calls shrink, built by
@@ -170,7 +170,7 @@ from [`hash.rs`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac29
 ### Parallel blocks
 
 A `Parallel` operation holds blocks of operations. The pinned compiler lowers the blocks in order with the one
-compiler state ([`compile_block`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/compiler/src/circuit/compiler.rs#L759-L823), lines 773 and 782), and a program lists the instructions of its
+compiler state ([`compile_block`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/compiler/src/circuit/compiler.rs#L759-L823), lines 793 and 802), and a program lists the instructions of its
 blocks in that order ([`RawProgram::iter`](https://github.com/ProjectZKM/Ziren/blob/bf38a7e3c4427674ecac294372bd715228900a91/crates/recursion/core/src/runtime/seq_block.rs#L66-L68) and lines 181 to 190 of the same file). The
 instructions of a program with blocks are therefore those of the flat list of its operations. This is read from the
 source and trusted. The check requires the quoted lines to be present, and the replay confirms the consequence on

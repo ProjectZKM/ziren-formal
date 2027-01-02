@@ -236,8 +236,8 @@
   "sha256": "85e3a8a53705c2ba5d138792275feb8d974e76dd95efac2f4334a907983428eb"
  },
  "SyscallInstrs": {
-  "entries": 772,
-  "sha256": "1155976e4fea61c886bcff4ad0c17fb0faacb7638657c2e1eb64d06795f5872b"
+  "entries": 790,
+  "sha256": "71fad9945fec4e12c054caf0a4145aa0c96d5a3e884b84899be1c7487a71e083"
  },
  "SyscallPrecompile": {
   "entries": 24,

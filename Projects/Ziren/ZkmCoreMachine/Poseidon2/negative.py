@@ -17,8 +17,8 @@ CHANGES = [
     (MACHINE + "syscall/precompiles/poseidon2/air.rs",
      "assert_eq(local.poseidon2.permutation.perm_output()[i].into(), post_state)",
      "assert_eq(local.poseidon2.permutation.perm_output()[15 - i].into(), post_state)", "after_segment"),
-    (MACHINE + "syscall/precompiles/poseidon2/air.rs", "AB::F::from_u32(SyscallCode::POSEIDON2_PERMUTE.syscall_id())",
-     "AB::F::from_u32(SyscallCode::POSEIDON2_PERMUTE.syscall_id() + 1)", "receives_eq"),
+    (MACHINE + "syscall/precompiles/poseidon2/air.rs", "AB::F::from_u32(SyscallCode::POSEIDON2_PERMUTE.lookup_id())",
+     "AB::F::from_u32(SyscallCode::POSEIDON2_PERMUTE.lookup_id() + 1)", "receives_eq"),
 ]
 # Altered statements. Each must fail in its own proof.
 CLAIMS = [
